@@ -1164,7 +1164,7 @@ cv_vert_step <- lapply(cv$vertical_by_step, function(d) {
 })
 vert_step_text <- function(m, name) {
   r <- cv_vert_step[[m]]
-  paste0("on ", name, ", the dilution at step ", r$step, " lies ", r$side,
+  paste0("on ", name, ", the dilution at step ", r$step, " is ", r$side,
          " the curve on ", r$on_side, " of the ", r$plates, " plates, by ",
          sprintf("%.1f", 100 * abs(r$mean)), " per cent on average")
 }
