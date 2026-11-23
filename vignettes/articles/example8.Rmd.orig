@@ -422,6 +422,12 @@ fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   ogl(conc_group) + disp("power"),
                 data = one_plate, family = gfam,
                 seed = 228, refresh = 0)
+
+fit_shift <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                    (ec50 | conc_group) + (nec | conc_group) + disp("power"),
+                  data = one_plate, family = gfam,
+                  seed = 228, refresh = 0,
+                  control = list(adapt_delta = 0.99))
 ```
 
 ```{r candidates-conc-group, include = FALSE}
@@ -670,9 +676,11 @@ fit_pgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
 
 ```{r fit-pgl-cell, results = "hide"}
 fit_pgl_cell <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                       pgl(plate) + ogl(conc_group) + disp("power"),
+                       pgl(plate) + (ec50 | conc_group) + (nec | conc_group) +
+                       disp("power"),
                      data = zn15, family = gfam,
-                     seed = 228, refresh = 0)
+                     seed = 228, refresh = 0,
+                     control = list(adapt_delta = 0.99))
 ```
 
 ```{r sampling-plate, include = FALSE}
@@ -947,9 +955,9 @@ zinc rises above its control at low concentrations.
 ```{r fit-metals, results = "hide"}
 fits_tox <- bnec_group(
   rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-    pgl(plate) + ogl(conc_group) + disp("power"),
+    pgl(plate) + (ec50 | conc_group) + (nec | conc_group) + disp("power"),
   data = zn_cu_15, group_var = "toxicant", family = gfam,
-  seed = 228, refresh = 0)
+  seed = 228, refresh = 0, control = list(adapt_delta = 0.99))
 ```
 
 Because each metal's model set was fitted independently, its sampling is also
@@ -1216,9 +1224,10 @@ default would fit one for each level:
 fits_tox_joint <- bnec_joint(
   fits_tox, model = "ecxll5",
   formula = rlu_cens | cens(censoring) ~ crf(log(conc), "ecxll5") +
-    pgl(gr(plate, by = toxicant)) + ogl(gr(conc_group, by = toxicant)) +
+    pgl(gr(plate, by = toxicant)) + (ec50 | conc_group) +
     (ec50 | batch) + disp("power"),
-  disp_by_level = FALSE, seed = 228, refresh = 0)
+  disp_by_level = FALSE, seed = 228, refresh = 0,
+  control = list(adapt_delta = 0.99))
 ```
 
 ```{r print-metals-joint}
