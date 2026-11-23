@@ -1153,6 +1153,21 @@ cv_vertical_sd <- vapply(cv$template_sd, function(by_term) {
   tab$Estimate[tab$group == "conc_group" & tab$parameter == "ogl"][1]
 }, numeric(1))
 cv_rhat_both <- vapply(cv$template_rhat, function(r) r[["both"]], numeric(1))
+# The step at which the vertical deviations of the fit with both terms depart
+# furthest from zero on average, and how many plates lie on that side.
+cv_vert_step <- lapply(cv$vertical_by_step, function(d) {
+  r <- d[which.max(abs(d$mean)), ]
+  r$side <- if (r$mean > 0) "above" else "below"
+  r$on_side <- round(if (r$mean > 0) r$share_above * r$plates else
+    (1 - r$share_above) * r$plates)
+  r
+})
+vert_step_text <- function(m, name) {
+  r <- cv_vert_step[[m]]
+  paste0("on ", name, ", the dilution at step ", r$step, " lies ", r$side,
+         " the curve on ", r$on_side, " of the ", r$plates, " plates, by ",
+         sprintf("%.1f", 100 * abs(r$mean)), " per cent on average")
+}
 ```
 
 The table gives, for each metal, the expected log predictive density (elpd) of
@@ -1194,7 +1209,11 @@ zinc's. Adding the vertical term to the horizontal one changes the elpd by
 `r sprintf("%.1f", cv_diff("Zn", "both"))` on zinc, and the vertical SD in the
 fits with both terms is `r sprintf("%.3f", cv_vertical_sd[["Cu"]])` and
 `r sprintf("%.3f", cv_vertical_sd[["Zn"]])`, a departure of about 2 to 3 per
-cent. In the zinc fit with both terms the chains did not agree (largest R-hat
+cent. Those deviations are not spread at random among the dilutions:
+`r vert_step_text("Zn", "zinc")`, and `r vert_step_text("Cu", "copper")`. The
+vertical term therefore describes chiefly where `ecxll5` departs from every
+plate at the same step, which is a matter for the curve and not for a term on
+the dilutions. In the zinc fit with both terms the chains did not agree (largest R-hat
 `r sprintf("%.2f", cv_rhat_both[["Zn"]])`), and the parameters on which they
 disagreed were the shifts of a few dilutions at the highest concentrations,
 where the curve is flat near its floor, so either term can describe a
