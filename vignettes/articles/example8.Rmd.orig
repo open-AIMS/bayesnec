@@ -1162,9 +1162,32 @@ cv_vert_step <- lapply(cv$vertical_by_step, function(d) {
     (1 - r$share_above) * r$plates)
   r
 })
+# Joins values as "a", "a and b" or "a, b and c".
+and_list <- function(x) {
+  if (length(x) < 2) return(x)
+  paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+}
+# The largest R-hat of each refit, and a description of those above 1.05.
+cv_rhat <- do.call(rbind, lapply(names(cv$criteria), function(m) {
+  do.call(rbind, lapply(names(cv_terms), function(term) {
+    d <- attr(cv$criteria[[m]][[term]], "refit_diagnostics")
+    data.frame(metal = m, term = term,
+               rhat = vapply(d, function(x) x$max_rhat, numeric(1)))
+  }))
+}))
+cv_poor <- cv_rhat[cv_rhat$rhat > 1.05, ]
+cv_poor_text <- if (!nrow(cv_poor)) "none" else paste(vapply(
+  split(cv_poor, paste(cv_poor$metal, cv_poor$term)), function(d) {
+    paste0(tolower(c(Cu = "copper", Zn = "zinc")[[d$metal[1]]]), " with ",
+           if (d$term[1] == "both") "both terms" else
+             paste("the", d$term[1], "term"),
+           " (", and_list(sprintf("%.2f", sort(d$rhat))), ")")
+  }, character(1)), collapse = "; ")
 vert_step_text <- function(m, name) {
   r <- cv_vert_step[[m]]
-  paste0("on ", name, ", the dilution at step ", r$step, " is ", r$side,
+  where <- if (r$step == 1) "the control" else
+    paste("the dilution at step", r$step)
+  paste0("on ", name, ", ", where, " is ", r$side,
          " the curve on ", r$on_side, " of the ", r$plates, " plates, by ",
          sprintf("%.1f", 100 * abs(r$mean)), " per cent on average")
 }
@@ -1217,7 +1240,9 @@ the dilutions. In the zinc fit with both terms the chains did not agree (largest
 `r sprintf("%.2f", cv_rhat_both[["Zn"]])`), and the parameters on which they
 disagreed were the shifts of a few dilutions at the highest concentrations,
 where the curve is flat near its floor, so either term can describe a
-dilution's departure.
+dilution's departure. Of the `r nrow(cv_rhat)` refits,
+`r sum(cv_rhat$rhat <= 1.05)` had a largest R-hat of 1.05 or less, and the
+others were `r cv_poor_text`.
 
 These results support the horizontal term, and we fit it alone. The comparison
 cannot exclude a small vertical deviation, but such a deviation makes little
