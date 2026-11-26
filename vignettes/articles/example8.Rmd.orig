@@ -1501,7 +1501,7 @@ The combination given the most crossed weight,
 remaining weight is given to combinations of zinc's `r eq(level_top[["Zn"]])`
 with another copper equation, because copper's weight is divided among more
 equations than zinc's. On the diagonal, `ecxll5` is given
-`r sprintf("%.3f", crossed$diagonal[["ecxll5"]])` of the weight over the
+`r sprintf("%.3f", crossed$diagonal["ecxll5"])` of the weight over the
 `r length(crossed$common_models)` equations retained for both metals. The crossed
 weights do not change either metal's model average, which is formed over that
 metal's own equations. They show instead which single equation best describes
@@ -1526,10 +1526,10 @@ favour, which may differ between levels. A group-level term that spans the
 levels, however, can be written only on a parameter that each level's equation
 includes, so `model` names one equation to be fitted to both metals. We use
 `ecxll5`, the equation given the most weight at both levels
-(`r sprintf("%.2f", level_weights[["Cu"]][["ecxll5"]])` for copper and
-`r sprintf("%.2f", level_weights[["Zn"]][["ecxll5"]])` for zinc) and on the
+(`r sprintf("%.2f", level_weights[["Cu"]]["ecxll5"])` for copper and
+`r sprintf("%.2f", level_weights[["Zn"]]["ecxll5"])` for zinc) and on the
 diagonal of the crossed weights
-(`r sprintf("%.3f", crossed$diagonal[["ecxll5"]])`). The formula adds
+(`r sprintf("%.3f", crossed$diagonal["ecxll5"])`). The formula adds
 `(ec50 | batch)` to the structure of `fits_tox` and writes its plate term as
 `pgl(gr(plate, by = toxicant))`. `gr()` is the `brms` function that declares a
 grouping, and with `by = toxicant` a separate SD is fitted for each metal (see
@@ -1557,7 +1557,7 @@ fits_tox_joint
 recorded_weight <- stats::setNames(unname(fits_tox_joint$level_weights),
                                    fits_tox_joint$levels)
 shown_weight <- vapply(level_weights[names(recorded_weight)],
-                       function(w) w[["ecxll5"]], numeric(1))
+                       function(w) w["ecxll5"], numeric(1))
 weight_note <- if (any(sprintf("%.2f", recorded_weight) !=
                        sprintf("%.2f", shown_weight))) {
   paste("Those weights were computed when the refit was made, and differ",
@@ -1883,8 +1883,8 @@ joint_max_depth <- fits_tox_joint$fit$fit@stan_args[[1]]$max_depth
 if (is.null(joint_max_depth)) joint_max_depth <- 10
 joint_at_depth <- mean(np_joint$Value[np_joint$Parameter == "treedepth__"] >=
                          joint_max_depth)
-w_ll5 <- vapply(level_weights, function(w) w[["ecxll5"]], numeric(1))
-less_weight <- if (w_ll5[["Cu"]] < w_ll5[["Zn"]]) "copper than for zinc" else
+w_ll5 <- vapply(level_weights, function(w) w["ecxll5"], numeric(1))
+less_weight <- if (isTRUE(w_ll5[["Cu"]] < w_ll5[["Zn"]])) "copper than for zinc" else
   "zinc than for copper"
 # Give one decimal place where rounding would print 0 or 100 per cent.
 depth_pct <- 100 * joint_at_depth
