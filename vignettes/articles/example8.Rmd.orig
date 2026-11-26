@@ -1263,13 +1263,16 @@ has its own curve parameters, group-level SDs, dispersion and model weights, and
 no parameter is shared between them. Each level is fitted with the arm
 structure, `pgl(plate)` and the horizontal dilution term, at
 `adapt_delta = 0.99`, and with `model = "all"`, because zinc rises above its
-control at low concentrations.
+control at low concentrations. The chains are run for twice `bnec()`'s default
+length, 20000 iterations with 16000 of warmup, and thinned by two, so that each
+equation keeps the default 8000 draws (see *Provenance*).
 
 ```{r fit-metals, results = "hide"}
 fits_tox <- bnec_group(
   rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
     pgl(plate) + (ec50 | conc_group) + (nec | conc_group) + disp("power"),
   data = zn_cu_15, group_var = "toxicant", family = gfam,
+  iter = 2e4, warmup = 1.6e4, thin = 2,
   seed = 228, refresh = 0, control = list(adapt_delta = 0.99))
 ```
 
@@ -1986,9 +1989,12 @@ raised <- unique(unlist(lapply(grouped_sets, function(x) {
 })))
 ```
 
-The fits with the horizontal dilution term set `adapt_delta = 0.99`, and no
-call names `iter` or `warmup`, so `bnec()`'s defaults apply otherwise: four
-chains of 10000 iterations with 8000 of warmup, under `seed = 228`. `bnec()`
+The fits with the horizontal dilution term set `adapt_delta = 0.99`. The fit of
+copper and zinc runs its chains for twice the default length, because at the
+default length the chains of `ecxll5` for copper exceeded the R-hat limit of
+`screen_models()`. The other fits take `bnec()`'s defaults, four chains of
+10000 iterations with 8000 of warmup, and every fit is run under `seed = 228`.
+`bnec()`
 also raises `adapt_delta` from Stan's 0.8 to 0.99 for an equation whose mean a
 group-level term could place outside the family's support. Of the equations
 retained in the other fits with a group-level term, that applied to
