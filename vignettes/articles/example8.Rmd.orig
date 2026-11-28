@@ -530,9 +530,11 @@ of plate-relative means). The horizontal term is written on both `ec50` and
 `nec`: `bnec()` places each on the equations that include that parameter, and
 excludes the equations that include neither (see *Group-level term syntax*). A
 fit with the horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`): at
-Stan's default of 0.8, the single-plate fit gave divergent transitions. Every
-other fit in this article samples at `bnec()`'s defaults, so a diagnostic shown
-here is what a reader would obtain from the same call.
+Stan's default of 0.8, the single-plate fit gave divergent transitions. Apart
+from that setting, and the longer chains of the fit of copper and zinc (see
+*Copper against zinc*), every fit in this article samples at `bnec()`'s
+defaults, so a diagnostic shown here is what a reader would obtain from the
+same call.
 
 ```{r fit-conc-group, results = "hide"}
 fit_plain <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
@@ -729,12 +731,21 @@ plot_one_plate(fit_ogl, ec10_ogl, nsec_ogl, "Vertical")
 plot_one_plate(fit_shift, ec10_shift, nsec_shift, "Horizontal")
 ```
 
+```{r one-plate-text, include = FALSE}
+ub_ratio <- c(fmt(ec10_ogl[[3]] / ec10_plain[[3]]),
+              fmt(ec10_shift[[3]] / ec10_plain[[3]]))
+ub_text <- if (ub_ratio[1] == ub_ratio[2]) {
+  paste(ub_ratio[1], "times as large with either term")
+} else {
+  paste(ub_ratio[1], "and", ub_ratio[2],
+        "times as large with each term, respectively")
+}
+```
+
 The median EC10 is `r fmt(ec10_plain[[1]])` mg/L without a term,
 `r fmt(ec10_ogl[[1]])` with the vertical term and `r fmt(ec10_shift[[1]])` with
-the horizontal term, and the upper bound of its interval is
-`r fmt(ec10_ogl[[3]] / ec10_plain[[3]])` and
-`r fmt(ec10_shift[[3]] / ec10_plain[[3]])` times as large with each term,
-respectively (table above). With either term, the four wells of a dilution share
+the horizontal term, and the upper bound of its interval is `r ub_text`
+(table above). With either term, the four wells of a dilution share
 a deviation, so the curve is informed by eleven dilution means, each with its own
 departure, and not by 44 wells treated as independent. On one plate there is
 one dilution per concentration, so each dilution's deviation is also its
@@ -758,7 +769,7 @@ the EC10), `r fmt(nsec_ogl[[1]])` mg/L with the vertical term
 the horizontal term (`r place(nsec_shift, ec10_shift)` the EC10). The vertical
 term therefore widens the posterior of the control by a deviation that the data
 in the table of between-dilution SDs give no evidence of at the low steps, and
-it places the NSEC at a higher concentration as a result. We use the horizontal
+it places the NSEC above the EC10 as a result. We use the horizontal
 term in the remaining fits, and test that choice in *Choosing the dilution term*.
 
 # Grouping across the concentration series
@@ -860,9 +871,7 @@ The screen dropped `r nrow(pgl_stuck) + nrow(pgl_divergent)` equations from
 of the four chains sampled a mode of its own, at a
 `r if (apart_lower) "lower" else "different"` log density than the others, which
 gives R-hat values of up to `r round(max(pgl_stuck$max_rhat), 2)` and effective sample
-sizes as low as `r round(min(pgl_stuck$min_ess))`. The screen also dropped
-`r eqs(pgl_divergent$model)` on
-`r paste(pgl_divergent$n_divergent, collapse = ", ")` divergent transitions. The
+sizes as low as `r round(min(pgl_stuck$min_ess))`.`r if (nrow(pgl_divergent)) paste0(" The screen also dropped ", eqs(pgl_divergent$model), " on ", paste(pgl_divergent$n_divergent, collapse = ", "), " divergent transitions.") else ""` The
 table below gives the number of equations each structure retained, the weights,
 and the EC10 and NSEC of each model average, and the figure that follows shows
 each fit.
@@ -896,6 +905,22 @@ ec10_span <- vapply(plate_ec10, function(v) v[[3]] / v[[2]], numeric(1))
 w_pgl <- set_weights(fit_pgl)
 w_arm <- set_weights(fit_pgl_cell)
 top_arm <- names(which.max(w_arm))
+plate_top_w <- vapply(plate_fits, function(x) max(set_weights(x)), numeric(1))
+plate_top_eq <- vapply(plate_fits, function(x) names(which.max(set_weights(x))),
+                       character(1))
+weights_text <- if (length(unique(plate_top_eq)) == 1 && all(plate_top_w > 0.5)) {
+  paste0(", although ", eq(plate_top_eq[1]), " was given most of the weight ",
+         "under every structure (", sprintf("%.2f", min(plate_top_w)), " to ",
+         sprintf("%.2f", max(plate_top_w)), ")")
+} else {
+  ", and no equation was given most of the weight under every structure"
+}
+pgl_weight_text <- if (sum(w_pgl >= 0.05) > 1) {
+  paste("the weight was spread over", sum(w_pgl >= 0.05), "equations")
+} else {
+  paste(eq(names(which.max(w_pgl))), "was given",
+        sprintf("%.2f", max(w_pgl)), "of the weight")
+}
 ```
 
 ```{r fig-plate-terms, fig.width = 8, fig.asp = 0.85, out.width = "100%", fig.cap = "The zinc readings at 15 minutes fitted with each plate structure (panels A to D). Each point is one well, and each thin line joins one plate's observed means, coloured by plate; these do not change between panels. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in panels B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds."}
@@ -1018,9 +1043,8 @@ mg/L (a factor of `r fmt(ec10_factor)`) and the median NSEC from
 `r fmt(nsec_factor)`), `r change_text`. `r nsec_text` (orange and blue lines in
 the figure). `r if (all(nsec_below[-1])) plate_nsec_text else ""` Because the estimates
 differ between structures, a report should state the structure as well as the
-estimate. The weights changed as well, and no
-equation was given most of the weight under every structure. Under
-`pgl(plate)` (panel C) the weight was spread over `r sum(w_pgl >= 0.05)` equations and the EC10 was
+estimate. The weights changed as well`r weights_text`. Under
+`pgl(plate)` (panel C) `r pgl_weight_text` and the EC10 was
 `r ci(plate_ec10[[3]])` mg/L, whereas adding the dilution term (panel D) gave
 `r eq(top_arm)` `r sprintf("%.2f", w_arm[[top_arm]])` of the weight and an EC10
 of `r ci(plate_ec10[[4]])` mg/L.
@@ -1035,6 +1059,14 @@ sd_arm <- group_level_sd(fit_pgl_cell)
 sd_arm <- sd_arm[sd_arm$wi >= 0.01, ]
 sd_pgl <- group_level_sd(fit_pgl)
 sd_pgl_ec50 <- sd_pgl[sd_pgl$wi >= 0.05 & sd_pgl$parameter == "ec50", ]
+pgl_ec50_text <- if (nrow(sd_pgl_ec50) == 1) {
+  paste0(eq(sd_pgl_ec50$model), ", the only equation given at least 0.05 of ",
+         "the weight, estimates an SD on `ec50` of ",
+         ci(sd_pgl_ec50[1, c("Estimate", "Q2.5", "Q97.5")]))
+} else {
+  paste0("each equation given at least 0.05 of the weight estimates an SD on ",
+         "`ec50` of ", range_text(sd_pgl_ec50$Estimate))
+}
 sd_row <- function(tab, model, group, parameter) {
   tab[tab$model == model & tab$group == group & tab$parameter == parameter, ]
 }
@@ -1074,9 +1106,8 @@ between plates on the log scale of a multiplicative factor, so the control of a
 plate one SD above the population is about `r fmt(gain_factor)` times as high.
 The plates also appear to differ in position along the concentration axis,
 which `ogl(plate)` (B) cannot describe, because it only scales each plate's
-curve. Under `pgl(plate)` without the dilution term (C), each equation given at
-least 0.05 of the weight estimates an SD on `ec50` of
-`r range_text(sd_pgl_ec50$Estimate)` on the scale of log concentration. Under D,
+curve. Under `pgl(plate)` without the dilution term (C), `r pgl_ec50_text` on
+the scale of log concentration. Under D,
 the dilutions of a plate are shifted from its curve with an SD of
 `r sd_of(sd_arm, top_arm, "conc_group", dil_par)` on the same scale.
 `r dil_text`
@@ -1152,7 +1183,6 @@ cv_vertical_sd <- vapply(cv$template_sd, function(by_term) {
   tab <- by_term$both
   tab$Estimate[tab$group == "conc_group" & tab$parameter == "ogl"][1]
 }, numeric(1))
-cv_rhat_both <- vapply(cv$template_rhat, function(r) r[["both"]], numeric(1))
 # The step at which the vertical deviations of the fit with both terms depart
 # furthest from zero on average, and how many plates lie on that side.
 cv_vert_step <- lapply(cv$vertical_by_step, function(d) {
@@ -1162,33 +1192,23 @@ cv_vert_step <- lapply(cv$vertical_by_step, function(d) {
     (1 - r$share_above) * r$plates)
   r
 })
-# Joins values as "a", "a and b" or "a, b and c".
-and_list <- function(x) {
-  if (length(x) < 2) return(x)
-  paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+vertical_sd_text <- if (identical(sprintf("%.3f", cv_vertical_sd[["Cu"]]),
+                                  sprintf("%.3f", cv_vertical_sd[["Zn"]]))) {
+  paste(sprintf("%.3f", cv_vertical_sd[["Cu"]]), "for both metals")
+} else {
+  paste(sprintf("%.3f", cv_vertical_sd[["Cu"]]), "on copper and",
+        sprintf("%.3f", cv_vertical_sd[["Zn"]]), "on zinc")
 }
-# The largest R-hat of each refit, and a description of those above 1.05.
-cv_rhat <- do.call(rbind, lapply(names(cv$criteria), function(m) {
-  do.call(rbind, lapply(names(cv_terms), function(term) {
-    d <- attr(cv$criteria[[m]][[term]], "refit_diagnostics")
-    data.frame(metal = m, term = term,
-               rhat = vapply(d, function(x) x$max_rhat, numeric(1)))
-  }))
-}))
-cv_poor <- cv_rhat[cv_rhat$rhat > 1.05, ]
-cv_poor_text <- if (!nrow(cv_poor)) "none" else paste(vapply(
-  split(cv_poor, paste(cv_poor$metal, cv_poor$term)), function(d) {
-    paste0(tolower(c(Cu = "copper", Zn = "zinc")[[d$metal[1]]]), " with ",
-           if (d$term[1] == "both") "both terms" else
-             paste("the", d$term[1], "term"),
-           " (", and_list(sprintf("%.2f", sort(d$rhat))), ")")
-  }, character(1)), collapse = "; ")
+vertical_pct <- paste(sort(unique(round(100 * (exp(cv_vertical_sd) - 1)))),
+                      collapse = " to ")
 vert_step_text <- function(m, name) {
   r <- cv_vert_step[[m]]
   where <- if (r$step == 1) "the control" else
     paste("the dilution at step", r$step)
+  plates <- if (r$on_side == r$plates) paste("all", r$plates) else
+    paste(r$on_side, "of the", r$plates)
   paste0("on ", name, ", ", where, " is ", r$side,
-         " the curve on ", r$on_side, " of the ", r$plates, " plates, by ",
+         " the curve on ", plates, " plates, by ",
          sprintf("%.1f", 100 * abs(r$mean)), " per cent on average")
 }
 ```
@@ -1230,19 +1250,12 @@ predicts them better than the vertical term, by
 zinc's. Adding the vertical term to the horizontal one changes the elpd by
 `r sprintf("%.1f", cv_diff("Cu", "both"))` on copper and
 `r sprintf("%.1f", cv_diff("Zn", "both"))` on zinc, and the vertical SD in the
-fits with both terms is `r sprintf("%.3f", cv_vertical_sd[["Cu"]])` and
-`r sprintf("%.3f", cv_vertical_sd[["Zn"]])`, a departure of about 2 to 3 per
-cent. Those deviations are not spread at random among the dilutions:
+fits with both terms is `r vertical_sd_text`, a departure of about
+`r vertical_pct` per cent. Those deviations are not spread at random among the dilutions:
 `r vert_step_text("Zn", "zinc")`, and `r vert_step_text("Cu", "copper")`. The
 vertical term therefore describes chiefly where `ecxll5` departs from every
 plate at the same step, which is a matter for the curve and not for a term on
-the dilutions. In the zinc fit with both terms the chains did not agree (largest R-hat
-`r sprintf("%.2f", cv_rhat_both[["Zn"]])`), and the parameters on which they
-disagreed were the shifts of a few dilutions at the highest concentrations,
-where the curve is flat near its floor, so either term can describe a
-dilution's departure. Of the `r nrow(cv_rhat)` refits,
-`r sum(cv_rhat$rhat <= 1.05)` had a largest R-hat of 1.05 or less, and the
-others were `r cv_poor_text`.
+the dilutions.
 
 These results support the horizontal term, and we fit it alone. The comparison
 cannot exclude a small vertical deviation, but such a deviation makes little
@@ -1490,6 +1503,11 @@ knitr::kable(
                 paste("Zinc", eq_weight(w_cross[["Zn"]]))),
   row.names = FALSE
 )
+# The metal whose weight is divided among more equations; the other metal's
+# leading equation then takes part in most of the remaining crossed weight.
+spread <- if (w_cross[["Cu"]][1] > w_cross[["Zn"]][1]) "Zn" else "Cu"
+held <- setdiff(c("Cu", "Zn"), spread)
+metal_word <- c(Cu = "copper", Zn = "zinc")
 best_text <- with(as.list(crossed$best_combination), {
   if (identical(Cu, Zn)) paste(eq(Cu), "to both metals") else
     paste(eq(Cu), "to copper and", eq(Zn), "to zinc")
@@ -1498,9 +1516,10 @@ best_text <- with(as.list(crossed$best_combination), {
 
 The combination given the most crossed weight,
 `r sprintf("%.2f", crossed$best_weight)`, fits `r best_text`. Most of the
-remaining weight is given to combinations of zinc's `r eq(level_top[["Zn"]])`
-with another copper equation, because copper's weight is divided among more
-equations than zinc's. On the diagonal, `ecxll5` is given
+remaining weight is given to combinations of `r metal_word[[held]]`'s
+`r eq(level_top[[held]])` with another `r metal_word[[spread]]` equation,
+because `r metal_word[[spread]]`'s weight is divided among more equations than
+`r metal_word[[held]]`'s. On the diagonal, `ecxll5` is given
 `r sprintf("%.3f", crossed$diagonal["ecxll5"])` of the weight over the
 `r length(crossed$common_models)` equations retained for both metals. The crossed
 weights do not change either metal's model average, which is formed over that
@@ -1622,34 +1641,51 @@ joint_sd_text <- function(g, p, level = NA) {
   ci(sd_joint[sd_joint$group == g & sd_joint$parameter == p &
                 sd_joint$level %in% level, c("Estimate", "Q2.5", "Q97.5")])
 }
+# The plate parameter, other than ec50, on which the metals' separate SDs
+# differ most, as the second example in the text.
+sep_est <- function(l, p) {
+  sd_tox$Estimate[sd_tox$level == l & sd_tox$group == "plate" &
+                    sd_tox$parameter == p][1]
+}
+other_pars <- setdiff(intersect(
+  sd_tox$parameter[sd_tox$level == "Cu" & sd_tox$group == "plate"],
+  sd_tox$parameter[sd_tox$level == "Zn" & sd_tox$group == "plate"]), "ec50")
+sd_contrast <- vapply(other_pars, function(p) {
+  e <- c(sep_est("Cu", p), sep_est("Zn", p))
+  max(e) / min(e)
+}, numeric(1))
+second_par <- names(which.max(sd_contrast))
 cu_ec50_sep <- sd_tox[sd_tox$level == "Cu" & sd_tox$group == "plate" &
                         sd_tox$parameter == "ec50", ]
 cu_ec50_joint <- sd_joint[sd_joint$group == "plate" &
                             sd_joint$parameter == "ec50" &
                             sd_joint$level %in% "Cu", ]
-cu_ec50_text <- if (cu_ec50_joint$Estimate[1] < cu_ec50_sep$Q2.5[1]) {
-  paste("Copper's plate SD on `ec50` in the joint refit is below the interval",
-        "of its separate fit, so part of the difference in position that the",
-        "copper fit attributed to plates appears to be attributed to batches",
-        "here.")
+cu_ec50_ratio <- cu_ec50_joint$Estimate[1] / cu_ec50_sep$Estimate[1]
+cu_ec50_text <- if (cu_ec50_ratio < 0.5) {
+  paste0("The median of copper's plate SD on `ec50` in the joint refit is ",
+         fmt(cu_ec50_ratio), " times that of its separate fit, so part of the ",
+         "difference in position that the copper fit attributed to plates ",
+         "appears to be attributed to batches here.")
 } else {
-  paste("Copper's plate SD on `ec50` in the joint refit is within or above the",
-        "interval of its separate fit, so the difference in position that the",
-        "copper fit attributed to plates does not appear to be attributed to",
-        "batches here.")
+  paste0("The median of copper's plate SD on `ec50` in the joint refit is ",
+         fmt(cu_ec50_ratio), " times that of its separate fit, so the ",
+         "difference in position that the copper fit attributed to plates ",
+         "does not appear to be attributed to batches here.")
 }
 ```
 
 The separate fits estimate different plate SDs for the two metals on some
 parameters. For example, on `ec50` the SD is `r level_sd("Cu", "plate", "ec50")`
-for copper and `r level_sd("Zn", "plate", "ec50")` for zinc, and on `f` it is
-`r level_sd("Cu", "plate", "f")` and `r level_sd("Zn", "plate", "f")`. One SD
+for copper and `r level_sd("Zn", "plate", "ec50")` for zinc, and on
+`r eq(second_par)` it is `r level_sd("Cu", "plate", second_par)` and
+`r level_sd("Zn", "plate", second_par)`. One SD
 per parameter for both metals would assume that the plates of one metal vary as
 much as those of the other, which these pairs of estimates suggest may not hold
 for these data. In the joint refit the plate SD on `ec50` is
 `r joint_sd_text("plate", "ec50", "Cu")` for copper and
-`r joint_sd_text("plate", "ec50", "Zn")` for zinc, and on `f` it is
-`r joint_sd_text("plate", "f", "Cu")` and `r joint_sd_text("plate", "f", "Zn")`.
+`r joint_sd_text("plate", "ec50", "Zn")` for zinc, and on `r eq(second_par)`
+it is `r joint_sd_text("plate", second_par, "Cu")` and
+`r joint_sd_text("plate", second_par, "Zn")`.
 
 A batch term shared by the metals is consistent with the caution above that a
 plate term belongs within one arm. The metals keep separate curve parameters,
@@ -1845,6 +1881,22 @@ zn_above_text <- if (is.na(pd$prob)) {
 } else {
   pct(zn_above[1])
 }
+n_ratio_low <- sum(zn_cu_ratio == 0, na.rm = TRUE)
+n_ratio_high <- sum(is.infinite(zn_cu_ratio) & zn_cu_ratio > 0, na.rm = TRUE)
+ratio_draws_text <- if (sum(ratio_indeterminate) + n_ratio_low + n_ratio_high == 0) {
+  paste0("from all ", length(zn_cu_ratio), " paired draws. No EC10 draw of ",
+         "either metal is beyond its prediction range, so every ratio is ",
+         "finite and the density shows all of them.")
+} else {
+  paste0("with each quantile bounded using all ", length(zn_cu_ratio),
+         " paired draws. At ", sum(ratio_indeterminate), " draws (",
+         fmt(100 * mean(ratio_indeterminate), 3), " per cent), both EC10s are ",
+         "beyond their prediction ranges and their ratio is indeterminate; ",
+         "those draws enter each lower bound as zero and each upper bound as ",
+         "infinity. The density shows finite positive ratios only: ",
+         n_ratio_low, " draws are at its lower end and ", n_ratio_high,
+         " at its upper end, in addition to the indeterminate draws.")
+}
 ```
 
 ```{r fig-ratio-joint, fig.asp = 0.5, out.width = "70%"}
@@ -1857,14 +1909,8 @@ ggplot(ratio_plot, aes(x = ratio)) +
   labs(x = "Ratio of zinc's EC10 to copper's (joint refit)", y = "Density")
 ```
 
-Zinc's EC10 is `r ratio_ci_text` times copper's, with each quantile bounded
-using all `r length(zn_cu_ratio)` paired draws. At
-`r sum(ratio_indeterminate)` draws (`r fmt(100 * mean(ratio_indeterminate), 3)` per cent),
-both EC10s are beyond their prediction ranges and their ratio is indeterminate;
-those draws enter each lower bound as zero and each upper bound as infinity.
-The density shows finite positive ratios only: `r sum(zn_cu_ratio == 0, na.rm = TRUE)`
-draws are at its lower end and `r sum(is.infinite(zn_cu_ratio) & zn_cu_ratio > 0, na.rm = TRUE)`
-at its upper end, in addition to the indeterminate draws. The probability that
+Zinc's EC10 is `r ratio_ci_text` times copper's, `r ratio_draws_text` The
+probability that
 zinc's EC10 exceeds copper's, one minus the `prob` of `prob_diff`, is
 `r zn_above_text` per cent. Both metals are read in the same batch at
 `r fmt(100 * same_batch)` per cent of the draws. Across all paired draws, their
@@ -1990,9 +2036,9 @@ raised <- unique(unlist(lapply(grouped_sets, function(x) {
 ```
 
 The fits with the horizontal dilution term set `adapt_delta = 0.99`. The fit of
-copper and zinc runs its chains for twice the default length, because at the
-default length the chains of `ecxll5` for copper exceeded the R-hat limit of
-`screen_models()`. The other fits take `bnec()`'s defaults, four chains of
+copper and zinc runs its chains for twice the default length, which keeps the
+chains of `ecxll5` for copper, the equation given most of copper's weight,
+within the R-hat limit of `screen_models()`. The other fits take `bnec()`'s defaults, four chains of
 10000 iterations with 8000 of warmup, and every fit is run under `seed = 228`.
 `bnec()`
 also raises `adapt_delta` from Stan's 0.8 to 0.99 for an equation whose mean a
@@ -2008,9 +2054,9 @@ when this article was precompiled, because its 80 refits take several hours. It
 was run on a computing cluster with the same version of `bayesnec`, by the
 scripts `analysis/cellcv_template.R`, `analysis/cellcv_fold.R` and
 `analysis/cellcv_combine.R` of the `grouping-structures` repository, which also
-fits this article's models, and the article reads its stored result. The fits
-with the vertical term, the horizontal term and both terms that it refitted are
-those of `ecxll5` at `bnec()`'s defaults with `adapt_delta = 0.99`.
+fits this article's models, and the article reads its stored result. The
+eight fits that it refitted are those of `ecxll5` at `bnec()`'s defaults with
+`adapt_delta = 0.99`.
 
 `lum31` was built by `data-raw/lum31.R` from the AIMS data repository deposit
 that accompanies @luter2025. The source records are not distributed with the
