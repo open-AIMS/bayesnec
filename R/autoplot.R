@@ -621,8 +621,8 @@ plot_mark_dots <- function(dots, mark) {
 #'
 #' @param object A fit whose NSEC is requested.
 #' @param dots Additional arguments to \code{\link{nsec}}.
-#' @param xform \code{NULL} for the recorded scale, or \code{identity} for the
-#' fitted scale, which the caller then puts on the axis.
+#' @param xform The caller's predictor transform, or \code{identity} for a
+#' fitted axis.
 #' @param with_ecx Whether ECx and NSEC share the additional arguments.
 #' @return The \code{\link{nsec}} return value.
 #' @noRd
@@ -632,6 +632,25 @@ plot_nsec <- function(object, dots = list(), xform = identity,
   x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
   do.call(nsec, c(list(object), dots,
                   list(xform = xform, x_scale = x_scale)))
+}
+
+#' Take one level's mark from a grouped or joint estimator result
+#'
+#' A pooled result is one vector for all panels. A per-level table stores the
+#' censoring prefixes in separate columns, so restore them for the labels.
+#' @param result The return value of \code{ecx()} or \code{nsec()}.
+#' @param level The panel's level.
+#' @return Three estimates with their censoring prefixes.
+#' @noRd
+plot_level_mark <- function(result, level) {
+  if (!is.data.frame(result)) return(result)
+  row <- result[match(level, result$level), , drop = FALSE]
+  cols <- names(row)[!names(row) %in% c("level", grep("^bound_", names(row),
+                                                 value = TRUE))]
+  out <- unlist(row[1, cols], use.names = TRUE)
+  bound <- unlist(row[1, paste0("bound_", cols)], use.names = FALSE)
+  attr(out, "censored_summary") <- list(bound = bound)
+  out
 }
 
 #' Recorded values for labelling estimates drawn on the fitted axis
@@ -948,11 +967,7 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
       ecx_dots$dpar <- dpar
       ecx_vals <- plot_ecx(x, x$fit$family$family, ecx_dots,
-                           if (recorded) NULL else identity)
-      if (!recorded && x_scale != "fitted") {
-        ecx_vals <- to_axis_scale(ecx_vals, bdat, x$bayesnecformula,
-                                  x_grid_raw, axis_xform)
-      }
+                           if (x_scale == "fitted") identity else xform)
       out <- bind_ecx(out, ecx_vals, if (x_scale == "fitted") {
         fitted_axis_labels(ecx_vals, x, x_grid_raw)
       } else {
@@ -963,12 +978,8 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       nsec_dots <- list(...)
       nsec_dots$dpar <- dpar
       nsec_vals <- plot_nsec(x, nsec_dots,
-                             if (recorded) NULL else identity,
+                             if (x_scale == "fitted") identity else xform,
                              with_ecx = add_ecx)
-      if (!recorded && x_scale != "fitted") {
-        nsec_vals <- to_axis_scale(nsec_vals, bdat, x$bayesnecformula,
-                                   x_grid_raw, axis_xform)
-      }
       out <- bind_nsec(out, nsec_vals, if (x_scale == "fitted") {
         fitted_axis_labels(nsec_vals, x, x_grid_raw)
       } else {
@@ -1457,11 +1468,7 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
     ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
     ecx_vals <- plot_ecx(x, x$mod_fits[[1]]$fit$family$family,
                          ecx_dots,
-                         if (recorded) NULL else identity)
-    if (!recorded && x_scale != "fitted") {
-      ecx_vals <- to_axis_scale(ecx_vals, bdat, manec_formula, x_grid_raw,
-                                axis_xform)
-    }
+                         if (x_scale == "fitted") identity else xform)
     out <- bind_ecx(out, ecx_vals, if (x_scale == "fitted") {
       fitted_axis_labels(ecx_vals, x, x_grid_raw)
     } else {
@@ -1470,12 +1477,8 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   }
   if (add_nsec) {
     nsec_vals <- plot_nsec(x, list(...),
-                           if (recorded) NULL else identity,
+                           if (x_scale == "fitted") identity else xform,
                            with_ecx = add_ecx)
-    if (!recorded && x_scale != "fitted") {
-      nsec_vals <- to_axis_scale(nsec_vals, bdat, manec_formula, x_grid_raw,
-                                 axis_xform)
-    }
     out <- bind_nsec(out, nsec_vals, if (x_scale == "fitted") {
       fitted_axis_labels(nsec_vals, x, x_grid_raw)
     } else {
@@ -1508,6 +1511,10 @@ ggbnec_data.bayesnecgroupfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
                                          xform = NULL, ..., group = NULL,
                                          x_scale = c("recorded", "fitted"),
                                          which = "combined", add_nsec = FALSE) {
+  chk_lgl(add_nec)
+  chk_lgl(add_ecx)
+  chk_lgl(add_nsec)
+  check_xform(xform)
   check_plot_single_curve(which, x)
   check_plot_dpar(list(...), x)
   if (isTRUE(add_ecx)) {
@@ -1515,11 +1522,37 @@ ggbnec_data.bayesnecgroupfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   }
   x_scale <- plot_x_scale(x, x_scale, xform)
   panel_group <- is.null(group) || identical(group, x$group_var)
+  mark_xform <- if (x_scale == "fitted") identity else xform
+  if (add_ecx) {
+    ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
+    family <- scale_source_fit(x$fits[[1]])$fit$family$family
+    ecx_result <- plot_ecx(x, family, ecx_dots, mark_xform)
+  }
+  if (add_nsec) {
+    nsec_result <- plot_nsec(x, list(...), mark_xform, with_ecx = add_ecx)
+  }
   pieces <- once_stale_ne_warning(x, lapply(seq_along(x$fits), function(i) {
-    out <- ggbnec_data(x$fits[[i]], add_nec = add_nec, add_ecx = add_ecx,
-                       add_nsec = add_nsec,
+    out <- ggbnec_data(x$fits[[i]], add_nec = add_nec,
                        xform = xform, x_scale = x_scale, ...,
                        group = if (panel_group) NULL else group)
+    if (add_ecx) {
+      ecx_vals <- plot_level_mark(ecx_result, x$levels[i])
+      if (is.null(attr(ecx_vals, "ecx_val"))) {
+        attr(ecx_vals, "ecx_val") <- if (is.null(ecx_dots$ecx_val)) 10 else
+          ecx_dots$ecx_val
+      }
+      out <- bind_ecx(out, ecx_vals, if (x_scale == "fitted") {
+        fitted_axis_labels(ecx_vals, x$fits[[i]],
+                           scale_source_fit(x$fits[[i]])$pred_vals$data$x)
+      } else ecx_vals)
+    }
+    if (add_nsec) {
+      nsec_vals <- plot_level_mark(nsec_result, x$levels[i])
+      out <- bind_nsec(out, nsec_vals, if (x_scale == "fitted") {
+        fitted_axis_labels(nsec_vals, x$fits[[i]],
+                           scale_source_fit(x$fits[[i]])$pred_vals$data$x)
+      } else nsec_vals)
+    }
     out$panel <- factor(rep(x$levels[i], nrow(out)), levels = x$levels)
     if (panel_group) {
       out$group <- out$panel

@@ -821,31 +821,70 @@ test_that("grouped panels mark their own NSEC and ECx", {
   skip_on_cran()
   grouped <- structure(
     list(fits = list(a = nec4param, b = ecx4param), group_var = "site",
-         levels = c("a", "b")),
+         levels = c("a", "b"),
+         n = c(a = nrow(nec4param$fit$data),
+               b = nrow(ecx4param$fit$data))),
     class = c("bayesnecgroupfit", "bnecfit")
   )
+  grouped$fits$b$fit$data$x <- grouped$fits$b$fit$data$x + 0.2
+  expected_nsec <- quiet_marks(nsec(grouped, sig_val = 0.05,
+                                    x_control = "shared", resolution = 50))
+  expected_ecx <- quiet_marks(ecx(grouped, ecx_val = 10,
+                                  x_control = "shared", resolution = 50))
+  expect_false(isTRUE(all.equal(expected_nsec$Q50[1], expected_nsec$Q50[2])))
+  expect_false(isTRUE(all.equal(expected_ecx$Q50[1], expected_ecx$Q50[2])))
   data <- quiet_marks(ggbnec_data(grouped, add_nec = FALSE,
                                   add_nsec = TRUE, add_ecx = TRUE,
                                   ecx_val = 10, type = "absolute",
                                   sig_val = 0.05,
+                                  x_control = "shared",
                                   resolution = 50))
   for (level in grouped$levels) {
-    fit <- grouped$fits[[level]]
     expect_equal(marked_values(data, "nsec_vals", level),
-                 as.numeric(quiet_marks(nsec(fit, sig_val = 0.05,
-                                             resolution = 50))))
+                 unname(unlist(expected_nsec[expected_nsec$level == level,
+                                            c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
     expect_equal(marked_values(data, "ecx_vals", level),
-                 as.numeric(quiet_marks(ecx(fit, ecx_val = 10,
-                                            resolution = 50))))
+                 unname(unlist(expected_ecx[expected_ecx$level == level,
+                                           c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
   }
   plot <- quiet_marks(autoplot(grouped, nec = FALSE, nsec = TRUE, ecx = TRUE,
                                ecx_val = 10, type = "absolute",
-                               sig_val = 0.05, resolution = 50))
+                               sig_val = 0.05, x_control = "shared",
+                               resolution = 50))
   expect_equal(levels(plot$layers[[1]]$data$model),
                c("site = a", "site = b"))
   expect_equal(sum(vapply(plot$layers, function(layer) {
     inherits(layer$geom, "GeomVline")
   }, logical(1))), 2L)
+  panels <- c(a = "site = a", b = "site = b")
+  expect_built_marks(plot, "firebrick4", expected_nsec, panels)
+  expect_built_marks(plot, "dodgerblue4", expected_ecx, panels)
+
+  pooled <- quiet_marks(nsec(grouped, sig_val = 0.05, pool = "mean_estimate",
+                             resolution = 50))
+  pooled_plot <- quiet_marks(autoplot(grouped, nec = FALSE, nsec = TRUE,
+                                      sig_val = 0.05, pool = "mean_estimate",
+                                      resolution = 50))
+  expect_built_marks(pooled_plot, "firebrick4", pooled, panels)
+})
+
+test_that("custom xform marks equal quantiles of transformed draws", {
+  skip_on_cran()
+  xform <- function(x) x^3
+  for (fit in list(nec4param, manec_example)) {
+    expected_nsec <- quiet_marks(nsec(fit, xform = xform, resolution = 50))
+    expected_ecx <- quiet_marks(ecx(fit, xform = xform, resolution = 50))
+    plot <- quiet_marks(autoplot(fit, nec = FALSE, nsec = TRUE, ecx = TRUE,
+                                 xform = xform, type = "absolute",
+                                 resolution = 50))
+    panel <- as.character(unique(plot$layers[[1]]$data$model))[1]
+    expect_built_marks(plot, "firebrick4", expected_nsec,
+                       c(one = panel))
+    expect_built_marks(plot, "dodgerblue4", expected_ecx,
+                       c(one = panel))
+  }
 })
 
 test_that("NSEC marks respect recorded and fitted predictor scales", {

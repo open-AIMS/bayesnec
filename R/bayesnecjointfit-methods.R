@@ -704,6 +704,14 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   recorded <- x_scale == "recorded" && plot_reads_recorded(bdat, xform)
   est_xform <- if (recorded) NULL else identity
   axis_xform <- if (is.null(xform)) identity else xform
+  mark_xform <- if (x_scale == "fitted") identity else xform
+  if (add_ecx) {
+    ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
+    ecx_result <- plot_ecx(x, x$fit$family$family, ecx_dots, mark_xform)
+  }
+  if (add_nsec) {
+    nsec_result <- plot_nsec(x, list(...), mark_xform, with_ecx = add_ecx)
+  }
   pieces <- lapply(x$levels, function(lev) {
     curve <- joint_level_curve(x, lev, x_scale = x_scale)
     e_df <- data.frame(x_e = c(curve$x, rev(curve$x)),
@@ -736,12 +744,10 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       })
     }
     if (add_ecx) {
-      ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
-      ecx_vals <- plot_ecx(joint_level_fit(x, lev), x$fit$family$family,
-                           ecx_dots, est_xform)
-      if (!recorded && x_scale != "fitted") {
-        ecx_vals <- to_axis_scale(ecx_vals, bdat, x$bayesnecformula, curve$x,
-                                  axis_xform)
+      ecx_vals <- plot_level_mark(ecx_result, lev)
+      if (is.null(attr(ecx_vals, "ecx_val"))) {
+        attr(ecx_vals, "ecx_val") <- if (is.null(ecx_dots$ecx_val)) 10 else
+          ecx_dots$ecx_val
       }
       out <- bind_ecx(out, ecx_vals, if (x_scale == "fitted") {
         fitted_axis_labels(ecx_vals, x, r_all$x_r)
@@ -750,12 +756,7 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       })
     }
     if (add_nsec) {
-      nsec_vals <- plot_nsec(joint_level_fit(x, lev), list(...), est_xform,
-                             with_ecx = add_ecx)
-      if (!recorded && x_scale != "fitted") {
-        nsec_vals <- to_axis_scale(nsec_vals, bdat, x$bayesnecformula,
-                                   curve$x, axis_xform)
-      }
+      nsec_vals <- plot_level_mark(nsec_result, lev)
       out <- bind_nsec(out, nsec_vals, if (x_scale == "fitted") {
         fitted_axis_labels(nsec_vals, x, r_all$x_r)
       } else {
