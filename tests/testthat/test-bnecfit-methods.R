@@ -794,7 +794,8 @@ test_that("c with one ordinary or hurdle fit has no coercion warning", {
   expect_false(any(grepl("coercing argument", ordinary$warnings,
                          fixed = TRUE)))
 
-  hurdle <- structure(list(growth = nec4param, survival = nec4param),
+  hurdle <- structure(list(growth = nec4param, survival = nec4param,
+                           y_var = "y"),
                       class = c("bayesnechurdlefit", "bnecfit"))
   combined <- collect_warnings(c(hurdle))
   expect_s3_class(combined$value, "bayesnechurdlefit")
