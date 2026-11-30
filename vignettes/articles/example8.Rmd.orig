@@ -611,48 +611,21 @@ place <- function(nsec, ec10) {
 }
 ```
 
-We draw each fit with `autoplot()`, and add the EC10 and NSEC of Table 3 with
-`mark_estimate()`, a function defined below (Figure 5).
+We draw each fit with `autoplot()`, which marks the EC10 and NSEC of Table 3
+where `ecx = TRUE` and `nsec = TRUE` (Figure 5).
 
-```{r estimate-marks}
-# autoplot() draws an ECx in this blue.
-ec10_colour <- "dodgerblue4"
-nsec_colour <- "darkorange3"
-# `est` holds Q50, Q2.5 and Q97.5, and a column for each facet variable.
-mark_estimate <- function(est, name, colour, vjust) {
-  est$label <- paste0(name, ": ", fmt(est$Q50), " (", fmt(est$Q2.5), "-",
-                      fmt(est$Q97.5), ")")
-  list(
-    geom_vline(data = est, aes(xintercept = Q50), colour = colour,
-               linewidth = 0.5),
-    geom_vline(data = est, aes(xintercept = Q2.5), colour = colour,
-               linetype = 2, linewidth = 0.2),
-    geom_vline(data = est, aes(xintercept = Q97.5), colour = colour,
-               linetype = 2, linewidth = 0.2),
-    geom_text(data = est, aes(label = label), x = Inf, y = Inf, hjust = 1.1,
-              vjust = vjust, size = 3, colour = colour)
-  )
-}
-# One row of `est` from the vector ecx() or nsec() returns for a model set.
-est_row <- function(v, ...) {
-  v <- unname(unlist(v))[1:3]
-  data.frame(..., Q50 = v[1], Q2.5 = v[2], Q97.5 = v[3])
-}
-```
-
-```{r fig-conc-group, fig.show = "hold", out.width = "80%", fig.asp = 0.73, fig.alt = "Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC.", fig.cap = "**Figure 5.** The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term (top), with the vertical term `ogl(conc_group)` (middle) and with the horizontal term `(ec50 | conc_group) + (nec | conc_group)` (bottom). Each point is one well, coloured by its dilution, and in the middle and bottom plots each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds."}
-plot_one_plate <- function(x, ec10, nsec, title) {
-  # Mark the EC10 and NSEC of Table 3 in place of autoplot()'s no-effect mark.
+```{r fig-conc-group, fig.show = "hold", out.width = "80%", fig.asp = 0.73, fig.alt = "Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC.", fig.cap = "**Figure 5.** The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term (top), with the vertical term `ogl(conc_group)` (middle) and with the horizontal term `(ec50 | conc_group) + (nec | conc_group)` (bottom). Each point is one well, coloured by its dilution, and in the middle and bottom plots each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
+plot_one_plate <- function(x, title) {
+  # nec = FALSE drops the default no-effect mark, which is not the NSEC of
+  # Table 3; ecx and nsec mark the EC10 and NSEC.
   autoplot(x, group = "conc_group", group_aes = "colour", nec = FALSE,
-           point_alpha = 0.5) +
-    mark_estimate(est_row(nsec), "NSEC", nsec_colour, vjust = 1.5) +
-    mark_estimate(est_row(ec10), "EC10", ec10_colour, vjust = 3.2) +
+           ecx = TRUE, nsec = TRUE, ecx_val = 10, point_alpha = 0.5) +
     log_x + rlu_axes + theme(legend.position = "none") +
     ggtitle(title)
 }
-plot_one_plate(fit_plain, ec10_plain, nsec_plain, "No term")
-plot_one_plate(fit_ogl, ec10_ogl, nsec_ogl, "Vertical")
-plot_one_plate(fit_shift, ec10_shift, nsec_shift, "Horizontal")
+plot_one_plate(fit_plain, "No term")
+plot_one_plate(fit_ogl, "Vertical")
+plot_one_plate(fit_shift, "Horizontal")
 ```
 
 ```{r one-plate-text, include = FALSE}
@@ -813,38 +786,16 @@ nsec_range <- range(vapply(plate_nsec, function(v) v[[1]], numeric(1)))
 ec10_span <- vapply(plate_ec10, function(v) v[[3]] / v[[2]], numeric(1))
 ```
 
-```{r fig-plate-terms, fig.width = 8, fig.asp = 0.85, out.width = "100%", fig.alt = "Four panels, A to D, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (panels A to D). Each point is one well, and each thin line joins one plate's observed means, coloured by plate; these do not change between panels. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in panels B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds."}
-plate_panels <- c("(A) No plate term", "(B) ogl(plate)", "(C) pgl(plate)",
+```{r fig-plate-terms, fig.show = "hold", out.width = "49%", fig.asp = 0.85, fig.alt = "Four plots, A to D, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (A to D, left to right and top to bottom). Each point is one well, coloured by plate, and in B to D the mean readings of each plate are joined by a line. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
+plate_titles <- c("(A) No plate term", "(B) ogl(plate)", "(C) pgl(plate)",
                   "(D) pgl(plate) and dilution term")
-plate_plot <- do.call(rbind, Map(function(x, panel) {
-  d <- ggbnec_data(x, add_nec = FALSE, group = "plate")
-  d$panel <- panel
-  d
-}, plate_fits, plate_panels))
-plate_plot$panel <- factor(plate_plot$panel, levels = plate_panels)
-plate_band <- filter(plate_plot, !is.na(y_ci))
-plate_obs <- filter(plate_plot, !is.na(y_r))
-by_panel <- function(est) {
-  do.call(rbind, Map(est_row, est,
-                     panel = factor(plate_panels, levels = plate_panels)))
+for (i in seq_along(plate_fits)) {
+  print(autoplot(plate_fits[[i]], group = "plate", group_aes = "colour",
+                 nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
+                 point_alpha = 0.3) +
+          log_x + rlu_axes + theme(legend.position = "none") +
+          ggtitle(plate_titles[i]))
 }
-
-ggplot() +
-  geom_polygon(data = plate_band, aes(x = x_e, y = y_ci), fill = "grey75",
-               alpha = 0.5) +
-  geom_point(data = plate_obs, aes(x = x_r, y = y_r, colour = group),
-             alpha = 0.3, size = 0.6) +
-  stat_summary(data = plate_obs, aes(x = x_r, y = y_r, colour = group,
-                                     group = group),
-               fun = mean, geom = "line", linewidth = 0.3) +
-  geom_line(data = filter(plate_band, !is.na(y_e)), aes(x = x_e, y = y_e),
-            linetype = 2) +
-  mark_estimate(by_panel(plate_nsec), "NSEC", nsec_colour, vjust = 1.5) +
-  mark_estimate(by_panel(plate_ec10), "EC10", ec10_colour, vjust = 3.2) +
-  facet_wrap(~panel, ncol = 2) +
-  log_x + rlu_axes + theme_classic() +
-  theme(legend.position = "none", strip.background = element_blank(),
-        strip.text = element_text(hjust = 0))
 ```
 
 ```{r bands-plate, include = FALSE}
@@ -901,9 +852,8 @@ plate_nsec_text <- paste(
 )
 ```
 
-The observations, and the thin lines that join each plate's observed means, do
-not change between panels. The panels differ only in the fitted curve, its band,
-and the EC10 and NSEC.
+The observations do not change between the four fits, which differ only in the
+fitted curve, its band, and the EC10 and NSEC.
 
 Without a plate term (panel A), the differences in gain between plates are
 counted as residual variation, and one curve is fitted to the wells of all
@@ -1109,18 +1059,12 @@ knitr::kable(
 )
 ```
 
-`autoplot()` draws one panel for each level of a `bnec_group()` fit, and we
-add each metal's EC10 and NSEC from Table 6 to its panel (Figure 7).
+`autoplot()` draws one panel for each level of a `bnec_group()` fit, and marks
+each with that metal's EC10 and NSEC from Table 6 (Figure 7).
 
-```{r fig-metals, fig.asp = 0.5, out.width = "95%", fig.alt = "Two panels, copper and zinc at 15 minutes, each with the readings, the population curve of that metal's separate fit, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 7.** The copper and zinc readings at 15 minutes, with the model-averaged curve of each metal's separate fit (dashed line, the population curve, with each plate's deviation at zero) and its 95% credible interval (grey band). The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds."}
-# autoplot() names each panel in a column called `model`.
-by_level <- function(tab) {
-  data.frame(model = paste0(fits_tox$group_var, " = ", tab$level),
-             tab[, c("Q50", "Q2.5", "Q97.5")])
-}
-autoplot(fits_tox, nec = FALSE, point_alpha = 0.5) +
-  mark_estimate(by_level(level_nsec), "NSEC", nsec_colour, vjust = 1.5) +
-  mark_estimate(by_level(level_ec10), "EC10", ec10_colour, vjust = 3.2) +
+```{r fig-metals, fig.asp = 0.5, out.width = "95%", fig.alt = "Two panels, copper and zinc at 15 minutes, each with the readings, the population curve of that metal's separate fit, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 7.** The copper and zinc readings at 15 minutes, with the model-averaged curve of each metal's separate fit (dashed line, the population curve, with each plate's deviation at zero) and its 95% credible interval (grey band). The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
+autoplot(fits_tox, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
+         point_alpha = 0.5) +
   log_x + rlu_axes
 ```
 
@@ -1304,11 +1248,12 @@ twice and independently. `bnec_joint()` refits the levels of a `bnec_group()`
 fit as one model, in which each level keeps its own curve parameters and a
 group-level term can span the levels (see `?bnec_joint`).
 
-Without `model`, `bnec_joint()` fits each level the equation its own weights
-favour, which may differ between levels. However, `bnec_joint()` accepts a
-group-level term only where one equation is fitted to each level, because
-levels fitted with different equations share no parameter on which the term
-could be written, so `model` names one equation to be fitted to both metals. We use
+Where its formula names a set of equations, or no formula is given,
+`bnec_joint()` fits each level the equation its own weights favour, which may
+differ between levels. However, `bnec_joint()` accepts a group-level term only
+where one equation is fitted to each level, because levels fitted with
+different equations share no parameter on which the term could be written, so
+the `crf()` of the formula below names one equation for both metals. We use
 `ecxll5`, the equation given the most weight at both levels
 (`r sprintf("%.2f", level_weights[["Cu"]]["ecxll5"])` for copper and
 `r sprintf("%.2f", level_weights[["Zn"]]["ecxll5"])` for zinc) and on the
@@ -1325,7 +1270,7 @@ default would fit one for each level:
 
 ```{r fit-metals-joint, results = "hide"}
 fits_tox_joint <- bnec_joint(
-  fits_tox, model = "ecxll5",
+  fits_tox,
   formula = rlu_cens | cens(censoring) ~ crf(log(conc), "ecxll5") +
     pgl(gr(plate, by = toxicant)) + (ec50 | conc_group) +
     (ec50 | batch) + disp("power"),
