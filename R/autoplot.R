@@ -12,6 +12,9 @@
 #' @param ... Additional arguments to be passed to \code{\link{ggbnec_data}}.
 #' @param nec Should NEC values be added to the plot? Defaults to TRUE.
 #' @param ecx Should ECx values be added to the plot? Defaults to FALSE.
+#' @param nsec Should the NSEC from \code{\link{nsec}} be added to the plot?
+#' Defaults to FALSE. For grouped and joint fits, each panel uses its own
+#' level's estimate.
 #' @param xform \code{NULL}, the default, or a function. See
 #' \code{\link{ggbnec_data}}.
 #' @param x_scale \code{"recorded"} (the default) draws the predictor as
@@ -84,6 +87,7 @@
 #' autoplot(nec4param)
 #' autoplot(nec4param, nec = FALSE)
 #' autoplot(nec4param, ecx = TRUE, ecx_val = 50, xlab = "Concentration")
+#' autoplot(nec4param, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10)
 #'
 #' # plot model averaged predictions
 #' autoplot(manec_example)
@@ -115,6 +119,7 @@ NULL
 #'
 #' @export
 autoplot.bayesnecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
+                                 nsec = FALSE,
                                  xform = NULL, group = NULL,
                                  group_aes = c("line", "colour"),
                                  point_alpha = 1,
@@ -124,6 +129,7 @@ autoplot.bayesnecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   x <- object
   chk_lgl(nec)
   chk_lgl(ecx)
+  chk_lgl(nsec)
   group_aes <- match.arg(group_aes)
   check_xform(xform)
   check_point_alpha(point_alpha)
@@ -133,7 +139,7 @@ autoplot.bayesnecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   summ <- summary(x, ecx = FALSE, x_scale = "fitted") |>
     suppressWarnings() |>
     suppressMessages()
-  dat <- ggbnec_data(x, add_nec = nec, add_ecx = ecx,
+  dat <- ggbnec_data(x, add_nec = nec, add_ecx = ecx, add_nsec = nsec,
                      xform = xform, x_scale = x_scale, group = group,
                      which = which, ...)
   x_axis <- attr(dat, "x_axis")
@@ -157,7 +163,7 @@ autoplot.bayesnecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   # Several curves of one fit share the predictor, so they are laid out as
   # autoplot.bayesnechurdlefit() lays them out: one row, the x axis shared.
   several <- length(blocks) > 1
-  ggbnec(dat, nec = nec, ecx = ecx, group = !is.null(group),
+  ggbnec(dat, nec = nec, ecx = ecx, nsec = nsec, group = !is.null(group),
          group_aes = group_aes, group_label = group_label,
          group_fitted = !identical(attr(dat, "group_fitted"), FALSE),
          point_alpha = point_alpha, x_axis = x_axis, xlab = xlab,
@@ -212,6 +218,7 @@ autoplot.bayesnecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
 #'
 #' @export
 autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
+                                   nsec = FALSE,
                                    xform = NULL, model = NULL,
                                    average = TRUE, plot = TRUE, ask = TRUE,
                                    newpage = TRUE, multi_facet = TRUE,
@@ -223,6 +230,7 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   x <- object
   chk_lgl(nec)
   chk_lgl(ecx)
+  chk_lgl(nsec)
   group_aes <- match.arg(group_aes)
   check_xform(xform)
   check_point_alpha(point_alpha)
@@ -245,10 +253,12 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   chk_lgl(newpage)
   chk_lgl(multi_facet)
   if (is.null(shown$model)) {
-    avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, xform = xform,
+    avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, nsec = nsec,
+                                   xform = xform,
                                    x_scale = x_scale, group = group,
                                    group_aes = group_aes, ...)
-    return(ggbnec(avg$data, nec = nec, ecx = ecx, group = !is.null(group),
+    return(ggbnec(avg$data, nec = nec, ecx = ecx, nsec = nsec,
+                  group = !is.null(group),
                   group_aes = group_aes, group_label = avg$group_label,
                   group_fitted = avg$group_fitted,
                   point_alpha = point_alpha, x_axis = avg$x_axis,
@@ -272,7 +282,7 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
         rownames_to_column(var = "tag")
     }, .id = "model")
     plot_data <- lapply(all_fits, function(fit) {
-      ggbnec_data(fit, add_nec = nec, add_ecx = ecx,
+      ggbnec_data(fit, add_nec = nec, add_ecx = ecx, add_nsec = nsec,
                   xform = xform, x_scale = x_scale, group = group, ...)
     })
     group_label <- plot_group_label(plot_data[[1]], group, group_aes)
@@ -285,7 +295,8 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
     # Join the labels by equation name before the titles replace it.
     dat$model <- unname(titles[dat$model])
     if (shown$average) {
-      avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, xform = xform,
+      avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, nsec = nsec,
+                                     xform = xform,
                                      x_scale = x_scale, group = group,
                                      group_aes = group_aes,
                                      ...)
@@ -296,7 +307,8 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
                           levels = c(manec_average_label,
                                      unname(titles[sort(unique(shown$model))])))
     }
-    ggbnec(dat, nec = nec, ecx = ecx, group = !is.null(group),
+    ggbnec(dat, nec = nec, ecx = ecx, nsec = nsec,
+           group = !is.null(group),
            group_aes = group_aes, group_label = group_label,
            group_fitted = group_fitted, point_alpha = point_alpha,
            x_axis = x_axis, xlab = xlab, ylab = ylab)
@@ -310,11 +322,11 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
     plots <- vector(mode = "list", length = length(all_fits) + n_average)
     for (i in seq_along(plots)) {
       if (i <= n_average) {
-        avg <- manec_average_plot_data(x, nec = nec, ecx = ecx,
+        avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, nsec = nsec,
                                        xform = xform, x_scale = x_scale,
                                        group = group,
                                        group_aes = group_aes, ...)
-        plots[[i]] <- ggbnec(avg$data, nec = nec, ecx = ecx,
+        plots[[i]] <- ggbnec(avg$data, nec = nec, ecx = ecx, nsec = nsec,
                              group = !is.null(group), group_aes = group_aes,
                              group_label = avg$group_label,
                              group_fitted = avg$group_fitted,
@@ -326,6 +338,7 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
           suppressWarnings() |>
           suppressMessages()
         dat_j <- ggbnec_data(all_fits[[j]], add_nec = nec, add_ecx = ecx,
+                             add_nsec = nsec,
                              xform = xform, x_scale = x_scale,
                              group = group, ...)
         x_axis <- attr(dat_j, "x_axis")
@@ -333,7 +346,8 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
         plots[[i]] <- dat_j |>
           mutate(model = unname(titles[j]),
                  tag = rownames(.env$summ_j$nec_vals)) |>
-          ggbnec(nec = nec, ecx = ecx, group = !is.null(group),
+          ggbnec(nec = nec, ecx = ecx, nsec = nsec,
+                 group = !is.null(group),
                  group_aes = group_aes, group_label = group_label,
                  group_fitted = !identical(
                    attr(dat_j, "group_fitted"), FALSE
@@ -371,12 +385,14 @@ manec_average_label <- "Model averaged predictions"
 #' @importFrom rlang .env
 #'
 #' @noRd
-manec_average_plot_data <- function(x, nec, ecx, xform, x_scale, group, group_aes,
+manec_average_plot_data <- function(x, nec, ecx, nsec, xform, x_scale,
+                                    group, group_aes,
                                     ...) {
   summ <- summary(x, ecx = FALSE, x_scale = "fitted") |>
     suppressWarnings() |>
     suppressMessages()
-  dat <- ggbnec_data(x, add_nec = nec, add_ecx = ecx, xform = xform,
+  dat <- ggbnec_data(x, add_nec = nec, add_ecx = ecx, add_nsec = nsec,
+                     xform = xform,
                      x_scale = x_scale, group = group, ...)
   group_label <- plot_group_label(dat, group, group_aes)
   list(
@@ -563,6 +579,61 @@ bind_ecx <- function(data, ecx_vals, label_vals = ecx_vals) {
   rbind(data, df)
 }
 
+#' Add the NSEC and its interval to a plotting frame
+#'
+#' @param data A plotting frame.
+#' @param nsec_vals The median, lower and upper estimates on the axis scale.
+#' @param label_vals The corresponding values on the labelled scale.
+#' @return A plotting frame with three NSEC rows.
+#' @noRd
+bind_nsec <- function(data, nsec_vals, label_vals = nsec_vals) {
+  data$nsec_vals <- NA_real_
+  data$nsec_labs <- NA_character_
+  data$nsec_labs_l <- NA_character_
+  data$nsec_labs_u <- NA_character_
+  df <- data[1:3, ]
+  df[] <- NA
+  cens <- attr(nsec_vals, "censored_summary")
+  df$nsec_vals <- nsec_vals
+  df$nsec_labs[1] <- censored_label(label_vals, cens, 1)
+  df$nsec_labs_l[1] <- censored_label(label_vals, cens, 2)
+  df$nsec_labs_u[1] <- censored_label(label_vals, cens, 3)
+  rbind(data, df)
+}
+
+#' Select estimator arguments when both ECx and NSEC marks are requested
+#'
+#' @param dots The plotting call's additional arguments.
+#' @param mark Either \code{"ecx"} or \code{"nsec"}.
+#' @return A list of arguments.
+#' @noRd
+plot_mark_dots <- function(dots, mark) {
+  if (mark == "ecx") {
+    dots$sig_val <- NULL
+  } else {
+    dots$ecx_val <- NULL
+    dots$type <- NULL
+  }
+  dots
+}
+
+#' The NSEC a plotting method annotates
+#'
+#' @param object A fit whose NSEC is requested.
+#' @param dots Additional arguments to \code{\link{nsec}}.
+#' @param xform \code{NULL} for the recorded scale, or \code{identity} for the
+#' fitted scale, which the caller then puts on the axis.
+#' @param with_ecx Whether ECx and NSEC share the additional arguments.
+#' @return The \code{\link{nsec}} return value.
+#' @noRd
+plot_nsec <- function(object, dots = list(), xform = identity,
+                      with_ecx = FALSE) {
+  if (with_ecx) dots <- plot_mark_dots(dots, "nsec")
+  x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
+  do.call(nsec, c(list(object), dots,
+                  list(xform = xform, x_scale = x_scale)))
+}
+
 #' Recorded values for labelling estimates drawn on the fitted axis
 #'
 #' The fitted axis is labelled in recorded units, so an estimate placed on it
@@ -589,11 +660,13 @@ fitted_axis_labels <- function(values, object, x_grid_raw) {
 #' a \code{\link{bayesnecjointfit}} returned by \code{\link{bnec_joint}}.
 #' @param add_nec Should NEC values be added to the plot? Defaults to TRUE.
 #' @param add_ecx Should ECx values be added to the plot? Defaults to FALSE.
+#' @param add_nsec Should NSEC values be added to the plot? Defaults to FALSE.
 #' @param xform \code{NULL}, the default, or a function. Where \code{crf()}
 #' does not transform the predictor inline, a function is applied to the
 #' predictor and to the estimates. Where it does, the predictor is on the
-#' recorded scale, and the estimates are those \code{\link{nec}} and
-#' \code{\link{ecx}} return by default, which are on that scale. A function
+#' recorded scale, and the estimates are those \code{\link{nec}},
+#' \code{\link{ecx}} and \code{\link{nsec}} return by default, which are on
+#' that scale. A function
 #' other than \code{identity} is then applied to the estimates on the
 #' transformed scale instead, as the estimators apply it.
 #' @param x_scale \code{"recorded"} (the default) returns the predictor in
@@ -609,7 +682,9 @@ fitted_axis_labels <- function(values, object, x_grid_raw) {
 #' group-level variable, or independently fitted \code{bayesnecgroupfit}
 #' panels use it. A
 #' \code{bayesnecgroupfit} returns its fitted grouping variable automatically.
-#' @param ... Additional arguments to be passed to \code{\link{ecx}}. By
+#' @param ... Additional arguments to be passed to \code{\link{ecx}} and
+#' \code{\link{nsec}} when their marks are requested. \code{ecx_val} and
+#' \code{type} apply only to ECx; \code{sig_val} applies only to NSEC. By
 #' default, function \code{\link{ecx}} returns EC10. \code{dpar} is refused:
 #' select a block with \code{which}.
 #' @param which For a \code{\link{bayesnecfit}} with a two-block family, the
@@ -647,7 +722,7 @@ fitted_axis_labels <- function(values, object, x_grid_raw) {
 ggbnec_data <- function(x, add_nec = TRUE, add_ecx = FALSE,
                         xform = NULL, ..., group = NULL,
                         x_scale = c("recorded", "fitted"),
-                        which = "combined") {
+                        which = "combined", add_nsec = FALSE) {
   UseMethod("ggbnec_data")
 }
 
@@ -810,9 +885,10 @@ add_end_ticks <- function(ticks, observed, formula) {
 ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
                                     xform = NULL, ..., group = NULL,
                                     x_scale = c("recorded", "fitted"),
-                                    which = "combined") {
+                                    which = "combined", add_nsec = FALSE) {
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
+  chk_lgl(add_nsec)
   check_xform(xform)
   check_plot_dpar(list(...), x)
   blocks <- plot_blocks(x, which)
@@ -869,7 +945,7 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       })
     }
     if (add_ecx) {
-      ecx_dots <- list(...)
+      ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
       ecx_dots$dpar <- dpar
       ecx_vals <- plot_ecx(x, x$fit$family$family, ecx_dots,
                            if (recorded) NULL else identity)
@@ -881,6 +957,22 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
         fitted_axis_labels(ecx_vals, x, x_grid_raw)
       } else {
         ecx_vals
+      })
+    }
+    if (add_nsec) {
+      nsec_dots <- list(...)
+      nsec_dots$dpar <- dpar
+      nsec_vals <- plot_nsec(x, nsec_dots,
+                             if (recorded) NULL else identity,
+                             with_ecx = add_ecx)
+      if (!recorded && x_scale != "fitted") {
+        nsec_vals <- to_axis_scale(nsec_vals, bdat, x$bayesnecformula,
+                                   x_grid_raw, axis_xform)
+      }
+      out <- bind_nsec(out, nsec_vals, if (x_scale == "fitted") {
+        fitted_axis_labels(nsec_vals, x, x_grid_raw)
+      } else {
+        nsec_vals
       })
     }
     if (two_block) {
@@ -1305,9 +1397,10 @@ joint_block_ne <- function(object, dpar) {
 ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
                                       xform = NULL, ..., group = NULL,
                                       x_scale = c("recorded", "fitted"),
-                                      which = "combined") {
+                                      which = "combined", add_nsec = FALSE) {
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
+  chk_lgl(add_nsec)
   # Check xform as the bayesnecfit method does. Otherwise mutate() fails with
   # an error that names neither the argument nor the remedy.
   check_xform(xform)
@@ -1361,7 +1454,9 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
     })
   }
   if (add_ecx) {
-    ecx_vals <- plot_ecx(x, x$mod_fits[[1]]$fit$family$family, list(...),
+    ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
+    ecx_vals <- plot_ecx(x, x$mod_fits[[1]]$fit$family$family,
+                         ecx_dots,
                          if (recorded) NULL else identity)
     if (!recorded && x_scale != "fitted") {
       ecx_vals <- to_axis_scale(ecx_vals, bdat, manec_formula, x_grid_raw,
@@ -1371,6 +1466,20 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       fitted_axis_labels(ecx_vals, x, x_grid_raw)
     } else {
       ecx_vals
+    })
+  }
+  if (add_nsec) {
+    nsec_vals <- plot_nsec(x, list(...),
+                           if (recorded) NULL else identity,
+                           with_ecx = add_ecx)
+    if (!recorded && x_scale != "fitted") {
+      nsec_vals <- to_axis_scale(nsec_vals, bdat, manec_formula, x_grid_raw,
+                                 axis_xform)
+    }
+    out <- bind_nsec(out, nsec_vals, if (x_scale == "fitted") {
+      fitted_axis_labels(nsec_vals, x, x_grid_raw)
+    } else {
+      nsec_vals
     })
   }
   if (!is.null(group)) {
@@ -1398,7 +1507,7 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
 ggbnec_data.bayesnecgroupfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
                                          xform = NULL, ..., group = NULL,
                                          x_scale = c("recorded", "fitted"),
-                                         which = "combined") {
+                                         which = "combined", add_nsec = FALSE) {
   check_plot_single_curve(which, x)
   check_plot_dpar(list(...), x)
   if (isTRUE(add_ecx)) {
@@ -1408,6 +1517,7 @@ ggbnec_data.bayesnecgroupfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   panel_group <- is.null(group) || identical(group, x$group_var)
   pieces <- once_stale_ne_warning(x, lapply(seq_along(x$fits), function(i) {
     out <- ggbnec_data(x$fits[[i]], add_nec = add_nec, add_ecx = add_ecx,
+                       add_nsec = add_nsec,
                        xform = xform, x_scale = x_scale, ...,
                        group = if (panel_group) NULL else group)
     out$panel <- factor(rep(x$levels[i], nrow(out)), levels = x$levels)
@@ -1445,6 +1555,7 @@ ggbnec_data.bayesnecgroupfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
 #'
 #' @export
 autoplot.bayesnecgroupfit <- function(object, ..., nec = TRUE, ecx = FALSE,
+                                      nsec = FALSE,
                                       xform = NULL, group = NULL,
                                       group_aes = c("line", "colour"),
                                       point_alpha = 1,
@@ -1452,11 +1563,13 @@ autoplot.bayesnecgroupfit <- function(object, ..., nec = TRUE, ecx = FALSE,
                                       xlab = "Predictor", ylab = NULL) {
   chk_lgl(nec)
   chk_lgl(ecx)
+  chk_lgl(nsec)
   group_aes <- match.arg(group_aes)
   check_xform(xform)
   check_point_alpha(point_alpha)
   x_scale <- plot_x_scale(object, x_scale, xform)
   dat <- ggbnec_data(object, add_nec = nec, add_ecx = ecx,
+                     add_nsec = nsec,
                      xform = xform, x_scale = x_scale, group = group, ...)
   x_axis <- attr(dat, "x_axis")
   tags <- vapply(object$fits, function(fit) {
@@ -1477,7 +1590,7 @@ autoplot.bayesnecgroupfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   } else {
     NULL
   }
-  ggbnec(dat, nec = nec, ecx = ecx, group = show_group,
+  ggbnec(dat, nec = nec, ecx = ecx, nsec = nsec, group = show_group,
          group_aes = group_aes, group_label = group_label,
          group_fitted = !identical(attr(dat, "group_fitted"), FALSE),
          point_alpha = point_alpha, x_axis = x_axis, xlab = xlab,
@@ -1520,7 +1633,7 @@ check_point_alpha <- function(point_alpha) {
 #' @importFrom rlang .data
 #'
 #' @noRd
-ggbnec <- function(x, nec = TRUE, ecx = FALSE, group = FALSE,
+ggbnec <- function(x, nec = TRUE, ecx = FALSE, nsec = FALSE, group = FALSE,
                    group_aes = c("line", "colour"), group_label = NULL,
                    group_fitted = TRUE, point_alpha = 1,
                    x_axis = NULL, xlab = "Predictor", ylab = "Response",
@@ -1636,6 +1749,21 @@ ggbnec <- function(x, nec = TRUE, ecx = FALSE, group = FALSE,
                                              .data$ecx_labs_u, ")")),
                 x = Inf, y = Inf, hjust = 1.1, vjust = 5.5, size = 3,
                 colour = "dodgerblue4")
+  }
+  if (nsec) {
+    ltys <- rep(c(1, 2, 2), length(unique(x$model)))
+    lwds <- rep(c(0.5, 0.2, 0.2), length(unique(x$model)))
+    out <- out +
+      geom_vline(data = x |> filter(!is.na(.data$nsec_vals)),
+                 mapping = aes(xintercept = .data$nsec_vals),
+                 linetype = ltys, colour = "firebrick4",
+                 lwd = lwds) +
+      geom_text(data = x |> filter(!is.na(.data$nsec_labs)),
+                mapping = aes(label = paste0("NSEC: ", .data$nsec_labs,
+                                             " (", .data$nsec_labs_l, "-",
+                                             .data$nsec_labs_u, ")")),
+                x = Inf, y = Inf, hjust = 1.1, vjust = 3.5, size = 3,
+                colour = "firebrick4")
   }
   axis_scale <- if (is.null(x_axis)) {
     scale_x_continuous(labels = function(x) signif(x, 2))

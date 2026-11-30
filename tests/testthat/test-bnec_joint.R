@@ -1068,6 +1068,40 @@ test_that("autoplot and ggbnec_data carry the level of a joint refit", {
   expect_equal(levels(p$layers[[1]]$data$model), c("site = a", "site = b"))
 })
 
+test_that("joint panels mark each level's NSEC and ECx", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  data <- suppressWarnings(suppressMessages(
+    ggbnec_data(f$joint, add_nec = FALSE, add_nsec = TRUE,
+                add_ecx = TRUE, ecx_val = 10, type = "absolute",
+                sig_val = 0.05,
+                resolution = 50)
+  ))
+  for (level in f$joint$levels) {
+    own <- bayesnec:::joint_level_fit(f$joint, level)
+    expected_nsec <- suppressWarnings(suppressMessages(
+      nsec(own, sig_val = 0.05, resolution = 50)
+    ))
+    expected_ecx <- suppressWarnings(suppressMessages(
+      ecx(own, ecx_val = 10, resolution = 50)
+    ))
+    panel <- data[data$panel == level, , drop = FALSE]
+    expect_equal(unname(panel$nsec_vals[!is.na(panel$nsec_vals)]),
+                 as.numeric(expected_nsec))
+    expect_equal(unname(panel$ecx_vals[!is.na(panel$ecx_vals)]),
+                 as.numeric(expected_ecx))
+  }
+  plot <- suppressWarnings(suppressMessages(
+    autoplot(f$joint, nec = FALSE, nsec = TRUE, ecx = TRUE,
+             ecx_val = 10, type = "absolute", sig_val = 0.05,
+             resolution = 50)
+  ))
+  expect_equal(levels(plot$layers[[1]]$data$model), c("site = a", "site = b"))
+  expect_equal(sum(vapply(plot$layers, function(layer) {
+    inherits(layer$geom, "GeomVline")
+  }, logical(1))), 2L)
+})
+
 # Mock grouped weights to select different equations, then fit the composed
 # posterior and separate level comparisons. This avoids fitting a full
 # two-equation model set at every level.
