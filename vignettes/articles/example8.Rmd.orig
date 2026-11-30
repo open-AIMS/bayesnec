@@ -735,10 +735,10 @@ plot_one_plate(fit_shift, ec10_shift, nsec_shift, "Horizontal")
 ub_ratio <- c(fmt(ec10_ogl[[3]] / ec10_plain[[3]]),
               fmt(ec10_shift[[3]] / ec10_plain[[3]]))
 ub_text <- if (ub_ratio[1] == ub_ratio[2]) {
-  paste(ub_ratio[1], "times as large with either term")
+  paste(ub_ratio[1], "times that without a term, with either term")
 } else {
-  paste(ub_ratio[1], "and", ub_ratio[2],
-        "times as large with each term, respectively")
+  paste(ub_ratio[1], "and", ub_ratio[2], "times that without a term, with",
+        "the vertical and the horizontal term respectively")
 }
 ```
 
