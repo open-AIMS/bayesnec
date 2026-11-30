@@ -91,7 +91,8 @@ joint_fit_cache <- local({
   function() {
     if (is.null(cached)) {
       cached <<- suppressWarnings(suppressMessages(bnec_joint(
-        hurdle_fit_cache(), formula = y ~ crf(x, "nec3param", survival = "nec3param"),
+        hurdle_fit_cache(),
+        formula = y ~ crf(x, "nec3param", survival = "nec3param") + pgl(plate),
         iter = 300, warmup = 150,
         chains = 2, seed = 556, refresh = 0, resolution = 40
       )))
@@ -122,7 +123,7 @@ toxicant_joint_cache <- local({
         seed = 558, refresh = 0, resolution = 40
       )))
       cached <<- suppressWarnings(suppressMessages(bnec_joint(
-        grouped, model = "ecx4param",
+        grouped,
         formula = y ~ crf(x, "ecx4param") + ogl(gr(plate, by = tox)),
         iter = 300, warmup = 150, chains = 2, seed = 558, refresh = 0
       )))
