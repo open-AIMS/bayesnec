@@ -447,7 +447,10 @@ one [@rudemo1989random]. Errors in preparing a serial dilution have also been
 modelled as Berkson errors in immunoassays, on the log concentration and shared
 by the replicates of a dilution [@racinepoon1991estimation;
 @higgins1998serial], although there each error accumulates down the series,
-whereas the term used here treats the dilutions of a plate as independent. The
+whereas the term used here treats the dilutions of a plate as independent. Part
+of an accumulated error is shared by every dilution of a plate, and the plate
+term used below describes that part, so the independent term approximates the
+remainder. The
 wells could also share a
 condition that acts on the response, which would displace the dilution
 vertically (Figure 1d). The two forms differ in where they act: a horizontal
@@ -495,7 +498,7 @@ fit_shift <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
 `screen_models()` tests each equation of a set against R-hat, the effective
 sample size and the number of divergent transitions, drops those that fail, and
 recomputes the model weights over the rest (section 3 of [A complete analysis
-workflow][e9] gives the cut-offs). We read all estimates from the screened sets.
+workflow][e9] gives the cut-offs). We take all estimates from the screened sets.
 
 ```{r quiet-rstan, include = FALSE}
 invisible(requireNamespace("rstan", quietly = TRUE))
@@ -534,8 +537,8 @@ each of those dilutions.
 `group_level_sd()` returns the SD of each group-level term for each equation,
 beside that equation's weight. The SD of the vertical term is on the log scale
 of a factor on the mean, and that of the horizontal term on the scale of log
-concentration. Each equation estimates its own SD, so an SD is read against the
-weight of the equation that estimated it: an equation given almost no weight
+concentration. Each equation estimates its own SD, so an SD is interpreted
+against the weight of the equation that estimated it: an equation given almost no weight
 describes its own curve and says little about the model average.
 
 ```{r sd-conc-group}
@@ -637,7 +640,7 @@ est_row <- function(v, ...) {
 }
 ```
 
-```{r fig-conc-group, fig.show = "hold", out.width = "80%", fig.asp = 0.6, fig.alt = "Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC.", fig.cap = "**Figure 5.** The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term (top), with the vertical term `ogl(conc_group)` (middle) and with the horizontal term `(ec50 | conc_group) + (nec | conc_group)` (bottom). Each point is one well, coloured by its dilution, and in the middle and bottom plots each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds."}
+```{r fig-conc-group, fig.show = "hold", out.width = "80%", fig.asp = 0.73, fig.alt = "Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC.", fig.cap = "**Figure 5.** The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term (top), with the vertical term `ogl(conc_group)` (middle) and with the horizontal term `(ec50 | conc_group) + (nec | conc_group)` (bottom). Each point is one well, coloured by its dilution, and in the middle and bottom plots each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds."}
 plot_one_plate <- function(x, ec10, nsec, title) {
   # Mark the EC10 and NSEC of Table 3 in place of autoplot()'s no-effect mark.
   autoplot(x, group = "conc_group", group_aes = "colour", nec = FALSE,
@@ -671,11 +674,11 @@ a deviation, so the curve is informed by eleven dilution means, each with its ow
 departure, and not by 44 wells treated as independent. On one plate there is
 one dilution per concentration, so each dilution's deviation is also its
 concentration's departure from the curve, and the EC10 interval widens with
-either form. A model-averaged interval is also read against the weights and the
-estimates of the equations behind it (Table 3).
+either form. A model-averaged interval is also interpreted against the weights
+and the estimates of the equations behind it (Table 3).
 
-The EC10 is read where the curve has fallen 10 per cent below the fitted
-control, whereas the NSEC is read where the curve falls below the 0.01 quantile
+The EC10 is estimated where the curve has fallen 10 per cent below the fitted
+control, whereas the NSEC is estimated where the curve falls below the 0.01 quantile
 of the posterior of the control (the fitted mean at the lowest concentration),
 so the NSEC also depends on how precisely the control is estimated, and there
 the two forms differ. The vertical term applies the same deviation at the
@@ -716,8 +719,8 @@ population curve. Without a deviation on the position of each plate's curve
 have to describe each plate's shift along the concentration axis. We call D the
 arm structure, because it is the structure fitted to each metal below.
 
-A plate spans the series, so `ecx()` and `nsec()` read a fit with a plate term
-from each observed plate's own curve, with all of that plate's deviations, and
+A plate spans the series, so `ecx()` and `nsec()` estimate from a fit with a
+plate term using each observed plate's own curve, with all of that plate's deviations, and
 measure each plate against its own control (its fitted mean at its lowest
 concentration). The plates are then pooled by mixing their posterior draws in
 proportion to each plate's number of observations, so the estimate describes
@@ -725,11 +728,11 @@ the `r n_distinct(zn15$plate)` plates that were tested and not a new plate.
 The curve and band that `autoplot()` and `ggbnec_data()` draw are those of the
 population curve, with every plate's deviation at zero. The band is therefore
 the credible interval of the mean response of a typical plate, and it does not
-include the differences between plates. The EC10 and NSEC are read from the
-plates' own curves, so their lines need not fall where the plotted curve has
+include the differences between plates. The EC10 and NSEC are estimated from
+the plates' own curves, so their lines need not fall where the plotted curve has
 fallen by 10 per cent or below the 0.01 quantile of its control. `pool` selects
 another combination (e.g. one estimate per plate with `pool = "none"`), and `x_control` sets the concentration at which each
-plate's control is read (see `?ecx`). The dilution term in D is set to zero in
+plate's control is estimated (see `?ecx`). The dilution term in D is set to zero in
 these predictions, as on the single plate, because each dilution is observed at
 one concentration, so the curve with no shift is the response at the stated
 concentration.
@@ -888,7 +891,7 @@ nsec_text <- if (all(nsec_below)) {
          paste("panels", paste(LETTERS[1:4][!nsec_below], collapse = ", ")))
 }
 plate_nsec_text <- paste(
-  "Under a plate term, each plate's control is read from that plate's own",
+  "Under a plate term, each plate's control is estimated from that plate's own",
   "curve, which the plate's wells determine closely, so the 0.01 quantile of",
   "the posterior of its control is close to the fitted control, and the curve",
   "crosses it before it has fallen by 10 per cent. A plate term therefore does",
@@ -1223,7 +1226,7 @@ For zinc, under `r eq(level_top[["Zn"]])`, the observed mean is within the
 simulated span at `r if (!length(mean_out[["Zn"]])) "every dilution step" else paste("every step except", step_text(mean_out[["Zn"]]))`,
 and the residual SD is `r sd_text[["Zn"]]`. For copper, the observed mean is
 outside the simulated span at `r step_text(cu_mean_steps)``r cu_floor_text`,
-and the residual SD is `r sd_text[["Cu"]]`. `r if (length(cu_mean_steps) && all(cu_mean_steps >= 7)) paste0(eq(level_top[["Cu"]]), " therefore does not follow copper's readings as they approach the floor, well above the concentrations at which the EC10 and NSEC are read.") else ""`
+and the residual SD is `r sd_text[["Cu"]]`. `r if (length(cu_mean_steps) && all(cu_mean_steps >= 7)) paste0(eq(level_top[["Cu"]]), " therefore does not follow copper's readings as they approach the floor, well above the concentrations at which the EC10 and NSEC are estimated.") else ""`
 `r cu_control_text`
 
 Each metal's model average is formed over its own equations, so a different
@@ -1534,9 +1537,10 @@ represent, more for `r less_weight`, where `ecxll5` was given less of the
 weight.
 
 Because the metals are estimated in one posterior, `compare_posterior()`
-compares their EC10s draw by draw. Each metal is read at its own observed
-plates, as `ecx()` reads it. The plates are matched on the batches the metals
-share: at each draw both metals are read in the same batch as far as their
+compares their EC10s draw by draw. Each metal's EC10 is estimated at its own
+observed plates, as `ecx()` estimates it. The plates are matched on the batches
+the metals share: at each draw both metals' EC10s are estimated in the same
+batch as far as their
 numbers of observations per batch allow, so that the comparison is made within
 a batch, as in a paired design. The function returns the probability that
 copper's EC10 exceeds zinc's in `prob_diff`. It returns each metal's EC10 draws
@@ -1638,8 +1642,8 @@ span_text <- if (span_identified) {
   paste("Censoring leaves at least one ratio or EC10 interval limit",
         "unidentified, so their interval widths cannot be compared as exact values.")
 }
-# The share of draws at which both metals were read in the same batch. The
-# "level" attribute names the plate and batch each draw was read at.
+# The share of draws at which both metals' EC10s were estimated in the same
+# batch. The "level" attribute names the plate and batch of each draw.
 draw_batch <- lapply(ec10_joint, function(d) {
   sub("^.*batch=([^,]*).*$", "\\1", attr(d, "level"))
 })
@@ -1687,7 +1691,7 @@ ggplot(ratio_plot, aes(x = ratio)) +
 Zinc's EC10 is `r ratio_ci_text` times copper's (Figure 8), `r ratio_draws_text` The
 probability that
 zinc's EC10 exceeds copper's, one minus the `prob` of `prob_diff`, is
-`r zn_above_text` per cent. Both metals are read in the same batch at
+`r zn_above_text` per cent. Both metals' EC10s are estimated in the same batch at
 `r fmt(100 * same_batch)` per cent of the draws. Across all paired draws, their
 EC10s have a Spearman rank correlation of `r fmt(rank_cor)`.
 `r span_text` The separate fits of `fits_tox` share no parameter, so a ratio
