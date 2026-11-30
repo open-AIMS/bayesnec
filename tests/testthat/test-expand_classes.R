@@ -103,7 +103,7 @@ test_that("a stored smooth NSEC reads its control where nsec() does", {
       suppressMessages()
     stored <- bayesnec:::allot_class(stored, c("bayesnecfit", "bnecfit"))
     direct <- suppressWarnings(nsec(stored, x_range = rng, resolution = 200,
-                                    posterior = TRUE, xform = identity))
+                                    posterior = TRUE, x_scale = "fitted"))
     expect_equal(as.numeric(stored$ne_posterior), as.numeric(direct))
     expect_identical(attr(stored$ne_posterior, "censored")[c("above", "below")],
                      attr(direct, "censored")[c("above", "below")])
@@ -529,7 +529,7 @@ expect_stored_index_only <- function(fit) {
   calls <- list(
     ecx = function() ecx(fit),
     nsec = function() nsec(fit),
-    ecnsec = function() ecnsec(fit, nsec = 1.5),
+    ecnsec = function() ecnsec(fit),
     posterior_epred = function() posterior_epred(fit),
     posterior_predict = function() posterior_predict(fit)
   )

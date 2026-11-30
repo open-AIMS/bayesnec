@@ -9,12 +9,16 @@
 #' The crossing is located by linear interpolation between the two grid values
 #' that bracket it, so precision saturates well below the grid spacing.
 #' The default is 500 grid values, matching \pkg{toxval}. A finer grid can
-#' change an interpolated crossing and increases prediction time.
-#' @param xform \code{NULL}, the default, or a function. \code{NULL} returns
-#' the estimate on the scale the predictor was recorded on. A function is
-#' applied to the estimate on the scale the model was fitted on. The two
-#' differ only where \code{crf()} transforms the predictor inline; see
-#' Details.
+#' change an interpolated crossing and increases prediction time. With an
+#' inline predictor transformation the grid is even on the fitted scale.
+#' @param xform \code{NULL} or \code{identity} leaves the estimate on
+#' \code{x_scale}. Any other function is applied on the fitted scale and
+#' requires \code{x_scale = "recorded"} when the predictor is
+#' transformed inline; see Details.
+#' @param x_scale \code{"recorded"} (the default) returns the predictor on
+#' its recorded scale. \code{"fitted"} returns it on the scale fitted by
+#' \code{crf()}. The scales differ only where \code{crf()} transforms the
+#' predictor inline.
 #' @param x_range A range of x values over which to consider extracting NSEC.
 #' @param pool How observed group levels are combined. `"none"` returns
 #' per-level estimates. `"mixture"` gives each posterior draw to one level, in
@@ -95,17 +99,23 @@
 #' the decline term starts, remains available through
 #' \code{\link{curve_params}}.
 #'
-#' The curve is searched on a grid of recorded concentrations. Where
-#' \code{crf()} transforms the predictor inline, as in
-#' \code{crf(log(concentration))}, the NSEC is therefore returned on the
-#' recorded scale without \code{xform}, and no inverse is involved. A supplied
-#' \code{xform} is applied to the NSEC on the transformed scale, so
-#' \code{xform = identity} returns that scale and \code{xform = exp} on
-#' \code{crf(log(concentration))} returns the recorded scale again.
+#' Where \code{crf()} transforms the predictor inline, as in
+#' \code{crf(log(concentration))}, the curve is searched on a grid even on
+#' the fitted scale. The crossing is interpolated there and returned on the
+#' recorded scale through the inverse. \code{x_scale = "fitted"} returns the
+#' fitted-scale crossing. A supplied \code{xform} is applied on that scale;
+#' \code{xform = exp} on \code{crf(log(concentration))} returns the recorded
+#' concentration. If a transformed range endpoint is infinite, as at
+#' \code{log(0)}, the search keeps the recorded grid because no finite grid
+#' spans the fitted interval.
 #'
 #' The attached \code{ecnsec} attribute is the percent effect at the NSEC,
 #' defined as \code{\link{ecx}} defines it under \code{type = "absolute"}:
-#' the decline from the control towards zero.
+#' the decline from the control towards zero. It is the same quantity returned
+#' by \code{\link{ecnsec}} for the same options. It is zero where the NSEC is
+#' the control concentration, and negative where a draw's control is below
+#' the reference and its NSEC is a later crossing: the response there exceeds
+#' that draw's own control.
 #'
 #' The reference is a quantile of the control posterior, so some draws start
 #' at or below it. A draw with a later decreasing crossing takes that crossing.
@@ -162,7 +172,7 @@
 #' the \pkg{brms} distributional parameter. Supplying one where the other is
 #' expected is an error rather than silently ignored.
 #'
-#' @seealso \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
+#' @seealso \code{\link{epx}}, \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
 #'
 #' @return A vector containing the estimated NSEC value, including upper and
 #' lower 95% credible interval bounds, or with \code{posterior = TRUE} the
@@ -254,7 +264,8 @@
 # posterior and dpar follow `...` to match the methods and appear in \usage.
 nsec <- function(object, sig_val = 0.01, resolution = 500,
                  x_range = NA,
-                 xform = NULL, prob_vals = c(0.5, 0.025, 0.975),
+                 xform = NULL,
+                 x_scale = c("recorded", "fitted"), prob_vals = c(0.5, 0.025, 0.975),
                  extrapolate = FALSE, ...,
                  posterior = FALSE, dpar = NULL, pool = NULL,
                  x_control = "own") {
@@ -280,7 +291,9 @@ nsec <- function(object, sig_val = 0.01, resolution = 500,
 #' @export
 nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
                              x_range = NA,
-                             xform = NULL, prob_vals = c(0.5, 0.025, 0.975),
+                             xform = NULL,
+                             x_scale = c("recorded", "fitted"),
+                             prob_vals = c(0.5, 0.025, 0.975),
                              extrapolate = FALSE, ...,
                              posterior = FALSE, dpar = NULL, pool = NULL,
                              x_control = "own") {
@@ -291,7 +304,7 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
   check_sig_val(sig_val)
   check_resolution(resolution)
   chk_flag(posterior)
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   if (length(prob_vals) < 3 | prob_vals[1] < prob_vals[2] |
       prob_vals[1] > prob_vals[3] | prob_vals[2] > prob_vals[3]) {
     stop("prob_vals must include central, lower and upper quantiles,",
@@ -305,14 +318,14 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
         object, level_spec, "nsec",
         function(level, control_value, range_override) {
           nsec(level, sig_val = sig_val, resolution = resolution,
-               x_range = range_override, xform = xform,
+               x_range = range_override, xform = xform, x_scale = x_scale,
                prob_vals = prob_vals, extrapolate = extrapolate,
                posterior = TRUE, dpar = dpar, pool = "none",
                x_control = control_value)
         },
         pool, posterior, prob_vals, x_control, x_range,
         curve_args = list(sig_val = sig_val, resolution = resolution,
-                          xform = xform, prob_vals = prob_vals,
+                          xform = xform, x_scale = x_scale, prob_vals = prob_vals,
                           dpar = dpar, extrapolate = extrapolate)
       ))
     }
@@ -336,19 +349,25 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
   )
   p_samples <- epred_fun(newdata_list$newdata)
   x_vec <- newdata_list$x_vec
+  axis <- if (!is.null(inline_x_transform(object))) {
+    inline_curve_axis(object, x_vec, xform)
+  }
+  if (!is.null(axis)) x_vec <- axis$x
   # Read the control at the control concentration, not the first grid column,
   # so that x_range does not change the reference.
   control <- control_posterior(object, newdata_list$newdata, epred_fun,
                                x_at = control_reading$value)
   reference <- quantile(control, sig_val)
-  # ecnsec is the percent effect at the NSEC, defined as ecx() defines it: the
-  # decline from the control towards zero, not across the fitted range.
-  ecnsecP <- as.numeric((control - reference) / control * 100)
-  ecnsec <- quantile(ecnsecP, probs = prob_vals, na.rm = TRUE)
   # The control is the reference whether or not the curve shows hormesis.
+  control_axis <- if (is.null(axis)) control_reading$value else
+    axis$at(control_reading$value)
   nsec_out <- nsec_from_posterior(p_samples, reference, x_vec,
-                                  control_reading$value,
+                                  control_axis,
                                   control)
+  at_control <- attr(nsec_out, "at_control")
+  ecnsecP <- as.numeric((control - reference) / control * 100)
+  ecnsecP[at_control] <- 0
+  ecnsec <- quantile(ecnsecP, probs = prob_vals, na.rm = TRUE)
   # Draws above and below the range return NA for opposite reasons, so each
   # class has its own warning. Count them before the transformations below,
   # which need not keep the attributes.
@@ -362,8 +381,11 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
   # differ wherever the grid reaches below the control. It is built on the
   # recorded scale and remapped, which swaps the ends under a decreasing crf().
   cens <- censoring_record(max(x_vec), searched_from, above, below)
-  # The default on an inline-transformed fit leaves both on the recorded scale.
-  if (!returns_recorded(object, xform)) {
+  if (!is.null(axis)) {
+    nsec_out <- map_draws(nsec_out, axis$map, cens, "NSEC")
+    if (is.null(xform)) nsec_out[at_control] <- control_reading$value
+    cens <- xform_censoring(cens, axis$map)
+  } else if (!returns_recorded(object, xform)) {
     to_fitted <- function(value) {
       sub_x_transformation(value, object$bayesnecformula)
     }
@@ -398,6 +420,7 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
   # transformation keeps. The censoring record replaces them.
   attr(nsec_out, "n_below_range") <- NULL
   attr(nsec_out, "below_range") <- NULL
+  attr(nsec_out, "at_control") <- NULL
   attr(nsec_out, "x_searched_from") <- NULL
   attr(nsec_out, "censored") <- cens
   nsec_estimate <- summarise_censored(unlist(nsec_out), prob_vals, cens)
@@ -434,7 +457,9 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
 #' @export
 nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 500,
                                x_range = NA,
-                               xform = NULL, prob_vals = c(0.5, 0.025, 0.975),
+                               xform = NULL,
+                               x_scale = c("recorded", "fitted"),
+                               prob_vals = c(0.5, 0.025, 0.975),
                                extrapolate = FALSE, ...,
                                posterior = FALSE, dpar = NULL, pool = NULL,
                                x_control = "own") {
@@ -445,7 +470,7 @@ nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 500,
   check_sig_val(sig_val)
   check_resolution(resolution)
   chk_flag(posterior)
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   if (!is.null(pool)) validate_pool(pool, "nsec")
   x_control <- model_set_control(object, x_control)
   first <- object$mod_fits[[1]]
@@ -455,7 +480,7 @@ nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 500,
     return(finish(model_set_level_estimates(
       object, "nsec",
       function(f) nsec(f, sig_val = sig_val, resolution = resolution,
-                       x_range = x_range, xform = xform,
+                       x_range = x_range, xform = xform, x_scale = x_scale,
                        prob_vals = prob_vals, extrapolate = extrapolate,
                        posterior = TRUE, dpar = dpar, pool = "none",
                        x_control = x_control),
@@ -476,7 +501,7 @@ nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 500,
     mod <- names(object$mod_fits)[x]
     target <- pull_equation(object, mod)
     out <- nsec(target, sig_val = sig_val, resolution = resolution,
-                x_range = x_range, xform = xform, prob_vals = prob_vals,
+                x_range = x_range, xform = xform, x_scale = x_scale, prob_vals = prob_vals,
                 extrapolate = extrapolate,
                 posterior = TRUE, dpar = dpar, pool = pool,
                 x_control = x_control)

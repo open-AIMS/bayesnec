@@ -23,21 +23,26 @@
 
 ### Changed defaults
 
-- `nec()`, `nsec()`, `ecx()`, `ggbnec_data()`, `plot()` and `autoplot()`
-  default to `xform = NULL`, and `summary()` reports on the same scale. Where
+- `nec()`, `nsec()`, `ecx()`, `curve_params()`,
+  `exceedance()`, `ggbnec_data()`, `plot()` and `autoplot()` default to
+  `xform = NULL`, and `summary()` reports on the same scale. Where
   `crf()` transforms the predictor inline, as in `crf(log(concentration))`, an
   estimate is returned on the scale the predictor was recorded on, a
   concentration, where 2.1.3.1 returned it on the transformed scale.
   `compare_estimates()` and `compare_posterior()` compare on the same scale.
   Calls that pass `xform = exp` return estimates on the scale they did
-  before. Write `xform = identity` to keep the transformed scale. A fit whose
+  before. `xform = identity` is equivalent to the default for each
+  estimator. Write `x_scale = "fitted"` to return the transformed scale;
+  the estimators and plotting methods use the same argument. A fit whose
   predictor is an untransformed column is unaffected. See `?nec` (#299).
 
 - The default `resolution` of `ecx()` and `nsec()` is 500 instead of 1000,
   and that of `compare_estimates()` 500 instead of 100. `ecx()` and `nsec()`
   interpolate between grid points to find the concentration at which the
-  curve crosses the target. The grid `bnec()` stores with a fit is unchanged
-  (#325, #527, #578).
+  curve crosses the target. For an inline transformation in `crf()`, these
+  estimators space the search grid evenly on the fitted scale, then invert
+  crossings to recorded concentrations. The grid `bnec()` stores with a fit
+  is unchanged (#325, #527, #578, #604).
 
 - `bnec()` fits on the identity link unless the call writes a link or passes
   a family object held in a variable, which keeps its links. A family
@@ -104,8 +109,12 @@
   gaussian response. The same applies to `compare_estimates()` and
   `compare_posterior()` (#195, #578).
 
-- The `ecnsec_relativeP` attribute of `nsec()` is the percent effect at the
-  NSEC measured from the control (#195).
+- The `ecnsec_relativeP` attribute of `nsec()` is the percent effect at each
+  draw's own NSEC measured from the control, and equals `ecnsec()` under
+  `type = "absolute"`. The effect is zero where the NSEC is the control
+  concentration. It is negative where a draw's control is below the reference
+  and its NSEC is a later crossing, because its response there exceeds its
+  own control (#195, #605).
 
 - `nec()`, `summary()` and the plots report the NSEC as the no-effect estimate
   of the six hormesis threshold equations, `nechorme`, `nechorme4`,
@@ -743,6 +752,9 @@ the same call returns.
 
 ## Other new features
 
+- `epx()` returns the percent effect at a stated concentration, with the
+  control and floor choices used by `ecx()` (#608).
+
 - `predict()`, `plot()` and `autoplot()` on a model set gain `model`, which
   names equations to show alongside or instead of the model average, and
   `average`. `predict()` then returns a list. `all_models` is deprecated and
@@ -789,9 +801,11 @@ the same call returns.
 - `curve_params()` reports the curve parameters of each equation with their
   credible intervals and model weight (#297).
 
-- `ecnsec()` reports the percent effect at a given NSEC, comparing each
-  posterior draw of the control with the same draw of the curve. It refuses a
-  value outside the prediction range (#195, #437, #488).
+- `ecnsec()` returns the percent effect at each posterior draw's own NSEC.
+  It takes `sig_val` to select the control reference and no longer takes
+  `nsec`, `xform` or `x_scale`. For `type = "range"`, draws whose NSEC is
+  above the prediction range have a censored effect. The effect at a stated
+  concentration is returned by `epx()` (#195, #605, #608).
 
 - `amend()` has a method for `bayesnecfit`. Adding an equation returns a model
   set (#176).

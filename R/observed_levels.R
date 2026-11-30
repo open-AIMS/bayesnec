@@ -447,9 +447,9 @@ estimate_observed_levels <- function(object, spec, what, fun, pool,
   label <- what
   keep_metadata <- function(result) {
     attr(result, "toxicity_estimate") <- label
-    if (what %in% c("ecx", "nsec")) {
+    if (what %in% c("ecx", "nsec", "epx")) {
       attr(result, "resolution") <- curve_args$resolution
-      key <- if (identical(what, "ecx")) "ecx_val" else "sig_val"
+      key <- if (identical(what, "ecx")) "ecx_val" else if (identical(what, "epx")) "x" else "sig_val"
       attr(result, key) <- curve_args[[key]]
     }
     result
@@ -919,7 +919,7 @@ level_x_bounds <- function(object) {
 #' @return Draws or their summary, with censoring retained.
 #' @noRd
 mean_curve_estimate <- function(fits, weights, what, dots) {
-  if (!what %in% c("ecx", "nsec", "ecnsec")) {
+  if (!what %in% c("ecx", "nsec", "ecnsec", "epx")) {
     stop("`mean_curve` is unavailable for ", what, "().", call. = FALSE)
   }
   bounds <- t(vapply(fits, level_x_bounds, numeric(2)))
@@ -948,6 +948,7 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
   }
   resolution <- if (is.null(dots$resolution)) 500L else dots$resolution
   x_vec <- seq(low, high, length.out = resolution)
+  original_range <- c(low, high)
   extrapolate <- if (is.null(dots$extrapolate)) FALSE else dots$extrapolate
   lims <- extrapolate_limits(extrapolate,
                              list(lower = low, upper = high),
@@ -987,14 +988,29 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
   } else {
     original <- rep(TRUE, length(x_vec))
   }
+  first <- fits[[1]]
+  if (inherits(first, "bayesmanecfit")) first <- grid_equation(first)
+  if (!is.null(inline_x_transform(first))) {
+    fitted_x <- fitted_curve_grid(
+      first, list(x_vec = seq(original_range[1], original_range[2],
+                              length.out = resolution)),
+      if (is.null(lims)) NULL else grid_lims
+    )
+    if (!is.null(fitted_x)) {
+      x_vec <- fitted_x
+      original <- original_columns(x_vec, original_range)
+      low <- min(x_vec)
+      high <- max(x_vec)
+    }
+  }
   type <- if (is.null(dots$type)) "absolute" else dots$type
-  if (identical(what, "ecnsec") && identical(type, "direct")) {
-    stop("`type = \"direct\"` has no percent effect for ecnsec().",
+  if (what %in% c("ecnsec", "epx") && identical(type, "direct")) {
+    stop("`type = \"direct\"` has no percent effect for ", what, "().",
          call. = FALSE)
   }
   dpar <- dots$dpar
   if (identical(type, "relative") && is.null(dpar) &&
-      what %in% c("ecx", "ecnsec")) {
+      what %in% c("ecx", "ecnsec", "epx")) {
     for (fit in fits) {
       if (is_bayesnechurdlefit(fit)) {
         stop("type = \"relative\" is not defined for a hurdle fit.",
@@ -1008,23 +1024,19 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
       check_combined_relative(family, what)
     }
   }
+  x_epx <- NULL
+  if (identical(what, "epx")) {
+    x_epx <- epx_recorded_x(first, dots$x,
+                             if (is.null(dots$x_scale)) "recorded" else dots$x_scale,
+                             extrapolate, requested)
+    check_epx_range(first, dots$x, x_epx, c(low, high), requested,
+                    if (is.null(dots$x_scale)) "recorded" else dots$x_scale)
+  }
   weights <- weights / sum(weights)
+  at_epx <- NULL
   curve <- NULL
   control <- NULL
   asymptote <- NULL
-  at_nsec <- NULL
-  if (identical(what, "ecnsec")) {
-    xform <- dots$xform
-    if (!is.null(xform) && !is.function(xform)) {
-      stop("`xform` must be a function or NULL.", call. = FALSE)
-    }
-    nsec_use <- if (is.null(xform)) dots$nsec else xform(dots$nsec)
-    if (length(nsec_use) != 1L || !is.finite(nsec_use) ||
-        nsec_use < low || nsec_use > high) {
-      stop("The supplied NSEC lies outside the shared prediction range.",
-           call. = FALSE)
-    }
-  }
   for (i in seq_along(fits)) {
     if (is_bayesnechurdlefit(fits[[i]])) {
       pred <- hurdle_component_preds(fits[[i]], resolution = length(x_vec),
@@ -1037,19 +1049,22 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
     } else {
       part <- level_curve_draws(fits[[i]], x_vec, x_control, type, dpar)
     }
-    if (identical(what, "ecnsec")) {
-      at_part <- if (is_bayesnechurdlefit(fits[[i]])) {
-        curve_draws_at(part$curve, x_vec, nsec_use)
+    if (identical(what, "epx")) {
+      control_at <- if (own) controls[i] else as.numeric(x_control)
+      at_part <- if (isTRUE(x_epx == control_at)) {
+        part$control
+      } else if (is_bayesnechurdlefit(fits[[i]])) {
+        epx_curve_at(part$curve, x_vec, x_epx)
       } else {
-        level_curve_draws(fits[[i]], rep(nsec_use, 2),
-                          x_control, type, dpar)$curve[, 1]
+        level_curve_draws(fits[[i]], rep(x_epx, 2), x_control,
+                          type, dpar)$curve[, 1]
       }
     }
     if (is.null(curve)) {
       curve <- part$curve * weights[i]
       control <- part$control * weights[i]
       asymptote <- rep_len(part$asymptote, length(control)) * weights[i]
-      if (identical(what, "ecnsec")) at_nsec <- at_part * weights[i]
+      if (identical(what, "epx")) at_epx <- at_part * weights[i]
     } else {
       n <- min(nrow(curve), nrow(part$curve))
       curve <- curve[seq_len(n), , drop = FALSE] +
@@ -1057,16 +1072,50 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
       control <- control[seq_len(n)] + part$control[seq_len(n)] * weights[i]
       asymptote <- asymptote[seq_len(n)] +
         rep_len(part$asymptote, n)[seq_len(n)] * weights[i]
-      if (identical(what, "ecnsec")) {
-        at_nsec <- at_nsec[seq_len(n)] + at_part[seq_len(n)] * weights[i]
+      if (identical(what, "epx")) {
+        at_epx <- at_epx[seq_len(n)] + at_part[seq_len(n)] * weights[i]
       }
     }
+  }
+  xform <- dots$xform
+  axis <- if (!is.null(inline_x_transform(first))) {
+    inline_curve_axis(first, x_vec, xform)
+  }
+  x_search <- if (is.null(axis)) x_vec else axis$x
+  if (identical(what, "epx")) {
+    floor <- switch(type, absolute = 0, relative = asymptote,
+                    range = apply(curve[, original, drop = FALSE], 1, min,
+                                  na.rm = TRUE))
+    out <- (control - at_epx) / (control - floor) * 100
+    control_at <- if (own) controls else rep(as.numeric(x_control),
+                                            length(controls))
+    if (all(control_at == x_epx)) out[] <- 0
+    if (isTRUE(dots$posterior)) return(out)
+    probs <- if (is.null(dots$prob_vals)) c(0.5, 0.025, 0.975) else
+      dots$prob_vals
+    ans <- stats::quantile(out, probs = probs, na.rm = TRUE)
+    names(ans) <- clean_names(ans)
+    return(ans)
   }
   if (identical(what, "ecnsec")) {
     floor <- switch(type, absolute = 0, relative = asymptote,
                     range = apply(curve[, original, drop = FALSE], 1, min,
                                   na.rm = TRUE))
-    out <- (control - at_nsec) / (control - floor) * 100
+    sig <- if (is.null(dots$sig_val)) 0.01 else dots$sig_val
+    reference <- stats::quantile(control, sig)
+    start <- if (own) min(controls) else as.numeric(x_control)
+    start_axis <- if (is.null(axis)) start else axis$at(start)
+    crossing <- nsec_from_posterior(curve, reference, x_search,
+                                    start_axis, control)
+    out <- (control - reference) / (control - floor) * 100
+    out[attr(crossing, "at_control")] <- 0
+    if (identical(type, "range")) {
+      above <- (is.na(crossing) & !attr(crossing, "below_range")) | out > 100
+      return(ecnsec_range_result(out, above, isTRUE(dots$posterior),
+                                 if (is.null(dots$prob_vals)) {
+                                   c(0.5, 0.025, 0.975)
+                                 } else dots$prob_vals))
+    }
     if (isTRUE(dots$posterior)) return(out)
     probs <- if (is.null(dots$prob_vals)) c(0.5, 0.025, 0.975) else
       dots$prob_vals
@@ -1076,34 +1125,48 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
   }
   if (identical(what, "ecx")) {
     effect <- if (is.null(dots$ecx_val)) 10 else dots$ecx_val
-    out <- ecx_from_posterior(curve, x_vec, effect, type, control,
+    out <- ecx_from_posterior(curve, x_search, effect, type, control,
                               asymptote, original)
   } else {
     sig <- if (is.null(dots$sig_val)) 0.01 else dots$sig_val
     reference <- stats::quantile(control, sig)
     start <- if (own) min(controls) else as.numeric(x_control)
-    out <- nsec_from_posterior(curve, reference, x_vec, start, control)
+    start_axis <- if (is.null(axis)) start else axis$at(start)
+    out <- nsec_from_posterior(curve, reference, x_search, start_axis,
+                               control)
+    at_control <- attr(out, "at_control")
     if (own && low > start) {
       # Averaged own controls have no single concentration. Put a draw already
       # below its reference at the first concentration shared by all levels.
-      out[!is.na(out) & out == start] <- low
+      out[at_control] <-
+        if (is.null(axis)) low else axis$at(low)
     }
-    attr(out, "ecnsec_relativeP") <-
-      as.numeric((control - reference) / control * 100)
+    effect <- as.numeric((control - reference) / control * 100)
+    effect[at_control] <- 0
+    attr(out, "ecnsec_relativeP") <- effect
+    attr(out, "at_control") <- NULL
   }
   below <- attr(out, "below_range")
   above <- is.na(out) & !below
   searched_from <- if (identical(what, "nsec")) {
     attr(out, "x_searched_from")
   } else {
-    low
+    min(x_search)
   }
   effect_draws <- attr(out, "ecnsec_relativeP")
-  cens <- censoring_record(high, searched_from, above, below)
-  first <- fits[[1]]
-  if (inherits(first, "bayesmanecfit")) first <- grid_equation(first)
-  xform <- dots$xform
-  if (!returns_recorded(first, xform)) {
+  cens <- censoring_record(max(x_search), searched_from, above, below)
+  if (!is.null(axis)) {
+    if (identical(what, "nsec")) {
+      control_return <- if (own && low > start) low else start
+    } else {
+      at_control <- rep(FALSE, length(out))
+    }
+    out <- map_draws(out, axis$map, cens, toupper(what))
+    if (is.null(xform) && any(at_control)) {
+      out[at_control] <- control_return
+    }
+    cens <- xform_censoring(cens, axis$map)
+  } else if (!returns_recorded(first, xform)) {
     to_fitted <- if (is_bayesnechurdlefit(first)) {
       function(value) hurdle_xform_x(first, value)
     } else {

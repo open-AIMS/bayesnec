@@ -143,6 +143,18 @@ test_that("fitted spanning levels exclude one-concentration levels", {
 
   per <- suppressMessages(ecx(fit, pool = "none", resolution = 30))
   expect_equal(nrow(per), 3L)
+  effects <- suppressWarnings(suppressMessages(epx(
+    fit, x = 2, pool = "none", resolution = 30
+  )))
+  expect_equal(nrow(effects), 3L)
+  expect_identical(attr(effects, "x_control"), attr(per, "x_control"))
+  for (pool in c("mixture", "mean_estimate", "mean_curve")) {
+    effect <- suppressWarnings(suppressMessages(epx(
+      fit, x = 2, pool = pool, resolution = 30
+    )))
+    expect_length(effect, 3L)
+    expect_true(all(is.finite(effect)))
+  }
   expect_false(any(grepl("p4", per$level)))
   shared <- suppressWarnings(suppressMessages(ecx(
     fit, pool = "none", x_control = "shared", resolution = 30
@@ -158,7 +170,7 @@ test_that("fitted spanning levels exclude one-concentration levels", {
   expect_null(names(mix))
   expect_true(all(is.finite(suppressMessages(nsec(fit, resolution = 30)))))
   expect_equal(nrow(suppressMessages(ecnsec(
-    fit, nsec = 0.8, pool = "none", resolution = 30
+    fit, pool = "none", resolution = 30
   ))), 3L)
   expect_equal(nrow(suppressWarnings(suppressMessages(
     nec(fit, pool = "none")
@@ -283,12 +295,12 @@ test_that("stored smooth no-effect draws use the recorded significance", {
   smooth <- suppressMessages(pull_out(fit, model = "ecx4param"))
   direct <- suppressMessages(nsec(smooth, sig_val = 0.2,
                                   resolution = 40, posterior = TRUE,
-                                  xform = identity))
+                                  x_scale = "fitted"))
   expect_equal(as.numeric(smooth$ne_posterior), as.numeric(direct),
                tolerance = 1e-6)
   other <- suppressMessages(nsec(smooth, sig_val = 0.01,
                                  resolution = 40, posterior = TRUE,
-                                 xform = identity))
+                                 x_scale = "fitted"))
   expect_false(isTRUE(all.equal(as.numeric(direct), as.numeric(other))))
   expect_true(isTRUE(smooth$pred_vals$observed_levels))
   expect_identical(smooth$pred_vals$band, "population")
@@ -360,7 +372,7 @@ test_that("logged predictors store no-effect draws on the fitted scale", {
   skip_if_not_installed("rstan")
   fit <- logged_fit_cache()
   fitted <- suppressMessages(nsec(fit, sig_val = 0.2,
-                                   posterior = TRUE, xform = identity,
+                                   posterior = TRUE, x_scale = "fitted",
                                    resolution = 40))
   recorded <- suppressMessages(nsec(fit, sig_val = 0.2,
                                      posterior = TRUE, resolution = 40))
@@ -397,7 +409,7 @@ test_that("hurdle endpoints and band read observed levels", {
   for (fun in list(
     function() ecx(fit, pool = "none", resolution = 25),
     function() nsec(fit, pool = "none", resolution = 25),
-    function() ecnsec(fit, nsec = 0.8, pool = "none", resolution = 25),
+    function() ecnsec(fit, pool = "none", resolution = 25),
     function() nec(fit, pool = "none")
   )) {
     expect_equal(nrow(suppressWarnings(suppressMessages(fun()))), 3L)
@@ -521,7 +533,7 @@ test_that("a joint refit reads its spanning group levels", {
   )))), 3L)
   # nec() reads the plates at the draws the stored summary was built from.
   direct <- suppressWarnings(suppressMessages(nec(fit, posterior = TRUE,
-                                                  xform = identity)))
+                                                  x_scale = "fitted")))
   expect_equal(as.numeric(direct), as.numeric(fit$ne_posterior))
   level <- bayesnec:::observed_level_fit(fit, spec, 1, with_ne = TRUE)
   nd <- bayesnec:::newdata_eval(level, 2, NA)$newdata[1, , drop = FALSE]
@@ -631,7 +643,7 @@ test_that("limits on a crf(log(x)) fit are checked on the recorded scale", {
   fit <- logged_fit_cache()
   spec <- bayesnec:::observed_level_spec(fit)
   level <- bayesnec:::observed_level_fit(fit, spec, 1)
-  base <- bayesnec:::newdata_eval(level, 21, NA)
+  base <- bayesnec:::extended_newdata_eval(level, 21, NA, NULL)
   lims <- bayesnec:::curve_extrapolate_limits(10, level, NA, "own", "ECx")
   extended <- bayesnec:::extended_newdata_eval(level, 21, NA, lims)
   at <- match(base$x_vec, extended$x_vec)

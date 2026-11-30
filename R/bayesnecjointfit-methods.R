@@ -366,7 +366,6 @@ joint_estimate_table <- function(object, what, fun, ..., pool = "none",
     record_level_controls(x, level_control_values(fits, dots$x_control))
   }
   if (identical(pool, "mean_curve")) {
-    if (identical(what, "ecnsec")) dots$nsec <- nsec
     return(finish(mean_curve_estimate(fits, as.numeric(table(factor(
       joint_row_levels(object), levels = object$levels))), what, dots)))
   }
@@ -534,6 +533,23 @@ ecx.bayesnecjointfit <- function(object, ...) {
 }
 
 #' @noRd
+#' @method epx bayesnecjointfit
+#' @export
+epx.bayesnecjointfit <- function(object, x, ...) {
+  dots <- epx_wrapper_dots(list(...))
+  chk::chk_number(x)
+  if (!is.finite(x)) stop("x must be finite.", call. = FALSE)
+  tabulate <- !isTRUE(dots$posterior)
+  fun <- function(f, ...) {
+    out <- epx(f, ...)
+    if (tabulate) names(out) <- clean_names(out)
+    out
+  }
+  do.call(joint_estimate_table,
+          c(list(object = object, what = "epx", fun = fun, x = x), dots))
+}
+
+#' @noRd
 #' @method nsec bayesnecjointfit
 #' @export
 nsec.bayesnecjointfit <- function(object, ...) {
@@ -544,18 +560,19 @@ nsec.bayesnecjointfit <- function(object, ...) {
 #' @noRd
 #' @method ecnsec bayesnecjointfit
 #' @export
-ecnsec.bayesnecjointfit <- function(object, nsec, ...) {
+ecnsec.bayesnecjointfit <- function(object, ...) {
+  check_ecnsec_dots(list(...), forwarded = TRUE)
   # Without this method, the inherited ecnsec.bnecfit() would run on the grid
   # of every level together. clean_names() below renames quantile()'s "50%" to
   # Q50, as the other estimators name it.
   tabulate <- !isTRUE(list(...)$posterior)
   joint_estimate_table(object, "ecnsec", function(f, ...) {
-    out <- ecnsec(f, nsec = nsec, ...)
+    out <- ecnsec(f, ...)
     if (tabulate) {
       names(out) <- clean_names(out)
     }
     out
-  }, ..., nsec = nsec)
+  }, ...)
 }
 
 #' The fitted curve at one level of a joint refit
@@ -621,10 +638,11 @@ joint_level_curve <- function(object, level, resolution = 1000,
 #'
 #' @noRd
 joint_level_ne <- function(object, level, xform = identity) {
+  x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
   lvl_fit <- joint_level_fit(object, level)
   if (!is.null(observed_level_spec(lvl_fit)) &&
       sampled_nec_is_no_effect(lvl_fit$model)) {
-    out <- suppressWarnings(suppressMessages(nec(lvl_fit, xform = xform)))
+    out <- suppressWarnings(suppressMessages(nec(lvl_fit, xform = xform, x_scale = x_scale)))
     vals <- as.numeric(out)
     names(vals) <- c("Estimate", "Q2.5", "Q97.5")
     attr(vals, "censored_summary") <- attr(out, "censored_summary")
@@ -635,7 +653,7 @@ joint_level_ne <- function(object, level, xform = identity) {
     return(estimates_summary(map_draws(lvl_fit$ne_posterior, map,
                                        what = lvl_fit$ne_type)))
   }
-  out <- suppressWarnings(suppressMessages(nsec(lvl_fit, xform = xform)))
+  out <- suppressWarnings(suppressMessages(nsec(lvl_fit, xform = xform, x_scale = x_scale)))
   # Keep the censoring record, which as.numeric() drops; without it a censored
   # NSEC's bound is drawn as a quantile.
   vals <- as.numeric(out)
@@ -1216,10 +1234,11 @@ joint_curve_draws <- function(object, level, prefix = "") {
 #' @importFrom chk chk_lgl
 #' @export
 curve_params.bayesnecjointfit <- function(object, summary = TRUE,
-                                          xform = NULL, ...) {
+                                          xform = NULL,
+                                          x_scale = c("recorded", "fitted"), ...) {
   refuse_joint_level("curve_params", ...)
   chk_lgl(summary)
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   report_scales(object, "joint refit")
   out <- lapply(object$levels, function(l) {
     lvl <- joint_level_fit(object, l)
@@ -1388,11 +1407,12 @@ summary.bayesnecjointfit <- function(object, ..., ecx = FALSE,
   check_divergence_cutoff(divergence_cutoff)
   check_summary_ecx_posterior(list(...))
   ne_xform <- summary_ecx_xform(list(...))
+  ne_x_scale <- summary_ecx_x_scale(list(...))
   ecs <- NULL
   if (ecx) {
     ecs <- joint_summary_ecx_rows(..., .fit = object, .ecx_vals = ecx_vals)
   }
-  ne_args <- list(object, no_effect = TRUE)
+  ne_args <- list(object, no_effect = TRUE, x_scale = ne_x_scale)
   if (!is.null(ne_xform)) {
     ne_args$xform <- ne_xform
   }

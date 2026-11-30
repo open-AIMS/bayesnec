@@ -11,6 +11,7 @@ nsec(
   resolution = 500,
   x_range = NA,
   xform = NULL,
+  x_scale = c("recorded", "fitted"),
   prob_vals = c(0.5, 0.025, 0.975),
   extrapolate = FALSE,
   ...,
@@ -31,15 +32,20 @@ significance of the predicted posterior values.}
 The crossing is located by linear interpolation between the two grid values
 that bracket it, so precision saturates well below the grid spacing.
 The default is 500 grid values, matching \pkg{toxval}. A finer grid can
-change an interpolated crossing and increases prediction time.}
+change an interpolated crossing and increases prediction time. With an
+inline predictor transformation the grid is even on the fitted scale.}
 
 \item{x_range}{A range of x values over which to consider extracting NSEC.}
 
-\item{xform}{\code{NULL}, the default, or a function. \code{NULL} returns
-the estimate on the scale the predictor was recorded on. A function is
-applied to the estimate on the scale the model was fitted on. The two
-differ only where \code{crf()} transforms the predictor inline; see
-Details.}
+\item{xform}{\code{NULL} or \code{identity} leaves the estimate on
+\code{x_scale}. Any other function is applied on the fitted scale and
+requires \code{x_scale = "recorded"} when the predictor is
+transformed inline; see Details.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor on
+its recorded scale. \code{"fitted"} returns it on the scale fitted by
+\code{crf()}. The scales differ only where \code{crf()} transforms the
+predictor inline.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated NSEC value. Defaults to 0.5 (median) and 0.025 and
@@ -138,17 +144,23 @@ no-effect estimate. Its \code{nec} parameter, the concentration at which
 the decline term starts, remains available through
 \code{\link{curve_params}}.
 
-The curve is searched on a grid of recorded concentrations. Where
-\code{crf()} transforms the predictor inline, as in
-\code{crf(log(concentration))}, the NSEC is therefore returned on the
-recorded scale without \code{xform}, and no inverse is involved. A supplied
-\code{xform} is applied to the NSEC on the transformed scale, so
-\code{xform = identity} returns that scale and \code{xform = exp} on
-\code{crf(log(concentration))} returns the recorded scale again.
+Where \code{crf()} transforms the predictor inline, as in
+\code{crf(log(concentration))}, the curve is searched on a grid even on
+the fitted scale. The crossing is interpolated there and returned on the
+recorded scale through the inverse. \code{x_scale = "fitted"} returns the
+fitted-scale crossing. A supplied \code{xform} is applied on that scale;
+\code{xform = exp} on \code{crf(log(concentration))} returns the recorded
+concentration. If a transformed range endpoint is infinite, as at
+\code{log(0)}, the search keeps the recorded grid because no finite grid
+spans the fitted interval.
 
 The attached \code{ecnsec} attribute is the percent effect at the NSEC,
 defined as \code{\link{ecx}} defines it under \code{type = "absolute"}:
-the decline from the control towards zero.
+the decline from the control towards zero. It is the same quantity returned
+by \code{\link{ecnsec}} for the same options. It is zero where the NSEC is
+the control concentration, and negative where a draw's control is below
+the reference and its NSEC is a later crossing: the response there exceeds
+that draw's own control.
 
 The reference is a quantile of the control posterior, so some draws start
 at or below it. A draw with a later decreasing crossing takes that crossing.
@@ -291,5 +303,5 @@ Fisher R, Fox DR (2023). Introducing the no significant effect concentration
 doi: 10.1002/etc.5610.
 }
 \seealso{
-\code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
+\code{\link{epx}}, \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
 }

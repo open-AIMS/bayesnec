@@ -18,15 +18,19 @@
 #' The crossing is located by linear interpolation between the two grid values
 #' that bracket it, so precision saturates well below the grid spacing.
 #' The default is 500 grid values, matching \pkg{toxval}. A finer grid can
-#' change an interpolated crossing and increases prediction time.
+#' change an interpolated crossing and increases prediction time. With an
+#' inline predictor transformation the grid is even on the fitted scale.
 #' @param posterior A \code{\link[base]{logical}} value indicating if the full
 #' posterior sample of calculated ECx values should be returned instead of
 #' just the median and 95 credible intervals.
-#' @param xform \code{NULL}, the default, or a function. \code{NULL} returns
-#' the estimate on the scale the predictor was recorded on. A function is
-#' applied to the estimate on the scale the model was fitted on. The two
-#' differ only where \code{crf()} transforms the predictor inline; see
-#' Details.
+#' @param xform \code{NULL} or \code{identity} leaves the estimate on
+#' \code{x_scale}. Any other function is applied on the fitted scale and
+#' requires \code{x_scale = "recorded"} when the predictor is
+#' transformed inline; see Details.
+#' @param x_scale \code{"recorded"} (the default) returns the predictor on
+#' its recorded scale. \code{"fitted"} returns it on the scale fitted by
+#' \code{crf()}. The scales differ only where \code{crf()} transforms the
+#' predictor inline.
 #' @param x_range A range of x values over which to consider extracting ECx.
 #' @param extrapolate \code{FALSE}, the default, uses the prediction range.
 #' A finite upper limit or a pair of finite lower and upper limits extends the
@@ -115,13 +119,15 @@
 #' the ECx is not identified. With \code{posterior = TRUE} the draw is
 #' \code{Inf}, and a warning reports how many draws were affected.
 #'
-#' The curve is searched on a grid of recorded concentrations. Where
-#' \code{crf()} transforms the predictor inline, as in
-#' \code{crf(log(concentration))}, the ECx is therefore returned on the
-#' recorded scale without \code{xform}, and no inverse is involved. A supplied
-#' \code{xform} is applied to the ECx on the transformed scale, so
-#' \code{xform = identity} returns that scale and \code{xform = exp} on
-#' \code{crf(log(concentration))} returns the recorded scale again.
+#' Where \code{crf()} transforms the predictor inline, as in
+#' \code{crf(log(concentration))}, the curve is searched on a grid even on
+#' the fitted scale. The crossing is interpolated there and returned on the
+#' recorded scale through the inverse. \code{x_scale = "fitted"} returns the
+#' fitted-scale crossing. A supplied \code{xform} is applied on that scale;
+#' \code{xform = exp} on \code{crf(log(concentration))} returns the recorded
+#' concentration. If a transformed range endpoint is infinite, as at
+#' \code{log(0)}, the search keeps the recorded grid because no finite grid
+#' spans the fitted interval.
 #' 
 #' With a fitted group term whose levels span concentrations, the control and
 #' curve are predicted for each observed level with its group deviations.
@@ -165,7 +171,7 @@
 #' the \pkg{brms} distributional parameter. Supplying one where the other is
 #' expected is an error rather than silently ignored.
 #'
-#' @seealso \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}
+#' @seealso \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}, \code{\link{epx}}
 #'
 #' @return The ECx estimate and credible bounds, or with
 #' \code{posterior = TRUE} one value per draw. A draw censored above the
@@ -223,7 +229,8 @@
 # check warns about a documented argument missing from the usage.
 ecx <- function(object, ecx_val = 10, resolution = 500,
                 posterior = FALSE, type = "absolute", x_range = NA,
-                xform = NULL, prob_vals = c(0.5, 0.025, 0.975), ...,
+                xform = NULL,
+                x_scale = c("recorded", "fitted"), prob_vals = c(0.5, 0.025, 0.975), ...,
                 dpar = NULL, pool = NULL, x_control = "own",
                 extrapolate = FALSE) {
   UseMethod("ecx")
@@ -245,7 +252,7 @@ ecx <- function(object, ecx_val = 10, resolution = 500,
 #' @export
 ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
                             posterior = FALSE, type = "absolute",
-                            x_range = NA, xform = NULL,
+                            x_range = NA, xform = NULL, x_scale = c("recorded", "fitted"),
                             prob_vals = c(0.5, 0.025, 0.975), ...,
                             dpar = NULL, pool = NULL,
                             x_control = "own", extrapolate = FALSE) {
@@ -260,7 +267,7 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
     check_combined_relative(object$fit$family, "ecx")
   }
   warn_relative_rename(type, match.call())
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   if (length(prob_vals) < 3 || prob_vals[1] < prob_vals[2] ||
       prob_vals[1] > prob_vals[3] || prob_vals[2] > prob_vals[3]) {
     stop("prob_vals must include central, lower and upper quantiles,",
@@ -275,13 +282,13 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
         function(level, control_value, range_override) {
           ecx(level, ecx_val = ecx_val, resolution = resolution,
               posterior = TRUE, type = type, x_range = range_override,
-              extrapolate = extrapolate, xform = xform,
+              extrapolate = extrapolate, xform = xform, x_scale = x_scale,
               prob_vals = prob_vals, dpar = dpar,
               pool = "none", x_control = control_value)
         },
         pool, posterior, prob_vals, x_control, x_range,
         curve_args = list(ecx_val = ecx_val, resolution = resolution,
-                          type = type, xform = xform, prob_vals = prob_vals,
+                          type = type, xform = xform, x_scale = x_scale, prob_vals = prob_vals,
                           dpar = dpar, extrapolate = extrapolate)
       ))
     }
@@ -317,6 +324,10 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
   )
   p_samples <- epred_fun(newdata_list$newdata)
   x_vec <- newdata_list$x_vec
+  axis <- if (!is.null(inline_x_transform(object))) {
+    inline_curve_axis(object, x_vec, xform)
+  }
+  if (!is.null(axis)) x_vec <- axis$x
   control <- control_posterior(object, newdata_list$newdata, epred_fun,
                                x_at = control_reading$value)
   asymptote <- ecx_asymptote(object, type, dpar)
@@ -332,8 +343,10 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
   # remap it with the estimates; a decreasing crf() reverses the bounds.
   x_kept <- x_vec[is.finite(x_vec)]
   cens <- censoring_record(max(x_kept), min(x_kept), above, below)
-  # The default on an inline-transformed fit leaves both on the recorded scale.
-  if (!returns_recorded(object, xform)) {
+  if (!is.null(axis)) {
+    ecx_out <- map_draws(ecx_out, axis$map, cens, "ECx")
+    cens <- xform_censoring(cens, axis$map)
+  } else if (!returns_recorded(object, xform)) {
     to_fitted <- function(value) {
       sub_x_transformation(value, object$bayesnecformula)
     }
@@ -416,7 +429,7 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
 #' @export
 ecx.bayesmanecfit <- function(object, ecx_val = 10, resolution = 500,
                               posterior = FALSE, type = "absolute",
-                              x_range = NA, xform = NULL,
+                              x_range = NA, xform = NULL, x_scale = c("recorded", "fitted"),
                               prob_vals = c(0.5, 0.025, 0.975), ...,
                               dpar = NULL, pool = NULL,
                               x_control = "own", extrapolate = FALSE) {
@@ -431,7 +444,7 @@ ecx.bayesmanecfit <- function(object, ecx_val = 10, resolution = 500,
     check_combined_relative(object$mod_fits[[1]]$fit$family, "ecx")
   }
   warn_relative_rename(type, match.call())
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   if (length(prob_vals) < 3 || prob_vals[1] < prob_vals[2] ||
       prob_vals[1] > prob_vals[3] || prob_vals[2] > prob_vals[3]) {
     stop("prob_vals must include central, lower and upper quantiles,",
@@ -447,7 +460,7 @@ ecx.bayesmanecfit <- function(object, ecx_val = 10, resolution = 500,
       object, "ecx",
       function(f) ecx(f, ecx_val = ecx_val, resolution = resolution,
                       posterior = TRUE, type = type, x_range = x_range,
-                      extrapolate = extrapolate, xform = xform,
+                      extrapolate = extrapolate, xform = xform, x_scale = x_scale,
                       prob_vals = prob_vals, dpar = dpar,
                       pool = "none", x_control = x_control),
       posterior, prob_vals
@@ -474,7 +487,7 @@ ecx.bayesmanecfit <- function(object, ecx_val = 10, resolution = 500,
     out <- ecx(target, ecx_val = ecx_val, resolution = resolution,
                posterior = TRUE, type = type,
                x_range = x_range, extrapolate = extrapolate,
-               xform = xform, prob_vals = prob_vals,
+               xform = xform, x_scale = x_scale, prob_vals = prob_vals,
                dpar = dpar, pool = pool, x_control = x_control)
     idx <- draw_index[[mod]]
     sample_out <- out[idx]
@@ -707,13 +720,13 @@ zero_block_asymptote <- function(object, dpar) {
 #' @return \code{invisible(NULL)}, called for its side effect.
 #'
 #' @noRd
-check_combined_relative <- function(family, fun = c("ecx", "ecnsec")) {
+check_combined_relative <- function(family, fun = c("ecx", "ecnsec", "epx")) {
   fun <- match.arg(fun)
   if (!is_hurdle_family(family)) {
     return(invisible(NULL))
   }
   block <- hurdle_dpar(family)
-  remedy <- if (identical(fun, "ecx")) {
+  remedy <- if (fun %in% c("ecx", "epx")) {
     paste0(" Use dpar = \"mu\" or dpar = \"", block, "\" to measure one",
            " block towards its own asymptote, or type = \"absolute\" or",
            " type = \"range\" for the combined curve.")

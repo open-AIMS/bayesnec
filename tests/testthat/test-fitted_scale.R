@@ -15,6 +15,8 @@ logged_x_set <- function(manec, tr = "log(x)") {
   manec
 }
 
+unknown <- function(x) log(x)
+
 fake_scale_group <- function(fits) {
   structure(list(fits = fits, group_var = "site", levels = names(fits),
                  formula = fits[[1]]$bayesnecformula,
@@ -90,17 +92,17 @@ test_that("nec() defaults to the recorded scale and keeps a supplied xform", {
   # call are the same computation, and nothing is printed about the scale.
   expect_silent(by_default <- nec(tf))
   expect_identical(by_default, nec(tf, xform = exp))
-  # identity is the fitted scale, as an untransformed fit reports it.
-  expect_identical(nec(tf, xform = identity), nec(nec4param))
+  # The fitted scale matches an untransformed fit.
+  expect_identical(nec(tf, x_scale = "fitted"), nec(nec4param))
   # A supplied xform is applied to the estimate on the fitted scale.
   expect_equal(as.numeric(nec(tf, xform = function(z) 2 * z)),
-               2 * as.numeric(nec(tf, xform = identity)))
+               2 * as.numeric(nec(tf, x_scale = "fitted")))
   expect_equal(as.numeric(nec(tf, posterior = TRUE)),
                exp(as.numeric(nec(nec4param, posterior = TRUE))))
   # A model set inverts its mixture of NEC and NSEC draws in the same way.
   tm <- logged_x_set(manec_example)
   expect_identical(q(nec(tm)), q(nec(tm, xform = exp)))
-  expect_identical(q(nec(tm, xform = identity)), q(nec(manec_example)))
+  expect_identical(q(nec(tm, x_scale = "fitted")), q(nec(manec_example)))
 })
 
 test_that("a fit with no inline transformation takes NULL as identity", {
@@ -118,34 +120,34 @@ test_that("a fit with no inline transformation takes NULL as identity", {
                    q(ecx(ecx4param, resolution = 20, xform = identity)))
   expect_identical(q(nsec(ecx4param, resolution = 20)),
                    q(nsec(ecx4param, resolution = 20, xform = identity)))
-  expect_identical(ecnsec(nec4param, nsec = 1, resolution = 20),
-                   ecnsec(nec4param, nsec = 1, resolution = 20,
-                          xform = identity))
+  expect_identical(ecnsec(nec4param, resolution = 20, posterior = TRUE),
+                   attr(nsec(nec4param, resolution = 20, posterior = TRUE),
+                        "ecnsec_relativeP"))
   expect_identical(q(ggbnec_data(nec4param, add_ecx = TRUE)),
                    q(ggbnec_data(nec4param, add_ecx = TRUE,
                                  xform = identity)))
 })
 
-test_that("ecx() and nsec() read the recorded grid without an inverse", {
+test_that("inline curve grids are even on the fitted scale", {
   skip_on_cran()
   for (case in list(list(tr = "log(x)", inv = exp),
                     list(tr = "sqrt(x)", inv = function(x) x^2))) {
     te <- logged_x_fit(ecx4param, "ecx4param", case$tr)
-    # The default skips the transformation; the explicit inverse applies it
-    # and then undoes it, so the two agree to rounding.
+    original <- bayesnec:::newdata_eval(te, 20, NA)$x_vec
+    grid <- bayesnec:::extended_newdata_eval(te, 20, NA, NULL)$x_vec
+    fitted <- bayesnec:::sub_x_transformation(grid, te$bayesnecformula)
+    expect_length(grid, 20)
+    expect_identical(grid[c(1, 20)], range(original))
+    expect_lt(max(abs(diff(fitted) - mean(diff(fitted)))), 1e-10)
     expect_equal(q(ecx(te, resolution = 20)),
                  q(ecx(te, resolution = 20, xform = case$inv)),
                  tolerance = 1e-12)
     expect_equal(q(nsec(te, resolution = 20)),
                  q(nsec(te, resolution = 20, xform = case$inv)),
                  tolerance = 1e-12)
-    # The curve is searched on the same recorded grid whatever the formula
-    # says, so the default is the untransformed fit's answer.
-    expect_identical(q(ecx(te, resolution = 20)),
-                     q(ecx(ecx4param, resolution = 20)))
-    # identity gives the fitted scale, draw by draw.
+    # The fitted crossing maps once to the recorded scale.
     expect_equal(
-      as.numeric(q(ecx(te, resolution = 20, xform = identity,
+      as.numeric(q(ecx(te, resolution = 20, x_scale = "fitted",
                        posterior = TRUE))),
       bayesnec:::sub_x_transformation(
         as.numeric(q(ecx(te, resolution = 20, posterior = TRUE))),
@@ -153,12 +155,18 @@ test_that("ecx() and nsec() read the recorded grid without an inverse", {
       ),
       tolerance = 1e-12
     )
+    control <- min(original)
+    at_control <- q(nsec(te, sig_val = 0.2, resolution = 20,
+                         posterior = TRUE))
+    expect_true(any(as.numeric(at_control) == control))
+    expect_true(all(as.numeric(at_control)[as.numeric(at_control) == control] ==
+                    control))
   }
-  # The censoring record stays on the recorded scale: a draw the curve does
-  # not bring to the ECx90 target is censored at the top of the recorded grid.
+  # Censoring bounds retain the exact recorded ends.
   te <- logged_x_fit(ecx4param, "ecx4param")
   e90 <- q(ecx(te, ecx_val = 90, resolution = 20, posterior = TRUE))
   expect_equal(attr(e90, "censored")$upper, max(ecx4param$fit$data$x))
+  expect_equal(attr(e90, "censored")$lower, min(ecx4param$fit$data$x))
 })
 
 test_that("an inline sqrt() is inverted exactly by every estimator", {
@@ -174,28 +182,13 @@ test_that("an inline sqrt() is inverted exactly by every estimator", {
                q(nsec(tm, resolution = 20, xform = sq)), tolerance = 1e-12)
 })
 
-test_that("ecnsec() reads the default nsec() at the same concentration", {
+test_that("ecnsec reads the NSEC effect on inline transformed fits", {
   skip_on_cran()
-  for (case in list(list(tr = "log(x)", inv = exp),
-                    list(tr = "sqrt(x)", inv = function(x) x^2))) {
-    tf <- logged_x_fit(nec4param, "nec4param", case$tr)
-    # One draw, so that a quantile taken on either scale does not differ in
-    # the interpolation between two draws.
-    by_default <- q(nsec(tf, resolution = 20, posterior = TRUE))[[1]]
-    fitted <- q(nsec(tf, resolution = 20, xform = identity,
-                     posterior = TRUE))[[1]]
-    expect_equal(case$inv(fitted), by_default, tolerance = 1e-12)
-    # NULL reads nsec as given, on the recorded scale, which is the scale
-    # nsec() returns by default. The explicit inverse reads a fitted-scale
-    # nsec at the same concentration.
-    expect_equal(ecnsec(tf, nsec = by_default, resolution = 20),
-                 ecnsec(tf, nsec = fitted, resolution = 20, xform = case$inv),
-                 tolerance = 1e-10)
-    h <- fake_scale_hurdle(tf, tf)
-    expect_equal(ecnsec(h, nsec = by_default, resolution = 20),
-                 q(ecnsec(h, nsec = fitted, resolution = 20,
-                          xform = case$inv)),
-                 tolerance = 1e-10)
+  for (term in c("log(x)", "sqrt(x)")) {
+    fit <- logged_x_fit(nec4param, "nec4param", term)
+    ns <- q(nsec(fit, resolution = 20, posterior = TRUE))
+    expect_identical(ecnsec(fit, resolution = 20, posterior = TRUE),
+                     attr(ns, "ecnsec_relativeP"))
   }
 })
 
@@ -213,10 +206,10 @@ test_that("a transformation with no closed form is inverted on the grid", {
   tm <- logged_x_set(manec_example, "asinh(x)")
   expect_equal(q(nec(tm)), q(nec(tm, xform = sinh)), tolerance = 1e-5)
   skip_on_cran()
-  # ecx() needs no inverse at all.
+  # ECx uses the same numeric inverse as NEC after interpolation.
   te <- logged_x_fit(ecx4param, "ecx4param", "asinh(x)")
   expect_equal(q(ecx(te, resolution = 20)),
-               q(ecx(te, resolution = 20, xform = sinh)), tolerance = 1e-12)
+               q(ecx(te, resolution = 20, xform = sinh)), tolerance = 1e-5)
 })
 
 test_that("the grid is refined where it is coarse on the fitted scale", {
@@ -237,6 +230,48 @@ test_that("the grid is refined where it is coarse on the fitted scale", {
                "not strictly monotone")
 })
 
+test_that("an unknown transformation uses a numeric inverse for its grid", {
+  skip_on_cran()
+  te <- logged_x_fit(ecx4param, "ecx4param", "unknown(x)")
+  original <- bayesnec:::newdata_eval(te, 30, NA)$x_vec
+  grid <- bayesnec:::extended_newdata_eval(te, 30, NA, NULL)$x_vec
+  expect_length(grid, 30)
+  expect_identical(grid[c(1, 30)], range(original))
+  expect_lt(max(abs(diff(log(grid)) - mean(diff(log(grid))))), 1e-4)
+  expect_no_error(q(ecx(te, resolution = 30)))
+  expect_no_error(q(nsec(te, resolution = 30)))
+})
+
+test_that("an inline log NSEC stabilises as the grid is refined", {
+  skip_unless_full_suite()
+  fit <- logged_x_fit(nec4param, "nec4param")
+  coarse <- q(nsec(fit, resolution = 100))
+  fine <- q(nsec(fit, resolution = 5000))
+  expect_lt(abs(as.numeric(coarse[1] / fine[1] - 1)), 0.01)
+})
+
+test_that("a log range beginning at zero keeps its recorded grid", {
+  skip_on_cran()
+  fit <- logged_x_fit(ecx4param, "ecx4param")
+  base <- bayesnec:::newdata_eval(fit, 20, c(0, 30))$x_vec
+  searched <- bayesnec:::extended_newdata_eval(fit, 20, c(0, 30), NULL)$x_vec
+  expect_identical(searched, base)
+  expect_no_error(q(ecx(fit, x_range = c(0, 30), resolution = 20)))
+})
+
+test_that("the diuron inline log fit agrees at ordinary and fine resolution", {
+  skip_unless_full_suite()
+  path <- Sys.getenv("BAYESNEC_DIURON_FIT")
+  skip_if_not(nzchar(path) && file.exists(path),
+              "Set BAYESNEC_DIURON_FIT to the saved diuron fit")
+  fit <- readRDS(path)$fits$diuron
+  coarse <- q(nsec(fit, resolution = 100))
+  ordinary <- q(nsec(fit, resolution = 500))
+  fine <- q(nsec(fit, resolution = 5000))
+  expect_lt(abs(as.numeric(coarse[1] / fine[1] - 1)), 0.01)
+  expect_lt(abs(as.numeric(ordinary[1] / fine[1] - 1)), 0.002)
+})
+
 test_that("a draw beyond the grid of a numeric inverse is not given a value", {
   # asinh(x / 4) maps the grid to 0.008 to 0.73, below every nec draw of this
   # posterior, and the stored censoring record does not mark those draws.
@@ -251,7 +286,7 @@ test_that("a draw beyond the grid of a numeric inverse is not given a value", {
   expect_false(anyNA(cp[cp$parameter != "nec", "Estimate"]))
   # The remedies the messages name both work.
   expect_no_error(nec(tf, xform = function(z) 4 * sinh(z)))
-  expect_identical(nec(tf, xform = identity), nec(nec4param))
+  expect_identical(nec(tf, x_scale = "fitted"), nec(nec4param))
 })
 
 test_that("a decreasing transformation keeps the interval in order", {
@@ -294,7 +329,7 @@ test_that("a group, a hurdle pair and a joint refit follow the default", {
   expect_identical(q(nec(g)), q(nec(g, xform = exp)))
   h <- fake_scale_hurdle(tf, tf)
   expect_identical(q(nec(h)), q(nec(h, xform = exp)))
-  expect_identical(q(nec(h, which = "growth", xform = identity)),
+  expect_identical(q(nec(h, which = "growth", x_scale = "fitted")),
                    q(nec(fake_scale_hurdle(nec4param, nec4param),
                          which = "growth")))
   skip_on_cran()
@@ -318,8 +353,8 @@ test_that("summary() reports the no-effect row as nec() does", {
                as.numeric(bayesnec:::estimates_summary(exp(
                  nec4param$ne_posterior
                ))))
-  # identity is the stored row on the fitted scale.
-  expect_identical(q(summary(tf, xform = identity))$nec_vals,
+  # The fitted scale is the stored row.
+  expect_identical(q(summary(tf, x_scale = "fitted"))$nec_vals,
                    q(summary(nec4param))$nec_vals)
   tm <- logged_x_set(manec_example)
   expect_equal(q(summary(tm, check_fit = FALSE))$nec_vals,
@@ -346,10 +381,10 @@ test_that("compare_estimates() and exceedance() read the recorded scale", {
                                    list(tf, te)
                                  )))))
   # A threshold is read as a concentration by default, and as a log
-  # concentration with xform = identity.
+  # concentration with x_scale = "fitted".
   at <- unname(q(nec(tf))[[1]])
   expect_equal(q(exceedance(tf, threshold = at))$prob,
-               q(exceedance(tf, threshold = log(at), xform = identity))$prob)
+               q(exceedance(tf, threshold = log(at), x_scale = "fitted"))$prob)
 })
 
 test_that("the plots annotate the numbers the estimators return", {
@@ -392,11 +427,8 @@ test_that("crf((log(x))) is read as crf(log(x)) on every path (#479)", {
   skip_on_cran()
   bare <- logged_x_fit(ecx4param, "ecx4param")
   paren <- logged_x_fit(ecx4param, "ecx4param", "(log(x))")
-  expect_equal(q(ecx(paren, resolution = 20, xform = identity)),
-               q(ecx(bare, resolution = 20, xform = identity)))
-  expect_equal(unname(q(ecx(paren, resolution = 20, xform = identity))[1]),
-               log(unname(q(ecx(ecx4param, resolution = 20))[1])),
-               tolerance = 1e-3)
+  expect_equal(q(ecx(paren, resolution = 20, x_scale = "fitted")),
+               q(ecx(bare, resolution = 20, x_scale = "fitted")))
   expect_equal(q(nsec(paren, resolution = 20)),
                q(nsec(bare, resolution = 20)))
 })
@@ -493,4 +525,96 @@ test_that("summary and comparisons invert a stored grid beginning at zero", {
                q(summary(tf, xform = inverse))$nec_vals, tolerance = 1e-5)
   expect_equal(as.numeric(bayesnec:::return_nec_post(tf)),
                inverse(as.numeric(tf$ne_posterior)), tolerance = 1e-5)
+})
+
+
+test_that("identity and the recorded scale agree across parameter estimates", {
+  tf <- logged_x_fit(nec4param, "nec4param")
+  tm <- logged_x_set(manec_example)
+  expect_identical(q(nec(tf, xform = identity)), q(nec(tf)))
+  expect_identical(q(nec(tm, xform = identity)), q(nec(tm)))
+  expect_identical(q(curve_params(tf, xform = identity)),
+                   q(curve_params(tf)))
+  expect_identical(q(curve_params(tm, xform = identity)),
+                   q(curve_params(tm)))
+  expect_identical(q(summary(tf, xform = identity))$nec_vals,
+                   q(summary(tf))$nec_vals)
+  expect_identical(q(summary(tm, xform = identity,
+                             check_fit = FALSE))$nec_vals,
+                   q(summary(tm, check_fit = FALSE))$nec_vals)
+  expect_identical(q(curve_params(tf, x_scale = "fitted")),
+                   q(curve_params(nec4param)))
+  expect_identical(q(nec(nec4param, x_scale = "fitted")), q(nec(nec4param)))
+  expect_equal(as.numeric(q(nec(nec4param, xform = function(x) x,
+                                x_scale = "fitted"))),
+               as.numeric(q(nec(nec4param))))
+  expect_error(nec(tf, x_scale = "unknown"), "'arg' should be")
+  expect_error(nec(tf, x_scale = "fitted", xform = exp),
+               'cannot be combined with a non-identity')
+  expect_error(nec(tf, x_scale = "fitted", xform = function(x) x),
+               'cannot be combined with a non-identity')
+})
+
+test_that("curve estimators and exceedance use the requested predictor scale", {
+  skip_on_cran()
+  tf <- logged_x_fit(nec4param, "nec4param")
+  te <- logged_x_fit(ecx4param, "ecx4param")
+  expect_identical(q(ecx(te, resolution = 20, xform = identity,
+                         posterior = TRUE)),
+                   q(ecx(te, resolution = 20, posterior = TRUE)))
+  expect_identical(q(nsec(te, resolution = 20, xform = identity,
+                          posterior = TRUE)),
+                   q(nsec(te, resolution = 20, posterior = TRUE)))
+  expect_equal(as.numeric(q(ecx(te, resolution = 20,
+                                x_scale = "fitted", posterior = TRUE))),
+               log(as.numeric(q(ecx(te, resolution = 20,
+                                    posterior = TRUE)))))
+  expect_equal(as.numeric(q(nsec(te, resolution = 20,
+                                 x_scale = "fitted", posterior = TRUE))),
+               log(as.numeric(q(nsec(te, resolution = 20,
+                                     posterior = TRUE)))))
+  at <- unname(q(nec(tf))[[1]])
+  expect_identical(q(exceedance(tf, at, xform = identity)),
+                   q(exceedance(tf, at)))
+  expect_equal(q(exceedance(tf, log(at), x_scale = "fitted"))$prob,
+               q(exceedance(tf, at))$prob)
+  expect_error(exceedance(tf, at, xform = exp, x_scale = "fitted"),
+               'cannot be combined with a non-identity')
+  expect_identical(ecnsec(tf, resolution = 20, posterior = TRUE),
+                   attr(nsec(tf, resolution = 20, posterior = TRUE),
+                        "ecnsec_relativeP"))
+})
+
+test_that("group and hurdle estimates forward the selected scale", {
+  tf <- logged_x_fit(nec4param, "nec4param")
+  g <- fake_scale_group(list(a = tf, b = tf))
+  h <- fake_scale_hurdle(tf, tf)
+  expect_identical(q(nec(g, xform = identity)), q(nec(g)))
+  expect_identical(q(nec(h, xform = identity)), q(nec(h)))
+  expect_identical(q(nec(g, x_scale = "fitted"))$Estimate,
+                   q(nec(fake_scale_group(list(a = nec4param,
+                                               b = nec4param))))$Estimate)
+  expect_identical(q(nec(h, x_scale = "fitted")),
+                   q(nec(fake_scale_hurdle(nec4param, nec4param))))
+  skip_on_cran()
+  expect_identical(q(ecx(h, resolution = 20, xform = identity)),
+                   q(ecx(h, resolution = 20)))
+  expect_identical(q(nsec(h, resolution = 20, xform = identity)),
+                   q(nsec(h, resolution = 20)))
+  j <- joint_split()
+  j$bayesnecformula <- bnf(y ~ crf(log(x), model = "nec4param"))
+  expect_identical(q(ecx(j, resolution = 20, xform = identity)),
+                   q(ecx(j, resolution = 20)))
+  expect_identical(q(nsec(j, resolution = 20, xform = identity)),
+                   q(nsec(j, resolution = 20)))
+})
+
+test_that("fitted plot annotations agree with fitted estimator values", {
+  skip_on_cran()
+  tf <- logged_x_fit(nec4param, "nec4param")
+  g <- q(ggbnec_data(tf, add_ecx = TRUE, x_scale = "fitted"))
+  expect_equal(unique(g$nec_vals[!is.na(g$nec_vals)]),
+               as.numeric(q(nec(tf, x_scale = "fitted"))))
+  expect_equal(unique(g$ecx_vals[!is.na(g$ecx_vals)]),
+               as.numeric(q(ecx(tf, type = "range", x_scale = "fitted"))))
 })

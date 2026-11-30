@@ -297,7 +297,7 @@ hurdle_disp_placeholders <- function(newdata, object) {
 #' @export
 nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 500,
                                    x_range = NA,
-                                   xform = NULL,
+                                   xform = NULL, x_scale = c("recorded", "fitted"),
                                    prob_vals = c(0.5, 0.025, 0.975),
                                    extrapolate = FALSE, ...,
                                    posterior = FALSE, which = "combined",
@@ -311,7 +311,7 @@ nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 500,
   chk_flag(posterior)
   if (!is.null(pool)) validate_pool(pool, "nsec")
   which <- hurdle_check_which(which)
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   if (is.null(object$observed_group)) {
     spec <- observed_level_spec(object)
     if (!is.null(spec)) {
@@ -319,13 +319,13 @@ nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 500,
         object, spec, "nsec",
         function(level, control_value, range_override) {
           nsec(level, sig_val = sig_val, resolution = resolution,
-               x_range = range_override, xform = xform,
+               x_range = range_override, xform = xform, x_scale = x_scale,
                prob_vals = prob_vals, extrapolate = extrapolate,
                posterior = TRUE, which = which, pool = "none",
                x_control = control_value)
         }, pool, posterior, prob_vals, x_control, x_range,
         curve_args = list(sig_val = sig_val, resolution = resolution,
-                          xform = xform, prob_vals = prob_vals,
+                          xform = xform, x_scale = x_scale, prob_vals = prob_vals,
                           extrapolate = extrapolate, which = which)
       )
       attr(result, "component") <- which
@@ -339,30 +339,41 @@ nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 500,
                                 curve_start_label(object, x_control))
   preds <- if (is.null(lims)) {
     hurdle_component_preds(object, resolution = resolution,
-                           x_range = x_range, x_control = x_control)
+                           x_range = x_range, x_control = x_control,
+                           fitted_grid = TRUE)
   } else {
     hurdle_component_preds(object, resolution = resolution,
                            x_range = x_range, x_control = x_control,
-                           grid_limits = lims)
+                           grid_limits = lims, fitted_grid = TRUE)
   }
   p_samples <- preds[[which]]
+  axis <- if (!is.null(inline_x_transform(object))) {
+    inline_curve_axis(object, preds$x, xform)
+  }
+  x_vec <- if (is.null(axis)) preds$x else axis$x
+  at_axis <- if (is.null(axis)) at else axis$at(at)
   # The control is read at the control concentration, not the first grid
   # column, so x_range does not change the reference.
   reference <- quantile(preds$control[[which]], sig_val)
-  out <- nsec_from_posterior(p_samples, reference, preds$x, at,
+  out <- nsec_from_posterior(p_samples, reference, x_vec, at_axis,
                              preds$control[[which]])
+  at_control <- attr(out, "at_control")
   below <- attr(out, "below_range")
   above <- is.na(out) & !below
   searched_from <- attr(out, "x_searched_from")
   attr(out, "n_below_range") <- NULL
   attr(out, "below_range") <- NULL
+  attr(out, "at_control") <- NULL
   attr(out, "x_searched_from") <- NULL
   # The lower bound is where the search started, not the foot of the grid,
   # which can reach below the control. Build the record on the recorded grid,
   # then remap it: a decreasing crf() swaps its two ends.
-  cens <- censoring_record(max(preds$x), searched_from, above, below)
-  # The default on an inline-transformed fit leaves both on the recorded scale.
-  if (!returns_recorded(object, xform)) {
+  cens <- censoring_record(max(x_vec), searched_from, above, below)
+  if (!is.null(axis)) {
+    out <- map_draws(out, axis$map, cens, "NSEC")
+    if (is.null(xform)) out[at_control] <- at
+    cens <- xform_censoring(cens, axis$map)
+  } else if (!returns_recorded(object, xform)) {
     out <- hurdle_xform_x(object, out)
     cens <- xform_censoring(cens, function(value) {
       hurdle_xform_x(object, value)
@@ -381,6 +392,12 @@ nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 500,
   attr(estimate, "toxicity_estimate") <- "nsec"
   attr(estimate, "component") <- which
   attr(out, "toxicity_estimate") <- "nsec"
+  effect <- as.numeric((preds$control[[which]] - reference) /
+                         preds$control[[which]] * 100)
+  effect[at_control] <- 0
+  attr(estimate, "ecnsec_relativeP") <-
+    stats::quantile(effect, probs = prob_vals, na.rm = TRUE)
+  attr(out, "ecnsec_relativeP") <- effect
   if (!posterior) estimate else censored_infinite(out)
 }
 
@@ -1373,11 +1390,12 @@ ggbnec_data.bayesnechurdlefit <- function(x, add_nec = FALSE,
 }
 
 hurdle_plot_estimate <- function(object, which, kind, xform, ecx_val) {
+  x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
   if (kind == "nec") {
-    return(suppressMessages(nec(object, which = which, xform = xform)))
+    return(suppressMessages(nec(object, which = which, xform = xform, x_scale = x_scale)))
   }
   suppressMessages(ecx(object, which = which, ecx_val = ecx_val,
-                       xform = xform))
+                       xform = xform, x_scale = x_scale))
 }
 
 hurdle_estimate_data <- function(object, panels, kind, xform, ecx_val,
@@ -1515,7 +1533,7 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
   p
 }
 
-#' Extracts ECx corresponding to an NSEC from a
+#' Extracts the percent effect at each draw's own NSEC from a
 #' \code{\link{bayesnechurdlefit}}
 #'
 #' @inheritParams ecnsec
@@ -1526,27 +1544,14 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
 #' @param posterior Should the full posterior be returned instead of a summary?
 #'
 #' @details \code{type = "absolute"} (the default) and \code{"range"} are
-#' defined here and invert the \code{\link{ecx}} reference construction under
-#' the same \code{type}. \code{"relative"} is refused, as it is by
+#' defined here. \code{"relative"} is refused, as it is by
 #' \code{\link{ecx}} for this class: a two-block fit has no single \code{bot}
 #' parameter to measure towards. \code{"direct"} is refused because it names a
 #' response value rather than a percentage.
 #'
-#' \code{xform} is applied to \code{nsec}, and the curve is read at the
-#' result on the recorded predictor scale, as in \code{\link{ecnsec}} on a
-#' \code{\link{bayesnecfit}}. \code{NULL}, the default, reads \code{nsec} as
-#' given, the scale \code{\link{nsec}} returns by default. The percentage
-#' returned is not transformed; to transform it, apply the function to the
-#' value returned.
-#'
-#' Without \code{x_range}, every curve is read over the whole concentration
+#' Without \code{x_range}, every curve is searched over the whole concentration
 #' series, as in \code{\link{ecx.bayesnechurdlefit}}. The range sets the
-#' lowest predicted response that \code{type = "range"} measures towards. The
-#' curve is read at \code{nsec} by linear interpolation between the two grid
-#' points either side of it. An \code{nsec} outside the range is refused with a
-#' message naming the range, for the combined, growth and survival curves
-#' alike and whether or not \code{x_range} is supplied. Supply an
-#' \code{x_range} that includes \code{nsec} to read the curve there.
+#' lowest predicted response that \code{type = "range"} measures towards.
 #' For a group term spanning concentrations, each observed level pairs its
 #' growth and survival predictions before the percentage is read. A level
 #' observed at one concentration is excluded. \code{pool} and
@@ -1554,26 +1559,22 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
 #'
 #' @return A vector of estimates.
 #'
-#' @importFrom chk chk_number
-#'
 #' @method ecnsec bayesnechurdlefit
 #'
 #' @export
-ecnsec.bayesnechurdlefit <- function(object, nsec, resolution = 500,
+ecnsec.bayesnechurdlefit <- function(object, ..., resolution = 500,
                                      x_range = NA,
-                                     type = "absolute", xform = NULL,
-                                     prob_vals = c(0.5, 0.025, 0.975), ...,
+                                     type = "absolute", sig_val = 0.01,
+                                     prob_vals = c(0.5, 0.025, 0.975),
                                      posterior = FALSE, which = "combined",
                                      pool = NULL, x_control = "own",
                                      extrapolate = FALSE) {
   which <- hurdle_check_which(which)
-  check_removed_args(list(...))
-  check_unused_dots(list(...), "ecnsec")
+  check_ecnsec_dots(list(...))
+  check_sig_val(sig_val)
   check_resolution(resolution)
   chk_flag(posterior)
   if (!is.null(pool)) validate_pool(pool, "ecnsec")
-  # One value: the curve is interpolated at one point.
-  chk_number(nsec)
   # "relative" is refused below, so it is not warned about.
   type <- validate_ecx_type(type, match.call(), warn = FALSE)
   if (identical(type, "direct")) {
@@ -1587,9 +1588,12 @@ ecnsec.bayesnechurdlefit <- function(object, nsec, resolution = 500,
          "asymptote is not a single fitted parameter. Use ",
          "type = \"absolute\" or type = \"range\".", call. = FALSE)
   }
-  check_xform(xform)
-  if (is.null(xform)) {
-    xform <- identity
+  if (identical(type, "absolute")) {
+    result <- nsec(object, sig_val = sig_val, resolution = resolution,
+                   x_range = x_range, extrapolate = extrapolate,
+                   prob_vals = prob_vals, posterior = TRUE, pool = pool,
+                   x_control = x_control, which = which)
+    return(ecnsec_from_nsec(result, posterior, prob_vals))
   }
   if (is.null(object$observed_group)) {
     spec <- observed_level_spec(object)
@@ -1597,22 +1601,21 @@ ecnsec.bayesnechurdlefit <- function(object, nsec, resolution = 500,
       result <- estimate_observed_levels(
         object, spec, "ecnsec",
         function(level, control_value, range_override) {
-          ecnsec(level, nsec = nsec, resolution = resolution,
+          ecnsec(level, resolution = resolution,
                  x_range = range_override, extrapolate = extrapolate,
-                 type = type, xform = xform,
+                 type = type, sig_val = sig_val,
                  prob_vals = prob_vals, posterior = TRUE, which = which,
                  pool = "none", x_control = control_value)
         }, pool, posterior, prob_vals, x_control, x_range,
-        curve_args = list(nsec = nsec, resolution = resolution,
+        curve_args = list(sig_val = sig_val, resolution = resolution,
                           extrapolate = extrapolate,
-                          type = type, xform = xform, prob_vals = prob_vals,
+                          type = type, prob_vals = prob_vals,
                           which = which)
       )
       attr(result, "component") <- which
       return(result)
     }
   }
-  nsec_use <- xform(nsec)
   lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
                                    "ECNSEC")
   # The grid ecx() and nsec() read, so that all three read one curve.
@@ -1624,13 +1627,8 @@ ecnsec.bayesnechurdlefit <- function(object, nsec, resolution = 500,
                            x_range = x_range, x_control = x_control,
                            grid_limits = lims)
   }
-  # Check nsec against the grid the curve was predicted over, so that the range
-  # refused and the range read cannot differ.
-  check_ecnsec_range(object, nsec, nsec_use, range(preds$x), x_range, xform,
-                     curve = paste("the", which, "curve"))
   p_samples <- preds[[which]]
-  # The percentage effect at nsec, against the reference ecx() uses for the
-  # same type, with the control at the control concentration.
+  # Use the same control quantile as nsec() for this component.
   control <- preds$control[[which]]
   original <- if (is.null(preds$original)) TRUE else preds$original
   floor_draws <- switch(
@@ -1638,41 +1636,34 @@ ecnsec.bayesnechurdlefit <- function(object, nsec, resolution = 500,
     absolute = 0,
     range = apply(p_samples[, original, drop = FALSE], 1, min, na.rm = TRUE)
   )
-  at_nsec <- curve_draws_at(p_samples, preds$x, nsec_use)
-  out <- (control - at_nsec) / (control - floor_draws) * 100
-  estimate <- quantile(out, probs = prob_vals, na.rm = TRUE)
+  reference <- stats::quantile(control, sig_val)
+  search_preds <- preds
+  axis <- NULL
+  if (!is.null(inline_x_transform(object))) {
+    search_preds <- if (is.null(lims)) {
+      hurdle_component_preds(object, resolution = resolution,
+                             x_range = x_range, x_control = x_control,
+                             fitted_grid = TRUE)
+    } else {
+      hurdle_component_preds(object, resolution = resolution,
+                             x_range = x_range, x_control = x_control,
+                             grid_limits = lims, fitted_grid = TRUE)
+    }
+    axis <- inline_curve_axis(object, search_preds$x, NULL)
+  }
+  x_search <- if (is.null(axis)) search_preds$x else axis$x
+  at <- curve_search_start(object, x_control)
+  at_search <- if (is.null(axis)) at else axis$at(at)
+  crossing <- nsec_from_posterior(search_preds[[which]], reference, x_search,
+                                  at_search, control)
+  out <- (control - reference) / (control - floor_draws) * 100
+  out[attr(crossing, "at_control")] <- 0
+  above <- (is.na(crossing) & !attr(crossing, "below_range")) | out > 100
+  draws <- ecnsec_range_result(out, above, TRUE, prob_vals)
+  estimate <- summarise_censored(draws, prob_vals)
   names(estimate) <- clean_names(estimate)
   attr(estimate, "component") <- which
-  if (!posterior) estimate else out
-}
-
-#' Each posterior draw of a curve read at one predictor value
-#'
-#' Interpolates between grid points rather than taking the nearest one.
-#' At a grid point, returns its column exactly; outside the grid, returns
-#' the nearer end.
-#'
-#' @param p_samples A \code{\link[base]{matrix}} with draws as rows and grid
-#' points as columns.
-#' @param x The increasing grid the columns are predicted at.
-#' @param at A single predictor value.
-#'
-#' @return A \code{\link[base]{numeric}} vector, one value per draw.
-#' @noRd
-curve_draws_at <- function(p_samples, x, at) {
-  n <- length(x)
-  if (at <= x[1]) {
-    return(p_samples[, 1])
-  }
-  if (at >= x[n]) {
-    return(p_samples[, n])
-  }
-  i <- findInterval(at, x)
-  if (x[i] == at) {
-    return(p_samples[, i])
-  }
-  w <- (at - x[i]) / (x[i + 1] - x[i])
-  (1 - w) * p_samples[, i] + w * p_samples[, i + 1]
+  if (!posterior) estimate else draws
 }
 
 #' The prediction grid a hurdle summary reads its ECx rows over

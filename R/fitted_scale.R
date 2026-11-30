@@ -12,6 +12,30 @@ check_xform <- function(xform) {
   invisible(NULL)
 }
 
+#' Resolve the scale requested at a public estimator
+#'
+#' Internal estimators use NULL for the recorded scale and identity for the
+#' fitted scale. Keep that convention after validating the public arguments.
+#'
+#' @param object A fitted object.
+#' @param xform NULL or a function supplied by the caller.
+#' @param x_scale The requested predictor scale.
+#'
+#' @return NULL or a function for the internal estimator.
+#' @noRd
+resolve_estimator_xform <- function(object, xform, x_scale) {
+  check_xform(xform)
+  x_scale <- match.arg(x_scale, c("recorded", "fitted"))
+  if (x_scale == "fitted" && !is.null(inline_x_transform(object))) {
+    if (!is.null(xform) && !identical(xform, identity)) {
+      stop('`x_scale = "fitted"` cannot be combined with a non-identity `xform`.',
+           call. = FALSE)
+    }
+    return(identity)
+  }
+  if (identical(xform, identity)) NULL else xform
+}
+
 #' Whether an estimator returns its estimate on the recorded scale
 #'
 #' \code{xform = NULL} asks for the recorded scale. That differs from the
@@ -56,6 +80,89 @@ recorded_xform <- function(object, xform, extrapolate = FALSE) {
                                     length.out = length(grid)))))
   }
   recorded_x_map(scale_source_fit(object)$bayesnecformula, grid, tr)
+}
+
+#' Search coordinates for a curve with an inline predictor transformation
+#'
+#' The coordinate grows with recorded concentration, including when the
+#' transformation itself decreases. A supplied xform receives the actual
+#' fitted coordinate; otherwise the inverse returns recorded concentration.
+#'
+#' @param object A fit with an inline predictor transformation.
+#' @param recorded Increasing recorded concentrations on the search grid.
+#' @param xform The caller's resolved xform.
+#' @noRd
+inline_curve_axis <- function(object, recorded, xform = NULL) {
+  formula <- scale_source_fit(object)$bayesnecformula
+  fitted <- as.numeric(sub_x_transformation(recorded, formula))
+  if (any(!is.finite(fitted))) return(NULL)
+  direction <- if (fitted[length(fitted)] > fitted[1]) 1 else -1
+  at <- function(raw) {
+    direction * as.numeric(sub_x_transformation(raw, formula))
+  }
+  direct <- if (is.null(xform)) {
+    recorded_x_map(formula,
+                   sort(unique(c(recorded_grid(object), recorded))),
+                   inline_x_transform(object))
+  } else xform
+  map <- function(values) {
+    out <- direct(direction * values)
+    if (is.null(xform)) {
+      out[!is.na(values) & values == direction * fitted[1]] <- recorded[1]
+      out[!is.na(values) & values == direction * fitted[length(fitted)]] <-
+        recorded[length(recorded)]
+    }
+    out
+  }
+  attr(map, "grid_inverse") <- attr(direct, "grid_inverse")
+  list(x = at(recorded), at = at, map = map)
+}
+
+#' Make an inline curve grid even on the fitted predictor scale
+#'
+#' @param object A fit with an inline predictor transformation.
+#' @param base The original grid from newdata_eval().
+#' @param lims Recorded extrapolation limits, or NULL.
+#' @noRd
+fitted_curve_grid <- function(object, base, lims) {
+  tr <- inline_x_transform(object)
+  formula <- scale_source_fit(object)$bayesnecformula
+  forward <- function(raw) {
+    as.numeric(sub_x_transformation(raw, formula))
+  }
+  ends <- range(base$x_vec)
+  fitted_ends <- forward(ends)
+  # log(0) is -Inf: no finite grid can be even over that interval. Keep the
+  # recorded grid used before this change for such a range.
+  if (any(!is.finite(fitted_ends))) return(NULL)
+  if (fitted_ends[1] == fitted_ends[2]) {
+    stop("The predictor range has no interval on the fitted scale.",
+         call. = FALSE)
+  }
+  fitted <- sort(seq(fitted_ends[1], fitted_ends[2],
+                     length.out = length(base$x_vec)))
+  anchors <- ends
+  fitted_lims <- NULL
+  if (!is.null(lims)) {
+    anchors <- c(anchors, lims$lower, lims$upper)
+    transformed <- forward(c(lims$lower, lims$upper))
+    if (any(!is.finite(transformed))) return(NULL)
+    fitted_lims <- list(lower = min(transformed), upper = max(transformed))
+  }
+  fitted <- extend_grid_values(fitted, fitted_lims)
+  inverse <- recorded_x_map(formula,
+                            sort(unique(c(recorded_grid(object), base$x_vec,
+                                          anchors))), tr)
+  raw <- as.numeric(inverse(fitted))
+  for (anchor in anchors) {
+    at <- which.min(abs(fitted - forward(anchor)))
+    raw[at] <- anchor
+  }
+  if (any(!is.finite(raw))) {
+    stop("The fitted-scale grid cannot be inverted to recorded concentrations.",
+         call. = FALSE)
+  }
+  sort(raw)
 }
 
 #' The prediction grid a fit's inverse is read off, on the recorded scale
@@ -139,7 +246,7 @@ recorded_x_map <- function(formula, x_grid_raw, tr) {
   if (!isTRUE(all(steps > 0) || all(steps < 0))) {
     stop("The transformation ", tr$label, " is not strictly monotone over ",
          "the prediction grid, so it has no inverse to return the estimate ",
-         "to the scale of ", tr$variable, ". Pass xform, or xform = identity ",
+         "to the scale of ", tr$variable, ". Pass xform, or x_scale = \"fitted\" ",
          "for the fitted scale.", call. = FALSE)
   }
   finite <- is.finite(grid$fitted)
@@ -251,7 +358,7 @@ map_draws <- function(values, map, cens = NULL, what = "estimate",
       "the prediction grid, and ", sum(lost), " of ", length(values),
       " draws lie beyond that grid. ",
       if (refuse) "" else "Those draws are NA, and so is their summary. ",
-      "Pass the inverse of ", tr$label, " as xform, or xform = identity for ",
+      "Pass the inverse of ", tr$label, " as xform, or x_scale = \"fitted\" for ",
       "the fitted scale."
     )
     if (refuse) stop(text, call. = FALSE) else message(text)
@@ -280,6 +387,25 @@ dots_xform <- function(generic, dots) {
     error = function(e) NULL
   )
   if (is.null(matched)) NULL else matched[["xform"]]
+}
+
+#' The x_scale a method received through its dots
+#'
+#' @param generic The generic the dots are passed to.
+#' @param dots The caller's dots as a list.
+#'
+#' @return The requested scale, or "recorded" when none was supplied.
+#' @noRd
+dots_x_scale <- function(generic, dots) {
+  matched <- tryCatch(
+    match.call(generic, as.call(c(list(quote(f), quote(object)), dots))),
+    error = function(e) NULL
+  )
+  if (is.null(matched) || is.null(matched[["x_scale"]])) {
+    "recorded"
+  } else {
+    matched[["x_scale"]]
+  }
 }
 
 #' Whether a plot draws its estimates as the estimators return them by default

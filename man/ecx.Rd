@@ -12,6 +12,7 @@ ecx(
   type = "absolute",
   x_range = NA,
   xform = NULL,
+  x_scale = c("recorded", "fitted"),
   prob_vals = c(0.5, 0.025, 0.975),
   ...,
   dpar = NULL,
@@ -34,7 +35,8 @@ Details.}
 The crossing is located by linear interpolation between the two grid values
 that bracket it, so precision saturates well below the grid spacing.
 The default is 500 grid values, matching \pkg{toxval}. A finer grid can
-change an interpolated crossing and increases prediction time.}
+change an interpolated crossing and increases prediction time. With an
+inline predictor transformation the grid is even on the fitted scale.}
 
 \item{posterior}{A \code{\link[base]{logical}} value indicating if the full
 posterior sample of calculated ECx values should be returned instead of
@@ -45,11 +47,15 @@ just the median and 95 credible intervals.}
 
 \item{x_range}{A range of x values over which to consider extracting ECx.}
 
-\item{xform}{\code{NULL}, the default, or a function. \code{NULL} returns
-the estimate on the scale the predictor was recorded on. A function is
-applied to the estimate on the scale the model was fitted on. The two
-differ only where \code{crf()} transforms the predictor inline; see
-Details.}
+\item{xform}{\code{NULL} or \code{identity} leaves the estimate on
+\code{x_scale}. Any other function is applied on the fitted scale and
+requires \code{x_scale = "recorded"} when the predictor is
+transformed inline; see Details.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor on
+its recorded scale. \code{"fitted"} returns it on the scale fitted by
+\code{crf()}. The scales differ only where \code{crf()} transforms the
+predictor inline.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated ECx value. Defaults to 0.5 (median) and 0.025 and
@@ -156,13 +162,15 @@ Where the curve does not reach the target anywhere in the predictor range
 the ECx is not identified. With \code{posterior = TRUE} the draw is
 \code{Inf}, and a warning reports how many draws were affected.
 
-The curve is searched on a grid of recorded concentrations. Where
-\code{crf()} transforms the predictor inline, as in
-\code{crf(log(concentration))}, the ECx is therefore returned on the
-recorded scale without \code{xform}, and no inverse is involved. A supplied
-\code{xform} is applied to the ECx on the transformed scale, so
-\code{xform = identity} returns that scale and \code{xform = exp} on
-\code{crf(log(concentration))} returns the recorded scale again.
+Where \code{crf()} transforms the predictor inline, as in
+\code{crf(log(concentration))}, the curve is searched on a grid even on
+the fitted scale. The crossing is interpolated there and returned on the
+recorded scale through the inverse. \code{x_scale = "fitted"} returns the
+fitted-scale crossing. A supplied \code{xform} is applied on that scale;
+\code{xform = exp} on \code{crf(log(concentration))} returns the recorded
+concentration. If a transformed range endpoint is infinite, as at
+\code{log(0)}, the search keeps the recorded grid because no finite grid
+spans the fitted interval.
 
 With a fitted group term whose levels span concentrations, the control and
 curve are predicted for each observed level with its group deviations.
@@ -255,5 +263,5 @@ ecx(manec_example)
 
 }
 \seealso{
-\code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}
+\code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}, \code{\link{epx}}
 }
