@@ -50,7 +50,8 @@ compare_posterior.bayesnechurdlefit <- function(x, ...) {
 #' @export
 bnec_joint.bayesnecfit <- function(object, ...) {
   refuse_fit_method("bnec_joint", object,
-                    "Use bnec_group() or bnec_hurdle() before bnec_joint().")
+                    "Use a bayesnecgroupfit from bnec_group() or a",
+                    " bayesnechurdlefit from bnec_hurdle().")
 }
 
 #' @rdname bnec_joint.bayesnecfit
@@ -59,7 +60,8 @@ bnec_joint.bayesnecfit <- function(object, ...) {
 #' @export
 bnec_joint.bayesmanecfit <- function(object, ...) {
   refuse_fit_method("bnec_joint", object,
-                    "Use bnec_group() or bnec_hurdle() before bnec_joint().")
+                    "Use a bayesnecgroupfit from bnec_group() or a",
+                    " bayesnechurdlefit from bnec_hurdle().")
 }
 
 #' @rdname bnec_joint.bayesnecfit
