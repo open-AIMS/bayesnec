@@ -6,7 +6,7 @@
 #' and non-linear (potentially multi-level) concentration-response
 #' models to be defined.
 #'
-#' @aliases bnf
+#' @aliases bnf crf
 #'
 #' @param formula Either a \code{\link[base]{character}} string defining an
 #' R formula or an actual \code{\link[stats]{formula}} object. See details.
@@ -32,7 +32,7 @@
 #'
 #' The \code{formula} argument accepts formulas of the following syntax:
 #'   
-#' \code{response | aterms ~ crf(x, model) + glterms}
+#' \code{response | aterms ~ crf(x, model, survival = NULL) + glterms}
 #'
 #' \bold{The population-level term: \code{crf}}
 #'
@@ -56,6 +56,10 @@
 #' function call must also be valid Stan syntax, either because Stan provides
 #' it or because the corresponding Stan function is supplied through
 #' \code{stanvars}. Otherwise, transform the predictor in the data first.
+#' The optional \code{survival} argument names the equation of the survival
+#' block of a two-block family. It accepts one equation in \code{bnec()} and
+#' a set or group in \code{bnec_hurdle()}. Without it, the survival block uses
+#' the response block's equation or set.
 #' 
 #' The predictor is read as a model formula reads it. Parentheses around it
 #' and a unary plus are dropped, so \code{crf((log(x)))} is
@@ -1238,11 +1242,7 @@ single_model_formula <- function(formula, model) {
   internal_truncation <- attr(formula, "bayesnec_internal_truncation")
   tested_range <- attr(formula, "bayesnec_tested_range")
   survivor_cens <- attr(formula, "bayesnec_survivor_cens")
-  x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
-  x_term <- eval(parse(text = x_str))
-  new_crf <- paste0("crf(", x_term, ", model = \"", model, "\")")
-  to_eval <- paste0("update(formula, ~ . - ", x_str, " + ", new_crf, ")")
-  formula <- eval(parse(text = to_eval))
+  formula <- swap_crf_model(formula, model)
   attr(formula, "bayesnec_internal_truncation") <- internal_truncation
   attr(formula, "bayesnec_tested_range") <- tested_range
   attr(formula, "bayesnec_survivor_cens") <- survivor_cens
@@ -1921,19 +1921,23 @@ group_terms_refusal <- function(excluded) {
 
 #' @noRd
 #' @importFrom stats terms
-get_model_from_formula <- function(formula) {
+get_model_from_formula <- function(formula, argument = "model") {
   x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
   if (length(x_str) == 0) {
     stop("You must specify which non-linear function to use with crf")
   }
   check_crf_term(x_str)
-  x_str <- paste0(substr(x_str, 1, nchar(x_str) - 1), ", \"model\")")
+  x_str <- paste0(substr(x_str, 1, nchar(x_str) - 1),
+                  ", arg_to_retrieve = \"", argument, "\")")
   # Evaluate in a frame that binds crf() and inherits from the formula's own
   # environment. crf() is not exported, so environment(formula) alone cannot
   # find it, and crf() resolves its model argument in parent.frame(), which
   # is this frame.
   model <- eval(parse(text = x_str),
                 envir = formula_eval_env(formula, crf = crf))
+  if (identical(argument, "survival") && is.null(model)) {
+    return(NULL)
+  }
   if (is.list(model) && length(model) > 0 && !is.null(names(model)) &&
       !anyNA(names(model)) && all(nzchar(names(model))) &&
       all(vapply(model, inherits, logical(1), what = "brmsformula"))) {
@@ -1943,7 +1947,7 @@ get_model_from_formula <- function(formula) {
   # "'match' requires vector arguments" for anything that is not a vector,
   # such as a function or data frame the name is bound to in the caller.
   if (!is.character(model) || length(model) == 0) {
-    stop("The `model` argument of crf() must be a character vector naming one",
+    stop("The `", argument, "` argument of crf() must be a character vector naming one",
          " or more equations or model groups, or a named list of equation",
          " formulas returned by models();",
          " here it resolved to an object of",
@@ -1954,6 +1958,11 @@ get_model_from_formula <- function(formula) {
   # Refuse a misspelt name here, before anything calls get("bf_<name>").
   check_equation_names(model)
   model
+}
+
+#' @noRd
+get_survival_from_formula <- function(formula) {
+  get_model_from_formula(formula, "survival")
 }
 
 #' Refuse more than one crf() term, or one that names no equation
@@ -2113,19 +2122,22 @@ formula_eval_env <- function(formula, ...) {
 }
 
 #' @noRd
-crf <- function(x, model, arg_to_retrieve = "x") {
+crf <- function(x, model, survival = NULL, arg_to_retrieve = "x") {
   mf <- match.call(expand.dots = FALSE)
   if (arg_to_retrieve == "x") {
     m <- match("x", names(mf), 0L)
     deparse(substitute(a, list(a = mf[[m]])))
-  } else if (arg_to_retrieve == "model") {
-    m <- match("model", names(mf), 0L)
+  } else if (arg_to_retrieve %in% c("model", "survival")) {
+    m <- match(arg_to_retrieve, names(mf), 0L)
+    if (m == 0L) {
+      return(NULL)
+    }
     # Evaluate in parent.frame(), not crf()'s own frame, whose lexical chain
     # never reaches the caller. get_model_from_formula() supplies a calling
     # frame that inherits from the formula's environment.
     eval(mf[[m]], envir = parent.frame())
   } else {
-    stop("arg_to_retrieve must be either \"x\" or \"model\".")
+    stop("arg_to_retrieve must be \"x\", \"model\" or \"survival\".")
   }
 }
 

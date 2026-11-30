@@ -33,7 +33,7 @@ for to fit the model.}
 
 \item{\code{call_args}}{A \code{\link[base]{list}} of the arguments of the fitting
 call that \code{\link{amend}} reuses for an added model:
-\code{model_survival}, and the \code{control} and \code{seed} passed to
+the survival equation, and the \code{control} and \code{seed} passed to
 \code{\link[brms]{brm}}. Each is \code{NULL} where the call did not supply
 it. It also holds the \code{prior_type}, \code{asymptote_observed} and
 \code{predictor_scale} the default priors were built with, which

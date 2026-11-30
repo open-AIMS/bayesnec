@@ -503,15 +503,17 @@ hu_rhs <- function(model) {
   deparse1(hu_block_formula(model, "x", "hu")[[3]])
 }
 
-test_that("amend(add = ) fits the survival-block equation the set records", {
+test_that("amend(add = ) reads the survival equation from the stored formula", {
   d <- hurdle_data()
   obj <- amend_fixture(validate_family("hurdle_gamma"), data = d)
-  obj$call_args <- call_record(model_survival = "nec3param")
+  obj$bayesnecformula <- bayesnec:::swap_crf_survival(
+    obj$bayesnecformula, "nec3param"
+  )
+  obj$call_args <- call_record(model_survival = "ecx4param")
   amended <- fit_inputs(amend(obj, add = "nec4param"))
-  fitted <- fit_inputs(bnec(y ~ crf(x, "nec4param"), data = d,
-                            family = "hurdle_gamma", chains = 2,
-                            model_survival = "nec3param"))
-  expect_same_fit_inputs(amended, fitted, "model_survival = nec3param")
+  fitted <- fit_inputs(bnec(y ~ crf(x, "nec4param", survival = "nec3param"),
+                            data = d, family = "hurdle_gamma", chains = 2))
+  expect_same_fit_inputs(amended, fitted, "survival = nec3param")
   expect_equal(amended$calls[[1]]$formula, fitted$calls[[1]]$formula,
                ignore_formula_env = TRUE)
   expect_identical(deparse1(amended$calls[[1]]$formula$pforms$hu[[3]]),
@@ -530,7 +532,7 @@ test_that("amend(add = ) gives the survival block its own equation otherwise", {
   amended <- fit_inputs(amend(obj, add = "nec4param"))
   fitted <- fit_inputs(bnec(y ~ crf(x, "nec4param"), data = d,
                             family = "hurdle_gamma", chains = 2))
-  expect_same_fit_inputs(amended, fitted, "no model_survival")
+  expect_same_fit_inputs(amended, fitted, "no explicit survival equation")
   expect_identical(deparse1(amended$calls[[1]]$formula$pforms$hu[[3]]),
                    hu_rhs("nec4param"))
   expect_null(amended$search[[1]]$survival)
@@ -580,9 +582,13 @@ test_that("a set that records no call has its survival block read", {
   # A single-block family has no survival block to read.
   gaussian_set <- list(ecx4param = list(fit = ecx4param$fit))
   expect_null(stored_model_survival(gaussian_set, bdat))
-  # amend() uses what it reads, as for a set that records model_survival.
+  # amend() uses the formula's declaration, even when the stored brms block
+  # was built before the declaration was saved.
   obj <- amend_fixture(fam, data = d)
   obj$fit$formula <- one$ecx4param$fit$formula
+  obj$bayesnecformula <- bayesnec:::swap_crf_survival(
+    obj$bayesnecformula, "nec3param"
+  )
   expect_null(obj$call_args)
   amended <- fit_inputs(amend(obj, add = "nec4param"))
   expect_identical(deparse1(amended$calls[[1]]$formula$pforms$hu[[3]]),
@@ -916,12 +922,17 @@ test_that("update recovers a legacy set's shared survival equation", {
     fit <- obj$mod_fits[[model]]
     fit$fit$data <- d
     fit$fit$family <- unmark_family(fam)
+    fit$bayesnecformula <- bayesnec:::swap_crf_survival(
+      fit$bayesnecformula, "nec4param"
+    )
     fit$fit$formula <- wrangle_model_formula(
       model, fit$bayesnecformula, model.frame(fit$bayesnecformula, data = d),
       fam, model_survival = "nec4param"
     )
     obj$mod_fits[[model]] <- fit
   }
+  expect_identical(bayesnec:::get_survival_from_formula(
+    obj$mod_fits[[1]]$bayesnecformula), "nec4param")
   updated <- update.bayesmanecfit(obj, seed = 19)
   for (fit in updated$mod_fits) {
     expect_identical(fit$call_args,
@@ -951,6 +962,9 @@ test_that("amend preserves a legacy survival equation after dropping models", {
     fit <- obj$mod_fits[[model]]
     fit$fit$data <- d
     fit$fit$family <- unmark_family(fam)
+    fit$bayesnecformula <- bayesnec:::swap_crf_survival(
+      fit$bayesnecformula, "nec4param"
+    )
     fit$fit$formula <- wrangle_model_formula(
       model, fit$bayesnecformula, model.frame(fit$bayesnecformula, data = d),
       fam, model_survival = "nec4param"

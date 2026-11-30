@@ -1033,8 +1033,8 @@ joint_hurdle_cache <- local({
                              0.95 * exp(-0.12 * pmax(conc - 5, 0)))
       y <- ifelse(alive == 1, stats::rgamma(length(conc), 15, 15 / mu), 0)
       cached <<- suppressWarnings(suppressMessages(bnec(
-        y ~ crf(log(x), "ecx4param"), data = data.frame(x = conc, y = y),
-        family = "hurdle_gamma", model_survival = "nec3param",
+        y ~ crf(log(x), "ecx4param", survival = "nec3param"),
+        data = data.frame(x = conc, y = y), family = "hurdle_gamma",
         chains = 2, iter = 600, warmup = 300, seed = 564, refresh = 0,
         resolution = 50
       )))
@@ -1055,9 +1055,9 @@ joint_set_cache <- local({
       alive <- stats::rbinom(length(conc), 1, 0.95 / (1 + (conc / 4)^3))
       y <- ifelse(alive == 1, stats::rgamma(length(conc), 15, 15 / mu), 0)
       cached <<- suppressWarnings(suppressMessages(bnec(
-        y ~ crf(x, c("nec3param", "ecx4param")),
+        y ~ crf(x, c("nec3param", "ecx4param"), survival = "ecxll3"),
         data = data.frame(x = conc, y = y), family = "hurdle_gamma",
-        model_survival = "ecxll3", chains = 2, iter = 600, warmup = 300,
+        chains = 2, iter = 600, warmup = 300,
         seed = 565, refresh = 0, resolution = 50
       )))
     }

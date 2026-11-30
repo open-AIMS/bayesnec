@@ -120,17 +120,17 @@ priors, and a message says so.
 
 Where \code{object} has a two-block family, such as \code{hurdle_gamma}, the
 added model's survival block uses the equation the set was fitted with: the
-one \code{model_survival} named, or the added model's own equation where
-\code{model_survival} was not given.
+one \code{crf(..., survival = )} named, or the added model's own equation
+where \code{survival} was not given.
 
 Where \code{object} does not record its call, as an object fitted by an
 earlier version of \pkg{bayesnec} does not, no \code{control}, \code{seed}
 or \code{prior} is passed to the added model, its default priors are built
 with the \code{\link{bnec}} defaults of \code{prior_type},
 \code{asymptote_observed} and \code{predictor_scale}, and the survival-block
-equation is read from the stored formulas. A single model whose survival
-block uses its own equation is then read as fitted without
-\code{model_survival}, because the two calls store the same formula. The
+equation is read from the stored formula. A single model whose survival
+block uses its own equation is read as fitted without an explicit
+\code{survival} equation. The
 estimates are computed with the \code{\link{bnec}} defaults of
 \code{x_range}, \code{resolution}, \code{sig_val} and \code{loo_controls}
 where \code{object} does not record those.

@@ -38,10 +38,6 @@
 #' with \code{0} recorded for those that gave no response. Rows omitted rather
 #' than zeroed cannot be distinguished from ones never run, and would be read
 #' as a smaller experiment rather than as zeros.
-#' @param model_survival An optional \code{\link[base]{character}} vector naming
-#' the model or model group to use for the survival component. Defaults to
-#' whatever \code{crf} specifies in \code{formula}, i.e. the same set as the
-#' response component.
 #' @param family_growth A \code{\link[stats]{family}} function for the response
 #' of the non-zero subset. Defaults to \code{NULL}, in which case it is chosen
 #' from that subset the same way \code{\link{bnec}} would: \code{Gamma} for a
@@ -181,8 +177,12 @@
 #' }
 #'
 #' @export
-bnec_hurdle <- function(formula, data, model_survival = NULL,
+bnec_hurdle <- function(formula, data,
                         family_growth = NULL, predictor_scale = "auto", ...) {
+  if ("model_survival" %in% ...names()) {
+    stop("Name the survival equation in crf(..., survival = ) instead.",
+         call. = FALSE)
+  }
   # Read the family argument unevaluated, before `family_growth` is reassigned.
   growth_link_source <- family_link_source(substitute(family_growth),
                                            env = parent.frame())
@@ -217,10 +217,12 @@ bnec_hurdle <- function(formula, data, model_survival = NULL,
   # is dropped too, because a Bernoulli response has no dispersion parameter.
   surv_data <- data
   surv_data[[".alive"]] <- as.integer(y > 0)
+  survival_set <- get_survival_from_formula(formula)
   surv_formula <- swap_response(drop_disp_term(formula), ".alive")
-  if (!is.null(model_survival)) {
-    surv_formula <- swap_crf_model(surv_formula, model_survival)
-  }
+  surv_formula <- swap_crf_model(
+    drop_crf_survival(surv_formula),
+    if (is.null(survival_set)) get_model_from_formula(formula) else survival_set
+  )
   if (is.null(family_growth)) {
     # Chosen from the non-zero subset, not the whole response: the zeros would
     # otherwise be read as part of a continuous distribution rather than as the
@@ -279,7 +281,7 @@ bnec_hurdle <- function(formula, data, model_survival = NULL,
     check_disp_spec(disp_spec, family_growth, response = y[y > 0])
   }
   check_hurdle_count_growth(formula, family_growth)
-  growth_formula <- formula
+  growth_formula <- drop_crf_survival(formula)
   if (is_hurdle_count_growth(family_growth)) {
     # The growth data contain only survivors, so their count distribution is
     # conditional on Y > 0. Adding the bound here makes that sampling decision
@@ -410,7 +412,7 @@ check_hurdle_response <- function(y, y_var) {
 hurdle_growth_flat_remedy <- function() {
   paste0("name it in the bnec_hurdle() formula, as in crf(x, \"ecxflat\"),",
          " and give the survival component its equations through",
-         " model_survival.")
+         " crf(x, \"ecxflat\", survival = <survival equations>).")
 }
 
 #' Refuse a growth family that is itself a two-part or mixture family
@@ -794,10 +796,37 @@ drop_disp_term <- function(formula) {
 #'
 #' @noRd
 swap_crf_model <- function(formula, model) {
+  replace_crf_argument(formula, "model", model)
+}
+
+#' @noRd
+swap_crf_survival <- function(formula, survival) {
+  replace_crf_argument(formula, "survival", survival)
+}
+
+#' @noRd
+drop_crf_survival <- function(formula) {
+  replace_crf_argument(formula, "survival", NULL)
+}
+
+#' @noRd
+replace_crf_argument <- function(formula, argument, value) {
   x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
-  x_term <- eval(parse(text = x_str))
-  models <- paste0("c(", paste0("\"", model, "\"", collapse = ", "), ")")
-  new_crf <- paste0("crf(", x_term, ", model = ", models, ")")
-  to_eval <- paste0("update(formula, ~ . - ", x_str, " + ", new_crf, ")")
-  bayesnecformula(eval(parse(text = to_eval)))
+  crf_call <- parse(text = x_str)[[1]]
+  matched <- match.call(crf, crf_call)
+  if (!"x" %in% names(crf_call)) {
+    names(matched)[names(matched) == "x"] <- ""
+  }
+  if (is.null(value) && !argument %in% names(matched)) {
+    return(formula)
+  }
+  matched[[argument]] <- value
+  to_eval <- paste0("stats::update(formula, ~ . - ", x_str, " + ",
+                    deparse1(matched), ")")
+  out <- bayesnecformula(eval(parse(text = to_eval)))
+  for (name in c("bayesnec_internal_truncation", "bayesnec_tested_range",
+                 "bayesnec_survivor_cens")) {
+    attr(out, name) <- attr(formula, name)
+  }
+  out
 }

@@ -13,7 +13,6 @@ get_priors(object, ...)
   family = NULL,
   prior_type = "uninformative",
   asymptote_observed = TRUE,
-  model_survival = NULL,
   predictor_scale = "auto",
   x_control = NULL,
   ...
@@ -47,10 +46,6 @@ the highest predictor level reached the lower asymptote of the curve.
 \code{FALSE} replaces the \code{bot} entry and removes the upper bound of
 the \code{nec} and \code{ec50} entries, which is how the entries a fit under
 that declaration would use can be read without fitting. See
-\code{\link{bnec}}.}
-
-\item{model_survival}{An optional \code{\link[base]{character}} string naming
-the equation for the second block of a joint hurdle or zero-inflated fit. See
 \code{\link{bnec}}.}
 
 \item{predictor_scale}{A \code{\link[base]{character}} string declaring

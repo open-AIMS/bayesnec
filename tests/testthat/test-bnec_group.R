@@ -679,12 +679,10 @@ test_that("bnec_group validates the declaration before any level (#394)", {
 })
 
 test_that("bnec_group resolves a dot argument the way do.call will (#394)", {
-  # dots_arg() must match the value do.call() forwards, including unambiguous
-  # model_survival abbreviations. Exact lookup would give the flatness report
-  # and hurdle gate no survival equation.
-  dots <- list(asymptote = FALSE, model_s = "nec3param", prior_type = "x")
+  # dots_arg() must match the value do.call() forwards for an unambiguous
+  # abbreviation.
+  dots <- list(asymptote = FALSE, prior_type = "x")
   expect_false(bayesnec:::dots_arg(dots, "asymptote_observed", TRUE))
-  expect_identical(bayesnec:::dots_arg(dots, "model_survival"), "nec3param")
   expect_null(bayesnec:::dots_arg(dots, "prior"))
   # An exact name wins over an abbreviation of the same formal.
   both <- list(asymptote = TRUE, asymptote_observed = FALSE)
@@ -696,12 +694,11 @@ test_that("bnec_group resolves a dot argument the way do.call will (#394)", {
 })
 
 test_that("dots_arg does not read a formal as a longer formal it prefixes", {
-  # prior, model and random are formals of bnec() in their own right, so none
-  # abbreviates prior_type, model_survival or random_vars.
+  # prior and random are formals of bnec() in their own right, so neither
+  # abbreviates prior_type or random_vars.
   expect_null(bayesnec:::dots_arg(list(prior = "p"), "prior_type"))
   expect_identical(bayesnec:::dots_arg(list(prior = "p"), "prior_type", "u"),
                    "u")
-  expect_null(bayesnec:::dots_arg(list(model = "m"), "model_survival"))
   expect_null(bayesnec:::dots_arg(list(random = "r"), "random_vars"))
   expect_identical(bayesnec:::dots_arg(list(prior = "p"), "prior"), "p")
   # An abbreviation of two formals matches neither, as in R's own matching.

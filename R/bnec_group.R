@@ -129,6 +129,10 @@
 #' @export
 bnec_group <- function(formula, data, group_var, family = NULL,
                        predictor_scale = "auto", ...) {
+  if ("model_survival" %in% ...names()) {
+    stop("Name the survival equation in crf(..., survival = ) instead.",
+         call. = FALSE)
+  }
   # Read the family argument unevaluated, before `family` is reassigned below.
   link_source <- family_link_source(substitute(family), env = parent.frame())
   predictor_scale <- validate_predictor_scale(predictor_scale)
@@ -272,7 +276,7 @@ bnec_group <- function(formula, data, group_var, family = NULL,
     }
     dots[[".bayesnec_group_terms_reported"]] <- TRUE
     level_survival <- suppressMessages(
-      check_model_survival(dots_arg(dots, "model_survival"), family, mod_dat)
+      check_model_survival(get_survival_from_formula(formula), family, mod_dat)
     )
     stated_control <- dots_arg(dots, "x_control")
     for (level in levs) {
@@ -832,8 +836,8 @@ bnec_formal_names <- setdiff(names(formals(bnec)), "...")
 #' @details Matches \code{name} as \code{do.call(bnec, ...)} will. An exact
 #' name is taken first. Otherwise a supplied name that is not itself a formal
 #' of \code{bnec()} is read as \code{name} where it abbreviates \code{name}
-#' and no other formal not supplied exactly, so \code{model_s = "nec3param"}
-#' is \code{model_survival}, while \code{prior} is never \code{prior_type}.
+#' and no other formal not supplied exactly. \code{prior} is never
+#' \code{prior_type}.
 #'
 #' @param dots The dot list \code{\link{bnec_group}} or
 #' \code{\link{bnec_hurdle}} collected.
