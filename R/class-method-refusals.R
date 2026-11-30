@@ -66,34 +66,40 @@ check_formula.bayesnecjointfit <- function(formula, ...) {
                     "Check the formula and data before bnec_joint().")
 }
 
-#' Refuse posterior comparison on one ordinary fit
-#'
-#' @param x A \code{bayesnecfit}.
-#' @param ... Unused.
-#' @return An error naming \code{bayesnecfit}; supply a named list of fits.
+#' @rdname compare_posterior
 #' @method compare_posterior bayesnecfit
 #' @export
 compare_posterior.bayesnecfit <- function(x, ...) {
+  if (is_hurdle_family(x$fit$family)) {
+    return(compare_joint_hurdle(x, ...))
+  }
   refuse_fit_method("compare_posterior", x,
                     "Pass a named list of fits to compare_posterior().")
 }
 
-#' @rdname compare_posterior.bayesnecfit
-#' @return An error naming \code{bayesmanecfit}; supply a named list of fits.
+#' @rdname compare_posterior
 #' @method compare_posterior bayesmanecfit
 #' @export
 compare_posterior.bayesmanecfit <- function(x, ...) {
-  refuse_fit_method("compare_posterior", x,
-                    "Pass a named list of fits to compare_posterior().")
+  equations <- names(x$mod_fits)
+  fits <- lapply(equations, function(model) pull_equation(x, model))
+  names(fits) <- equations
+  compare_posterior(fits, ...)
 }
 
-#' @rdname compare_posterior.bayesnecfit
-#' @return An error naming \code{bayesnechurdlefit}; supply a named list of fits.
+#' @rdname compare_posterior
 #' @method compare_posterior bayesnechurdlefit
 #' @export
-compare_posterior.bayesnechurdlefit <- function(x, ...) {
-  refuse_fit_method("compare_posterior", x,
-                    "Pass a named list of fits to compare_posterior().")
+compare_posterior.bayesnechurdlefit <- function(x, comparison = "n(s)ec", ...) {
+  check_comparison_choice(comparison,
+                          c("nec", "n(s)ec", "nsec", "ecx", "fitted"))
+  if (identical(comparison, "fitted")) {
+    stop("comparison = \"fitted\" cannot contrast hurdle growth and",
+         " survival: the mean growth of survivors and the probability of",
+         " survival use different response scales.", call. = FALSE)
+  }
+  compare_posterior(list(growth = x$growth, survival = x$survival),
+                    comparison = comparison, ...)
 }
 
 #' Refuse a joint refit without separate level fits

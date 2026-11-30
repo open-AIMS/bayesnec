@@ -17,6 +17,88 @@ test_that("input errors work as intended", {
   expect_error(compare_posterior(list(g = ecx4param, h = 12)), m_0)
 })
 
+test_that("hurdle components use the same pairing as a named list", {
+  hurdle <- structure(list(growth = nec4param, survival = ecx4param),
+                      class = c("bayesnechurdlefit", "bnecfit"))
+  parts <- list(growth = hurdle$growth, survival = hurdle$survival)
+  for (comparison in c("nsec", "ecx", "n(s)ec")) {
+    direct <- suppressWarnings(suppressMessages(compare_posterior(
+      hurdle, comparison = comparison, resolution = 25, seed = 616
+    )))
+    manual <- suppressWarnings(suppressMessages(compare_posterior(
+      parts, comparison = comparison, resolution = 25, seed = 616
+    )))
+    expect_identical(direct, manual)
+    expect_identical(names(direct$posterior_list), c("growth", "survival"))
+  }
+  hurdle$survival <- nec4param
+  expect_identical(compare_posterior(hurdle, comparison = "nec", seed = 616),
+                   compare_posterior(list(growth = nec4param,
+                                          survival = nec4param),
+                                     comparison = "nec", seed = 616))
+  expect_error(compare_posterior(hurdle, comparison = "fitted"),
+               "different response scales")
+})
+
+test_that("a model set compares the equations extracted from it", {
+  direct <- suppressWarnings(suppressMessages(compare_posterior(
+    manec_example, comparison = "nsec", resolution = 25, seed = 616
+  )))
+  equations <- names(manec_example$mod_fits)
+  parts <- lapply(equations, function(model) {
+    suppressWarnings(suppressMessages(pull_out(manec_example, model = model)))
+  })
+  names(parts) <- equations
+  manual <- suppressWarnings(suppressMessages(compare_posterior(
+    parts, comparison = "nsec", resolution = 25, seed = 616
+  )))
+  expect_identical(direct, manual)
+})
+
+test_that("joint hurdle components retain aligned posterior draws", {
+  joint <- nec4param
+  joint$fit$family$family <- "hurdle_gamma"
+  joint$call_args <- list(model_survival = "nec3param")
+  joint$hurdle <- list(mu_ne_posterior = c(0.2, 0.3, 0.4, 0.5),
+                       hu_ne_posterior = c(0.1, 0.4, 0.2, 0.6))
+  result <- compare_posterior(joint, comparison = "nec")
+  expect_equal(result$diff_list[["growth-survival"]],
+               c(0.1, -0.1, 0.2, -0.1))
+  expect_equal(result$prob_diff$prob, 0.5)
+  expect_identical(compare_posterior(joint, comparison = "n(s)ec", seed = 99),
+                   result)
+  expect_error(compare_posterior(joint, comparison = "fitted"),
+               "different response scales")
+  expect_error(compare_posterior(nec4param), "named list of fits")
+})
+
+test_that("joint hurdle curve estimates select and align both blocks", {
+  joint <- nec4param
+  joint$fit$family$family <- "hurdle_gamma"
+  joint$call_args <- list(model_survival = "ecx4param")
+  joint$hurdle <- list(mu_ne_posterior = c(0.2, 0.3, 0.4),
+                       hu_ne_posterior = NULL)
+  calls <- character()
+  local_mocked_bindings(
+    nsec = function(object, ..., dpar) {
+      calls <<- c(calls, dpar)
+      if (identical(dpar, "mu")) c(1, 2, 3) else c(0.5, 1.5, 2.5)
+    },
+    ecx = function(object, ..., dpar) {
+      calls <<- c(calls, dpar)
+      if (identical(dpar, "mu")) c(1, 2, 3) else c(0.5, 1.5, 2.5)
+    }
+  )
+  for (comparison in c("nsec", "ecx")) {
+    calls <- character()
+    result <- compare_posterior(joint, comparison = comparison)
+    expect_identical(calls, c("mu", "hu"))
+    expect_equal(result$diff_list[["growth-survival"]], rep(0.5, 3))
+  }
+  expect_error(compare_posterior(joint, comparison = "nec"),
+               "nec parameter in both hurdle")
+})
+
 test_that("output is a list of appropriately name elements", {
   cp <- compare_posterior(list(ecx4param = ecx4param, nec4param = nec4param))
   expect_equal(class(cp), "list")

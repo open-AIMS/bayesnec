@@ -455,6 +455,8 @@ the same call returns.
 
 ## Hurdle and zero-inflated models
 
+- `compare_posterior()` compares the components of a hurdle fit and the equations of a model set (#616).
+
 - `bnec()` accepts the two-block families `hurdle_gamma`,
   `zero_inflated_beta`, `hurdle_poisson` and `hurdle_negbinomial`, and the
   single-block families `zero_inflated_poisson` and

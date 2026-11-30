@@ -6,7 +6,9 @@
 #'
 #' @inheritParams compare_posterior
 #' @param x A named \code{\link[base]{list}} of
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} objects.
+#' \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
+#' \code{\link{bayesnechurdlefit}} objects. A hurdle fit is compared on
+#' its combined estimate.
 #' @param resolution The number of grid points each curve is read over.
 #' Defaults to 500, as in \code{\link{ecx}} and \code{\link{nsec}}.
 #' 

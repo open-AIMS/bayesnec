@@ -17,7 +17,9 @@ compare_estimates(
 }
 \arguments{
 \item{x}{A named \code{\link[base]{list}} of
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} objects.}
+\code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
+\code{\link{bayesnechurdlefit}} objects. A hurdle fit is compared on
+its combined estimate.}
 
 \item{comparison}{The posterior predictions to compare, takes values of
 "nec", "n(s)ec", "nsec", "ecx" or "fitted".}
