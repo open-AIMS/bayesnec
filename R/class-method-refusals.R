@@ -10,62 +10,6 @@ refuse_fit_method <- function(generic, object, ...) {
        ..., call. = FALSE)
 }
 
-#' Check a formula before fitting it
-#'
-#' @param formula A fitted \code{bayesnecfit}.
-#' @param ... Unused.
-#' @return An error naming \code{bayesnecfit}; pass
-#' \code{formula(fit)} and its data to \code{check_formula()}.
-#' @method check_formula bayesnecfit
-#' @export
-check_formula.bayesnecfit <- function(formula, ...) {
-  refuse_fit_method("check_formula", formula,
-                    "Pass formula(fit) and the fitting data to check_formula().")
-}
-
-#' @rdname check_formula.bayesnecfit
-#' @return An error naming \code{bayesmanecfit}; select one model with
-#' \code{formula(fit, model = name)} and pass its data to
-#' \code{check_formula()}.
-#' @method check_formula bayesmanecfit
-#' @export
-check_formula.bayesmanecfit <- function(formula, ...) {
-  refuse_fit_method("check_formula", formula,
-                    "Select one model with formula(fit, model = name) and",
-                    " pass its data to check_formula().")
-}
-
-#' @rdname check_formula.bayesnecfit
-#' @return An error naming \code{bayesnechurdlefit}; check a component
-#' formula and its data.
-#' @method check_formula bayesnechurdlefit
-#' @export
-check_formula.bayesnechurdlefit <- function(formula, ...) {
-  refuse_fit_method("check_formula", formula,
-                    "Check formula(fit)$growth or formula(fit)$survival",
-                    " with that component's data.")
-}
-
-#' @rdname check_formula.bayesnecfit
-#' @return An error naming \code{bayesnecgroupfit}; check one level's
-#' formula and data.
-#' @method check_formula bayesnecgroupfit
-#' @export
-check_formula.bayesnecgroupfit <- function(formula, ...) {
-  refuse_fit_method("check_formula", formula,
-                    "Check formula(fit, level = name) with that level's data.")
-}
-
-#' @rdname check_formula.bayesnecfit
-#' @return An error naming \code{bayesnecjointfit}; check the formula
-#' before fitting with \code{bnec_joint()}.
-#' @method check_formula bayesnecjointfit
-#' @export
-check_formula.bayesnecjointfit <- function(formula, ...) {
-  refuse_fit_method("check_formula", formula,
-                    "Check the formula and data before bnec_joint().")
-}
-
 #' Refuse posterior comparison on one ordinary fit
 #'
 #' @param x A \code{bayesnecfit}.
