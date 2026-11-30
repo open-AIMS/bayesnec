@@ -766,6 +766,9 @@ test_that("unsupported fit methods refuse their concrete class", {
     expect_error(bnec_joint(fit), paste0("class ", class(fit)[1]),
                  fixed = TRUE)
   }
+  for (fit in fits[1:2]) {
+    expect_error(bnec_joint(fit), "bnec_hurdle()", fixed = TRUE)
+  }
   for (fit in fits[1:3]) {
     expect_error(compare_posterior(fit), paste0("class ", class(fit)[1]),
                  fixed = TRUE)
@@ -775,6 +778,28 @@ test_that("unsupported fit methods refuse their concrete class", {
   expect_error(nec4param + joint, "class bayesnecjointfit", fixed = TRUE)
   expect_error(hurdle + nec4param,
                "bayesnechurdlefit with class bayesnecfit", fixed = TRUE)
+})
+
+test_that("c refuses a joint refit consistently in either position", {
+  joint <- joint_split()
+  first <- conditionMessage(expect_error(c(joint, nec4param)))
+  second <- conditionMessage(expect_error(c(nec4param, joint)))
+  expect_identical(first, second)
+  expect_match(first, "cannot join a set", fixed = TRUE)
+})
+
+test_that("c with one ordinary or hurdle fit has no coercion warning", {
+  ordinary <- collect_warnings(c(nec4param))
+  expect_s3_class(ordinary$value, "bayesnecfit")
+  expect_false(any(grepl("coercing argument", ordinary$warnings,
+                         fixed = TRUE)))
+
+  hurdle <- structure(list(growth = nec4param, survival = nec4param),
+                      class = c("bayesnechurdlefit", "bnecfit"))
+  combined <- collect_warnings(c(hurdle))
+  expect_s3_class(combined$value, "bayesnechurdlefit")
+  expect_false(any(grepl("coercing argument", combined$warnings,
+                         fixed = TRUE)))
 })
 
 test_that("explicit ordinary methods retain parent result contracts", {

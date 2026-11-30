@@ -50,18 +50,16 @@ compare_posterior.bayesnechurdlefit <- function(x, ...) {
 #' @export
 bnec_joint.bayesnecfit <- function(object, ...) {
   refuse_fit_method("bnec_joint", object,
-                    "Use a bayesnecgroupfit from bnec_group()",
-                    " before bnec_joint().")
+                    "Use bnec_group() or bnec_hurdle() before bnec_joint().")
 }
 
 #' @rdname bnec_joint.bayesnecfit
-#' @return An error naming \code{bayesmanecfit}; use grouped level fits.
+#' @return An error naming \code{bayesmanecfit}; use a grouped or hurdle fit.
 #' @method bnec_joint bayesmanecfit
 #' @export
 bnec_joint.bayesmanecfit <- function(object, ...) {
   refuse_fit_method("bnec_joint", object,
-                    "Use a bayesnecgroupfit from bnec_group()",
-                    " before bnec_joint().")
+                    "Use bnec_group() or bnec_hurdle() before bnec_joint().")
 }
 
 #' @rdname bnec_joint.bayesnecfit
@@ -83,6 +81,11 @@ bnec_joint.bayesnecjointfit <- function(object, ...) {
 #' @method c bayesnecjointfit
 #' @export
 c.bayesnecjointfit <- function(x, ...) {
+  refuse_joint_combination(x)
+}
+
+#' @noRd
+refuse_joint_combination <- function(x) {
   refuse_fit_method("c", x,
                     "A joint refit cannot join a set. Fit candidate sets",
                     " with bnec_group() before bnec_joint().")
