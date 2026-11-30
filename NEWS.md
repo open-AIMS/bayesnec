@@ -978,7 +978,11 @@ the same call returns.
   growth data and then fits `alga` (#193).
 
 - The article [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html) is new. It fits
-  `lum31` with group-level terms, `bnec_group()` and `bnec_joint()` (#33).
+  `lum31` with group-level terms, `bnec_group()` and `bnec_joint()`. Each
+  dilution of a plate is given a horizontal deviation, `(ec50 | conc_group)
+  + (nec | conc_group)`, and a leave-dilutions-out comparison with
+  `kfold_groups()` compares that term with a vertical one, `ogl(conc_group)`
+  (#33, #596).
 
 - The article [A complete analysis workflow](https://open-aims.github.io/bayesnec/articles/example9.html) is new. It takes
   one `lum31` zinc plate read at 15 minutes from data to estimates, fitting
