@@ -7,9 +7,9 @@
 #' posterior sample of calculated NEC values should be returned instead of
 #' just the median and 95% credible intervals.
 #' @param xform \code{NULL} or \code{identity} leaves the estimate on
-#' \code{x_scale}. Any other function is applied on the fitted scale and
-#' requires \code{x_scale = "recorded"} when the predictor is
-#' transformed inline; see Details.
+#' \code{x_scale}. Any other function is applied to the estimate on the
+#' selected scale. With an inline predictor transformation, a function on
+#' the default recorded scale gives a warning; see Details.
 #' @param x_scale \code{"recorded"} (the default) returns the predictor on
 #' its recorded scale. \code{"fitted"} returns it on the scale fitted by
 #' \code{crf()}. The scales differ only where \code{crf()} transforms the
@@ -149,11 +149,10 @@
 #' constant, as in \code{log(concentration + 1)}. For any other
 #' transformation it is read off the prediction grid by linear interpolation,
 #' and a draw beyond that grid that is not censored is an error naming the
-#' remedy. A supplied \code{xform} is applied to the estimate on the
-#' transformed scale instead. \code{xform = identity} leaves the estimate
-#' on the recorded scale, while \code{x_scale = "fitted"} returns the fitted
-#' scale. \code{xform = exp} on \code{crf(log(concentration))} returns the
-#' recorded scale again.
+#' remedy. \code{xform = identity} leaves the estimate on the recorded scale.
+#' Another function is applied to the concentration after the inverse, with
+#' a warning naming the transformation. Pass \code{x_scale = "fitted"} to
+#' apply a function to the fitted-scale estimate.
 #'
 #' @return A vector containing the estimated no-effect value, including upper
 #' and lower 95% credible interval bounds (or other interval as specified by

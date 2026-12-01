@@ -286,7 +286,8 @@ test_that("nec and ec50 default to the recorded scale on a transformed fit", {
   # The default inverts sqrt() exactly, so it matches the inverse supplied by
   # hand, and says nothing.
   expect_silent(by_default <- curve_params(tf))
-  expect_equal(by_default, curve_params(tf, xform = function(x) x^2))
+  expect_equal(by_default, curve_params(tf, xform = function(x) x^2,
+                                         x_scale = "fitted"))
   # x_scale = "fitted" is the fitted scale, which is what the parameters were
   # sampled on and what an untransformed fit reports.
   fitted <- curve_params(tf, x_scale = "fitted")
@@ -368,7 +369,8 @@ test_that("each level of a group takes the recorded scale", {
   tf <- transformed_x_fit(nec4param, "nec4param")
   gf <- fake_group(list(a = tf, b = tf, c = tf))
   expect_silent(out <- curve_params(gf))
-  expect_equal(out, curve_params(gf, xform = function(x) x^2))
+  expect_equal(out, curve_params(gf, xform = function(x) x^2,
+                                 x_scale = "fitted"))
 })
 
 # Prior-bound record

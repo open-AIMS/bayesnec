@@ -727,7 +727,7 @@ test_that("autoplot draws that annotation without error", {
   expect_s3_class(
     suppressMessages(suppressWarnings(autoplot(tf, ecx = TRUE))),
     "ggplot")
-  # An explicit xform exercises the separate user-supplied inverse path.
+  # A recorded-scale xform also reaches the annotation and axis.
   expect_s3_class(
     suppressMessages(suppressWarnings(
       autoplot(tf, ecx = TRUE, xform = exp))),
@@ -874,16 +874,33 @@ test_that("custom xform marks equal quantiles of transformed draws", {
   skip_on_cran()
   xform <- function(x) x^3
   for (fit in list(nec4param, manec_example)) {
+    expected_nec <- quiet_marks(nec(fit, xform = xform))
     expected_nsec <- quiet_marks(nsec(fit, xform = xform, resolution = 50))
     expected_ecx <- quiet_marks(ecx(fit, xform = xform, resolution = 50))
-    plot <- quiet_marks(autoplot(fit, nec = FALSE, nsec = TRUE, ecx = TRUE,
+    plot <- quiet_marks(autoplot(fit, nec = TRUE, nsec = TRUE, ecx = TRUE,
                                  xform = xform, type = "absolute",
                                  resolution = 50))
     panel <- as.character(unique(plot$layers[[1]]$data$model))[1]
+    expect_built_marks(plot, "grey50", expected_nec, c(one = panel))
     expect_built_marks(plot, "firebrick4", expected_nsec,
                        c(one = panel))
     expect_built_marks(plot, "dodgerblue4", expected_ecx,
                        c(one = panel))
+    frame <- quiet_marks(ggbnec_data(fit, add_nec = TRUE, add_nsec = TRUE,
+                                     add_ecx = TRUE, xform = xform,
+                                     type = "absolute", resolution = 50))
+    for (mark in c("nec", "nsec", "ecx")) {
+      expected <- switch(mark, nec = expected_nec, nsec = expected_nsec,
+                         ecx = expected_ecx)
+      actual <- vapply(c("_labs", "_labs_l", "_labs_u"), function(suffix) {
+        unique(stats::na.omit(frame[[paste0(mark, suffix)]]))
+      }, character(1), USE.NAMES = FALSE)
+      labels <- vapply(seq_along(expected), function(i) {
+        bayesnec:::censored_label(expected,
+                                  attr(expected, "censored_summary"), i)
+      }, character(1))
+      expect_identical(actual, labels)
+    }
   }
 })
 

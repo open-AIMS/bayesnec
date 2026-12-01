@@ -225,8 +225,9 @@ if (nzchar(.stan_cache)) {
 # 2. Invalidation is by chunk-code hash. `autodep` tracks which cached chunks
 #    read objects another chunk created and invalidates downstream, but it reads
 #    only the chunks it has seen, so a change reaching a fit indirectly -- an
-#    edited helper, a new package version, a different seed set outside a chunk
-#    -- is not detected. The failure is silent and looks like a normal render.
+#    edited helper or a different seed set outside a chunk -- is not detected.
+#    The failure is silent and looks like a normal render. A change to bayesnec
+#    itself is detected, because every cached chunk is keyed on its files.
 #
 # So: use it while iterating on prose, and delete the cache before any render
 # whose numbers will be quoted. `unlink("cache/vignettes", recursive = TRUE)`.
@@ -237,16 +238,28 @@ if (nzchar(.stan_cache)) {
 use_cache <- identical(Sys.getenv("BAYESNEC_VIGNETTE_CACHE"), "true")
 cache_root <- "cache/vignettes"
 if (use_cache) {
+  # knitr keys a chunk on its code and options only. The digest of the source
+  # checkout, or of the installed build (whose DESCRIPTION records when it was
+  # built), re-runs every cached chunk when bayesnec changes.
+  .package_files <- c(
+    file.path(.package_source, c("DESCRIPTION", "NAMESPACE")),
+    list.files(file.path(.package_source, c("R", "data", "inst")),
+               recursive = TRUE, full.names = TRUE)
+  )
+  .package_key <- tools::md5sum(.package_files[file.exists(.package_files)])
+  names(.package_key) <- substring(names(.package_key),
+                                   nchar(.package_source) + 2)
   message("Vignette fit cache is ON, under ", cache_root, "/. Chunks whose code",
-          " is unchanged will NOT be refitted. Do not ship this render without",
-          " clearing the cache and re-running.")
+          " is unchanged will NOT be refitted unless bayesnec has changed. Do",
+          " not ship this render without clearing the cache and re-running.")
 }
 
 knit_one <- function(f) {
   if (use_cache) {
     base <- file_path_sans_ext(file_path_sans_ext(basename(f)))
     knitr::opts_chunk$set(cache = TRUE, autodep = TRUE,
-                          cache.path = file.path(cache_root, base, ""))
+                          cache.path = file.path(cache_root, base, ""),
+                          cache.extra = .package_key)
   }
   # knit() keeps going after a chunk error and writes the error into the .Rmd,
   # where rmarkdown::render() would stop. Stop here too, so that a failed fit

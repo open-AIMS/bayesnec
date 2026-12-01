@@ -745,3 +745,14 @@ estimators still return it as `±Inf`. A fit read at observed levels is the
 exception: its stored posterior is pooled from `nec()` output, so a censored
 draw is stored as `±Inf`. An object saved with `NA` plus a record is
 read by the record and returns the same results as one saved with `±Inf`.
+
+## The scale selected for `xform` (D53)
+
+RF, 2026-12-01: `xform = identity` keeps the recorded concentration returned
+by default. For any other function, `x_scale` selects the estimate's scale,
+then `xform` is applied to that estimate. An inline transformation in `crf()`
+has already been inverted when the selected scale is recorded, so a function
+passed with the default `x_scale = "recorded"` gives a warning naming that
+inverse and suggesting `x_scale = "fitted"` for a function intended for the
+fitted scale. The call is allowed because the inverse may be close but not
+exact, and a user may intend to transform the recorded concentration.
