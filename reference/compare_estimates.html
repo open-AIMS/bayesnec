@@ -121,7 +121,9 @@ compares these by randomly pairing their posterior draws.</p>
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of
-<code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> objects.</p></dd>
+<code><a href="bayesnecfit-class.html">bayesnecfit</a></code>, <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> or
+<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> objects. A hurdle fit is compared on
+its combined estimate.</p></dd>
 
 
 <dt id="arg-comparison">comparison<a class="anchor" aria-label="anchor" href="#arg-comparison"></a></dt>
@@ -176,8 +178,9 @@ after an odd number of preceding normal draws. Use R's default
     <div id="value">
     <h2>Value</h2>
     <p>A named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> containing paired differences
-in posterior predictions of the <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or
-<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> model fits contained in <code>x</code>, with elements:</p><dl><dt><code>posterior_list</code></dt>
+in posterior predictions of the <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>,
+<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> or <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> fits
+contained in <code>x</code>, with elements:</p><dl><dt><code>posterior_list</code></dt>
 <dd><p>The posterior of the estimate for each fit,
 as the estimator returns it with <code>posterior = TRUE</code>, including the
 <code>"censored"</code> attribute that records which draws lie beyond the
