@@ -484,6 +484,8 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' @param data A \code{\link[base]{data.frame}} containing the variables
 #' specified in \code{formula}. For a fitted object, omit it to use each stored
 #' fitting data frame, or supply one data frame to check every stored formula.
+#' For a hurdle fit, supply the original response data passed to
+#' \code{bnec_hurdle()}; the growth and survival data are built from it.
 #' @param run_par_checks See details. A \code{\link[base]{logical}} defining
 #' whether random terms for specific parameters should be checked against the
 #' underlying concentration-response model defined in \code{formula}.

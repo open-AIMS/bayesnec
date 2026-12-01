@@ -24,7 +24,9 @@
 \code{bayesnecjointfit}.}
 
 \item{data}{An optional data frame to check against every stored formula.
-When omitted, each formula is checked against its stored fitting data.}
+For a hurdle fit, supply the original response data; the method selects
+survivors for growth and creates \code{.alive} for survival. When omitted,
+each formula is checked against its stored fitting data.}
 
 \item{...}{Further checks, such as \code{run_par_checks}, passed to the
 formula method.}

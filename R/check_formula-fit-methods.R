@@ -8,7 +8,9 @@
 #' \code{bayesnecgroupfit}, \code{bayesnechurdlefit} or
 #' \code{bayesnecjointfit}.
 #' @param data An optional data frame to check against every stored formula.
-#' When omitted, each formula is checked against its stored fitting data.
+#' For a hurdle fit, supply the original response data; the method selects
+#' survivors for growth and creates \code{.alive} for survival. When omitted,
+#' each formula is checked against its stored fitting data.
 #' @param ... Further checks, such as \code{run_par_checks}, passed to the
 #' formula method.
 #' @return The validated \code{bayesnecformula} for a single fit, or a named
@@ -50,8 +52,18 @@ check_formula.bayesnechurdlefit <- function(formula, data, ...) {
     list(growth = check_formula(formula$growth, ...),
          survival = check_formula(formula$survival, ...))
   } else {
-    list(growth = check_formula(formula$growth, data = data, ...),
-         survival = check_formula(formula$survival, data = data, ...))
+    if (!formula$y_var %in% names(data)) {
+      stop("The response variable \"", formula$y_var,
+           "\" is not a column in \"data\".", call. = FALSE)
+    }
+    y <- data[[formula$y_var]]
+    check_hurdle_response(y, formula$y_var)
+    growth_data <- data[y > 0, , drop = FALSE]
+    survival_data <- data
+    survival_data[[".alive"]] <- as.integer(y > 0)
+    list(growth = check_formula(formula$growth, data = growth_data, ...),
+         survival = check_formula(formula$survival,
+                                  data = survival_data, ...))
   }
 }
 
