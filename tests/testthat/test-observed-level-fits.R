@@ -53,8 +53,7 @@ hurdle_fit_cache <- local({
       d$y[d$x == 3 & d$replicate <= 2] <- 0
       d$y[d$x == 1.5 & d$replicate == 1] <- 0
       cached <<- suppressWarnings(suppressMessages(bnec_hurdle(
-        y ~ crf(x, c("nec3param", "ecx4param")) + pgl(plate), data = d,
-        model_survival = "nec3param",
+        y ~ crf(x, c("nec3param", "ecx4param"), survival = "nec3param") + pgl(plate), data = d,
         iter = 300, warmup = 150, chains = 2, seed = 555,
         refresh = 0, resolution = 40
       )))
@@ -92,8 +91,9 @@ joint_fit_cache <- local({
   function() {
     if (is.null(cached)) {
       cached <<- suppressWarnings(suppressMessages(bnec_joint(
-        hurdle_fit_cache(), model = "nec3param",
-        model_survival = "nec3param", iter = 300, warmup = 150,
+        hurdle_fit_cache(),
+        formula = y ~ crf(x, "nec3param", survival = "nec3param") + pgl(plate),
+        iter = 300, warmup = 150,
         chains = 2, seed = 556, refresh = 0, resolution = 40
       )))
     }
@@ -123,7 +123,7 @@ toxicant_joint_cache <- local({
         seed = 558, refresh = 0, resolution = 40
       )))
       cached <<- suppressWarnings(suppressMessages(bnec_joint(
-        grouped, model = "ecx4param",
+        grouped,
         formula = y ~ crf(x, "ecx4param") + ogl(gr(plate, by = tox)),
         iter = 300, warmup = 150, chains = 2, seed = 558, refresh = 0
       )))

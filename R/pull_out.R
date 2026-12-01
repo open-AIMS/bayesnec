@@ -70,7 +70,7 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
     refuse_joint_method(manec, "pull_out()", paste(
       "Each of its levels has one equation, and no equation or level can be",
       "taken out of it without refitting. To fit one equation at every",
-      "level, pass it to bnec_joint() as `model`; to fit one level alone,",
+      "level, name it in crf() in bnec_joint(formula = ); to fit one level alone,",
       "call bnec() on that level's rows."
     ))
   }

@@ -3,6 +3,7 @@
 \name{bayesnecformula}
 \alias{bayesnecformula}
 \alias{bnf}
+\alias{crf}
 \title{Set up a model formula for use in
 \code{\link[bayesnec:bayesnec-package]{bayesnec}}}
 \usage{
@@ -42,7 +43,7 @@ available methods.
 
 The \code{formula} argument accepts formulas of the following syntax:
 
-\code{response | aterms ~ crf(x, model) + glterms}
+\code{response | aterms ~ crf(x, model, survival = NULL) + glterms}
 
 \bold{The population-level term: \code{crf}}
 
@@ -66,6 +67,10 @@ on the R side to a function used to transform the predictor inside
 function call must also be valid Stan syntax, either because Stan provides
 it or because the corresponding Stan function is supplied through
 \code{stanvars}. Otherwise, transform the predictor in the data first.
+The optional \code{survival} argument names the equation of the survival
+block of a two-block family. It accepts one equation in \code{bnec()} and
+a set or group in \code{bnec_hurdle()}. Without it, the survival block uses
+the response block's equation or set.
 
 The predictor is read as a model formula reads it. Parentheses around it
 and a unary plus are dropped, so \code{crf((log(x)))} is

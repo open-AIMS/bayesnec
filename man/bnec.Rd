@@ -21,7 +21,6 @@ bnec(
   prior_type = "uninformative",
   asymptote_observed = TRUE,
   timeout = Inf,
-  model_survival = NULL,
   predictor_scale = "auto",
   x_control = NULL,
   ...
@@ -290,17 +289,6 @@ models can still be fitted. A model that exceeds \code{timeout} is treated
 as a failed fit and dropped from the returned set. The default \code{Inf}
 imposes no limit. Requires the \pkg{R.utils} package to be installed when a
 finite value is supplied.}
-
-\item{model_survival}{An optional \code{\link[base]{character}} string naming
-the equation to use for the second (zero-probability) parameter block of a
-\code{"hurdle_gamma"}, \code{"zero_inflated_beta"},
-\code{"hurdle_poisson"} or \code{"hurdle_negbinomial"} fit. Defaults to
-\code{NULL}, meaning the same equation as the response block. It must be a
-single model: model averaging in the joint route runs over the response
-block, with the second block held fixed. Averaging over both at once means
-fitting every pair of equations, which is what \code{\link{bnec_hurdle}} and
-\code{\link{crossed_weights}} do from two fits instead. Ignored, with an
-error, for any other family.}
 
 \item{predictor_scale}{A \code{\link[base]{character}} string declaring the
 scale of the predictor for the default \code{nec} and \code{ec50} prior.
@@ -577,7 +565,7 @@ containing zeros is still treated as Gamma, with a message, so that existing
 analyses do not silently change.
 
 The two blocks need not use the same equation. \code{crf} in the formula
-names the response block's, and \code{model_survival} the survival block's,
+names the response block's, and \code{crf(..., survival = )} the survival block's,
 so a threshold response can be paired with a smooth survival curve or the
 reverse. Where \code{crf} names a model set, that set is averaged over with
 the survival block held fixed.
@@ -599,7 +587,7 @@ select a combination with \code{\link{bnec_hurdle}}, then refit it here with
 also available, and they take the ordinary single-block path: the
 concentration-response curve is fitted to \code{mu}, and \pkg{brms} estimates
 a single constant \code{zi} alongside it. They get no second bayesnec
-equation, no \code{model_survival}, and no \code{zi} curve.
+equation, no \code{crf(..., survival = )}, and no \code{zi} curve.
 
 That looks inconsistent with \code{"zero_inflated_beta"}, which is a
 two-block family here, and the reason is worth stating because the family

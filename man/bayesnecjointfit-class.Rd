@@ -110,10 +110,10 @@ given a value per level.}
 levels of the grouped fit, in decreasing order.}
 
 \item{\code{model_weight_share}}{The share of the summed weight the forced equation
-holds, between 0 and 1, where \code{model} named one. \code{NA} where each
-level was fitted its own equation, because no equation was imposed on the
-set for such a share to describe, and \code{NA} where \code{model} named an
-equation no level fitted.}
+holds, between 0 and 1, where \code{crf()} named one equation. \code{NA}
+where each level was fitted the equation its own weights favour, because no
+equation was imposed on the set for such a share to describe, and \code{NA}
+where \code{crf()} named an equation no level fitted.}
 }}
 
 \section{Methods}{
@@ -194,7 +194,8 @@ refit is not a model set, so it has no equation to add or drop, no level
 can be taken out of it without refitting, and it cannot join a set of fits
 to the same data. To change the equations, amend the
 \code{\link{bnec_group}} fit and refit it, or fit one equation at every
-level with the \code{model} argument of \code{\link{bnec_joint}}.
+level by naming it in \code{crf()} of the formula given to
+\code{\link{bnec_joint}}.
 }
 
 \seealso{

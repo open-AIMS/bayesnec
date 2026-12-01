@@ -176,7 +176,7 @@ The joint route, which fits both components as one model, is described in *The
 joint route*.
 
 Each component can be given its own equation: `crf()` names the equation for
-growth, and `model_survival` the equation for survival. We begin with one
+growth, and its `survival` argument names the equation for survival. We begin with one
 equation for each. Growth declines gradually from the lowest doses and is still
 declining at `r top_survivor` (figure above), and we give it the smooth equation
 `ecxll3`, a three-parameter log-logistic equation that falls to zero without
@@ -192,8 +192,9 @@ factorised fit*).
 fit_f <- bnec_hurdle(
   # Write the offset as 0.001 / 10: brms writes 1e-04 into the Stan program
   # as `1e - 04`, which Stan cannot parse.
-  growth ~ crf(log(dose + 0.001 / 10), model = "ecxll3"),
-  model_survival = "nec3param", data = snails, seed = 10, refresh = 0,
+  growth ~ crf(log(dose + 0.001 / 10), model = "ecxll3",
+               survival = "nec3param"),
+  data = snails, seed = 10, refresh = 0,
   cores = 4, control = list(adapt_delta = 0.999)
 )
 ```
@@ -364,7 +365,7 @@ uncertainty about the form of the curve (see the [Multi model usage][e2]
 vignette), and it is as important for the survival component as for growth.
 The factorised route makes the full crossed comparison available, in which each
 growth equation is paired with each survival equation. We fit the `"decline"`
-group to both components. `model_survival` can name a different set for
+group to both components. `crf(..., survival = )` can name a different set for
 survival, but neither curve is constrained in advance by these data: growth of
 the survivors is observed only up to a dose of `r top_survivor`, so it may or may
 not level off above zero, and survival falls to zero, which an equation that
@@ -378,8 +379,9 @@ does not fit to a negative predictor such as `log(dose + 0.0001)`.
 # number stream.
 set.seed(10)
 
-fit_m <- bnec_hurdle(growth ~ crf(log(dose + 0.001 / 10), model = "decline"),
-                     model_survival = "decline", data = snails, seed = 10,
+fit_m <- bnec_hurdle(growth ~ crf(log(dose + 0.001 / 10), model = "decline",
+                                   survival = "decline"),
+                     data = snails, seed = 10,
                      refresh = 0, cores = 4,
                      control = list(adapt_delta = 0.999))
 ```
@@ -582,7 +584,7 @@ what each can fit.
 
 | | factorised (`bnec_hurdle`) | joint (`family = "hurdle_gamma"`) |
 |---|---|---|
-| different equation on each block | yes, via `model_survival` | yes, via `model_survival` |
+| different equation on each block | yes, via `crf(..., survival = )` | yes, via `crf(..., survival = )` |
 | model averaging | full crossed set via `crossed_weights()` | response block only |
 | coupling the blocks (e.g. shared group-level effect) | no — breaks the factorisation | yes |
 | number of fits | two | one |
@@ -791,13 +793,14 @@ for the selected combination alone (table above). `r ma_note`
 
 The equation for each block is set independently, so a joint fit with any
 combination can also be requested directly, with `crf()` naming the equation for
-the response block and `model_survival` the equation for the survival block.
+the response block and `crf(..., survival = )` the equation for the survival block.
 `bnec_joint()` is a convenience wrapper that fills in these names from
 `best_crossed()` where they are not given.
 
 ```{r joint-explicit, eval = FALSE}
-bnec(growth ~ crf(log(dose + 0.001 / 10), model = "ecxll3"), data = snails,
-     family = "hurdle_gamma", model_survival = "nec3param")
+bnec(growth ~ crf(log(dose + 0.001 / 10), model = "ecxll3",
+                  survival = "nec3param"), data = snails,
+     family = "hurdle_gamma")
 ```
 
 Selecting a single combination discards the rest of the crossed table, which is

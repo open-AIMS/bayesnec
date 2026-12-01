@@ -4,14 +4,7 @@
 \alias{bnec_hurdle}
 \title{Fit a factorised hurdle (or zero-inflated) concentration-response model}
 \usage{
-bnec_hurdle(
-  formula,
-  data,
-  model_survival = NULL,
-  family_growth = NULL,
-  predictor_scale = "auto",
-  ...
-)
+bnec_hurdle(formula, data, family_growth = NULL, predictor_scale = "auto", ...)
 }
 \arguments{
 \item{formula}{Either a \code{\link[base]{character}} string defining an
@@ -28,11 +21,6 @@ the \code{formula}. Every unit that entered the experiment must be present,
 with \code{0} recorded for those that gave no response. Rows omitted rather
 than zeroed cannot be distinguished from ones never run, and would be read
 as a smaller experiment rather than as zeros.}
-
-\item{model_survival}{An optional \code{\link[base]{character}} vector naming
-the model or model group to use for the survival component. Defaults to
-whatever \code{crf} specifies in \code{formula}, i.e. the same set as the
-response component.}
 
 \item{family_growth}{A \code{\link[stats]{family}} function for the response
 of the non-zero subset. Defaults to \code{NULL}, in which case it is chosen

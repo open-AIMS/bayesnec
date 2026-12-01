@@ -93,10 +93,11 @@ c.bayesnecjointfit <- function(x, ...) {
 }
 
 #' @noRd
-refuse_joint_combination <- function(x) {
-  refuse_fit_method("c", x,
+refuse_joint_combination <- function(x, generic = "c") {
+  refuse_fit_method(generic, x,
                     "A joint refit cannot join a set. Fit candidate sets",
-                    " with bnec_group() before bnec_joint().")
+                    " with bnec_group(), then name the equation to refit in",
+                    " crf() of the formula given to bnec_joint().")
 }
 
 #' ECNSEC for an ordinary fit
@@ -179,9 +180,7 @@ fit_add_dispatch <- function(e1, e2) {
   if (inherits(e1, "bayesnecjointfit") ||
       inherits(e2, "bayesnecjointfit")) {
     joint <- if (inherits(e1, "bayesnecjointfit")) e1 else e2
-    return(refuse_fit_method("+", joint,
-                             "A joint refit cannot join a set. Fit candidate",
-                             " sets with bnec_group() before bnec_joint()."))
+    return(refuse_joint_combination(joint, "+"))
   }
   if (inherits(e1, "bayesnecgroupfit") ||
       inherits(e2, "bayesnecgroupfit")) {

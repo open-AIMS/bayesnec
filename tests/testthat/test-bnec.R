@@ -4,6 +4,39 @@ test_that("Check for data when using formula syntax", {
   expect_error(bnec(y ~ crf(x, "ecxlin")), "argument \"data\" is missing")
 })
 
+test_that("survival in crf() is refused for single-block and multi-survival bnec fits", {
+  expect_error(
+    bnec(y ~ crf(x, "nec3param", survival = "nec4param"),
+         data = nec_data, family = gaussian()),
+    "only applies to the two-block families"
+  )
+  d <- data.frame(x = nec_data$x, y = nec_data$y * 10)
+  d$y[d$x > 2.5] <- 0
+  expect_error(
+    bnec(y ~ crf(x, "nec3param", survival = c("nec3param", "nec4param")),
+         data = d, family = "hurdle_gamma"),
+    "must name a single equation in bnec\\(\\)"
+  )
+})
+
+test_that("the removed survival argument is refused before fitting", {
+  removed <- paste0("model_", "survival")
+  d <- data.frame(x = nec_data$x, y = nec_data$y, site = rep(c("a", "b"),
+                                                             length.out = nrow(nec_data)))
+  args <- list(formula = y ~ crf(x, "nec3param"), data = d)
+  for (name in c(removed, "model_s")) {
+    args[[name]] <- "nec4param"
+    expect_error(do.call(bnec, args), "Name the survival equation in crf")
+    expect_error(do.call(bnec_hurdle, args),
+                 "Name the survival equation in crf")
+    args$group_var <- "site"
+    expect_error(do.call(bnec_group, args),
+                 "Name the survival equation in crf")
+    args$group_var <- NULL
+    args[[name]] <- NULL
+  }
+})
+
 test_that("user-supplied `prior` is not captured by partial matching to `prior_type`", {
   # The brms prior argument must match its explicit formal, not prior_type.
   # Reaching the missing-data error shows matching succeeded.
