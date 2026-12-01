@@ -1,10 +1,13 @@
 #' compare_posterior
 #'
-#' Compares posterior estimates from separate fits or levels of one joint refit.
+#' Compares posterior estimates from fits, components or joint levels.
 #'
-#' @param x A named \code{\link[base]{list}} of \code{\link{bayesnecfit}}
-#' or \code{\link{bayesmanecfit}} objects, a \code{\link{bayesnecgroupfit}},
-#' or a \code{\link{bayesnecjointfit}}.
+#' @param x A named \code{\link[base]{list}} of \code{\link{bayesnecfit}},
+#' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} objects;
+#' a \code{\link{bayesnecgroupfit}}, \code{\link{bayesnecjointfit}},
+#' \code{\link{bayesnechurdlefit}} or model set (\code{\link{bayesmanecfit}});
+#' or a single joint two-block \code{\link{bayesnecfit}}. A hurdle fit inside
+#' a named list is compared on its combined estimate.
 #' @param comparison The posterior predictions to compare, takes values of
 #' "nec", "n(s)ec", "nsec", "ecx" or "fitted".
 #' @param make_newdata Only used if \code{comparison = "fitted"}. Should the
@@ -57,6 +60,15 @@
 #'
 #' For separate fits, every comparison other than "fitted" is made by
 #' \code{\link{compare_estimates}}, which describes the elements returned.
+#' A hurdle fit compares its growth and survival components by that route.
+#' A model set compares its fitted equations after \code{\link{pull_out}}
+#' extracts each one. The equations use the same data, so the interpretation
+#' of \code{prob_diff} is described under \emph{What the comparison estimates}
+#' in \code{\link{compare_estimates}}. A joint two-block fit contrasts its
+#' component estimates at aligned draws from the one posterior.
+#' \code{comparison = "fitted"} is unavailable for either hurdle form:
+#' mean growth of survivors and probability of survival have different
+#' response scales. An ordinary single fit has no parts to compare.
 #' Joint-level estimates have the same output structure. A
 #' posterior draw that lies beyond the prediction range is not deleted from
 #' the comparison. Where the censoring leaves the sign of some paired
@@ -72,7 +84,7 @@
 #' \code{\link{compare_estimates}}
 #'
 #' @return A named \code{\link[base]{list}} containing posterior differences,
-#' probabilities and the draws for each fit or level. See Details.
+#' probabilities and the draws for each fit, component or level. See Details.
 #'
 #' @examples
 #' \dontrun{
@@ -264,6 +276,116 @@ compare_posterior.bayesnecjointfit <- function(x, comparison = "n(s)ec",
          call. = FALSE)
   }
   compare_estimate_draws(posterior_list, posterior_list)
+}
+
+#' Compare the two blocks of one joint hurdle posterior
+#'
+#' @param x A two-block \code{bayesnecfit}.
+#' @param comparison,ecx_val,type,sig_val,resolution,x_range,seed,... See
+#' \code{compare_posterior()}.
+#' @return The estimate comparison output of \code{compare_posterior()}.
+#' @noRd
+compare_joint_hurdle <- function(x, comparison = "n(s)ec", ecx_val = 10,
+                                 type = "absolute", sig_val = 0.01,
+                                 resolution = 500, x_range = NA,
+                                 make_newdata = TRUE, seed = 10, ...) {
+  check_comparison_choice(comparison,
+                          c("nec", "n(s)ec", "nsec", "ecx", "fitted"))
+  if (identical(comparison, "fitted")) {
+    stop("comparison = \"fitted\" cannot contrast hurdle growth and",
+         " survival: the mean growth of survivors and the probability of",
+         " survival use different response scales.", call. = FALSE)
+  }
+  check_removed_args(list(...))
+  refuse_estimate_dots(...)
+  chk_number(seed)
+  chk_numeric(ecx_val)
+  chk_numeric(sig_val)
+  chk_numeric(resolution)
+  type <- validate_ecx_type(type, match.call())
+  hu_dpar <- hurdle_dpar(x$fit$family)
+  hu_model <- if (comparison %in% c("nec", "n(s)ec")) {
+    x$call_args$model_survival
+  }
+  if (is.null(hu_model) && comparison %in% c("nec", "n(s)ec")) {
+    hu_model <- identify_dpar_model(x, hu_dpar)
+  }
+  if (identical(comparison, "nec") &&
+      (is.na(hu_model) || !has_nec_parameter(x$model, x$fit) ||
+       !has_nec_parameter(hu_model, x$fit))) {
+    stop("comparison = \"nec\" needs a nec parameter in both hurdle",
+         " components. Use comparison = \"n(s)ec\" to compare their",
+         " no-effect estimates.", call. = FALSE)
+  }
+  warned <- options(bayesnec.relative_warned = TRUE)
+  on.exit(options(warned), add = TRUE)
+  posterior_list <- with_preserved_rng_state({
+    set.seed(seed, sample.kind = "Rejection")
+    if (identical(comparison, "ecx")) {
+      list(growth = ecx(x, ecx_val = ecx_val, type = type,
+                        resolution = resolution, x_range = x_range,
+                        dpar = "mu", posterior = TRUE),
+           survival = ecx(x, ecx_val = ecx_val, type = type,
+                          resolution = resolution, x_range = x_range,
+                          dpar = hu_dpar, posterior = TRUE))
+    } else if (identical(comparison, "nsec")) {
+      list(growth = nsec(x, sig_val = sig_val, resolution = resolution,
+                         x_range = x_range, dpar = "mu", posterior = TRUE),
+           survival = nsec(x, sig_val = sig_val, resolution = resolution,
+                           x_range = x_range, dpar = hu_dpar,
+                           posterior = TRUE))
+    } else {
+      # A smooth response block can store the combined threshold here, so
+      # read its own NSEC from the mu curve instead.
+      list(growth = if (sampled_nec_is_no_effect(x$model, x$fit) &&
+                        !is.null(x$hurdle$mu_ne_posterior)) {
+             joint_hurdle_stored_ne(x, "mu")
+           } else {
+             nsec(x, sig_val = sig_val, resolution = resolution,
+                  x_range = x_range, dpar = "mu", posterior = TRUE)
+           },
+           survival = if ((!is.na(hu_model) &&
+                            sampled_nec_is_no_effect(hu_model, x$fit) ||
+                           is.na(hu_model) &&
+                            identical(x$hurdle$hu_ne_type, "nec")) &&
+                          !is.null(x$hurdle$hu_ne_posterior)) {
+             joint_hurdle_stored_ne(x, hu_dpar)
+           } else {
+             nsec(x, sig_val = sig_val, resolution = resolution,
+                  x_range = x_range, dpar = hu_dpar, posterior = TRUE)
+           })
+    }
+  })
+  if (length(unique(lengths(posterior_list))) != 1L) {
+    stop("Joint hurdle components returned different numbers of posterior",
+         " draws.", call. = FALSE)
+  }
+  compare_estimate_draws(posterior_list, posterior_list)
+}
+
+#' Return one stored block's no-effect draws on the recorded scale
+#' @param x A joint two-block fit.
+#' @param dpar The response or zero-probability block.
+#' @return Draws and their censoring record.
+#' @noRd
+joint_hurdle_stored_ne <- function(x, dpar) {
+  values <- if (identical(dpar, "mu")) {
+    x$hurdle$mu_ne_posterior
+  } else {
+    x$hurdle$hu_ne_posterior
+  }
+  cens <- attr(values, "censored")
+  if (is.null(cens)) {
+    bounds <- ne_grid_bounds(x)
+    fitted <- sub_x_transformation(unlist(bounds), x$bayesnecformula)
+    cens <- censoring_record(max(fitted), min(fitted),
+                             values >= max(fitted), values <= min(fitted))
+  }
+  map <- recorded_xform(x, NULL)
+  values <- map_draws(values, map, cens, "no-effect estimate")
+  cens <- xform_censoring(cens, map)
+  attr(values, "censored") <- cens
+  censored_infinite(values)
 }
 
 #' Fitted-curve contrasts from one joint posterior

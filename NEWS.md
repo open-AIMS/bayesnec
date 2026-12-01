@@ -455,6 +455,9 @@ the same call returns.
 
 ## Hurdle and zero-inflated models
 
+- `compare_posterior()` compares the components of a hurdle fit and the
+  equations of a model set (#616).
+
 - `bnec()` accepts the two-block families `hurdle_gamma`,
   `zero_inflated_beta`, `hurdle_poisson` and `hurdle_negbinomial`, and the
   single-block families `zero_inflated_poisson` and
@@ -730,6 +733,9 @@ the same call returns.
   the test applies (#262).
 
 ## Families, formulas and equations
+
+- `check_formula()` accepts a fitted object and checks its stored formulas
+  against the fitting data or a supplied data frame (#614).
 
 - `bnec()` accepts a `rate()` term for `poisson` and `negbinomial` responses.
   The curve, its estimates and the plots, observations included, are then per
