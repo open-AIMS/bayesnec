@@ -58,8 +58,9 @@ return the summary table (the default) or the underlying posterior draws.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves \code{nec} and
 \code{ec50} on \code{x_scale}. Any other function is applied to those
-parameters on the fitted scale and requires \code{x_scale = "recorded"}
-for an inline transformation. No other parameter is transformed; see Details.}
+parameters on the selected scale. With an inline predictor transformation,
+a function on the default recorded scale gives a warning. No other
+parameter is transformed; see Details.}
 
 \item{x_scale}{\code{"recorded"} (the default) returns \code{nec} and
 \code{ec50} on the recorded predictor scale. \code{"fitted"} returns
@@ -179,10 +180,11 @@ scale by the inverse of the transformation, as \code{\link{nec}} returns
 the \code{nec} parameter: exactly where the inverse has a closed form, and
 otherwise by interpolating on the prediction grid. A draw beyond that grid
 then has no value, so it is \code{NA}, the row summarising it is
-\code{NA}, and a message names the remedy. A supplied \code{xform} is
-applied to them on the transformed scale. \code{xform = identity}
-leaves them on the recorded scale; \code{x_scale = "fitted"} returns the
-fitted scale. Every other parameter is a response level or a shape
+\code{NA}, and a message names the remedy. \code{xform = identity}
+leaves them on the recorded scale. Another function is applied after the
+inverse, with a warning naming the transformation. Pass
+\code{x_scale = "fitted"} to apply it on the fitted scale. Every other
+parameter is a response level or a shape
 parameter and is not on the predictor axis at all, so it is returned as
 sampled.
 

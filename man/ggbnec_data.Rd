@@ -30,8 +30,8 @@ does not transform the predictor inline, a function is applied to the
 predictor and to the estimates. Where it does, the predictor is on the
 recorded scale, and the estimates are those \code{\link{nec}} and
 \code{\link{ecx}} return by default, which are on that scale. A function
-other than \code{identity} is then applied to the estimates on the
-transformed scale instead, as the estimators apply it.}
+other than \code{identity} is then applied to the recorded predictor and
+estimates, with a warning naming the inverse already applied.}
 
 \item{...}{Additional arguments to be passed to \code{\link{ecx}}. By
 default, function \code{\link{ecx}} returns EC10. \code{dpar} is refused:

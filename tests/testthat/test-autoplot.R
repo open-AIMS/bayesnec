@@ -727,7 +727,7 @@ test_that("autoplot draws that annotation without error", {
   expect_s3_class(
     suppressMessages(suppressWarnings(autoplot(tf, ecx = TRUE))),
     "ggplot")
-  # An explicit xform exercises the separate user-supplied inverse path.
+  # A recorded-scale xform also reaches the annotation and axis.
   expect_s3_class(
     suppressMessages(suppressWarnings(
       autoplot(tf, ecx = TRUE, xform = exp))),

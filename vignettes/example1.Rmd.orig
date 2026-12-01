@@ -113,10 +113,10 @@ For these concentrations, the coefficient of variation of the gaps is 1.72 on th
 
 Any simple transformation can be written directly inside `crf` (e.g. `crf(log(x), model = "nec4param")`), and this has two consequences. First, the transformation is evaluated before `bayesnec` checks the predictor, so a control concentration recorded as `0` is passed to the data check as `log(0)`, and `bnec` stops with an error that the predictor contains values that are not finite. `bayesnec` does not correct a zero on the predictor axis on either the recorded or the transformed scale, because a concentration of zero is an ordinary control and no response distribution constrains the values a predictor can take. Where a logarithm is used, an offset therefore needs to be chosen by the user and added to the data before fitting.
 
-Second, the model is fitted on the transformed scale. The estimators and plots return concentrations on the recorded scale by default. For an estimator, `xform = identity` gives the same result as the default, and `x_scale = "fitted"` returns the transformed scale. A different `xform` is applied to the estimate on the fitted scale. For example, the following explicit inverse gives the same ECx as the default call; the plot uses the recorded scale without an inverse argument:
+Second, the model is fitted on the transformed scale. The estimators and plots return concentrations on the recorded scale by default. For an estimator, `xform = identity` gives the same result as the default, and `x_scale = "fitted"` returns the transformed scale. A function passed as `xform` acts on the scale `x_scale` selects. The following calls return the ECx and draw the curve on the recorded scale:
 
 ```{r, eval = FALSE}
-ecx(exp_2, xform = function(x) exp(x) - 1)
+ecx(exp_2)
 autoplot(exp_2)
 ```
 
@@ -231,7 +231,7 @@ summary(exp(exp_1b$ne_posterior))
 EC*x* estimates can also be obtained from the *NEC* model fit, using the function `ecx`. Note these may differ from a typical 4-parameter non-linear model, as the *NEC* model is a broken stick non-linear regression and will often fall more sharply than a smooth 4-parameter non-linear curve. See the [Model details][e2b] vignette and the [Comparisons and exceedance probabilities][e4] article for more information.
 
 ```{r, warning = FALSE}
-ecx(exp_1b, xform = exp)
+ecx(exp_1b)
 ```
 
 A summary method has also been developed for `bayesnecfit` objects that gives an overall summary of the model statistics. This summary includes the estimate of *NEC* in two places: the `nec` population-level effect, which is on the scale on which the predictor was fitted (here `log(raw_x)`), and the *NEC* row, which is on the data scale.
@@ -628,9 +628,9 @@ In the figure above, the median curves of the constant-dispersion and `disp("pow
 
 ```{r disp-tox}
 tox <- function(fit, label) {
-  vals <- rbind(ec10 = ecx(fit, ecx_val = 10, xform = exp),
-                ec50 = ecx(fit, ecx_val = 50, xform = exp),
-                nsec = nsec(fit, xform = exp))
+  vals <- rbind(ec10 = ecx(fit, ecx_val = 10),
+                ec50 = ecx(fit, ecx_val = 50),
+                nsec = nsec(fit))
   data.frame(model = label, estimate = rownames(vals),
              median = round(vals[, 1], 2),
              lower = round(vals[, 2], 2), upper = round(vals[, 3], 2),
