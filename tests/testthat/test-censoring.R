@@ -223,33 +223,40 @@ test_that("the estimators under xform = exp return what they did before #440", {
     expect_equal(c(cs$upper, cs$lower), ends, tolerance = 1e-8)
     expect_equal(c(cs$n_above, cs$n_below) / n, counts, tolerance = 0.02)
   }
-  same(q(ecx(logged, ecx_val = 50, xform = exp, resolution = 200)),
+  same(q(ecx(logged, ecx_val = 50, xform = exp, x_scale = "fitted",
+             resolution = 200)),
        c(1.6735243462, 1.6101967180, 1.7230802679))
   same(q(ecx(nec4param, ecx_val = 50, xform = exp, resolution = 200)),
        c(5.3309227862, 5.0038420117, 5.6017580711))
-  same(q(ecx(logged, ecx_val = 90, xform = exp, x_range = c(0.0324, 1.5))),
+  same(q(ecx(logged, ecx_val = 90, xform = exp, x_scale = "fitted",
+             x_range = c(0.0324, 1.5))),
        rep(1.5, 3), rep(">=", 3), c(1.5, 0.0324), c(1, 0))
-  same(q(ecx(logged, ecx_val = 10, xform = exp, x_range = c(1.6, 3.22))),
+  same(q(ecx(logged, ecx_val = 10, xform = exp, x_scale = "fitted",
+             x_range = c(1.6, 3.22))),
        rep(1.6, 3), rep("<=", 3), c(3.22, 1.6), c(0, 1))
-  same(q(nsec(logged, xform = exp, resolution = 200)),
+  same(q(nsec(logged, xform = exp, x_scale = "fitted", resolution = 200)),
        c(1.4847758014, 1.3936170593, 1.5506664636))
-  same(q(nsec(logged, xform = exp, x_range = c(1.6, 3.22))),
+  same(q(nsec(logged, xform = exp, x_scale = "fitted",
+              x_range = c(1.6, 3.22))),
        rep(1.6, 3), rep("<=", 3), c(3.22, 1.6), c(0, 0.99))
   same(q(nsec(manec_example, xform = exp, x_range = c(0.0324, 1.2),
               resolution = 200)),
        c(3.3201169227, 2.0703283968, 3.3201169227), c(">=", "", ">="),
        c(3.3201169227, 1.0329305949), c(0.82, 0.01))
-  same(q(nec(logged, xform = exp)),
+  same(q(nec(logged, xform = exp, x_scale = "fitted")),
        c(4.3104239685, 3.8995850141, 4.6079795245))
   # The per-draw records keep their ends and are not swapped.
   records <- list(
     above = list(q(ecx(logged, ecx_val = 90, xform = exp,
+                       x_scale = "fitted",
                        x_range = c(0.0324, 1.5), posterior = TRUE)),
                  c(1.5, 0.0324), c(1, 0)),
     below = list(q(ecx(logged, ecx_val = 10, xform = exp,
+                       x_scale = "fitted",
                        x_range = c(1.6, 3.22), posterior = TRUE)),
                  c(3.22, 1.6), c(0, 1)),
-    nsec = list(q(nsec(logged, xform = exp, posterior = TRUE)),
+    nsec = list(q(nsec(logged, xform = exp, x_scale = "fitted",
+                       posterior = TRUE)),
                 c(3.2205196629, 0.0323480132), c(0, 0))
   )
   for (r in records) {

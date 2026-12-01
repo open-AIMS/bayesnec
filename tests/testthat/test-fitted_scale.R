@@ -147,6 +147,8 @@ test_that("curve, parameter and plot calls warn once for recorded xform", {
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
   expect_length(xform_warnings(plot(tf, xform = f))$warnings, 1)
+  expect_length(xform_warnings(plot(g, xform = f))$warnings, 1)
+  expect_false(isTRUE(getOption("bayesnec.recorded_xform_warned")))
   j <- joint_split()
   j$bayesnecformula <- bnf(y ~ crf(log(x), model = "nec4param"))
   expect_length(xform_warnings(ecx(j, resolution = 20,

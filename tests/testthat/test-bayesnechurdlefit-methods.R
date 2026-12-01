@@ -1610,9 +1610,11 @@ test_that("the hurdle plot data put points and curve on one scale (#487)", {
   expect_equal(d_log, ggbnec_data(plain, which = "all", resolution = 50))
   expect_equal(range(d_log$curve$x), range(x))
   expect_true(all(d_log$raw$x >= min(x) & d_log$raw$x <= max(x)))
-  # xform is not applied to a transformed predictor, and is to a plain one.
-  expect_equal(ggbnec_data(logged, xform = exp, resolution = 50),
-               ggbnec_data(logged, resolution = 50))
+  # xform is applied to the recorded predictor in either case.
+  d_log_exp <- suppressWarnings(ggbnec_data(logged, xform = exp,
+                                             resolution = 50))
+  expect_equal(d_log_exp$raw$x, exp(d_log$raw$x))
+  expect_equal(d_log_exp$curve$x, exp(d_log$curve$x))
   d_plain <- ggbnec_data(plain, resolution = 50)
   d_plain_log <- ggbnec_data(plain, xform = log, resolution = 50)
   expect_equal(d_plain_log$raw$x, log(d_plain$raw$x))
@@ -1682,7 +1684,8 @@ test_that("the hurdle plot draws its no-effect line on the recorded scale (#487)
   drawn <- hurdle_legend(rooted)
   line <- as.numeric(drawn$v[[1]])
   expect_equal(line, as.numeric(nec(rooted)))
-  expect_equal(line, as.numeric(nec(rooted, xform = function(z) z^2)))
+  expect_equal(line, as.numeric(nec(rooted, xform = function(z) z^2,
+                                     x_scale = "fitted")))
   expect_true(all(line > min(x) & line < max(x)))
   expect_false(isTRUE(all.equal(line, on_fitted)))
   expect_identical(drawn$legend,
@@ -1690,12 +1693,14 @@ test_that("the hurdle plot draws its no-effect line on the recorded scale (#487)
                           signif(line[2], 2), "-", signif(line[3], 2), ")"))
 })
 
-test_that("hurdle estimate lines ignore xform on an inline-transformed axis", {
+test_that("hurdle estimate lines apply xform on the recorded axis", {
   skip_on_cran()
   object <- relabelled_pair(
     bnf(y ~ crf(log(x + 1), model = "nec4param"))
   )
-  expected <- as.numeric(suppressMessages(nec(object)))
+  expected <- as.numeric(suppressMessages(suppressWarnings(
+    nec(object, xform = exp)
+  )))
   base <- hurdle_legend(object, xform = exp, resolution = 30)
   expect_equal(as.numeric(base$v[[1]]), expected)
 
@@ -1795,7 +1800,8 @@ test_that("the hurdle plot maps estimates over the stored prediction range", {
   f$ne_posterior <- sqrt(seq(3.6, 4.4, length.out = 100))
   h <- hurdle_pair(f, f)
   for (w in c("growth", "survival", "combined")) {
-    expected <- as.numeric(nec(h, which = w, xform = function(z) z^2))
+    expected <- as.numeric(nec(h, which = w, xform = function(z) z^2,
+                               x_scale = "fitted"))
     for (xr in list(c(0.1, 5), c(0.2, 1))) {
       drawn <- hurdle_legend(h, which = w, x_range = xr, resolution = 50)
       actual <- as.numeric(drawn$v[[1]])
@@ -1824,11 +1830,15 @@ test_that("a grid-read inverse covers the growth component's stored range", {
   s$bayesnecformula <- g$bayesnecformula
   h <- hurdle_pair(g, s)
   back <- function(z) z^2
-  expected <- as.numeric(nec(h, which = "growth", xform = back))
+  expected <- as.numeric(nec(h, which = "growth", xform = back,
+                             x_scale = "fitted"))
   expect_true(all(expected > max(g$fit$data$x)))
-  expect_equal(as.numeric(nec(h, which = "growth")), expected,
+  expect_equal(as.numeric(nec(h, which = "growth")),
+               as.numeric(nec(h, which = "growth", xform = back,
+                              x_scale = "fitted")),
                tolerance = 1e-6)
-  expect_equal(as.numeric(nec(g)), as.numeric(nec(g, xform = back)),
+  expect_equal(as.numeric(nec(g)),
+               as.numeric(nec(g, xform = back, x_scale = "fitted")),
                tolerance = 1e-6)
   for (xr in list(c(0.1, 5), c(0.2, 1))) {
     drawn <- hurdle_legend(h, which = "growth", x_range = xr, resolution = 50)

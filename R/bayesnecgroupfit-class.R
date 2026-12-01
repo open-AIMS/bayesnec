@@ -625,8 +625,8 @@ summary.bayesnecgroupfit <- function(object, ...) {
 #' @importFrom graphics par title
 #' @export
 plot.bayesnecgroupfit <- function(x, ...) {
-  old <- warn_forwarded_xform(x, plot.bayesnecfit, list(...))
-  if (!is.null(old)) on.exit(options(old), add = TRUE)
+  old_options <- warn_forwarded_xform(x, plot.bayesnecfit, list(...))
+  if (!is.null(old_options)) on.exit(options(old_options), add = TRUE)
   n <- length(x$levels)
   old <- par(mfrow = c(ceiling(n / 2), min(2, n)))
   on.exit(par(old), add = TRUE)
