@@ -21,7 +21,7 @@
 An error naming the supplied fit class and the required
 grouped or hurdle input.
 
-An error naming \code{bayesmanecfit}; use grouped level fits.
+An error naming \code{bayesmanecfit}; use a grouped or hurdle fit.
 
 An error naming \code{bayesnecjointfit}; use
 \code{update()} to refit it.

@@ -84,12 +84,9 @@ c.bayesmanecfit <- function(x, ...) combine_bnec_fits(x, ...)
 combine_bnec_fits <- function(x, ...) {
   dots <- list(...)
   inputs <- c(list(x), dots)
-  if (any(vapply(inputs, is_bayesnecjointfit, logical(1)))) {
-    stop("c() and + combine fits of one curve to the same data into a",
-         " model set. A bayesnecjointfit fits a curve at each level of a",
-         " factor in one posterior, so it cannot join a set. To compare",
-         " equations, fit them as a set with bnec_group(), then refit the",
-         " equation each level favours with bnec_joint().", call. = FALSE)
+  joint <- which(vapply(inputs, is_bayesnecjointfit, logical(1)))
+  if (length(joint) > 0) {
+    refuse_joint_combination(inputs[[joint[1]]])
   }
   ordinary <- vapply(inputs, function(z) {
     inherits(z, "bayesnecfit") || inherits(z, "bayesmanecfit")
@@ -100,7 +97,7 @@ combine_bnec_fits <- function(x, ...) {
          " set. Combine fits of that class through its own c() method.",
          call. = FALSE)
   }
-  if (!all(c(is_bnecfit(x), sapply(dots, is_bnecfit)))) {
+  if (!all(c(is_bnecfit(x), vapply(dots, is_bnecfit, logical(1))))) {
     stop("All objects must be an object fitted by bnec.")
   } else {
     mod_fits <- recover_prebayesnecfit(x)

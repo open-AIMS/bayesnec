@@ -728,6 +728,9 @@ the same call returns.
 
 ## Families, formulas and equations
 
+- `check_formula()` accepts a fitted object and checks its stored formulas
+  against the fitting data or a supplied data frame (#614).
+
 - `bnec()` accepts a `rate()` term for `poisson` and `negbinomial` responses.
   The curve, its estimates and the plots, observations included, are then per
   unit of exposure, and the default `top` and `bot` priors are built on that
