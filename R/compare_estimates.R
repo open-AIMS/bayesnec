@@ -17,8 +17,9 @@
 #' @seealso \code{\link{bnec}}
 #'
 #' @return A named \code{\link[base]{list}} containing paired differences
-#' in posterior predictions of the \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}} model fits contained in \code{x}, with elements:
+#' in posterior predictions of the \code{\link{bayesnecfit}},
+#' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} fits
+#' contained in \code{x}, with elements:
 #' \describe{
 #'   \item{\code{posterior_list}}{The posterior of the estimate for each fit,
 #'     as the estimator returns it with \code{posterior = TRUE}, including the
