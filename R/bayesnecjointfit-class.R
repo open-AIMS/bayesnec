@@ -145,7 +145,8 @@
 #' can be taken out of it without refitting, and it cannot join a set of fits
 #' to the same data. To change the equations, amend the
 #' \code{\link{bnec_group}} fit and refit it, or fit one equation at every
-#' level with the \code{model} argument of \code{\link{bnec_joint}}.
+#' level by naming it in \code{crf()} of the formula given to
+#' \code{\link{bnec_joint}}.
 #'
 #' @slot fit The \code{\link[brms]{brmsfit}}.
 #' @slot model The equation fitted at every level, or \code{NA} where the
@@ -170,10 +171,10 @@
 #' @slot model_weights The summed model weight of every equation across the
 #' levels of the grouped fit, in decreasing order.
 #' @slot model_weight_share The share of the summed weight the forced equation
-#' holds, between 0 and 1, where \code{model} named one. \code{NA} where each
-#' level was fitted its own equation, because no equation was imposed on the
-#' set for such a share to describe, and \code{NA} where \code{model} named an
-#' equation no level fitted.
+#' holds, between 0 and 1, where \code{crf()} named one equation. \code{NA}
+#' where each level was fitted the equation its own weights favour, because no
+#' equation was imposed on the set for such a share to describe, and \code{NA}
+#' where \code{crf()} named an equation no level fitted.
 #'
 #' @seealso \code{\link{bnec_joint}}, \code{\link{bnec_group}},
 #' \code{\link{bayesnecgroupfit}}
