@@ -99,6 +99,26 @@ test_that("joint hurdle curve estimates select and align both blocks", {
                "nec parameter in both hurdle")
 })
 
+test_that("smooth joint growth compares its own NSEC", {
+  set.seed(616)
+  joint <- nec4param
+  joint$model <- "ecxexp"
+  joint$fit$family$family <- "hurdle_gamma"
+  joint$call_args <- list(model_survival = "nec3param")
+  joint$ne_posterior <- c(7, 8, 9)
+  joint$hurdle <- list(mu_ne_posterior = joint$ne_posterior,
+                       hu_ne_posterior = c(0.2, 0.3, 0.4),
+                       hu_ne_type = "nec")
+  local_mocked_bindings(nsec = function(object, ..., dpar) {
+    expect_identical(dpar, "mu")
+    c(0.4, 0.5, 0.6)
+  })
+  growth <- nsec(joint, dpar = "mu", posterior = TRUE)
+  result <- compare_posterior(joint, seed = 616)
+  expect_identical(result$posterior_list$growth, growth)
+  expect_false(identical(result$posterior_list$growth, joint$ne_posterior))
+})
+
 test_that("output is a list of appropriately name elements", {
   cp <- compare_posterior(list(ecx4param = ecx4param, nec4param = nec4param))
   expect_equal(class(cp), "list")

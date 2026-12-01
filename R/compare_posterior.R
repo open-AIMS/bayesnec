@@ -335,9 +335,10 @@ compare_joint_hurdle <- function(x, comparison = "n(s)ec", ecx_val = 10,
                            x_range = x_range, dpar = hu_dpar,
                            posterior = TRUE))
     } else {
-      # The response block stores its no-effect draws. A smooth survival
-      # block has no stored threshold and must be read off its fitted curve.
-      list(growth = if (!is.null(x$hurdle$mu_ne_posterior)) {
+      # A smooth response block can store the combined threshold here, so
+      # read its own NSEC from the mu curve instead.
+      list(growth = if (sampled_nec_is_no_effect(x$model, x$fit) &&
+                        !is.null(x$hurdle$mu_ne_posterior)) {
              joint_hurdle_stored_ne(x, "mu")
            } else {
              nsec(x, sig_val = sig_val, resolution = resolution,
