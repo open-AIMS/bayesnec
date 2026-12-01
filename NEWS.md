@@ -462,8 +462,8 @@ the same call returns.
   positive response, on the untruncated mean for a count hurdle, and a second,
   the zero block, to the probability of a non-zero response, while a
   single-block family holds that probability constant. Each family must be
-  named in `family`; `bnec()` never chooses one. The new `model_survival`
-  argument names the equation for the zero block. The zero block is fitted on
+  named in `family`; `bnec()` never chooses one. The `survival` argument of
+  `crf()` names the equation for the zero block. The zero block is fitted on
   the identity link, and another link for it is refused. `neclin`,
   `neclinhorme`, `ecxlin`, `nechormepwr` and `nechorme4pwr` are excluded for
   every two-block family, and `nechormepwr01` as well where the positive block
@@ -517,6 +517,9 @@ the same call returns.
   matching two-block family. For a `bayesnecgroupfit` it composes the equation
   each level favours into one model in which every curve parameter takes a
   value per level, and returns a `bayesnecjointfit`. With
+  a supplied formula, one equation in `crf()` is fitted at every level of a
+  grouped fit, and `crf(..., survival = )` names the survival equation of a
+  hurdle fit. A set or group is resolved by the fitted model weights. With
   `disp_by_level = TRUE`, the default, the dispersion parameter also takes a
   value per level. Each level is read over its own concentrations, from the
   control recorded at fitting or given as `bnec_joint(x_control = )`, or else
@@ -751,6 +754,12 @@ the same call returns.
   `disp()` term need.
 
 ## Other new features
+
+- `autoplot()` gains `nsec = TRUE` to mark the median and 95% credible
+  interval returned by `nsec()`. It can draw the NSEC and ECx together on a
+  single fit, a model set, or each panel of a grouped or joint fit.
+  `ggbnec_data(add_nsec = TRUE)` returns the same marks. The existing
+  `nec = TRUE` default is unchanged (#612).
 
 - `epx()` returns the percent effect at a stated concentration, with the
   control and floor choices used by `ecx()` (#608).

@@ -13,8 +13,6 @@ bnec_joint(object, ...)
 
 \method{bnec_joint}{bayesnechurdlefit}(
   object,
-  model = NULL,
-  model_survival = NULL,
   formula = NULL,
   ...,
   prior_type = NULL,
@@ -25,7 +23,6 @@ bnec_joint(object, ...)
 
 \method{bnec_joint}{bayesnecgroupfit}(
   object,
-  model = NULL,
   formula = NULL,
   disp_by_level = TRUE,
   ...,
@@ -42,22 +39,14 @@ returned by \code{\link{bnec_group}}.}
 
 \item{...}{Further arguments passed to \code{\link[brms]{brm}}.}
 
-\item{model}{An optional \code{\link[base]{character}} string naming the
-equation to fit. For a hurdle fit it is the response block's equation and
-defaults to the highest-weighted growth model in \code{object}. For a
-grouped fit it forces one equation at every level; the default is instead
-the equation each level's own weights favour, which may differ between
-levels.}
-
-\item{model_survival}{An optional \code{\link[base]{character}} string naming
-the equation for the survival block. Defaults to the highest-weighted
-survival model in \code{object}. Hurdle fits only; refused for a grouped
-fit.}
-
 \item{formula}{An optional \code{\link{bayesnecformula}} to fit instead of
 the one held in \code{object}. Supply this to add structure the factorised
-fit cannot carry, for example a group-level term. The \code{crf} model
-argument is overwritten by \code{model} either way.}
+fit cannot include, for example a group-level term. A single equation in
+\code{crf()} is fitted at every level of a grouped fit. For a hurdle fit,
+\code{crf(..., survival = )} names the survival equation. A set or group
+selects the highest-weighted equation among those fitted in \code{object}.
+Without \code{formula}, the highest-weighted equation is chosen for each
+block or level from the full set in \code{object}.}
 
 \item{prior_type, asymptote_observed, predictor_scale}{The arguments of
 \code{\link{bnec}} that build the default priors. Each defaults to the value
@@ -166,13 +155,13 @@ elsewhere, and the terms are summed.
 Where every level favours the same equation the sum reduces to that equation
 with each parameter's \code{~ 1} replaced by \code{~ 0 + <group_var>}, which
 is dummy coding of the factor onto the curve, and that is what is built.
-\code{model} forces one equation at every level, which is the same reduced
-form.
+A supplied formula naming one equation in \code{crf()} fits that equation
+at every level, giving the same reduced form.
 
 A group-level term cannot be added to a refit whose levels chose different
 equations, because the levels then share no parameter for it to be written
-on. Pass \code{model} to fit one equation everywhere, which is the form such
-a term applies to.
+on. Name one equation in \code{crf()} to fit it everywhere, which is the form
+such a term applies to.
 
 \code{disp_by_level} decides whether the family's dispersion parameter is
 also estimated per level. \code{FALSE} shares one dispersion across the

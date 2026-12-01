@@ -223,8 +223,8 @@ test_that("bnec_hurdle refuses a component with no equation left (#470)", {
     .package = "bayesnec"
   )
   expect_error(
-    suppressMessages(bnec_hurdle(y ~ crf(x, "nec3param") + (nec | tank),
-                                 data = dat, model_survival = "ecxexp")),
+    suppressMessages(bnec_hurdle(y ~ crf(x, "nec3param", survival = "ecxexp") +
+                                   (nec | tank), data = dat)),
     "ecxexp keeps no group-level term on \"tank\"", fixed = TRUE
   )
   expect_identical(calls, 0L)
@@ -245,8 +245,9 @@ test_that("hurdle preflight checks the survival set after family exclusions (#47
     .package = "bayesnec"
   )
   expect_error(
-    suppressMessages(bnec_hurdle(y ~ crf(x, "neclin") + (nec | tank),
-                                 data = dat, model_survival = c("neclin", "ecxexp"),
+    suppressMessages(bnec_hurdle(y ~ crf(x, "neclin",
+                                          survival = c("neclin", "ecxexp")) +
+                                   (nec | tank), data = dat,
                                  family_growth = gaussian())),
     "ecxexp keeps no group-level term on \"tank\"", fixed = TRUE
   )
@@ -321,6 +322,8 @@ test_that("bnec_hurdle fits a censored response and routes it correctly", {
     suppressMessages() |>
     suppressWarnings()
   expect_s3_class(fit, "bayesnechurdlefit")
+  expect_identical(fit$growth$model, "nec3param")
+  expect_identical(fit$survival$model, "nec3param")
   # Every survivor, censored or not, is in the growth component.
   expect_equal(nrow(fit$growth$fit$data), sum(dat$y > 0))
   expect_equal(sum(fit$survival$fit$data$.alive), sum(dat$y > 0))
@@ -442,7 +445,8 @@ disp_hurdle_fixture <- local({
       g <- stats::rgamma(length(x), shape = shape, rate = shape / mu)
       dat <- data.frame(x = x, y = ifelse(alive == 1, g, 0))
       fit <- suppressWarnings(suppressMessages(
-        bnec_hurdle(y ~ crf(x, "nec3param") + disp("power"), data = dat,
+        bnec_hurdle(y ~ crf(x, "nec3param", survival = "ecxexp") +
+                      disp("power"), data = dat,
                     iter = 400, warmup = 200, chains = 2, seed = 410,
                     refresh = 0)
       ))
@@ -456,6 +460,10 @@ test_that("a disp() term is fitted in the growth component only (#410)", {
   skip_on_cran()
   fit <- disp_hurdle_fixture()$fit
   expect_s3_class(fit, "bayesnechurdlefit")
+  expect_identical(fit$growth$model, "nec3param")
+  expect_identical(fit$survival$model, "ecxexp")
+  expect_identical(bayesnec:::get_model_from_formula(
+    fit$survival$bayesnecformula), "ecxexp")
   expect_true("shape" %in% names(fit$growth$fit$formula$pforms))
   expect_true(all(c("b_c0_Intercept", "b_c1_Intercept") %in%
                     brms::variables(fit$growth$fit)))
@@ -526,7 +534,7 @@ test_that("bnec_joint builds the growth disp() term into the joint model (#410)"
   f <- disp_hurdle_fixture()
   captured <- NULL
   local_mocked_bindings(
-    bnec = function(formula, data, family, model_survival, ...) {
+    bnec = function(formula, data, family, ...) {
       captured <<- list(formula = formula, data = data, family = family)
       invisible(NULL)
     },
@@ -566,6 +574,31 @@ test_that("swap_crf_model preserves a transformed predictor", {
   f <- bnf(y ~ crf(log(x), "nec3param"))
   out <- bayesnec:::swap_crf_model(f, "ecxexp")
   expect_true(grepl("log(x)", deparse1(out), fixed = TRUE))
+  expect_true(grepl("crf(log(x), model = \"ecxexp\")", deparse1(out),
+                    fixed = TRUE))
+})
+
+test_that("dropping an absent survival equation preserves the formula", {
+  f <- bnf(y ~ crf(log(x), "nec3param"))
+  expect_identical(bayesnec:::drop_crf_survival(f), f)
+})
+
+test_that("survival replacement uses formula update even when update is masked", {
+  local_mocked_bindings(update = function(object, ...) object,
+                        .package = "bayesnec")
+  f <- bnf(y ~ crf(x, "ecx4param"))
+  rewritten <- bayesnec:::swap_crf_survival(f, "nec3param")
+  expect_identical(bayesnec:::get_survival_from_formula(rewritten),
+                   "nec3param")
+})
+
+test_that("survival replacement retains fitting metadata", {
+  f <- bnf(y ~ crf(x, "nec3param"))
+  attr(f, "bayesnec_survivor_cens") <- list(rows = 1L)
+  attr(f, "bayesnec_tested_range") <- c(0, 4)
+  rewritten <- bayesnec:::swap_crf_survival(f, "ecx4param")
+  expect_identical(attr(rewritten, "bayesnec_survivor_cens"), list(rows = 1L))
+  expect_identical(attr(rewritten, "bayesnec_tested_range"), c(0, 4))
 })
 
 test_that("bnec_hurdle rejects inputs that break the zero-as-death convention", {

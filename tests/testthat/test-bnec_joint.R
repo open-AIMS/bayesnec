@@ -91,7 +91,7 @@ mock_disp_crossed <- function(formula, growth_family, scale = 1) {
 capture_joint_call <- function(env = parent.frame()) {
   captured <- new.env()
   local_mocked_bindings(
-    bnec = function(formula, data, family, model_survival, ...) {
+    bnec = function(formula, data, family, ...) {
       captured$formula <- formula
       captured$data <- data
       captured$family <- family
@@ -101,6 +101,26 @@ capture_joint_call <- function(env = parent.frame()) {
   )
   captured
 }
+
+test_that("a supplied hurdle formula selects each block by its declaration", {
+  o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
+  captured <- capture_joint_call()
+  suppressMessages(bnec_joint(
+    o, formula = y ~ crf(x, "nec3param", survival = "ecx4param")
+  ))
+  expect_identical(bayesnec:::get_model_from_formula(captured$formula),
+                   "nec3param")
+  expect_identical(bayesnec:::get_survival_from_formula(captured$formula),
+                   "ecx4param")
+  suppressMessages(bnec_joint(
+    o, formula = y ~ crf(x, c("nec3param", "ecx4param"),
+                         survival = c("nec3param", "ecx4param"))
+  ))
+  expect_identical(bayesnec:::get_model_from_formula(captured$formula),
+                   "ecx4param")
+  expect_identical(bayesnec:::get_survival_from_formula(captured$formula),
+                   "nec3param")
+})
 
 test_that("a factorised censored survivor is marked for a joint likelihood", {
   o <- mock_disp_crossed(
@@ -313,16 +333,22 @@ test_that("each level is fitted the equation its own weights favour", {
   expect_match(msg, "each level with its own curve parameters")
 })
 
-test_that("`model` forces one equation at every level", {
+test_that("one equation in crf() is fitted at every level", {
   g <- spread_group_fit()
   msg <- paste(
-    capture_messages(try(bnec_joint(g, model = "ecx4param"), silent = TRUE)),
+    capture_messages(try(bnec_joint(g, formula = y ~ crf(x, "ecx4param")), silent = TRUE)),
     collapse = ""
   )
   expect_match(msg, "Refitting jointly as one ecx4param model")
   expect_false(grepl("composing", msg))
-  expect_error(bnec_joint(g, model = c("nec3param", "nec4param")),
-               "single equation")
+  expect_error(bnec_joint(g, model = "nec3param"), "Name the equation in crf()")
+  expect_error(bnec_joint(g, mod = "nec3param"),
+               "Name the equation in crf() in `formula` instead of passing `model`",
+               fixed = TRUE)
+  msg <- paste(capture_messages(try(bnec_joint(
+    g, formula = y ~ crf(x, c("nec3param", "nec4param"))
+  ), silent = TRUE)), collapse = "")
+  expect_match(msg, "composing nec3param at \"a\", nec4param at \"b\"")
 })
 
 test_that("levels that agree take the dummy-coded form, not a composition", {
@@ -340,10 +366,11 @@ test_that("a group-level term is refused where the equations differ", {
   g <- spread_group_fit()
   g$formula <- bnf(y ~ crf(x, "nec3param") + ogl(tank))
   expect_error(bnec_joint(g), "group-level term cannot be written")
+  expect_error(bnec_joint(g), "one equation in crf()")
   # and is accepted once one equation is forced at every level
   expect_false(grepl("group-level term cannot be written",
                      paste(capture_messages(try(
-                       bnec_joint(g, model = "nec3param"), silent = TRUE)),
+                       bnec_joint(g, formula = y ~ crf(x, "nec3param") + ogl(tank)), silent = TRUE)),
                        collapse = "")))
 })
 
@@ -357,7 +384,7 @@ test_that("prior and init are refused where the equations differ", {
                "cannot be supplied where the levels favour different")
   # and both are accepted again once one equation is forced everywhere
   expect_false(grepl("cannot be supplied", paste(capture_messages(try(
-    bnec_joint(g, model = "nec3param", init = list(list(b_top = 0.5))),
+    bnec_joint(g, formula = y ~ crf(x, "nec3param"), init = list(list(b_top = 0.5))),
     silent = TRUE)), collapse = "")))
 })
 
@@ -383,6 +410,17 @@ capture_joint_fit <- function(env = parent.frame()) {
   )
   captured
 }
+
+test_that("a supplied grouped formula fits its equation at every level", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  captured <- capture_joint_fit()
+  expect_error(suppressMessages(bnec_joint(
+    g, formula = y ~ crf(x, "ecx4param")
+  )), "fit reached")
+  expect_identical(unlist(captured$dots$level_spec$models),
+                   c(a = "ecx4param", b = "ecx4param"))
+})
 
 test_that("a grouped joint refit builds its priors as the grouped fit did (#516)", {
   # Composed, then one equation at every level.
@@ -415,7 +453,7 @@ test_that("a grouped joint refit builds its priors as the grouped fit did (#516)
   # A `prior` for brm() is not read as `prior_type`.
   top_prior <- brms::prior(normal(0, 1), nlpar = "top")
   expect_error(suppressMessages(
-    bnec_joint(g, model = "nec3param", prior = top_prior)
+    bnec_joint(g, formula = y ~ crf(x, "nec3param"), prior = top_prior)
   ), "fit reached")
   expect_identical(captured$brm_args$prior, top_prior)
   expect_identical(captured$dots$prior_type, "regularizing")
@@ -439,11 +477,11 @@ test_that("a grouped joint refit checks a missing control despite partial priors
     .package = "bayesnec"
   )
   expect_error(suppressMessages(bnec_joint(
-    g, model = "nec3param",
+    g, formula = y ~ crf(x, "nec3param"),
     prior = brms::prior(normal(0, 1), nlpar = "bot")
   )), "Supply a prior for `top`")
   expect_error(suppressMessages(bnec_joint(
-    g, model = "nec3param",
+    g, formula = y ~ crf(x, "nec3param"),
     prior = brms::prior(normal(0, 1), nlpar = "top")
   )), "fit reached")
 })
@@ -491,9 +529,10 @@ test_that("each bnec_joint() method refuses the other's argument", {
   g <- spread_group_fit()
   g$data$y <- c(0.9, 0.8, 0.5, 0.3)
   reached <- capture_joint_fit()
-  expect_error(bnec_joint(g, model_survival = "nec3param"),
-               paste0("`model_survival` applies to bnec_joint() on a",
-                      " bayesnechurdlefit, and this is a bayesnecgroupfit."),
+  expect_error(bnec_joint(g, model = "nec3param"),
+               "Name the equation in crf()", fixed = TRUE)
+  expect_error(bnec_joint(g, model_s = "nec3param"),
+               "Name the equation in crf() in `formula` instead of passing `model_survival`",
                fixed = TRUE)
   expect_null(reached$brm_args)
   expect_error(suppressMessages(bnec_joint(g)), "fit reached")
@@ -762,7 +801,8 @@ test_that("disp_by_level decides whether the dispersion varies by level", {
 test_that("a disp() term and disp_by_level cannot both model the dispersion", {
   g <- spread_group_fit()
   g$formula <- bnf(y ~ crf(x, "nec3param") + disp("power"))
-  expect_error(bnec_joint(g, model = "nec3param"), "disp\\(\\) term")
+  expect_error(bnec_joint(g, formula = y ~ crf(x, "nec3param") + disp("power")),
+               "disp\\(\\) term")
 })
 
 test_that("the level coefficients take the priors and inits of one pass", {
@@ -1068,6 +1108,71 @@ test_that("autoplot and ggbnec_data carry the level of a joint refit", {
   expect_equal(levels(p$layers[[1]]$data$model), c("site = a", "site = b"))
 })
 
+test_that("joint panels mark each level's NSEC and ECx", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  joint <- f$joint
+  joint$fit$data$x[joint$fit$data$site == "b"] <-
+    joint$fit$data$x[joint$fit$data$site == "b"] + 0.2
+  expected_nsec <- suppressWarnings(suppressMessages(
+    nsec(joint, sig_val = 0.05, x_control = "shared", resolution = 50)
+  ))
+  expected_ecx <- suppressWarnings(suppressMessages(
+    ecx(joint, ecx_val = 10, x_control = "shared", resolution = 50)
+  ))
+  expect_false(isTRUE(all.equal(expected_nsec$Q50[1], expected_nsec$Q50[2])))
+  expect_false(isTRUE(all.equal(expected_ecx$Q50[1], expected_ecx$Q50[2])))
+  data <- suppressWarnings(suppressMessages(
+    ggbnec_data(joint, add_nec = FALSE, add_nsec = TRUE,
+                add_ecx = TRUE, ecx_val = 10, type = "absolute",
+                sig_val = 0.05, x_control = "shared",
+                resolution = 50)
+  ))
+  for (level in joint$levels) {
+    panel <- data[data$panel == level, , drop = FALSE]
+    expect_equal(unname(panel$nsec_vals[!is.na(panel$nsec_vals)]),
+                 unname(unlist(expected_nsec[expected_nsec$level == level,
+                                            c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
+    expect_equal(unname(panel$ecx_vals[!is.na(panel$ecx_vals)]),
+                 unname(unlist(expected_ecx[expected_ecx$level == level,
+                                           c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
+  }
+  plot <- suppressWarnings(suppressMessages(
+    autoplot(joint, nec = FALSE, nsec = TRUE, ecx = TRUE,
+             ecx_val = 10, type = "absolute", sig_val = 0.05,
+             x_control = "shared", resolution = 50)
+  ))
+  expect_equal(levels(plot$layers[[1]]$data$model), c("site = a", "site = b"))
+  expect_equal(sum(vapply(plot$layers, function(layer) {
+    inherits(layer$geom, "GeomVline")
+  }, logical(1))), 2L)
+  panels <- c(a = "site = a", b = "site = b")
+  expect_built_marks(plot, "firebrick4", expected_nsec, panels)
+  expect_built_marks(plot, "dodgerblue4", expected_ecx, panels)
+
+  pooled <- suppressWarnings(suppressMessages(
+    ecx(joint, ecx_val = 10, pool = "mean_estimate", resolution = 50)
+  ))
+  pooled_plot <- suppressWarnings(suppressMessages(
+    autoplot(joint, nec = FALSE, ecx = TRUE, ecx_val = 10,
+             type = "absolute", pool = "mean_estimate", resolution = 50)
+  ))
+  expect_built_marks(pooled_plot, "dodgerblue4", pooled, panels)
+
+  xform <- function(x) x^3
+  transformed <- suppressWarnings(suppressMessages(
+    nsec(joint, sig_val = 0.05, x_control = "shared", xform = xform,
+         resolution = 50)
+  ))
+  transformed_plot <- suppressWarnings(suppressMessages(
+    autoplot(joint, nec = FALSE, nsec = TRUE, sig_val = 0.05,
+             x_control = "shared", xform = xform, resolution = 50)
+  ))
+  expect_built_marks(transformed_plot, "firebrick4", transformed, panels)
+})
+
 # Mock grouped weights to select different equations, then fit the composed
 # posterior and separate level comparisons. This avoids fitting a full
 # two-equation model set at every level.
@@ -1363,7 +1468,8 @@ test_that("a grouping variable with a non-syntactic name is refused (#398)", {
   for (m in list(NULL, "nec3param")) {
     msgs <- character(0)
     err <- withCallingHandlers(
-      tryCatch(bnec_joint(g, model = m), error = conditionMessage),
+      tryCatch(bnec_joint(g, formula = if (is.null(m)) NULL else
+                            y ~ crf(x, "nec3param")), error = conditionMessage),
       message = function(cnd) {
         msgs <<- c(msgs, conditionMessage(cnd))
         invokeRestart("muffleMessage")
@@ -1549,7 +1655,7 @@ test_that("a joint refit refuses amend, pull_out, c and +, saying why", {
   expect_error(amend(j, add = "nec3param"), "amend() the bnec_group() fit",
                fixed = TRUE)
   expect_error(pull_out(j, model = "nec4param"),
-               "pass it to bnec_joint() as `model`", fixed = TRUE)
+               "name it in crf() in bnec_joint(formula = )", fixed = TRUE)
   # Refused whichever side of the call the joint refit is on.
   expect_error(c(j, nec4param), "cannot join a set", fixed = TRUE)
   expect_error(c(nec4param, j), "cannot join a set", fixed = TRUE)

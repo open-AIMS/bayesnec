@@ -682,10 +682,11 @@ joint_level_ne <- function(object, level, xform = identity) {
 ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
                                          xform = NULL, ..., group = NULL,
                                          x_scale = c("recorded", "fitted"),
-                                         which = "combined") {
+                                         which = "combined", add_nsec = FALSE) {
   refuse_joint_level("ggbnec_data", ...)
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
+  chk_lgl(add_nsec)
   check_xform(xform)
   check_plot_single_curve(which, x)
   check_plot_dpar(list(...), x)
@@ -703,6 +704,14 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   recorded <- x_scale == "recorded" && plot_reads_recorded(bdat, xform)
   est_xform <- if (recorded) NULL else identity
   axis_xform <- if (is.null(xform)) identity else xform
+  mark_xform <- if (x_scale == "fitted") identity else xform
+  if (add_ecx) {
+    ecx_dots <- if (add_nsec) plot_mark_dots(list(...), "ecx") else list(...)
+    ecx_result <- plot_ecx(x, x$fit$family$family, ecx_dots, mark_xform)
+  }
+  if (add_nsec) {
+    nsec_result <- plot_nsec(x, list(...), mark_xform, with_ecx = add_ecx)
+  }
   pieces <- lapply(x$levels, function(lev) {
     curve <- joint_level_curve(x, lev, x_scale = x_scale)
     e_df <- data.frame(x_e = c(curve$x, rev(curve$x)),
@@ -735,16 +744,23 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       })
     }
     if (add_ecx) {
-      ecx_vals <- plot_ecx(joint_level_fit(x, lev), x$fit$family$family,
-                           list(...), est_xform)
-      if (!recorded && x_scale != "fitted") {
-        ecx_vals <- to_axis_scale(ecx_vals, bdat, x$bayesnecformula, curve$x,
-                                  axis_xform)
+      ecx_vals <- plot_level_mark(ecx_result, lev)
+      if (is.null(attr(ecx_vals, "ecx_val"))) {
+        attr(ecx_vals, "ecx_val") <- if (is.null(ecx_dots$ecx_val)) 10 else
+          ecx_dots$ecx_val
       }
       out <- bind_ecx(out, ecx_vals, if (x_scale == "fitted") {
         fitted_axis_labels(ecx_vals, x, r_all$x_r)
       } else {
         ecx_vals
+      })
+    }
+    if (add_nsec) {
+      nsec_vals <- plot_level_mark(nsec_result, lev)
+      out <- bind_nsec(out, nsec_vals, if (x_scale == "fitted") {
+        fitted_axis_labels(nsec_vals, x, r_all$x_r)
+      } else {
+        nsec_vals
       })
     }
     out$panel <- factor(rep(lev, nrow(out)), levels = x$levels)
@@ -782,6 +798,7 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
 #'
 #' @export
 autoplot.bayesnecjointfit <- function(object, ..., nec = TRUE, ecx = FALSE,
+                                      nsec = FALSE,
                                       xform = NULL, group = NULL,
                                       group_aes = c("line", "colour"),
                                       point_alpha = 1,
@@ -790,11 +807,13 @@ autoplot.bayesnecjointfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   refuse_joint_level("autoplot", ...)
   chk_lgl(nec)
   chk_lgl(ecx)
+  chk_lgl(nsec)
   group_aes <- match.arg(group_aes)
   check_xform(xform)
   check_point_alpha(point_alpha)
   x_scale <- plot_x_scale(object, x_scale, xform)
   dat <- ggbnec_data(object, add_nec = nec, add_ecx = ecx,
+                     add_nsec = nsec,
                      xform = xform, x_scale = x_scale, group = group, ...)
   x_axis <- attr(dat, "x_axis")
   panel_labs <- paste0(object$group_var, " = ", object$levels)
@@ -818,7 +837,7 @@ autoplot.bayesnecjointfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   } else {
     NULL
   }
-  ggbnec(dat, nec = nec, ecx = ecx, group = show_group,
+  ggbnec(dat, nec = nec, ecx = ecx, nsec = nsec, group = show_group,
          group_aes = group_aes, group_label = group_label,
          group_fitted = !identical(attr(dat, "group_fitted"), FALSE),
          point_alpha = point_alpha, x_axis = x_axis, xlab = xlab,

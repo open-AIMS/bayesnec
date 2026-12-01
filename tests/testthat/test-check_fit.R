@@ -1204,8 +1204,8 @@ joint_cens_fixture <- local({
         bnf(y | cens(censor) ~ crf(x, "ecx4param")), dat, "hurdle_gamma"
       )
       fit <- suppressWarnings(suppressMessages(
-        bnec(f, data = dat, family = "hurdle_gamma",
-             model_survival = "ecx4param", iter = 1000, warmup = 500,
+        bnec(bayesnec:::swap_crf_survival(f, "ecx4param"), data = dat,
+             family = "hurdle_gamma", iter = 1000, warmup = 500,
              chains = 2, seed = 568, refresh = 0)
       ))
       cached <<- list(dat = dat, fit = fit)

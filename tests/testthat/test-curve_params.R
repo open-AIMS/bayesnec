@@ -188,7 +188,7 @@ test_that("only the mu block's columns are read for the mu block", {
 })
 
 test_that("a two-block fit names each block's own equation", {
-  # bnec(model_survival = ) and bnec_joint() both pair a response equation with
+  # crf(..., survival = ) and bnec_joint() both pair a response equation with
   # a different survival one. Stamping the response block's name on both rows
   # reported an ec50 for nec3param, which does not estimate one.
   o <- joint_mock("nec3param", "ecx4param")

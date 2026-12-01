@@ -141,7 +141,8 @@ test_that("bnec() hands brm() the interval for a marked survivor", {
     .package = "bayesnec"
   )
   try(suppressWarnings(suppressMessages(
-    bnec(f, data = d, family = "hurdle_gamma", model_survival = "nec3param")
+    bnec(bayesnec:::swap_crf_survival(f, "nec3param"), data = d,
+         family = "hurdle_gamma")
   )), silent = TRUE)
   expect_false(is.null(seen$formula))
   standata <- brms::make_standata(

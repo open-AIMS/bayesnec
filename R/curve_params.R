@@ -126,7 +126,7 @@
 #' \code{"zi"} for a joint two-block fit from
 #' \code{bnec(family = "hurdle_gamma")} or \code{"zero_inflated_beta"}. The two
 #' blocks of such a fit need not use the same equation --- see the
-#' \code{model_survival} argument of \code{\link{bnec}} --- so \code{model}
+#' \code{crf(..., survival = )} term in the formula --- so \code{model}
 #' names each block's own equation, and is \code{NA} for a second block whose
 #' equation cannot be identified from the fitted formula.
 #'

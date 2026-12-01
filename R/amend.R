@@ -76,18 +76,17 @@
 #'
 #' Where \code{object} has a two-block family, such as \code{hurdle_gamma}, the
 #' added model's survival block uses the equation the set was fitted with: the
-#' one \code{model_survival} named, or the added model's own equation where
-#' \code{model_survival} was not given.
+#' one \code{crf(..., survival = )} named, or the one its call recorded where
+#' the formula names none. Otherwise the added model uses its own equation.
 #'
 #' Where \code{object} does not record its call, as an object fitted by an
 #' earlier version of \pkg{bayesnec} does not, no \code{control}, \code{seed}
 #' or \code{prior} is passed to the added model, its default priors are built
 #' with the \code{\link{bnec}} defaults of \code{prior_type},
 #' \code{asymptote_observed} and \code{predictor_scale}, and the survival-block
-#' equation is read from the stored formulas. A single model whose survival
-#' block uses its own equation is then read as fitted without
-#' \code{model_survival}, because the two calls store the same formula. The
-#' estimates are computed with the \code{\link{bnec}} defaults of
+#' equation is read from the stored formula or fitted survival block. A single
+#' model whose survival block uses its own equation is read as fitted without
+#' an explicit \code{survival} equation. The estimates are computed with the \code{\link{bnec}} defaults of
 #' \code{x_range}, \code{resolution}, \code{sig_val} and \code{loo_controls}
 #' where \code{object} does not record those.
 #' \code{\link{update.bnecfit}} creates a call record for such an object,
@@ -649,8 +648,8 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
 #' Reads the record \code{fit_bayesnec()} stores on the first equation of the
 #' set, as \code{extract_simdat()} reads the iteration settings. Where the
 #' set records nothing, no \code{control}, \code{seed} or \code{prior} is
-#' passed, and \code{model_survival} is read from the stored formulas by
-#' \code{stored_model_survival()}.
+#' passed. The survival equation is read from the stored
+#' \code{bayesnecformula}, the former call record, or the stored fit.
 #'
 #' @param mod_fits A named \code{\link[base]{list}} of
 #' \code{\link{prebayesnecfit}} objects.
@@ -673,10 +672,8 @@ amend_call_args <- function(mod_fits, bdat) {
     backend = first$fit$backend, algorithm = first$fit$algorithm,
     save_pars = first$fit$save_pars
   ))
-  if (is.null(rec)) {
-    model_survival <- stored_model_survival(mod_fits, bdat)
-  } else {
-    model_survival <- rec$model_survival
+  model_survival <- recorded_model_survival(mod_fits, bdat)
+  if (!is.null(rec)) {
     brm_args$control <- rec$control
     brm_args$seed <- rec$seed
   }
@@ -688,12 +685,30 @@ amend_call_args <- function(mod_fits, bdat) {
        brm_args = brm_args)
 }
 
+#' Read the survival equation recorded by a fitted model set
+#'
+#' The formula takes precedence over a call record from the former interface.
+#' A fit without either declaration can still identify a shared stored block.
+#'
+#' @param mod_fits A named list of \code{prebayesnecfit} objects.
+#' @param bdat The model frame of the set's formula and data.
+#'
+#' @return \code{NULL}, or one survival equation name.
+#' @noRd
+recorded_model_survival <- function(mod_fits, bdat) {
+  first <- mod_fits[[1]]
+  survival <- get_survival_from_formula(first$bayesnecformula)
+  if (is.null(survival)) survival <- first$call_args$model_survival
+  if (is.null(survival)) survival <- stored_model_survival(mod_fits, bdat)
+  survival
+}
+
 #' The survival-block equation of a set that records none
 #'
 #' Matches the second block of each stored \pkg{brms} formula against the block
-#' each equation generates. Every equation of a set fitted with
-#' \code{model_survival} has the same second block, and every equation of a set
-#' fitted without it has its own.
+#' each equation generates. Every equation of a set fitted with one shared
+#' survival equation has the same second block; otherwise each equation has
+#' its own.
 #'
 #' @param mod_fits A named \code{\link[base]{list}} of
 #' \code{\link{prebayesnecfit}} objects.
@@ -701,8 +716,8 @@ amend_call_args <- function(mod_fits, bdat) {
 #'
 #' @return \code{NULL}, or the name of the equation the set's second blocks
 #' share. \code{NULL} for one equation whose second block is its own, because
-#' a fit made with \code{model_survival} naming that equation stores the same
-#' formula as one made without it.
+#' a fit with that equation named explicitly stores the same block formula as
+#' one that inherits the response equation.
 #'
 #' @noRd
 stored_model_survival <- function(mod_fits, bdat) {

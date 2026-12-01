@@ -169,9 +169,6 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' whether the predictor is supplied as \code{"concentration"}, already
 #' \code{"log"} transformed, or should use the existing \code{"auto"} rule.
 #' See \code{\link{bnec}}.
-#' @param model_survival An optional \code{\link[base]{character}} string naming
-#' the equation for the second block of a joint hurdle or zero-inflated fit. See
-#' \code{\link{bnec}}.
 #' @param x_control The control concentration on the recorded predictor scale,
 #' as in \code{\link{bnec}}. It sets the lower bound of the default
 #' \code{nec} and \code{ec50} priors. A regularising \code{top} prior needs an
@@ -188,7 +185,6 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 get_priors.formula <- function(object, data, family = NULL,
                                prior_type = "uninformative",
                                asymptote_observed = TRUE,
-                               model_survival = NULL,
                                predictor_scale = "auto", x_control = NULL,
                                ...) {
   # A bayesnecformula has class c("formula", "bayesnecformula"), so dispatch
@@ -232,7 +228,9 @@ get_priors.formula <- function(object, data, family = NULL,
   requested <- get_model_from_formula(object)
   check_response_at_bound(bdat, family, model = requested)
   model <- check_models(requested, family, bdat)
-  model_survival <- check_model_survival(model_survival, family, bdat)
+  model_survival <- check_model_survival(
+    get_survival_from_formula(object), family, bdat
+  )
   check_control_top_prior(bdat, family, model, NULL, prior_type,
                           x_control, object, model_survival = model_survival)
   if (length(model) == 0) {
@@ -333,7 +331,7 @@ refuse_formula_dots <- function(...) {
   if (...length() > 0) {
     stop("get_priors() does not use ", dots_label(...), ". With a formula it",
          " takes data, family, prior_type, asymptote_observed,",
-         " model_survival, predictor_scale and x_control.", call. = FALSE)
+         " predictor_scale and x_control.", call. = FALSE)
   }
   invisible(NULL)
 }

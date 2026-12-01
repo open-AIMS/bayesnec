@@ -1,3 +1,14 @@
+#' Whether \code{...} names \code{model_survival} or an abbreviation of it
+#'
+#' @param args The names of \code{...}, or \code{NULL}.
+#' @return \code{TRUE} or \code{FALSE}.
+#' @noRd
+has_removed_survival_arg <- function(args) {
+  # ...names() is NULL when no argument is passed, and startsWith() refuses it.
+  args <- as.character(args)
+  any(nchar(args) > nchar("model") & startsWith("model_survival", args))
+}
+
 #' bnec
 #'
 #' Fits a variety of NEC models using Bayesian analysis and provides a model
@@ -275,16 +286,6 @@
 #' as a failed fit and dropped from the returned set. The default \code{Inf}
 #' imposes no limit. Requires the \pkg{R.utils} package to be installed when a
 #' finite value is supplied.
-#' @param model_survival An optional \code{\link[base]{character}} string naming
-#' the equation to use for the second (zero-probability) parameter block of a
-#' \code{"hurdle_gamma"}, \code{"zero_inflated_beta"},
-#' \code{"hurdle_poisson"} or \code{"hurdle_negbinomial"} fit. Defaults to
-#' \code{NULL}, meaning the same equation as the response block. It must be a
-#' single model: model averaging in the joint route runs over the response
-#' block, with the second block held fixed. Averaging over both at once means
-#' fitting every pair of equations, which is what \code{\link{bnec_hurdle}} and
-#' \code{\link{crossed_weights}} do from two fits instead. Ignored, with an
-#' error, for any other family.
 #' @param ... Further arguments to \code{\link[brms]{brm}}.
 #'
 #' @details
@@ -590,7 +591,7 @@
 #' analyses do not silently change.
 #'
 #' The two blocks need not use the same equation. \code{crf} in the formula
-#' names the response block's, and \code{model_survival} the survival block's,
+#' names the response block's, and \code{crf(..., survival = )} the survival block's,
 #' so a threshold response can be paired with a smooth survival curve or the
 #' reverse. Where \code{crf} names a model set, that set is averaged over with
 #' the survival block held fixed.
@@ -612,7 +613,7 @@
 #' also available, and they take the ordinary single-block path: the
 #' concentration-response curve is fitted to \code{mu}, and \pkg{brms} estimates
 #' a single constant \code{zi} alongside it. They get no second bayesnec
-#' equation, no \code{model_survival}, and no \code{zi} curve.
+#' equation, no \code{crf(..., survival = )}, and no \code{zi} curve.
 #'
 #' That looks inconsistent with \code{"zero_inflated_beta"}, which is a
 #' two-block family here, and the reason is worth stating because the family
@@ -954,8 +955,12 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
                  model = NULL, random = NULL, random_vars = NULL,
                  prior = NULL, prior_type = "uninformative",
                  asymptote_observed = TRUE,
-                 timeout = Inf, model_survival = NULL,
+                 timeout = Inf,
                  predictor_scale = "auto", x_control = NULL, ...) {
+  if (has_removed_survival_arg(...names())) {
+    stop("Name the survival equation in crf(..., survival = ) instead.",
+         call. = FALSE)
+  }
   chk_number(resolution)
   # Refuse a bad resolution here. Left to expand_nec(), which reads a smooth
   # equation's no-effect estimate off the grid, it would arrive only after
@@ -1093,7 +1098,9 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   excluded_models <- rbind(excluded_models, group_check$excluded)
   # This must precede the flatness report, which checks the survival block of a
   # two-block fit against the equation that block will use.
-  model_survival <- check_model_survival(model_survival, brm_args$family, bdat)
+  model_survival <- check_model_survival(
+    get_survival_from_formula(formula), brm_args$family, bdat
+  )
   check_control_top_prior(bdat, brm_args$family, model, brm_args$prior,
                           prior_type, x_control, formula,
                           model_survival = model_survival)
