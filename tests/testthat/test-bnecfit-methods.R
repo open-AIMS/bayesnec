@@ -722,6 +722,75 @@ test_that("update() computes the estimates with the arguments the set records", 
                range(manec_example$mod_fits[[1]]$fit$data$x))
 })
 
+test_that("check_formula validates stored formulas in the fit structure", {
+  group <- structure(list(fits = list(a = manec_example, b = nec4param),
+                          levels = c("a", "b"), group_var = "site"),
+                     class = c("bayesnecgroupfit", "bnecfit"))
+  hurdle <- structure(list(growth = manec_example, survival = nec4param),
+                      class = c("bayesnechurdlefit", "bnecfit"))
+  joint <- joint_split()
+  expected_models <- lapply(names(manec_example$mod_fits), function(model) {
+    stats::formula(manec_example, model = model)
+  })
+  names(expected_models) <- names(manec_example$mod_fits)
+
+  expect_identical(check_formula(nec4param), stats::formula(nec4param))
+  expect_identical(check_formula(manec_example), expected_models)
+  expect_identical(check_formula(group), stats::formula(group))
+  expect_identical(check_formula(hurdle), stats::formula(hurdle))
+  expect_identical(check_formula(joint), stats::formula(joint))
+
+  inline <- nec4param
+  inline$bayesnecformula <- bnf(y ~ crf(log(x), "nec4param"))
+  expect_identical(check_formula(inline), stats::formula(inline))
+})
+
+test_that("check_formula uses supplied data for every fitted class", {
+  group <- structure(list(fits = list(a = manec_example, b = nec4param),
+                          levels = c("a", "b"), group_var = "site"),
+                     class = c("bayesnecgroupfit", "bnecfit"))
+  raw <- nec4param$fit$data
+  raw$y <- abs(raw$y)
+  raw$y[seq_len(5)] <- 0
+  growth <- nec4param
+  growth$fit$data <- raw[raw$y > 0, , drop = FALSE]
+  survival <- nec4param
+  survival$bayesnecformula <- bnf(.alive ~ crf(x, "nec4param"))
+  survival$fit$data <- raw["x"]
+  survival$fit$data$.alive <- as.integer(raw$y > 0)
+  hurdle <- structure(list(growth = growth, survival = survival,
+                           data = raw, y_var = "y"),
+                      class = c("bayesnechurdlefit", "bnecfit"))
+  inline <- nec4param
+  inline$bayesnecformula <- bnf(y ~ crf(log(x), "nec4param"))
+  fits <- list(nec4param, manec_example, group, hurdle, joint_split(), inline)
+  valid <- nec4param$fit$data
+
+  for (fit in fits) {
+    supplied <- if (inherits(fit, "bayesnechurdlefit")) raw else valid
+    missing_x <- data.frame(y = supplied$y)
+    expect_identical(check_formula(fit, supplied),
+                     check_formula(fit, data = supplied))
+    expect_error(check_formula(fit, missing_x),
+                 'Predictor variable "x" not present', fixed = TRUE)
+    expect_error(check_formula(fit, data = missing_x),
+                 'Predictor variable "x" not present', fixed = TRUE)
+  }
+  expect_identical(check_formula(hurdle), stats::formula(hurdle))
+  expect_identical(check_formula(hurdle, raw), stats::formula(hurdle))
+  expect_error(check_formula(hurdle, data.frame(x = raw$x)),
+               'response variable "y"', fixed = TRUE)
+})
+
+test_that("check_formula passes parameter checks to stored formulas", {
+  fit <- nec4param
+  fit$fit$data$plate <- factor(rep(letters[1:4],
+                                   length.out = nrow(fit$fit$data)))
+  fit$bayesnecformula <- bnf(y ~ crf(x, "nec4param") + (bot | plate))
+  expect_message(check_formula(fit, run_par_checks = TRUE),
+                 "Performing single parameter checks")
+})
+
 test_that("unsupported fit methods refuse their concrete class", {
   group <- structure(list(fits = list(a = nec4param, b = nec4param),
                           levels = c("a", "b"), group_var = "site"),
@@ -730,13 +799,13 @@ test_that("unsupported fit methods refuse their concrete class", {
                       class = c("bayesnechurdlefit", "bnecfit"))
   joint <- joint_split()
   fits <- list(nec4param, manec_example, hurdle, group, joint)
-  for (fit in fits) {
-    expect_error(check_formula(fit), paste0("class ", class(fit)[1]),
-                 fixed = TRUE)
-  }
   for (fit in fits[c(1, 2, 5)]) {
     expect_error(bnec_joint(fit), paste0("class ", class(fit)[1]),
                  fixed = TRUE)
+  }
+  for (fit in fits[1:2]) {
+    expect_error(bnec_joint(fit), "bnec_hurdle()", fixed = TRUE)
+    expect_error(bnec_joint(fit), "bayesnechurdlefit", fixed = TRUE)
   }
   expect_error(compare_posterior(nec4param), "class bayesnecfit",
                fixed = TRUE)
@@ -745,6 +814,29 @@ test_that("unsupported fit methods refuse their concrete class", {
   expect_error(nec4param + joint, "class bayesnecjointfit", fixed = TRUE)
   expect_error(hurdle + nec4param,
                "bayesnechurdlefit with class bayesnecfit", fixed = TRUE)
+})
+
+test_that("c refuses a joint refit consistently in either position", {
+  joint <- joint_split()
+  first <- conditionMessage(expect_error(c(joint, nec4param)))
+  second <- conditionMessage(expect_error(c(nec4param, joint)))
+  expect_identical(first, second)
+  expect_match(first, "cannot join a set", fixed = TRUE)
+})
+
+test_that("c with one ordinary or hurdle fit has no coercion warning", {
+  ordinary <- collect_warnings(c(nec4param))
+  expect_s3_class(ordinary$value, "bayesnecfit")
+  expect_false(any(grepl("coercing argument", ordinary$warnings,
+                         fixed = TRUE)))
+
+  hurdle <- structure(list(growth = nec4param, survival = nec4param,
+                           y_var = "y"),
+                      class = c("bayesnechurdlefit", "bnecfit"))
+  combined <- collect_warnings(c(hurdle))
+  expect_s3_class(combined$value, "bayesnechurdlefit")
+  expect_false(any(grepl("coercing argument", combined$warnings,
+                         fixed = TRUE)))
 })
 
 test_that("explicit ordinary methods retain parent result contracts", {
