@@ -573,6 +573,12 @@ test_that("the plots annotate the numbers the estimators return", {
   expect_identical(both,
                    q(ggbnec_data(tf, add_ecx = TRUE, add_nsec = TRUE,
                                   xform = identity)))
+  same <- function(x) x
+  same_frame <- q(ggbnec_data(tf, add_ecx = TRUE, add_nsec = TRUE,
+                              xform = same))
+  for (mark in c("nec_vals", "ecx_vals", "nsec_vals")) {
+    expect_equal(same_frame[[mark]], both[[mark]])
+  }
   expect_equal(unique(both$nsec_vals[!is.na(both$nsec_vals)]),
                as.numeric(q(nsec(tf))))
   # The axis and annotations use the selected recorded scale.

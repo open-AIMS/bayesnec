@@ -532,9 +532,8 @@ bind_nec <- function(data, nec_vals, label_vals = nec_vals) {
   df <- data[1:3, ]
   df[ ] <- NA
 
-  # nec_vals is already on the axis scale; see to_axis_scale(). Transforming
-  # here would reorder the three entries under a decreasing map while the
-  # censoring marks stayed where they were.
+  # The estimator has ordered the interval and censoring marks on the axis
+  # scale. Transforming here would separate the labels from those marks.
   cens <- attr(nec_vals, "censored_summary")
 
   df$nec_vals <- nec_vals
