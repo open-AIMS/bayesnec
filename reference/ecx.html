@@ -174,7 +174,7 @@ the default recorded scale gives a warning; see Details.</p></dd>
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
 <dd><p><code>"recorded"</code> (the default) returns the predictor on
 its recorded scale. <code>"fitted"</code> returns it on the scale fitted by
-<code>crf()</code>. The scales differ only where <code>crf()</code> transforms the
+<code><a href="bayesnecformula.html">crf()</a></code>. The scales differ only where <code><a href="bayesnecformula.html">crf()</a></code> transforms the
 predictor inline.</p></dd>
 
 
@@ -284,7 +284,7 @@ cent rather than truncating it, so <code>ecx_val</code> is not capped at 100.</p
 <p>Where the curve does not reach the target anywhere in the predictor range
 the ECx is not identified. With <code>posterior = TRUE</code> the draw is
 <code>Inf</code>, and a warning reports how many draws were affected.</p>
-<p>Where <code>crf()</code> transforms the predictor inline, as in
+<p>Where <code><a href="bayesnecformula.html">crf()</a></code> transforms the predictor inline, as in
 <code>crf(log(concentration))</code>, the curve is searched on a grid even on
 the fitted scale. The crossing is interpolated there and returned on the
 recorded scale through the inverse. <code>x_scale = "fitted"</code> returns the

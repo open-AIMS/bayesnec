@@ -205,7 +205,7 @@ concentration, such as a water quality guideline value.</p>
 each figure is drawn on a log axis. <code><a href="../reference/ggbnec_data.html">ggbnec_data()</a></code> and
 <code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> return the predictor on the scale it
 was recorded on, having already inverted any transformation written
-inside <code>crf()</code>, so the axis is set by transforming the scale
+inside <code><a href="../reference/bayesnecformula.html">crf()</a></code>, so the axis is set by transforming the scale
 and not the values. Called on a <code><a href="../reference/bnec_group.html">bnec_group()</a></code> fit,
 <code><a href="../reference/ggbnec_data.html">ggbnec_data()</a></code> collects the fitted curve of each level into
 one data frame, with the level in the column <code>panel</code>, so that
@@ -273,7 +273,7 @@ which is the set used for Figure 11 of <span class="citation">Fisher et
 al. (2024)</span>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits_herb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_group.html">bnec_group</a></span><span class="op">(</span><span class="va">fvfm_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span></span>
-<span>                          <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">concentration</span><span class="op">)</span>, <span class="st">"decline"</span><span class="op">)</span>,</span>
+<span>                          <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">concentration</span><span class="op">)</span>, <span class="st">"decline"</span><span class="op">)</span>,</span>
 <span>                        data <span class="op">=</span> <span class="va">herbicide</span>, group_var <span class="op">=</span> <span class="st">"herbicide"</span>,</span>
 <span>                        family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">Beta</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"identity"</span><span class="op">)</span>,</span>
 <span>                        seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
@@ -697,7 +697,7 @@ and use this set for yield as well, so that the endpoints are compared
 on one set of equations.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits_colour</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_group.html">bnec_group</a></span><span class="op">(</span></span>
-<span>  <span class="va">proportion</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">diuron_adj</span><span class="op">)</span>,</span>
+<span>  <span class="va">proportion</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">diuron_adj</span><span class="op">)</span>,</span>
 <span>                   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec3param"</span>, <span class="st">"ecxll3"</span>, <span class="st">"ecxwb1p3"</span>, <span class="st">"ecxwb2p3"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu">ogl</span><span class="op">(</span><span class="va">chamber</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">coral_colour</span>, group_var <span class="op">=</span> <span class="st">"climate"</span>,</span>
@@ -705,7 +705,7 @@ on one set of equations.</p>
 <span></span>
 <span><span class="va">fits_yield</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_group.html">bnec_group</a></span><span class="op">(</span></span>
 <span>  <span class="va">yield_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span></span>
-<span>    <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">diuron_adj</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec3param"</span>, <span class="st">"ecxll3"</span>, <span class="st">"ecxwb1p3"</span>, <span class="st">"ecxwb2p3"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">diuron_adj</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec3param"</span>, <span class="st">"ecxll3"</span>, <span class="st">"ecxwb1p3"</span>, <span class="st">"ecxwb2p3"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu">ogl</span><span class="op">(</span><span class="va">chamber</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">coral_pam</span>, group_var <span class="op">=</span> <span class="st">"climate"</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">Beta</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"identity"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>

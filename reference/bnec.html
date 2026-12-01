@@ -118,7 +118,6 @@ averaged predictions based on WAIC model weights</p>
 <span>  prior_type <span class="op">=</span> <span class="st">"uninformative"</span>,</span>
 <span>  asymptote_observed <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  timeout <span class="op">=</span> <span class="cn">Inf</span>,</span>
-<span>  model_survival <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  predictor_scale <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  x_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -410,19 +409,6 @@ imposes no limit. Requires the <span class="pkg">R.utils</span> package to be in
 finite value is supplied.</p></dd>
 
 
-<dt id="arg-model-survival">model_survival<a class="anchor" aria-label="anchor" href="#arg-model-survival"></a></dt>
-<dd><p>An optional <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string naming
-the equation to use for the second (zero-probability) parameter block of a
-<code>"hurdle_gamma"</code>, <code>"zero_inflated_beta"</code>,
-<code>"hurdle_poisson"</code> or <code>"hurdle_negbinomial"</code> fit. Defaults to
-<code>NULL</code>, meaning the same equation as the response block. It must be a
-single model: model averaging in the joint route runs over the response
-block, with the second block held fixed. Averaging over both at once means
-fitting every pair of equations, which is what <code><a href="bnec_hurdle.html">bnec_hurdle</a></code> and
-<code><a href="crossed_weights.html">crossed_weights</a></code> do from two fits instead. Ignored, with an
-error, for any other family.</p></dd>
-
-
 <dt id="arg-predictor-scale">predictor_scale<a class="anchor" aria-label="anchor" href="#arg-predictor-scale"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string declaring the
 scale of the predictor for the default <code>nec</code> and <code>ec50</code> prior.
@@ -445,7 +431,7 @@ recorded predictor scale. It sets the lower bound of the default
 <code>nec</code> and <code>ec50</code> priors, the prediction grid, the stored
 no-effect estimate, and the defaults of <code><a href="ecx.html">ecx()</a></code>, <code><a href="nsec.html">nsec()</a></code>
 and <code><a href="ecnsec.html">ecnsec()</a></code>. It must lie below the highest observed value, and
-cannot be negative, after any <code>crf()</code> transformation, where the
+cannot be negative, after any <code><a href="bayesnecformula.html">crf()</a></code> transformation, where the
 predictor is treated as a concentration (see <code>predictor_scale</code>). If
 <code>x_range</code> is supplied, its lower end must equal the control.
 A control below the observed range extrapolates the curve. With
@@ -676,7 +662,7 @@ article <em>Hurdle and zero-inflated concentration-response models</em>
 containing zeros is still treated as Gamma, with a message, so that existing
 analyses do not silently change.</p>
 <p>The two blocks need not use the same equation. <code>crf</code> in the formula
-names the response block's, and <code>model_survival</code> the survival block's,
+names the response block's, and <code>crf(..., survival = )</code> the survival block's,
 so a threshold response can be paired with a smooth survival curve or the
 reverse. Where <code>crf</code> names a model set, that set is averaged over with
 the survival block held fixed.</p>
@@ -695,7 +681,7 @@ select a combination with <code><a href="bnec_hurdle.html">bnec_hurdle</a></code
 also available, and they take the ordinary single-block path: the
 concentration-response curve is fitted to <code>mu</code>, and <span class="pkg">brms</span> estimates
 a single constant <code>zi</code> alongside it. They get no second bayesnec
-equation, no <code>model_survival</code>, and no <code>zi</code> curve.</p>
+equation, no <code>crf(..., survival = )</code>, and no <code>zi</code> curve.</p>
 <p>That looks inconsistent with <code>"zero_inflated_beta"</code>, which is a
 two-block family here, and the reason is worth stating because the family
 names suggest otherwise. Zero-inflation differs from a hurdle only when the
@@ -877,7 +863,7 @@ plan before the call fits them at the same time instead, and
 <div class="sourceCode"><pre><code><span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://future.futureverse.org" class="external-link">future</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="va">multisession</span>, workers <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"decline"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">my_data</span>, seed <span class="op">=</span> <span class="fl">17</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"decline"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">my_data</span>, seed <span class="op">=</span> <span class="fl">17</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="va">sequential</span><span class="op">)</span></span></code></pre></div>
 
 <p>No argument turns this on or off: the plan already holds that state.
@@ -922,7 +908,7 @@ lowest non-zero concentration tested rather than on the data. A fit whose
 predictor includes an exact zero gives different estimates than it did under
 earlier versions.</p>
 <p>A zero concentration does still restrict what may be written inside
-<code>crf()</code> and <code>disp()</code>, because both are evaluated from the recorded
+<code><a href="bayesnecformula.html">crf()</a></code> and <code>disp()</code>, because both are evaluated from the recorded
 column. With <code>crf(log(x))</code>, the data check is given <code>-Inf</code> and
 stops with an error naming the predictor. A <code>disp(~log(x))</code> formula is
 passed to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm()</a></code> unchanged, although <code>bnec()</code> first evaluates each
@@ -1034,9 +1020,9 @@ and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.</
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A single model</span></span></span>
-<span class="r-in"><span><span class="va">exmp_a</span> <span class="op">&lt;-</span> <span class="fu">bnec</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>, chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">exmp_a</span> <span class="op">&lt;-</span> <span class="fu">bnec</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>, chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># Two models model</span></span></span>
-<span class="r-in"><span><span class="va">exmp_b</span> <span class="op">&lt;-</span> <span class="fu">bnec</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec4param"</span>, <span class="st">"ecx4param"</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="va">exmp_b</span> <span class="op">&lt;-</span> <span class="fu">bnec</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec4param"</span>, <span class="st">"ecx4param"</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>               data <span class="op">=</span> <span class="va">nec_data</span>, chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>

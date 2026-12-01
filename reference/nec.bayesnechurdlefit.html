@@ -137,7 +137,7 @@ the default recorded scale gives a warning; see Details.</p></dd>
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
 <dd><p><code>"recorded"</code> (the default) returns the predictor on
 its recorded scale. <code>"fitted"</code> returns it on the scale fitted by
-<code>crf()</code>. The scales differ only where <code>crf()</code> transforms the
+<code><a href="bayesnecformula.html">crf()</a></code>. The scales differ only where <code><a href="bayesnecformula.html">crf()</a></code> transforms the
 predictor inline.</p></dd>
 
 
@@ -206,7 +206,7 @@ the minimum is a componentwise no-effect estimate; the NSEC of the combined
 response curve can differ. The minimum, and the rule for censored draws
 below, apply on the fitted scale, and the result is then returned on the
 scale <code>xform</code> names. Under a decreasing transformation in
-<code>crf()</code>, such as <code>crf(I(-x))</code>, the smaller fitted-scale value is
+<code><a href="bayesnecformula.html">crf()</a></code>, such as <code>crf(I(-x))</code>, the smaller fitted-scale value is
 the larger of the two recorded values.
 An <code>xform</code> changes the scale the value is reported on, not which
 component estimate determines it.</p>

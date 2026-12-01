@@ -176,7 +176,7 @@ parameter is transformed; see Details.</p></dd>
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
 <dd><p><code>"recorded"</code> (the default) returns <code>nec</code> and
 <code>ec50</code> on the recorded predictor scale. <code>"fitted"</code> returns
-them on the scale fitted by <code>crf()</code>.</p></dd>
+them on the scale fitted by <code><a href="bayesnecformula.html">crf()</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -210,7 +210,7 @@ whole of its own set.</p>
 <code>"zi"</code> for a joint two-block fit from
 <code>bnec(family = "hurdle_gamma")</code> or <code>"zero_inflated_beta"</code>. The two
 blocks of such a fit need not use the same equation — see the
-<code>model_survival</code> argument of <code><a href="bnec.html">bnec</a></code> — so <code>model</code>
+<code>crf(..., survival = )</code> term in the formula — so <code>model</code>
 names each block's own equation, and is <code>NA</code> for a second block whose
 equation cannot be identified from the fitted formula.</p>
 <p>With <code>summary = FALSE</code>, a named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> with one
@@ -274,7 +274,7 @@ whole non-linear expression, so <code>top</code> and <code>bot</code> are on the
 scale. The link of each block is reported in the <code>link</code> column, and a
 message names any that is not the identity.</p>
 <p><b><code>xform</code> applies to <code>nec</code> and <code>ec50</code> only.</b> Those two
-are measured on the predictor axis, so where <code>crf()</code> transforms the
+are measured on the predictor axis, so where <code><a href="bayesnecformula.html">crf()</a></code> transforms the
 predictor inline — <code>crf(sqrt(x), ...)</code> — they are sampled on the
 transformed scale. Without <code>xform</code> they are returned on the recorded
 scale by the inverse of the transformation, as <code><a href="nec.html">nec</a></code> returns

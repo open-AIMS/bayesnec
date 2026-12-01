@@ -112,7 +112,6 @@ fitted.</p>
 <span>  family <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  prior_type <span class="op">=</span> <span class="st">"uninformative"</span>,</span>
 <span>  asymptote_observed <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  model_survival <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  predictor_scale <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  x_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -161,12 +160,6 @@ the highest predictor level reached the lower asymptote of the curve.
 <code>FALSE</code> replaces the <code>bot</code> entry and removes the upper bound of
 the <code>nec</code> and <code>ec50</code> entries, which is how the entries a fit under
 that declaration would use can be read without fitting. See
-<code><a href="bnec.html">bnec</a></code>.</p></dd>
-
-
-<dt id="arg-model-survival">model_survival<a class="anchor" aria-label="anchor" href="#arg-model-survival"></a></dt>
-<dd><p>An optional <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string naming
-the equation for the second block of a joint hurdle or zero-inflated fit. See
 <code><a href="bnec.html">bnec</a></code>.</p></dd>
 
 
@@ -297,7 +290,7 @@ generates for several parameters.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    top             &lt;NA&gt;             &lt;NA&gt;       user</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># the priors bayesnec would generate, without fitting anything</span></span></span>
-<span class="r-in"><span><span class="fu">get_priors</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">get_priors</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                            prior class coef group resp dpar</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b                     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                       beta(5, 2)     b                     </span>

@@ -155,7 +155,7 @@ the default recorded scale gives a warning; see Details.</p></dd>
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
 <dd><p><code>"recorded"</code> (the default) returns the predictor on
 its recorded scale. <code>"fitted"</code> returns it on the scale fitted by
-<code>crf()</code>. The scales differ only where <code>crf()</code> transforms the
+<code><a href="bayesnecformula.html">crf()</a></code>. The scales differ only where <code><a href="bayesnecformula.html">crf()</a></code> transforms the
 predictor inline.</p></dd>
 
 
@@ -264,7 +264,7 @@ For a hormesis threshold equation, <code><a href="nec.html">nec</a></code> uses 
 no-effect estimate. Its <code>nec</code> parameter, the concentration at which
 the decline term starts, remains available through
 <code><a href="curve_params.html">curve_params</a></code>.</p>
-<p>Where <code>crf()</code> transforms the predictor inline, as in
+<p>Where <code><a href="bayesnecformula.html">crf()</a></code> transforms the predictor inline, as in
 <code>crf(log(concentration))</code>, the curve is searched on a grid even on
 the fitted scale. The crossing is interpolated there and returned on the
 recorded scale through the inverse. <code>x_scale = "fitted"</code> returns the
@@ -368,7 +368,7 @@ ordinary sense.</p>
 
 <p><code>extrapolate</code> chooses the bound the estimate is censored at, on the
 same predictor scale as <code>x_range</code>, the data and the estimate returned
-without <code>xform</code>, not the scale <code>crf()</code> fits on.</p>
+without <code>xform</code>, not the scale <code><a href="bayesnecformula.html">crf()</a></code> fits on.</p>
 <p><code>TRUE</code> asks for no bound at either end, and is an error here whatever
 the fit is. An NSEC is the concentration at which a fitted curve reaches a
 reference, so reading one means evaluating that curve on a grid, and no grid

@@ -131,7 +131,7 @@ a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code> return
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
-<dd><p><code>NULL</code>, the default, or a function. Where <code>crf()</code>
+<dd><p><code>NULL</code>, the default, or a function. Where <code><a href="bayesnecformula.html">crf()</a></code>
 does not transform the predictor inline, a function is applied to the
 predictor and to the estimates. Where it does, the predictor is on the
 recorded scale, and the estimates are those <code><a href="nec.html">nec</a></code> and
@@ -160,7 +160,7 @@ panels use it. A
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
 <dd><p><code>"recorded"</code> (the default) returns the predictor in
 supplied units. <code>"fitted"</code> returns the scale transformed inside
-<code>crf()</code> and attaches <code>"x_axis"</code>, a list of fitted-scale breaks
+<code><a href="bayesnecformula.html">crf()</a></code> and attaches <code>"x_axis"</code>, a list of fitted-scale breaks
 and labels in supplied units. A fitted axis cannot be combined with a
 non-identity <code>xform</code>.</p></dd>
 

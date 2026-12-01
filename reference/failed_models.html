@@ -155,12 +155,12 @@ a model that failed before may have been dropped now, or is being retried
 there with different priors.</p>
 <p>A returned prior is directly usable, so the usual next step is to fit the
 failed model on its own with an adjusted version of it, naming the equation
-in <code>crf()</code>:</p>
+in <code><a href="bayesnecformula.html">crf()</a></code>:</p>
 <div class="sourceCode"><pre><code><span></span>
 <span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/failed_models.html">failed_models</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">$</span><span class="va">nechormepwr</span></span>
 <span><span class="va">f</span><span class="op">$</span><span class="va">message</span></span>
 <span><span class="va">f</span><span class="op">$</span><span class="va">prior</span></span>
-<span><span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nechormepwr"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span>, prior <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">prior</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nechormepwr"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span>, prior <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">prior</span><span class="op">)</span></span></code></pre></div>
 
     </div>
     <div id="see-also">

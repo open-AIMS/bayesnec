@@ -123,8 +123,6 @@ estimated in a single posterior.</p>
 <span><span class="co"># S3 method for class 'bayesnechurdlefit'</span></span>
 <span><span class="fu">bnec_joint</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
-<span>  model <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  model_survival <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  prior_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -136,7 +134,6 @@ estimated in a single posterior.</p>
 <span><span class="co"># S3 method for class 'bayesnecgroupfit'</span></span>
 <span><span class="fu">bnec_joint</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
-<span>  model <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  disp_by_level <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span>,</span>
@@ -161,27 +158,15 @@ returned by <code><a href="bnec_group.html">bnec_group</a></code>.</p></dd>
 <dd><p>Further arguments passed to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm</a></code>.</p></dd>
 
 
-<dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>An optional <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string naming the
-equation to fit. For a hurdle fit it is the response block's equation and
-defaults to the highest-weighted growth model in <code>object</code>. For a
-grouped fit it forces one equation at every level; the default is instead
-the equation each level's own weights favour, which may differ between
-levels.</p></dd>
-
-
-<dt id="arg-model-survival">model_survival<a class="anchor" aria-label="anchor" href="#arg-model-survival"></a></dt>
-<dd><p>An optional <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string naming
-the equation for the survival block. Defaults to the highest-weighted
-survival model in <code>object</code>. Hurdle fits only; refused for a grouped
-fit.</p></dd>
-
-
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
 <dd><p>An optional <code><a href="bayesnecformula.html">bayesnecformula</a></code> to fit instead of
 the one held in <code>object</code>. Supply this to add structure the factorised
-fit cannot carry, for example a group-level term. The <code>crf</code> model
-argument is overwritten by <code>model</code> either way.</p></dd>
+fit cannot include, for example a group-level term. A single equation in
+<code><a href="bayesnecformula.html">crf()</a></code> is fitted at every level of a grouped fit. For a hurdle fit,
+<code>crf(..., survival = )</code> names the survival equation. A set or group
+selects the highest-weighted equation among those fitted in <code>object</code>.
+Without <code>formula</code>, the highest-weighted equation is chosen for each
+block or level from the full set in <code>object</code>.</p></dd>
 
 
 <dt id="arg-prior-type-asymptote-observed-predictor-scale">prior_type, asymptote_observed, predictor_scale<a class="anchor" aria-label="anchor" href="#arg-prior-type-asymptote-observed-predictor-scale"></a></dt>
@@ -279,12 +264,12 @@ elsewhere, and the terms are summed.</p>
 <p>Where every level favours the same equation the sum reduces to that equation
 with each parameter's <code>~ 1</code> replaced by <code>~ 0 + &lt;group_var&gt;</code>, which
 is dummy coding of the factor onto the curve, and that is what is built.
-<code>model</code> forces one equation at every level, which is the same reduced
-form.</p>
+A supplied formula naming one equation in <code><a href="bayesnecformula.html">crf()</a></code> fits that equation
+at every level, giving the same reduced form.</p>
 <p>A group-level term cannot be added to a refit whose levels chose different
 equations, because the levels then share no parameter for it to be written
-on. Pass <code>model</code> to fit one equation everywhere, which is the form such
-a term applies to.</p>
+on. Name one equation in <code><a href="bayesnecformula.html">crf()</a></code> to fit it everywhere, which is the form
+such a term applies to.</p>
 <p><code>disp_by_level</code> decides whether the family's dispersion parameter is
 also estimated per level. <code>FALSE</code> shares one dispersion across the
 levels, which is the model for a measurement error that is a property of the
@@ -320,17 +305,17 @@ and it is not a model set.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">nec_data</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">nec_data</span><span class="op">$</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">2.5</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span></span>
 <span class="r-in"><span><span class="va">nec_data</span><span class="op">$</span><span class="va">tank</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="bnec_hurdle.html">bnec_hurdle</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec3param"</span>, <span class="st">"nec4param"</span>, <span class="st">"ecx4param"</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="bnec_hurdle.html">bnec_hurdle</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec3param"</span>, <span class="st">"nec4param"</span>, <span class="st">"ecx4param"</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                   data <span class="op">=</span> <span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># the pair crossed_weights() favours, refitted as one model</span></span></span>
 <span class="r-in"><span><span class="va">fit_j</span> <span class="op">&lt;-</span> <span class="fu">bnec_joint</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># the same pair with a group-level effect the factorisation cannot carry</span></span></span>
-<span class="r-in"><span><span class="va">fit_r</span> <span class="op">&lt;-</span> <span class="fu">bnec_joint</span><span class="op">(</span><span class="va">fit</span>, formula <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">nec</span> <span class="op">|</span> <span class="va">tank</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_r</span> <span class="op">&lt;-</span> <span class="fu">bnec_joint</span><span class="op">(</span><span class="va">fit</span>, formula <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">nec</span> <span class="op">|</span> <span class="va">tank</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a grouped fit, refitted as one model with a value per level</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">nec_data</span><span class="op">$</span><span class="va">site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="bnec_group.html">bnec_group</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec3param"</span>, <span class="st">"nec4param"</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="bnec_group.html">bnec_group</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec3param"</span>, <span class="st">"nec4param"</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                   data <span class="op">=</span> <span class="va">nec_data</span>, group_var <span class="op">=</span> <span class="st">"site"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">joint</span> <span class="op">&lt;-</span> <span class="fu">bnec_joint</span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>

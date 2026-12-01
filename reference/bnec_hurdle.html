@@ -109,14 +109,7 @@ them.</p>
     </div>
 
     <div id="ref-usage">
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">bnec_hurdle</span><span class="op">(</span></span>
-<span>  <span class="va">formula</span>,</span>
-<span>  <span class="va">data</span>,</span>
-<span>  model_survival <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  family_growth <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  predictor_scale <span class="op">=</span> <span class="st">"auto"</span>,</span>
-<span>  <span class="va">...</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">bnec_hurdle</span><span class="op">(</span><span class="va">formula</span>, <span class="va">data</span>, family_growth <span class="op">=</span> <span class="cn">NULL</span>, predictor_scale <span class="op">=</span> <span class="st">"auto"</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div id="arguments">
@@ -140,13 +133,6 @@ the <code>formula</code>. Every unit that entered the experiment must be present
 with <code>0</code> recorded for those that gave no response. Rows omitted rather
 than zeroed cannot be distinguished from ones never run, and would be read
 as a smaller experiment rather than as zeros.</p></dd>
-
-
-<dt id="arg-model-survival">model_survival<a class="anchor" aria-label="anchor" href="#arg-model-survival"></a></dt>
-<dd><p>An optional <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> vector naming
-the model or model group to use for the survival component. Defaults to
-whatever <code>crf</code> specifies in <code>formula</code>, i.e. the same set as the
-response component.</p></dd>
 
 
 <dt id="arg-family-growth">family_growth<a class="anchor" aria-label="anchor" href="#arg-family-growth"></a></dt>
@@ -299,7 +285,7 @@ reading takes drawn from the survivors the growth component is fitted to.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># code a few individuals as having died</span></span></span>
 <span class="r-in"><span><span class="va">nec_data</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">nec_data</span><span class="op">$</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">2.5</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">bnec_hurdle</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">bnec_hurdle</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="nec.html">nec</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>

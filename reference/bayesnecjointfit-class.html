@@ -228,10 +228,10 @@ levels of the grouped fit, in decreasing order.</p></dd>
 
 <dt><code>model_weight_share</code></dt>
 <dd><p>The share of the summed weight the forced equation
-holds, between 0 and 1, where <code>model</code> named one. <code>NA</code> where each
-level was fitted its own equation, because no equation was imposed on the
-set for such a share to describe, and <code>NA</code> where <code>model</code> named an
-equation no level fitted.</p></dd>
+holds, between 0 and 1, where <code><a href="bayesnecformula.html">crf()</a></code> named one equation. <code>NA</code>
+where each level was fitted the equation its own weights favour, because no
+equation was imposed on the set for such a share to describe, and <code>NA</code>
+where <code><a href="bayesnecformula.html">crf()</a></code> named an equation no level fitted.</p></dd>
 
 
 </dl></div>
@@ -311,7 +311,8 @@ refit is not a model set, so it has no equation to add or drop, no level
 can be taken out of it without refitting, and it cannot join a set of fits
 to the same data. To change the equations, amend the
 <code><a href="bnec_group.html">bnec_group</a></code> fit and refit it, or fit one equation at every
-level with the <code>model</code> argument of <code><a href="bnec_joint.html">bnec_joint</a></code>.</p>
+level by naming it in <code><a href="bayesnecformula.html">crf()</a></code> of the formula given to
+<code><a href="bnec_joint.html">bnec_joint</a></code>.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>

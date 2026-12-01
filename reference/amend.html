@@ -237,17 +237,16 @@ equation, as <code>beta</code> does. The added model is then given its default
 priors, and a message says so.</p>
 <p>Where <code>object</code> has a two-block family, such as <code>hurdle_gamma</code>, the
 added model's survival block uses the equation the set was fitted with: the
-one <code>model_survival</code> named, or the added model's own equation where
-<code>model_survival</code> was not given.</p>
+one <code>crf(..., survival = )</code> named, or the one its call recorded where
+the formula names none. Otherwise the added model uses its own equation.</p>
 <p>Where <code>object</code> does not record its call, as an object fitted by an
 earlier version of <span class="pkg">bayesnec</span> does not, no <code>control</code>, <code>seed</code>
 or <code>prior</code> is passed to the added model, its default priors are built
 with the <code><a href="bnec.html">bnec</a></code> defaults of <code>prior_type</code>,
 <code>asymptote_observed</code> and <code>predictor_scale</code>, and the survival-block
-equation is read from the stored formulas. A single model whose survival
-block uses its own equation is then read as fitted without
-<code>model_survival</code>, because the two calls store the same formula. The
-estimates are computed with the <code><a href="bnec.html">bnec</a></code> defaults of
+equation is read from the stored formula or fitted survival block. A single
+model whose survival block uses its own equation is read as fitted without
+an explicit <code>survival</code> equation. The estimates are computed with the <code><a href="bnec.html">bnec</a></code> defaults of
 <code>x_range</code>, <code>resolution</code>, <code>sig_val</code> and <code>loo_controls</code>
 where <code>object</code> does not record those.
 <code><a href="update.bnecfit.html">update.bnecfit</a></code> creates a call record for such an object,
