@@ -47,9 +47,9 @@ just the median and 95 credible intervals.}
 \item{x_range}{A range of x values over which to consider extracting ECx.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves the estimate on
-\code{x_scale}. Any other function is applied on the fitted scale and
-requires \code{x_scale = "recorded"} when the predictor is
-transformed inline; see Details.}
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.}
 
 \item{x_scale}{\code{"recorded"} (the default) returns the predictor on
 its recorded scale. \code{"fitted"} returns it on the scale fitted by

@@ -48,9 +48,9 @@ just the median and 95 credible intervals.}
 \item{x_range}{A range of x values over which to consider extracting ECx.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves the estimate on
-\code{x_scale}. Any other function is applied on the fitted scale and
-requires \code{x_scale = "recorded"} when the predictor is
-transformed inline; see Details.}
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.}
 
 \item{x_scale}{\code{"recorded"} (the default) returns the predictor on
 its recorded scale. \code{"fitted"} returns it on the scale fitted by
@@ -166,9 +166,11 @@ Where \code{crf()} transforms the predictor inline, as in
 \code{crf(log(concentration))}, the curve is searched on a grid even on
 the fitted scale. The crossing is interpolated there and returned on the
 recorded scale through the inverse. \code{x_scale = "fitted"} returns the
-fitted-scale crossing. A supplied \code{xform} is applied on that scale;
-\code{xform = exp} on \code{crf(log(concentration))} returns the recorded
-concentration. If a transformed range endpoint is infinite, as at
+fitted-scale crossing. A supplied \code{xform} is applied to the crossing
+after \code{x_scale} selects its scale. On the default recorded scale,
+an inline transformation gives a warning naming the inverse already
+applied. Pass \code{x_scale = "fitted"} to transform the fitted-scale
+crossing. If a transformed range endpoint is infinite, as at
 \code{log(0)}, the search keeps the recorded grid because no finite grid
 spans the fitted interval.
 

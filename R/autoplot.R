@@ -12,8 +12,8 @@
 #' @param ... Additional arguments to be passed to \code{\link{ggbnec_data}}.
 #' @param nec Should NEC values be added to the plot? Defaults to TRUE.
 #' @param ecx Should ECx values be added to the plot? Defaults to FALSE.
-#' @param xform \code{NULL}, the default, or a function. See
-#' \code{\link{ggbnec_data}}.
+#' @param xform \code{NULL}, the default, or a function applied to the axis
+#' selected by \code{x_scale}. See \code{\link{ggbnec_data}}.
 #' @param x_scale \code{"recorded"} (the default) draws the predictor as
 #' supplied to \code{bnec()}. \code{"fitted"} draws it as transformed inside
 #' \code{crf()}, with axis labels in the supplied units. It has no effect
@@ -596,8 +596,8 @@ fitted_axis_labels <- function(values, object, x_grid_raw) {
 #' predictor and to the estimates. Where it does, the predictor is on the
 #' recorded scale, and the estimates are those \code{\link{nec}} and
 #' \code{\link{ecx}} return by default, which are on that scale. A function
-#' other than \code{identity} is then applied to the estimates on the
-#' transformed scale instead, as the estimators apply it.
+#' other than \code{identity} is then applied to the recorded predictor and
+#' estimates, with a warning naming the inverse already applied.
 #' @param x_scale \code{"recorded"} (the default) returns the predictor in
 #' supplied units. \code{"fitted"} returns the scale transformed inside
 #' \code{crf()} and attaches \code{"x_axis"}, a list of fitted-scale breaks

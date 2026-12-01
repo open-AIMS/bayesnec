@@ -30,11 +30,12 @@
   estimate is returned on the scale the predictor was recorded on, a
   concentration, where 2.1.3.1 returned it on the transformed scale.
   `compare_estimates()` and `compare_posterior()` compare on the same scale.
-  Calls that pass `xform = exp` return estimates on the scale they did
-  before. `xform = identity` is equivalent to the default for each
-  estimator. Write `x_scale = "fitted"` to return the transformed scale;
-  the estimators and plotting methods use the same argument. A fit whose
-  predictor is an untransformed column is unaffected. See `?nec` (#299).
+  `xform = identity` is equivalent to the default for each estimator.
+  Another function is applied to the estimate on the scale `x_scale`
+  selects. With an inline predictor transformation, a function passed on
+  the default recorded scale gives a warning; use `x_scale = "fitted"` if
+  the function is intended for the fitted scale. A fit whose predictor is
+  an untransformed column is unaffected. See `?nec` (#299, #621).
 
 - The default `resolution` of `ecx()` and `nsec()` is 500 instead of 1000,
   and that of `compare_estimates()` 500 instead of 100. `ecx()` and `nsec()`
@@ -781,8 +782,10 @@ the same call returns.
   transforms the predictor inline. The curve and observations are then drawn
   on the fitted scale, and the axis is labelled in recorded concentrations,
   including the ends of the range and a zero control where the transformation
-  is finite at zero. It is refused with an `xform` other than the identity
-  (#547).
+  is finite at zero. A function passed as `xform` is applied on the
+  recorded scale by default; a non-identity `xform` with
+  `x_scale = "fitted"` is refused for plotting so that the axis retains its
+  recorded-concentration labels (#547, #621).
 
 - `autoplot()` gains `point_alpha`, the opacity of the observation points,
   and every `autoplot()` method takes `xlab` and `ylab` (#533, #565).
