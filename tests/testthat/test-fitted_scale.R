@@ -137,8 +137,10 @@ test_that("curve, parameter and plot calls warn once for recorded xform", {
     function() nec(tm, xform = f),
     function() nec(g, xform = f),
     function() nec(h, xform = f),
-    function() ggbnec_data(tf, add_ecx = TRUE, xform = f),
-    function() autoplot(tf, ecx = TRUE, xform = f)
+    function() ggbnec_data(tf, add_ecx = TRUE, add_nsec = TRUE, xform = f),
+    function() autoplot(tf, ecx = TRUE, nsec = TRUE, xform = f),
+    function() ggbnec_data(g, add_ecx = TRUE, add_nsec = TRUE, xform = f),
+    function() autoplot(g, ecx = TRUE, nsec = TRUE, xform = f)
   )
   for (i in seq_along(calls)) {
     out <- xform_warnings(suppressMessages(calls[[i]]()))
@@ -567,10 +569,28 @@ test_that("the plots annotate the numbers the estimators return", {
                as.numeric(q(ecx(tf, type = "range"))))
   # identity on a transformed fit asks for nothing more than the default.
   expect_identical(g, q(ggbnec_data(tf, add_ecx = TRUE, xform = identity)))
+  both <- q(ggbnec_data(tf, add_ecx = TRUE, add_nsec = TRUE))
+  expect_identical(both,
+                   q(ggbnec_data(tf, add_ecx = TRUE, add_nsec = TRUE,
+                                  xform = identity)))
+  same <- function(x) x
+  same_frame <- q(ggbnec_data(tf, add_ecx = TRUE, add_nsec = TRUE,
+                              xform = same))
+  for (mark in c("nec_vals", "ecx_vals", "nsec_vals")) {
+    expect_equal(same_frame[[mark]], both[[mark]])
+  }
+  expect_equal(unique(both$nsec_vals[!is.na(both$nsec_vals)]),
+               as.numeric(q(nsec(tf))))
   # The axis and annotations use the selected recorded scale.
-  g_exp <- q(ggbnec_data(tf, xform = exp))
+  g_exp <- q(ggbnec_data(tf, add_ecx = TRUE, add_nsec = TRUE,
+                         xform = exp))
   expect_equal(unique(g_exp$nec_vals[!is.na(g_exp$nec_vals)]),
-               exp(as.numeric(q(nec(tf)))), tolerance = 1e-6)
+               as.numeric(q(nec(tf, xform = exp))), tolerance = 1e-6)
+  expect_equal(unique(g_exp$ecx_vals[!is.na(g_exp$ecx_vals)]),
+               as.numeric(q(ecx(tf, type = "range", xform = exp))),
+               tolerance = 1e-6)
+  expect_equal(unique(g_exp$nsec_vals[!is.na(g_exp$nsec_vals)]),
+               as.numeric(q(nsec(tf, xform = exp))), tolerance = 1e-6)
   tm <- logged_x_set(manec_example)
   g <- q(ggbnec_data(tm))
   expect_equal(unique(g$nec_vals[!is.na(g$nec_vals)]),

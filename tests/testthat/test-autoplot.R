@@ -758,6 +758,167 @@ grouped_object <- function(fit = grouped_plot_fit()) {
   )
 }
 
+marked_values <- function(data, column, panel = NULL) {
+  if (!is.null(panel)) data <- data[data$panel == panel, , drop = FALSE]
+  unname(data[[column]][!is.na(data[[column]])])
+}
+
+quiet_marks <- function(expr) suppressWarnings(suppressMessages(expr))
+
+test_that("NSEC marks equal nsec() on a single fit and a model set", {
+  skip_on_cran()
+  for (fit in list(nec4param, manec_example)) {
+    plain <- quiet_marks(ggbnec_data(fit, add_nec = FALSE))
+    expect_false("nsec_vals" %in% names(plain))
+    data <- quiet_marks(ggbnec_data(fit, add_nec = FALSE,
+                                    add_nsec = TRUE, add_ecx = TRUE,
+                                    ecx_val = 10, type = "absolute",
+                                    sig_val = 0.05,
+                                    resolution = 50))
+    expect_equal(marked_values(data, "nsec_vals"),
+                 as.numeric(quiet_marks(nsec(fit, sig_val = 0.05,
+                                             resolution = 50))))
+    expect_equal(marked_values(data, "ecx_vals"),
+                 as.numeric(quiet_marks(ecx(fit, ecx_val = 10,
+                                            resolution = 50))))
+    plot <- quiet_marks(autoplot(fit, nec = FALSE, nsec = TRUE, ecx = TRUE,
+                                 ecx_val = 10, type = "absolute",
+                                 sig_val = 0.05,
+                                 resolution = 50))
+    expect_equal(sum(vapply(plot$layers, function(layer) {
+      inherits(layer$geom, "GeomVline")
+    }, logical(1))), 2L)
+  }
+})
+
+test_that("selected model-set equations draw both marks in either layout", {
+  skip_on_cran()
+  model <- names(manec_example$mod_fits)[1]
+  plot <- quiet_marks(autoplot(manec_example, model = model, nec = FALSE,
+                               ecx = TRUE, nsec = TRUE, ecx_val = 10,
+                               type = "absolute", resolution = 50))
+  expect_s3_class(plot, "ggplot")
+  expect_equal(sum(vapply(plot$layers, function(layer) {
+    inherits(layer$geom, "GeomVline")
+  }, logical(1))), 2L)
+  pages <- quiet_marks(autoplot(manec_example, model = model, nec = FALSE,
+                                ecx = TRUE, nsec = TRUE, ecx_val = 10,
+                                type = "absolute", resolution = 50,
+                                multi_facet = FALSE, plot = FALSE))
+  expect_length(pages, 2)
+  expect_true(all(vapply(pages, inherits, logical(1), "ggplot")))
+})
+
+test_that("single marks reject arguments for the other estimator", {
+  skip_on_cran()
+  expect_error(ggbnec_data(nec4param, add_nec = FALSE, add_nsec = TRUE,
+                           ecx_val = 50), "ecx_val")
+  expect_error(ggbnec_data(nec4param, add_nec = FALSE, add_ecx = TRUE,
+                           sig_val = 0.05), "sig_val")
+})
+
+test_that("grouped panels mark their own NSEC and ECx", {
+  skip_on_cran()
+  grouped <- structure(
+    list(fits = list(a = nec4param, b = ecx4param), group_var = "site",
+         levels = c("a", "b"),
+         n = c(a = nrow(nec4param$fit$data),
+               b = nrow(ecx4param$fit$data))),
+    class = c("bayesnecgroupfit", "bnecfit")
+  )
+  grouped$fits$b$fit$data$x <- grouped$fits$b$fit$data$x + 0.2
+  expected_nsec <- quiet_marks(nsec(grouped, sig_val = 0.05,
+                                    x_control = "shared", resolution = 50))
+  expected_ecx <- quiet_marks(ecx(grouped, ecx_val = 10,
+                                  x_control = "shared", resolution = 50))
+  expect_false(isTRUE(all.equal(expected_nsec$Q50[1], expected_nsec$Q50[2])))
+  expect_false(isTRUE(all.equal(expected_ecx$Q50[1], expected_ecx$Q50[2])))
+  data <- quiet_marks(ggbnec_data(grouped, add_nec = FALSE,
+                                  add_nsec = TRUE, add_ecx = TRUE,
+                                  ecx_val = 10, type = "absolute",
+                                  sig_val = 0.05,
+                                  x_control = "shared",
+                                  resolution = 50))
+  for (level in grouped$levels) {
+    expect_equal(marked_values(data, "nsec_vals", level),
+                 unname(unlist(expected_nsec[expected_nsec$level == level,
+                                            c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
+    expect_equal(marked_values(data, "ecx_vals", level),
+                 unname(unlist(expected_ecx[expected_ecx$level == level,
+                                           c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
+  }
+  plot <- quiet_marks(autoplot(grouped, nec = FALSE, nsec = TRUE, ecx = TRUE,
+                               ecx_val = 10, type = "absolute",
+                               sig_val = 0.05, x_control = "shared",
+                               resolution = 50))
+  expect_equal(levels(plot$layers[[1]]$data$model),
+               c("site = a", "site = b"))
+  expect_equal(sum(vapply(plot$layers, function(layer) {
+    inherits(layer$geom, "GeomVline")
+  }, logical(1))), 2L)
+  panels <- c(a = "site = a", b = "site = b")
+  expect_built_marks(plot, "firebrick4", expected_nsec, panels)
+  expect_built_marks(plot, "dodgerblue4", expected_ecx, panels)
+
+  pooled <- quiet_marks(nsec(grouped, sig_val = 0.05, pool = "mean_estimate",
+                             resolution = 50))
+  pooled_plot <- quiet_marks(autoplot(grouped, nec = FALSE, nsec = TRUE,
+                                      sig_val = 0.05, pool = "mean_estimate",
+                                      resolution = 50))
+  expect_built_marks(pooled_plot, "firebrick4", pooled, panels)
+})
+
+test_that("custom xform marks equal quantiles of transformed draws", {
+  skip_on_cran()
+  xform <- function(x) x^3
+  for (fit in list(nec4param, manec_example)) {
+    expected_nec <- quiet_marks(nec(fit, xform = xform))
+    expected_nsec <- quiet_marks(nsec(fit, xform = xform, resolution = 50))
+    expected_ecx <- quiet_marks(ecx(fit, xform = xform, resolution = 50))
+    plot <- quiet_marks(autoplot(fit, nec = TRUE, nsec = TRUE, ecx = TRUE,
+                                 xform = xform, type = "absolute",
+                                 resolution = 50))
+    panel <- as.character(unique(plot$layers[[1]]$data$model))[1]
+    expect_built_marks(plot, "grey50", expected_nec, c(one = panel))
+    expect_built_marks(plot, "firebrick4", expected_nsec,
+                       c(one = panel))
+    expect_built_marks(plot, "dodgerblue4", expected_ecx,
+                       c(one = panel))
+    frame <- quiet_marks(ggbnec_data(fit, add_nec = TRUE, add_nsec = TRUE,
+                                     add_ecx = TRUE, xform = xform,
+                                     type = "absolute", resolution = 50))
+    for (mark in c("nec", "nsec", "ecx")) {
+      expected <- switch(mark, nec = expected_nec, nsec = expected_nsec,
+                         ecx = expected_ecx)
+      actual <- vapply(c("_labs", "_labs_l", "_labs_u"), function(suffix) {
+        unique(stats::na.omit(frame[[paste0(mark, suffix)]]))
+      }, character(1), USE.NAMES = FALSE)
+      labels <- vapply(seq_along(expected), function(i) {
+        bayesnec:::censored_label(expected,
+                                  attr(expected, "censored_summary"), i)
+      }, character(1))
+      expect_identical(actual, labels)
+    }
+  }
+})
+
+test_that("NSEC marks respect recorded and fitted predictor scales", {
+  skip_on_cran()
+  fit <- nec4param
+  fit$bayesnecformula <- bayesnecformula(
+    y ~ crf(log(x + 0.001), model = "nec4param")
+  )
+  for (scale in c("recorded", "fitted")) {
+    data <- quiet_marks(ggbnec_data(fit, add_nec = FALSE,
+                                    add_nsec = TRUE, x_scale = scale,
+                                    resolution = 50))
+    expected <- quiet_marks(nsec(fit, x_scale = scale, resolution = 50))
+    expect_equal(marked_values(data, "nsec_vals"), as.numeric(expected))
+  }
+})
+
 # joint_split() records its levels in `data` only. The plot assigns each
 # observation to a panel from the fitted data, so copy the levels there.
 joint_with_rows <- function() {

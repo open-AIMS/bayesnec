@@ -1108,6 +1108,71 @@ test_that("autoplot and ggbnec_data carry the level of a joint refit", {
   expect_equal(levels(p$layers[[1]]$data$model), c("site = a", "site = b"))
 })
 
+test_that("joint panels mark each level's NSEC and ECx", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  joint <- f$joint
+  joint$fit$data$x[joint$fit$data$site == "b"] <-
+    joint$fit$data$x[joint$fit$data$site == "b"] + 0.2
+  expected_nsec <- suppressWarnings(suppressMessages(
+    nsec(joint, sig_val = 0.05, x_control = "shared", resolution = 50)
+  ))
+  expected_ecx <- suppressWarnings(suppressMessages(
+    ecx(joint, ecx_val = 10, x_control = "shared", resolution = 50)
+  ))
+  expect_false(isTRUE(all.equal(expected_nsec$Q50[1], expected_nsec$Q50[2])))
+  expect_false(isTRUE(all.equal(expected_ecx$Q50[1], expected_ecx$Q50[2])))
+  data <- suppressWarnings(suppressMessages(
+    ggbnec_data(joint, add_nec = FALSE, add_nsec = TRUE,
+                add_ecx = TRUE, ecx_val = 10, type = "absolute",
+                sig_val = 0.05, x_control = "shared",
+                resolution = 50)
+  ))
+  for (level in joint$levels) {
+    panel <- data[data$panel == level, , drop = FALSE]
+    expect_equal(unname(panel$nsec_vals[!is.na(panel$nsec_vals)]),
+                 unname(unlist(expected_nsec[expected_nsec$level == level,
+                                            c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
+    expect_equal(unname(panel$ecx_vals[!is.na(panel$ecx_vals)]),
+                 unname(unlist(expected_ecx[expected_ecx$level == level,
+                                           c("Q50", "Q2.5", "Q97.5")],
+                               use.names = FALSE)))
+  }
+  plot <- suppressWarnings(suppressMessages(
+    autoplot(joint, nec = FALSE, nsec = TRUE, ecx = TRUE,
+             ecx_val = 10, type = "absolute", sig_val = 0.05,
+             x_control = "shared", resolution = 50)
+  ))
+  expect_equal(levels(plot$layers[[1]]$data$model), c("site = a", "site = b"))
+  expect_equal(sum(vapply(plot$layers, function(layer) {
+    inherits(layer$geom, "GeomVline")
+  }, logical(1))), 2L)
+  panels <- c(a = "site = a", b = "site = b")
+  expect_built_marks(plot, "firebrick4", expected_nsec, panels)
+  expect_built_marks(plot, "dodgerblue4", expected_ecx, panels)
+
+  pooled <- suppressWarnings(suppressMessages(
+    ecx(joint, ecx_val = 10, pool = "mean_estimate", resolution = 50)
+  ))
+  pooled_plot <- suppressWarnings(suppressMessages(
+    autoplot(joint, nec = FALSE, ecx = TRUE, ecx_val = 10,
+             type = "absolute", pool = "mean_estimate", resolution = 50)
+  ))
+  expect_built_marks(pooled_plot, "dodgerblue4", pooled, panels)
+
+  xform <- function(x) x^3
+  transformed <- suppressWarnings(suppressMessages(
+    nsec(joint, sig_val = 0.05, x_control = "shared", xform = xform,
+         resolution = 50)
+  ))
+  transformed_plot <- suppressWarnings(suppressMessages(
+    autoplot(joint, nec = FALSE, nsec = TRUE, sig_val = 0.05,
+             x_control = "shared", xform = xform, resolution = 50)
+  ))
+  expect_built_marks(transformed_plot, "firebrick4", transformed, panels)
+})
+
 # Mock grouped weights to select different equations, then fit the composed
 # posterior and separate level comparisons. This avoids fitting a full
 # two-equation model set at every level.

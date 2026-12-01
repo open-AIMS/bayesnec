@@ -12,7 +12,8 @@ ggbnec_data(
   ...,
   group = NULL,
   x_scale = c("recorded", "fitted"),
-  which = "combined"
+  which = "combined",
+  add_nsec = FALSE
 )
 }
 \arguments{
@@ -28,12 +29,15 @@ a \code{\link{bayesnecjointfit}} returned by \code{\link{bnec_joint}}.}
 \item{xform}{\code{NULL}, the default, or a function. Where \code{crf()}
 does not transform the predictor inline, a function is applied to the
 predictor and to the estimates. Where it does, the predictor is on the
-recorded scale, and the estimates are those \code{\link{nec}} and
-\code{\link{ecx}} return by default, which are on that scale. A function
+recorded scale, and the estimates are those \code{\link{nec}},
+\code{\link{ecx}} and \code{\link{nsec}} return by default, which are on
+that scale. A function
 other than \code{identity} is then applied to the recorded predictor and
 estimates, with a warning naming the inverse already applied.}
 
-\item{...}{Additional arguments to be passed to \code{\link{ecx}}. By
+\item{...}{Additional arguments to be passed to \code{\link{ecx}} and
+\code{\link{nsec}} when their marks are requested. \code{ecx_val} and
+\code{type} apply only to ECx; \code{sig_val} applies only to NSEC. By
 default, function \code{\link{ecx}} returns EC10. \code{dpar} is refused:
 select a block with \code{which}.}
 
@@ -57,6 +61,8 @@ curve or curves to return: \code{"combined"} (the default),
 \code{"growth"}, \code{"survival"} or \code{"all"}, as described for
 \code{\link{autoplot}}. Every other class and family has one curve, and
 refuses any value but \code{"combined"}.}
+
+\item{add_nsec}{Should NSEC values be added to the plot? Defaults to FALSE.}
 }
 \value{
 A \code{\link[base]{data.frame}}. When \code{group} is supplied, or

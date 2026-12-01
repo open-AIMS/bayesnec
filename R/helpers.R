@@ -3365,8 +3365,8 @@ ne_label <- function(object) {
 #' @param family The response family name.
 #' @param dots The calling method's \code{list(...)}, forwarded to
 #' \code{\link{ecx}}.
-#' @param xform \code{NULL} for the recorded scale, or \code{identity} for the
-#' fitted scale, which the caller then puts on the axis.
+#' @param xform The caller's predictor transform, or \code{identity} for a
+#' fitted axis.
 #'
 #' @return The \code{\link{ecx}} return value.
 #' @noRd

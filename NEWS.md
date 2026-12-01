@@ -762,6 +762,12 @@ the same call returns.
 
 ## Other new features
 
+- `autoplot()` gains `nsec = TRUE` to mark the median and 95% credible
+  interval returned by `nsec()`. It can draw the NSEC and ECx together on a
+  single fit, a model set, or each panel of a grouped or joint fit.
+  `ggbnec_data(add_nsec = TRUE)` returns the same marks. The existing
+  `nec = TRUE` default is unchanged (#612).
+
 - `epx()` returns the percent effect at a stated concentration, with the
   control and floor choices used by `ecx()` (#608).
 

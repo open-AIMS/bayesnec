@@ -884,22 +884,6 @@ annotation_labels <- function(d, what = "nec") {
          USE.NAMES = FALSE)
 }
 
-# Reflect stored summary labels, not newly computed quantiles. With an even
-# number of draws, a type-1 median after negation need not equal the negated
-# original median.
-reflected_labels <- function(labs) {
-  reflect <- function(l) {
-    if (startsWith(l, ">=")) {
-      return(paste0("<=-", substring(l, 3)))
-    }
-    if (startsWith(l, "<=")) {
-      return(paste0(">=-", substring(l, 3)))
-    }
-    paste0("-", l)
-  }
-  vapply(labs[c(1, 3, 2)], reflect, character(1), USE.NAMES = FALSE)
-}
-
 annotation_frame <- function(obj, ...) {
   suppressMessages(suppressWarnings(ggbnec_data(obj, ...)))
 }
@@ -935,10 +919,15 @@ test_that("a decreasing xform reverses the NEC annotation", {
     plain <- annotation_labels(annotation_frame(obj))
     expect_match(plain[3], "^>=")
     negated <- annotation_frame(obj, xform = negate)
-    expect_identical(annotation_labels(negated), reflected_labels(plain))
+    direct <- suppressMessages(suppressWarnings(nec(obj, xform = negate)))
+    expected <- vapply(seq_along(direct), function(i) {
+      bayesnec:::censored_label(direct, attr(direct, "censored_summary"), i)
+    }, character(1))
+    expect_identical(annotation_labels(negated), expected)
     # The lower limit is the bound now, and it is the smaller number.
-    expect_match(annotation_labels(negated)[2], "^<=")
+    expect_match(expected[2], "^<=")
     vals <- negated$nec_vals[!is.na(negated$nec_vals)]
+    expect_equal(as.numeric(vals), as.numeric(direct))
     expect_lt(vals[2], vals[3])
   }
 })
@@ -951,9 +940,16 @@ test_that("a decreasing xform reverses the ECx annotation", {
     plain <- annotation_labels(annotation_frame_ecx(obj), "ecx")
     expect_match(plain[3], "^>=")
     negated <- annotation_frame_ecx(obj, xform = negate)
-    expect_identical(annotation_labels(negated, "ecx"),
-                     reflected_labels(plain))
+    direct <- suppressMessages(suppressWarnings(do.call(
+      ecx, c(list(obj, xform = negate), reversal_ecx_args())
+    )))
+    expected <- vapply(seq_along(direct), function(i) {
+      bayesnec:::censored_label(direct, attr(direct, "censored_summary"), i)
+    }, character(1))
+    expect_identical(annotation_labels(negated, "ecx"), expected)
+    expect_match(expected[2], "^<=")
     vals <- negated$ecx_vals[!is.na(negated$ecx_vals)]
+    expect_equal(as.numeric(vals), as.numeric(direct))
     expect_lt(vals[2], vals[3])
   }
 })

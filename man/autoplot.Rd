@@ -13,6 +13,7 @@
   ...,
   nec = TRUE,
   ecx = FALSE,
+  nsec = FALSE,
   xform = NULL,
   group = NULL,
   group_aes = c("line", "colour"),
@@ -28,6 +29,7 @@
   ...,
   nec = TRUE,
   ecx = FALSE,
+  nsec = FALSE,
   xform = NULL,
   model = NULL,
   average = TRUE,
@@ -49,6 +51,7 @@
   ...,
   nec = TRUE,
   ecx = FALSE,
+  nsec = FALSE,
   xform = NULL,
   group = NULL,
   group_aes = c("line", "colour"),
@@ -63,6 +66,7 @@
   ...,
   nec = TRUE,
   ecx = FALSE,
+  nsec = FALSE,
   xform = NULL,
   group = NULL,
   group_aes = c("line", "colour"),
@@ -82,6 +86,10 @@
 \item{nec}{Should NEC values be added to the plot? Defaults to TRUE.}
 
 \item{ecx}{Should ECx values be added to the plot? Defaults to FALSE.}
+
+\item{nsec}{Should the NSEC from \code{\link{nsec}} be added to the plot?
+Defaults to FALSE. For grouped and joint fits, each panel uses its own
+level's estimate.}
 
 \item{xform}{\code{NULL}, the default, or a function applied to the axis
 selected by \code{x_scale}. See \code{\link{ggbnec_data}}.}
@@ -210,6 +218,7 @@ nec4param <- pull_out(manec_example, "nec4param")
 autoplot(nec4param)
 autoplot(nec4param, nec = FALSE)
 autoplot(nec4param, ecx = TRUE, ecx_val = 50, xlab = "Concentration")
+autoplot(nec4param, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10)
 
 # plot model averaged predictions
 autoplot(manec_example)
