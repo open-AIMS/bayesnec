@@ -480,22 +480,27 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' for usage within \code{\link[bayesnec:bayesnec-package]{bayesnec}}.
 #'
 #' @param formula An object of class \code{\link{bayesnecformula}} as returned
-#' by function \code{\link{bayesnecformula}}.
+#' by \code{\link{bayesnecformula}}, or a fitted \code{bayesnec} object.
 #' @param data A \code{\link[base]{data.frame}} containing the variables
-#' specified in \code{formula}.
+#' specified in \code{formula}. For a fitted object, omit it to use each stored
+#' fitting data frame, or supply one data frame to check every stored formula.
+#' For a hurdle fit, supply the original response data passed to
+#' \code{bnec_hurdle()}; the growth and survival data are built from it.
 #' @param run_par_checks See details. A \code{\link[base]{logical}} defining
 #' whether random terms for specific parameters should be checked against the
 #' underlying concentration-response model defined in \code{formula}.
 #' Defaults to \code{FALSE}.
 #'
-#' @return A validated object of class \code{\link{bayesnecformula}} and
-#' \code{\link[stats]{formula}}.
+#' @return The validated \code{\link{bayesnecformula}}, or a named list of
+#' validated formulas by equation, level or component for a model set, grouped,
+#' hurdle or joint fit.
 #'
 #' @details This function allows the user to make sure that the input formula
 #' will allow for a successful model fit with the function \code{\link{bnec}}.
 #' Should all checks pass, the function returns the original formula. Otherwise
 #' it will fail and requires that the user fixes it until they're able to use
-#' it with \code{\link{bnec}}.
+#' it with \code{\link{bnec}}. For a fitted object, the check uses each formula
+#' and its fitting data stored in the object unless \code{data} is supplied.
 #'
 #' The argument \code{run_par_checks} is irrelevant for most usages of this
 #' package because it only applies if three conditions are met: 1) the user has
