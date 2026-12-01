@@ -1271,7 +1271,8 @@ test_that("nec() combines a crf(I(-x)) pair where the product leaves its plateau
     expect_lt(curve(s[i], -g[i]) * curve(s[i], -s[i]), 0.9)
   }
   # An xform reports the same threshold on another scale.
-  expect_equal(as.numeric(nec(h, posterior = TRUE, xform = function(z) -z)),
+  expect_equal(as.numeric(nec(h, posterior = TRUE, xform = function(z) -z,
+                              x_scale = "fitted")),
                pmax(g, s))
   expect_equal(as.numeric(nec(h, posterior = TRUE, x_scale = "fitted")),
                -pmax(g, s))
@@ -1611,8 +1612,8 @@ test_that("the hurdle plot data put points and curve on one scale (#487)", {
   expect_equal(range(d_log$curve$x), range(x))
   expect_true(all(d_log$raw$x >= min(x) & d_log$raw$x <= max(x)))
   # xform is applied to the recorded predictor in either case.
-  d_log_exp <- suppressWarnings(ggbnec_data(logged, xform = exp,
-                                             resolution = 50))
+  d_log_exp <- suppressWarnings(ggbnec_data(logged, which = "all",
+                                             xform = exp, resolution = 50))
   expect_equal(d_log_exp$raw$x, exp(d_log$raw$x))
   expect_equal(d_log_exp$curve$x, exp(d_log$curve$x))
   d_plain <- ggbnec_data(plain, resolution = 50)
@@ -1671,11 +1672,12 @@ test_that("the hurdle plot draws its no-effect line on the recorded scale (#487)
     skip_on_cran()
   }
   x <- nec4param$fit$data$x
-  # A supplied xform returns the estimate to the recorded scale.
+  # A supplied xform acts on the recorded estimate.
   logged <- relabelled_pair(bnf(y ~ crf(log(x), model = "nec4param")))
-  drawn <- hurdle_legend(logged, xform = exp, resolution = 50)
+  drawn <- suppressWarnings(hurdle_legend(logged, xform = exp,
+                                           resolution = 50))
   expect_equal(as.numeric(drawn$v[[1]]),
-               as.numeric(nec(logged, xform = exp)))
+               as.numeric(suppressWarnings(nec(logged, xform = exp))))
   # Without one, the line is the estimate nec() returns by default, on the
   # recorded scale. Read as square roots, the stored draws square to values
   # inside the series.
@@ -1701,10 +1703,12 @@ test_that("hurdle estimate lines apply xform on the recorded axis", {
   expected <- as.numeric(suppressMessages(suppressWarnings(
     nec(object, xform = exp)
   )))
-  base <- hurdle_legend(object, xform = exp, resolution = 30)
+  base <- suppressWarnings(hurdle_legend(object, xform = exp,
+                                          resolution = 30))
   expect_equal(as.numeric(base$v[[1]]), expected)
 
-  plotted <- autoplot(object, xform = exp, resolution = 30)
+  plotted <- suppressWarnings(autoplot(object, xform = exp,
+                                       resolution = 30))
   line <- Filter(function(layer) inherits(layer$geom, "GeomVline"),
                  plotted$layers)
   expect_length(line, 1)
