@@ -506,8 +506,10 @@ test_that("ecxflat estimates take the recorded scale and exceedance() (#419)", {
   logged <- fit
   logged$bayesnecformula <- bnf(alive ~ crf(log(x), model = "ecxflat"))
   q <- function(expr) suppressWarnings(suppressMessages(expr))
-  expect_equal(q(ecx(logged)), q(ecx(logged, xform = exp)))
-  expect_equal(q(nsec(logged)), q(nsec(logged, xform = exp)))
+  expect_equal(q(ecx(logged)), q(ecx(logged, xform = exp,
+                                       x_scale = "fitted")))
+  expect_equal(q(nsec(logged)), q(nsec(logged, xform = exp,
+                                         x_scale = "fitted")))
   # Inside the range every ECx draw is censored above, so it exceeds the
   # threshold and the probability is exact. At or above the top of the range
   # the record does not decide those draws, and the interval is reported.

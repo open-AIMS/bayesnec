@@ -518,6 +518,8 @@ refuse_every_level_lacks_nec <- function(levels, models, no_effect = FALSE) {
 #' @importFrom brms ndraws
 #' @export
 nec.bayesnecgroupfit <- function(object, ...) {
+  old <- warn_forwarded_xform(object, nec, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   # Check here, so that the error names this class rather than a level's.
   check_no_effect_arg(list(...), object)
   lacking <- vapply(object$fits, level_lacks_nec, logical(1))
@@ -561,6 +563,8 @@ nec.bayesnecgroupfit <- function(object, ...) {
 #' @method ecx bayesnecgroupfit
 #' @export
 ecx.bayesnecgroupfit <- function(object, ...) {
+  old <- warn_forwarded_xform(object, ecx, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   group_estimate_table(object, "ecx", function(f, ...) ecx(f, ...), ...)
 }
 
@@ -569,6 +573,8 @@ ecx.bayesnecgroupfit <- function(object, ...) {
 #' @export
 nsec.bayesnecgroupfit <- function(object, ...) {
   check_nsec_no_type(list(...))
+  old <- warn_forwarded_xform(object, nsec, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   group_estimate_table(object, "nsec", function(f, ...) nsec(f, ...), ...)
 }
 
@@ -604,6 +610,13 @@ epx.bayesnecgroupfit <- function(object, x, ...) {
 #' @method summary bayesnecgroupfit
 #' @export
 summary.bayesnecgroupfit <- function(object, ...) {
+  xform <- summary_ecx_xform(list(...))
+  x_scale <- summary_ecx_x_scale(list(...))
+  resolved <- resolve_estimator_xform(object, xform, x_scale)
+  if (!is.null(attr(resolved, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   once_stale_ne_warning(object, group_lapply_labelled(object, summary, ...))
 }
 
@@ -612,6 +625,8 @@ summary.bayesnecgroupfit <- function(object, ...) {
 #' @importFrom graphics par title
 #' @export
 plot.bayesnecgroupfit <- function(x, ...) {
+  old_options <- warn_forwarded_xform(x, plot.bayesnecfit, list(...))
+  if (!is.null(old_options)) on.exit(options(old_options), add = TRUE)
   n <- length(x$levels)
   old <- par(mfrow = c(ceiling(n / 2), min(2, n)))
   on.exit(par(old), add = TRUE)

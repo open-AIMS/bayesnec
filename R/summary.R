@@ -62,8 +62,10 @@
 #' returned on the recorded scale as \code{\link{nec}} returns it. An
 #' \code{x_scale = "fitted"} returns that stored posterior on its fitted
 #' scale. A function other than \code{identity} supplied as \code{xform}
-#' is applied to the stored draws and their censoring bounds, as
-#' \code{\link{nec}} applies it. The no-effect and ECx rows use one scale.
+#' is applied to the draws and their censoring bounds on the scale
+#' \code{x_scale} selects, as \code{\link{nec}} applies it. With an inline
+#' predictor transformation, a function on the default recorded scale gives
+#' one warning for the summary. The no-effect and ECx rows use one scale.
 #' Where more than 7.5% of the draws of a sampled NEC lie within the outer 5%
 #' of its prior range, the no-effect row has the \code{"prior_bound_summary"}
 #' attribute \code{\link{nec}} describes, on the scale of the row, and the
@@ -134,6 +136,11 @@ summary.bayesnecfit <- function(object, ..., ecx = FALSE,
   # row is on the scale of the ECx rows. See summary_ne_vals().
   ne_xform <- summary_ecx_xform(list(...))
   ne_x_scale <- summary_ecx_x_scale(list(...))
+  ne_xform <- resolve_estimator_xform(x, ne_xform, ne_x_scale)
+  if (!is.null(attr(ne_xform, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   ecs <- NULL
   if (ecx) {
     message("ECx calculation takes a few seconds per model, calculating...\n")
@@ -216,6 +223,11 @@ summary.bayesmanecfit <- function(object, ..., ecx = FALSE,
   check_summary_ecx_posterior(list(...))
   ne_xform <- summary_ecx_xform(list(...))
   ne_x_scale <- summary_ecx_x_scale(list(...))
+  ne_xform <- resolve_estimator_xform(x, ne_xform, ne_x_scale)
+  if (!is.null(attr(ne_xform, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   ecs <- NULL
   if (ecx) {
     message("ECx calculation takes a few seconds per model, calculating...\n")

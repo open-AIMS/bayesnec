@@ -32,8 +32,8 @@ predictor and to the estimates. Where it does, the predictor is on the
 recorded scale, and the estimates are those \code{\link{nec}},
 \code{\link{ecx}} and \code{\link{nsec}} return by default, which are on
 that scale. A function
-other than \code{identity} is then applied to the estimates on the
-transformed scale instead, as the estimators apply it.}
+other than \code{identity} is then applied to the recorded predictor and
+estimates, with a warning naming the inverse already applied.}
 
 \item{...}{Additional arguments to be passed to \code{\link{ecx}} and
 \code{\link{nsec}} when their marks are requested. \code{ecx_val} and

@@ -252,18 +252,23 @@ by default (`x_scale = "recorded"`). This covers `nec()`, `nsec()`,
 `ecx()`, `curve_params()`, `exceedance()` and the `summary()` rows, and matches
 `autoplot()` and `ggbnec_data()`. `xform = identity` is equivalent to the
 default for each estimator. For concentration-valued estimates,
-`x_scale = "fitted"` returns the **fitted** scale, while a different `xform`
-is applied there. Thus `xform = exp` on a `crf(log(x))` fit returns what the
-default returns. For an inline transformation, `ecx()` and `nsec()` search a
+`x_scale = "fitted"` returns the **fitted** scale. A function passed as
+`xform` is applied to the estimate on the scale `x_scale` selects. With an
+inline predictor transformation, a function passed on the default recorded
+scale gives a warning that names the inverse already applied and suggests
+`x_scale = "fitted"` for a function intended for the fitted scale. For an
+inline transformation, `ecx()` and `nsec()` search a
 grid even on the fitted scale and invert the crossing to the recorded scale.
 `ecnsec()` returns the percent effect at each draw's own NSEC and has no
 `x_scale` or `xform` argument.
 
 Applying the inverse to the default output transforms twice: `exp(nec(fit))` on
-a `crf(log(x))` fit exponentiates a concentration, with no warning. Before #299
-that was the correct idiom, so code written against an older `predev` or a
-released version needs checking. Code that compares with `toxval` or with a
-hand-written fit on the fitted scale passes `x_scale = "fitted"`.
+a `crf(log(x))` fit exponentiates a concentration. Passing the inverse as
+`xform` on the default recorded scale also transforms twice, with a warning.
+Before #299 the inverse was the correct idiom, so code written against an
+older `predev` or a released version needs checking. Code that compares with
+`toxval` or with a hand-written fit on the fitted scale passes
+`x_scale = "fitted"`.
 
 Take estimates at their default, and pass `x_scale = "fitted"` to read the
 fitted scale. Apply axis spacing with `scale_x_continuous(transform = "sqrt")`

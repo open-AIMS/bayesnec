@@ -25,9 +25,8 @@ estimates, so \code{TRUE} is refused: read the estimates with
 with \code{autoplot()}.}
 
 \item{xform}{\code{NULL}, the default, or a function to apply to the
-predictor where \code{crf()} does not transform it inline. Where it does,
-the predictor is returned on the recorded scale, the scale the prediction
-grid is built on, and \code{xform} is not applied.}
+predictor on the scale \code{x_scale} selects. With an inline predictor
+transformation, a function on the default recorded scale gives a warning.}
 
 \item{...}{Not used. \code{dpar} is refused, so select a curve with
 \code{which}, and any other argument is refused as well.}
