@@ -540,7 +540,13 @@ refuse_joint_arg <- function(dots, arg, owner, this) {
 
 #' @noRd
 refuse_joint_removed_args <- function(dots) {
-  removed <- intersect(c("model", "model_survival"), names(dots))
+  removed <- unique(vapply(names(dots), function(arg) {
+    if (!nzchar(arg)) return(NA_character_)
+    if (startsWith("model", arg)) return("model")
+    if (startsWith("model_survival", arg)) return("model_survival")
+    NA_character_
+  }, character(1)))
+  removed <- removed[!is.na(removed)]
   if (length(removed)) {
     stop("Name the equation in crf() in `formula` instead of passing `",
          paste(removed, collapse = "` or `"), "` to bnec_joint().",

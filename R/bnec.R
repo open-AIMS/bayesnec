@@ -1,3 +1,14 @@
+#' Whether \code{...} names \code{model_survival} or an abbreviation of it
+#'
+#' @param args The names of \code{...}, or \code{NULL}.
+#' @return \code{TRUE} or \code{FALSE}.
+#' @noRd
+has_removed_survival_arg <- function(args) {
+  # ...names() is NULL when no argument is passed, and startsWith() refuses it.
+  args <- as.character(args)
+  any(nchar(args) > nchar("model") & startsWith("model_survival", args))
+}
+
 #' bnec
 #'
 #' Fits a variety of NEC models using Bayesian analysis and provides a model
@@ -946,7 +957,7 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
                  asymptote_observed = TRUE,
                  timeout = Inf,
                  predictor_scale = "auto", x_control = NULL, ...) {
-  if ("model_survival" %in% ...names()) {
+  if (has_removed_survival_arg(...names())) {
     stop("Name the survival equation in crf(..., survival = ) instead.",
          call. = FALSE)
   }

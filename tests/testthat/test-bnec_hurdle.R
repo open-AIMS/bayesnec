@@ -322,6 +322,8 @@ test_that("bnec_hurdle fits a censored response and routes it correctly", {
     suppressMessages() |>
     suppressWarnings()
   expect_s3_class(fit, "bayesnechurdlefit")
+  expect_identical(fit$growth$model, "nec3param")
+  expect_identical(fit$survival$model, "nec3param")
   # Every survivor, censored or not, is in the growth component.
   expect_equal(nrow(fit$growth$fit$data), sum(dat$y > 0))
   expect_equal(sum(fit$survival$fit$data$.alive), sum(dat$y > 0))
@@ -443,7 +445,8 @@ disp_hurdle_fixture <- local({
       g <- stats::rgamma(length(x), shape = shape, rate = shape / mu)
       dat <- data.frame(x = x, y = ifelse(alive == 1, g, 0))
       fit <- suppressWarnings(suppressMessages(
-        bnec_hurdle(y ~ crf(x, "nec3param") + disp("power"), data = dat,
+        bnec_hurdle(y ~ crf(x, "nec3param", survival = "ecxexp") +
+                      disp("power"), data = dat,
                     iter = 400, warmup = 200, chains = 2, seed = 410,
                     refresh = 0)
       ))
@@ -457,6 +460,10 @@ test_that("a disp() term is fitted in the growth component only (#410)", {
   skip_on_cran()
   fit <- disp_hurdle_fixture()$fit
   expect_s3_class(fit, "bayesnechurdlefit")
+  expect_identical(fit$growth$model, "nec3param")
+  expect_identical(fit$survival$model, "ecxexp")
+  expect_identical(bayesnec:::get_model_from_formula(
+    fit$survival$bayesnecformula), "ecxexp")
   expect_true("shape" %in% names(fit$growth$fit$formula$pforms))
   expect_true(all(c("b_c0_Intercept", "b_c1_Intercept") %in%
                     brms::variables(fit$growth$fit)))

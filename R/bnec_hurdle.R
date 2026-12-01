@@ -179,7 +179,7 @@
 #' @export
 bnec_hurdle <- function(formula, data,
                         family_growth = NULL, predictor_scale = "auto", ...) {
-  if ("model_survival" %in% ...names()) {
+  if (has_removed_survival_arg(...names())) {
     stop("Name the survival equation in crf(..., survival = ) instead.",
          call. = FALSE)
   }

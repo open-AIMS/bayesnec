@@ -467,7 +467,7 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     # Recover the shared block before a refit can leave only one equation.
     bdat <- model.frame(object[[1]]$bayesnecformula,
                          data = object[[1]]$fit$data)
-    model_survival <- get_survival_from_formula(object[[1]]$bayesnecformula)
+    model_survival <- recorded_model_survival(object, bdat)
     for (i in seq_along(object)) {
       if (is.null(object[[i]]$call_args)) {
         object[[i]]$call_args <- list(model_survival = model_survival,

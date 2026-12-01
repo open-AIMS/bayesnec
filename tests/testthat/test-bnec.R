@@ -24,11 +24,17 @@ test_that("the removed survival argument is refused before fitting", {
   d <- data.frame(x = nec_data$x, y = nec_data$y, site = rep(c("a", "b"),
                                                              length.out = nrow(nec_data)))
   args <- list(formula = y ~ crf(x, "nec3param"), data = d)
-  args[[removed]] <- "nec4param"
-  expect_error(do.call(bnec, args), "Name the survival equation in crf")
-  expect_error(do.call(bnec_hurdle, args), "Name the survival equation in crf")
-  args$group_var <- "site"
-  expect_error(do.call(bnec_group, args), "Name the survival equation in crf")
+  for (name in c(removed, "model_s")) {
+    args[[name]] <- "nec4param"
+    expect_error(do.call(bnec, args), "Name the survival equation in crf")
+    expect_error(do.call(bnec_hurdle, args),
+                 "Name the survival equation in crf")
+    args$group_var <- "site"
+    expect_error(do.call(bnec_group, args),
+                 "Name the survival equation in crf")
+    args$group_var <- NULL
+    args[[name]] <- NULL
+  }
 })
 
 test_that("user-supplied `prior` is not captured by partial matching to `prior_type`", {

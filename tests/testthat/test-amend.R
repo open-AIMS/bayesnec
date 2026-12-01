@@ -525,6 +525,18 @@ test_that("amend(add = ) reads the survival equation from the stored formula", {
   expect_setequal(hu_nlpars, c("hutop", "hubeta", "hunec"))
 })
 
+test_that("amend(add = ) reads a former call's survival equation", {
+  d <- hurdle_data()
+  obj <- amend_fixture(validate_family("hurdle_gamma"), data = d)
+  obj$call_args <- call_record(model_survival = "nec3param")
+  expect_null(bayesnec:::get_survival_from_formula(obj$bayesnecformula))
+  amended <- fit_inputs(amend(obj, add = "nec4param"))
+  expect_length(amended$calls, 1)
+  expect_identical(deparse1(amended$calls[[1]]$formula$pforms$hu[[3]]),
+                   hu_rhs("nec3param"))
+  expect_identical(amended$search[[1]]$survival, "nec3param")
+})
+
 test_that("amend(add = ) gives the survival block its own equation otherwise", {
   d <- hurdle_data()
   obj <- amend_fixture(validate_family("hurdle_gamma"), data = d)
@@ -922,17 +934,14 @@ test_that("update recovers a legacy set's shared survival equation", {
     fit <- obj$mod_fits[[model]]
     fit$fit$data <- d
     fit$fit$family <- unmark_family(fam)
-    fit$bayesnecformula <- bayesnec:::swap_crf_survival(
-      fit$bayesnecformula, "nec4param"
-    )
     fit$fit$formula <- wrangle_model_formula(
       model, fit$bayesnecformula, model.frame(fit$bayesnecformula, data = d),
       fam, model_survival = "nec4param"
     )
     obj$mod_fits[[model]] <- fit
   }
-  expect_identical(bayesnec:::get_survival_from_formula(
-    obj$mod_fits[[1]]$bayesnecformula), "nec4param")
+  expect_null(bayesnec:::get_survival_from_formula(
+    obj$mod_fits[[1]]$bayesnecformula))
   updated <- update.bayesmanecfit(obj, seed = 19)
   for (fit in updated$mod_fits) {
     expect_identical(fit$call_args,
@@ -962,9 +971,6 @@ test_that("amend preserves a legacy survival equation after dropping models", {
     fit <- obj$mod_fits[[model]]
     fit$fit$data <- d
     fit$fit$family <- unmark_family(fam)
-    fit$bayesnecformula <- bayesnec:::swap_crf_survival(
-      fit$bayesnecformula, "nec4param"
-    )
     fit$fit$formula <- wrangle_model_formula(
       model, fit$bayesnecformula, model.frame(fit$bayesnecformula, data = d),
       fam, model_survival = "nec4param"

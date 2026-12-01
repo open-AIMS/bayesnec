@@ -342,6 +342,9 @@ test_that("one equation in crf() is fitted at every level", {
   expect_match(msg, "Refitting jointly as one ecx4param model")
   expect_false(grepl("composing", msg))
   expect_error(bnec_joint(g, model = "nec3param"), "Name the equation in crf()")
+  expect_error(bnec_joint(g, mod = "nec3param"),
+               "Name the equation in crf() in `formula` instead of passing `model`",
+               fixed = TRUE)
   msg <- paste(capture_messages(try(bnec_joint(
     g, formula = y ~ crf(x, c("nec3param", "nec4param"))
   ), silent = TRUE)), collapse = "")
@@ -528,6 +531,9 @@ test_that("each bnec_joint() method refuses the other's argument", {
   reached <- capture_joint_fit()
   expect_error(bnec_joint(g, model = "nec3param"),
                "Name the equation in crf()", fixed = TRUE)
+  expect_error(bnec_joint(g, model_s = "nec3param"),
+               "Name the equation in crf() in `formula` instead of passing `model_survival`",
+               fixed = TRUE)
   expect_null(reached$brm_args)
   expect_error(suppressMessages(bnec_joint(g)), "fit reached")
 })
