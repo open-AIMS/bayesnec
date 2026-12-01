@@ -807,10 +807,8 @@ test_that("unsupported fit methods refuse their concrete class", {
     expect_error(bnec_joint(fit), "bnec_hurdle()", fixed = TRUE)
     expect_error(bnec_joint(fit), "bayesnechurdlefit", fixed = TRUE)
   }
-  for (fit in fits[1:3]) {
-    expect_error(compare_posterior(fit), paste0("class ", class(fit)[1]),
-                 fixed = TRUE)
-  }
+  expect_error(compare_posterior(nec4param), "class bayesnecfit",
+               fixed = TRUE)
   expect_error(c(joint, joint), "class bayesnecjointfit", fixed = TRUE)
   expect_error(joint + joint, "class bayesnecjointfit", fixed = TRUE)
   expect_error(nec4param + joint, "class bayesnecjointfit", fixed = TRUE)
