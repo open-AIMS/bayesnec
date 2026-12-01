@@ -472,6 +472,13 @@ summary.bayesnechurdlefit <- function(object, ..., ecx = FALSE,
                                       ecx_vals = c(10, 50, 90)) {
   chk_lgl(ecx)
   chk_numeric(ecx_vals)
+  xform <- summary_ecx_xform(list(...))
+  x_scale <- summary_ecx_x_scale(list(...))
+  resolved <- resolve_estimator_xform(object, xform, x_scale)
+  if (!is.null(attr(resolved, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   warn_stale_ne_type(object)
   # The dots go to nec() and, with ecx = TRUE, to ecx(), so look for
   # posterior = TRUE as each of them will match it.

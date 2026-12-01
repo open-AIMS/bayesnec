@@ -628,9 +628,9 @@ In the figure above, the median curves of the constant-dispersion and `disp("pow
 
 ```{r disp-tox}
 tox <- function(fit, label) {
-  vals <- rbind(ec10 = ecx(fit, ecx_val = 10, xform = exp),
-                ec50 = ecx(fit, ecx_val = 50, xform = exp),
-                nsec = nsec(fit, xform = exp))
+  vals <- rbind(ec10 = ecx(fit, ecx_val = 10),
+                ec50 = ecx(fit, ecx_val = 50),
+                nsec = nsec(fit))
   data.frame(model = label, estimate = rownames(vals),
              median = round(vals[, 1], 2),
              lower = round(vals[, 2], 2), upper = round(vals[, 3], 2),
