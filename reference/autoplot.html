@@ -107,6 +107,7 @@ plotting method.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  nec <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  ecx <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  nsec <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  group_aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"line"</span>, <span class="st">"colour"</span><span class="op">)</span>,</span>
@@ -123,6 +124,7 @@ plotting method.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  nec <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  ecx <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  nsec <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  model <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  average <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -145,6 +147,7 @@ plotting method.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  nec <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  ecx <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  nsec <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  group_aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"line"</span>, <span class="st">"colour"</span><span class="op">)</span>,</span>
@@ -160,6 +163,7 @@ plotting method.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  nec <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  ecx <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  nsec <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  group_aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"line"</span>, <span class="st">"colour"</span><span class="op">)</span>,</span>
@@ -190,6 +194,12 @@ plotting method.</p>
 
 <dt id="arg-ecx">ecx<a class="anchor" aria-label="anchor" href="#arg-ecx"></a></dt>
 <dd><p>Should ECx values be added to the plot? Defaults to FALSE.</p></dd>
+
+
+<dt id="arg-nsec">nsec<a class="anchor" aria-label="anchor" href="#arg-nsec"></a></dt>
+<dd><p>Should the NSEC from <code><a href="nsec.html">nsec</a></code> be added to the plot?
+Defaults to FALSE. For grouped and joint fits, each panel uses its own
+level's estimate.</p></dd>
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
@@ -348,6 +358,7 @@ non-identity <code>xform</code>.</p>
 <span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">nec4param</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">nec4param</span>, nec <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">nec4param</span>, ecx <span class="op">=</span> <span class="cn">TRUE</span>, ecx_val <span class="op">=</span> <span class="fl">50</span>, xlab <span class="op">=</span> <span class="st">"Concentration"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">nec4param</span>, nec <span class="op">=</span> <span class="cn">FALSE</span>, ecx <span class="op">=</span> <span class="cn">TRUE</span>, nsec <span class="op">=</span> <span class="cn">TRUE</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># plot model averaged predictions</span></span></span>
 <span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>

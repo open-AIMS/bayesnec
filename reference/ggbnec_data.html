@@ -107,7 +107,8 @@
 <span>  <span class="va">...</span>,</span>
 <span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
-<span>  which <span class="op">=</span> <span class="st">"combined"</span></span>
+<span>  which <span class="op">=</span> <span class="st">"combined"</span>,</span>
+<span>  add_nsec <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -134,14 +135,17 @@ a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code> return
 <dd><p><code>NULL</code>, the default, or a function. Where <code><a href="bayesnecformula.html">crf()</a></code>
 does not transform the predictor inline, a function is applied to the
 predictor and to the estimates. Where it does, the predictor is on the
-recorded scale, and the estimates are those <code><a href="nec.html">nec</a></code> and
-<code><a href="ecx.html">ecx</a></code> return by default, which are on that scale. A function
+recorded scale, and the estimates are those <code><a href="nec.html">nec</a></code>,
+<code><a href="ecx.html">ecx</a></code> and <code><a href="nsec.html">nsec</a></code> return by default, which are on
+that scale. A function
 other than <code>identity</code> is then applied to the recorded predictor and
 estimates, with a warning naming the inverse already applied.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments to be passed to <code><a href="ecx.html">ecx</a></code>. By
+<dd><p>Additional arguments to be passed to <code><a href="ecx.html">ecx</a></code> and
+<code><a href="nsec.html">nsec</a></code> when their marks are requested. <code>ecx_val</code> and
+<code>type</code> apply only to ECx; <code>sig_val</code> applies only to NSEC. By
 default, function <code><a href="ecx.html">ecx</a></code> returns EC10. <code>dpar</code> is refused:
 select a block with <code>which</code>.</p></dd>
 
@@ -171,6 +175,10 @@ curve or curves to return: <code>"combined"</code> (the default),
 <code>"growth"</code>, <code>"survival"</code> or <code>"all"</code>, as described for
 <code><a href="autoplot.html">autoplot</a></code>. Every other class and family has one curve, and
 refuses any value but <code>"combined"</code>.</p></dd>
+
+
+<dt id="arg-add-nsec">add_nsec<a class="anchor" aria-label="anchor" href="#arg-add-nsec"></a></dt>
+<dd><p>Should NSEC values be added to the plot? Defaults to FALSE.</p></dd>
 
 </dl></div>
     <div id="value">
