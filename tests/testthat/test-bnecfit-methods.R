@@ -745,6 +745,28 @@ test_that("check_formula validates stored formulas in the fit structure", {
   expect_identical(check_formula(inline), stats::formula(inline))
 })
 
+test_that("check_formula uses supplied data for every fitted class", {
+  group <- structure(list(fits = list(a = manec_example, b = nec4param),
+                          levels = c("a", "b"), group_var = "site"),
+                     class = c("bayesnecgroupfit", "bnecfit"))
+  hurdle <- structure(list(growth = manec_example, survival = nec4param),
+                      class = c("bayesnechurdlefit", "bnecfit"))
+  inline <- nec4param
+  inline$bayesnecformula <- bnf(y ~ crf(log(x), "nec4param"))
+  fits <- list(nec4param, manec_example, group, hurdle, joint_split(), inline)
+  valid <- nec4param$fit$data
+  missing_x <- data.frame(y = valid$y)
+
+  for (fit in fits) {
+    expect_identical(check_formula(fit, valid),
+                     check_formula(fit, data = valid))
+    expect_error(check_formula(fit, missing_x),
+                 'Predictor variable "x" not present', fixed = TRUE)
+    expect_error(check_formula(fit, data = missing_x),
+                 'Predictor variable "x" not present', fixed = TRUE)
+  }
+})
+
 test_that("check_formula passes parameter checks to stored formulas", {
   fit <- nec4param
   fit$fit$data$plate <- factor(rep(letters[1:4],

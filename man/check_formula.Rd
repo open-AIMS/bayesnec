@@ -12,8 +12,8 @@ check_formula(formula, data, run_par_checks = FALSE)
 by \code{\link{bayesnecformula}}, or a fitted \code{bayesnec} object.}
 
 \item{data}{A \code{\link[base]{data.frame}} containing the variables
-specified in \code{formula}. Omit it for a fitted object; the stored fitting
-data are used.}
+specified in \code{formula}. For a fitted object, omit it to use each stored
+fitting data frame, or supply one data frame to check every stored formula.}
 
 \item{run_par_checks}{See details. A \code{\link[base]{logical}} defining
 whether random terms for specific parameters should be checked against the
@@ -35,7 +35,7 @@ will allow for a successful model fit with the function \code{\link{bnec}}.
 Should all checks pass, the function returns the original formula. Otherwise
 it will fail and requires that the user fixes it until they're able to use
 it with \code{\link{bnec}}. For a fitted object, the check uses each formula
-and its fitting data stored in the object.
+and its fitting data stored in the object unless \code{data} is supplied.
 
 The argument \code{run_par_checks} is irrelevant for most usages of this
 package because it only applies if three conditions are met: 1) the user has

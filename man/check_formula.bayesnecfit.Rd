@@ -8,20 +8,23 @@
 \alias{check_formula.bayesnecjointfit}
 \title{Check formulas stored in fitted objects}
 \usage{
-\method{check_formula}{bayesnecfit}(formula, ...)
+\method{check_formula}{bayesnecfit}(formula, data, ...)
 
-\method{check_formula}{bayesmanecfit}(formula, ...)
+\method{check_formula}{bayesmanecfit}(formula, data, ...)
 
-\method{check_formula}{bayesnecgroupfit}(formula, ...)
+\method{check_formula}{bayesnecgroupfit}(formula, data, ...)
 
-\method{check_formula}{bayesnechurdlefit}(formula, ...)
+\method{check_formula}{bayesnechurdlefit}(formula, data, ...)
 
-\method{check_formula}{bayesnecjointfit}(formula, ...)
+\method{check_formula}{bayesnecjointfit}(formula, data, ...)
 }
 \arguments{
 \item{formula}{A fitted \code{bayesnecfit}, \code{bayesmanecfit},
 \code{bayesnecgroupfit}, \code{bayesnechurdlefit} or
 \code{bayesnecjointfit}.}
+
+\item{data}{An optional data frame to check against every stored formula.
+When omitted, each formula is checked against its stored fitting data.}
 
 \item{...}{Further checks, such as \code{run_par_checks}, passed to the
 formula method.}
@@ -31,7 +34,7 @@ The validated \code{bayesnecformula} for a single fit, or a named
 list by equation, level or component for the other fit classes.
 }
 \description{
-Run \code{check_formula()} on each stored formula against the data used to
-fit it. The result follows the structure returned by \code{formula()} for
-the fit class.
+Run \code{check_formula()} on each stored formula against its fitting data,
+or against supplied data. The result follows the structure returned by
+\code{formula()} for the fit class.
 }
