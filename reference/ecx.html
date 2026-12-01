@@ -166,9 +166,9 @@ just the median and 95 credible intervals.</p></dd>
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
 <dd><p><code>NULL</code> or <code>identity</code> leaves the estimate on
-<code>x_scale</code>. Any other function is applied on the fitted scale and
-requires <code>x_scale = "recorded"</code> when the predictor is
-transformed inline; see Details.</p></dd>
+<code>x_scale</code>. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.</p></dd>
 
 
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
@@ -288,9 +288,11 @@ the ECx is not identified. With <code>posterior = TRUE</code> the draw is
 <code>crf(log(concentration))</code>, the curve is searched on a grid even on
 the fitted scale. The crossing is interpolated there and returned on the
 recorded scale through the inverse. <code>x_scale = "fitted"</code> returns the
-fitted-scale crossing. A supplied <code>xform</code> is applied on that scale;
-<code>xform = exp</code> on <code>crf(log(concentration))</code> returns the recorded
-concentration. If a transformed range endpoint is infinite, as at
+fitted-scale crossing. A supplied <code>xform</code> is applied to the crossing
+after <code>x_scale</code> selects its scale. On the default recorded scale,
+an inline transformation gives a warning naming the inverse already
+applied. Pass <code>x_scale = "fitted"</code> to transform the fitted-scale
+crossing. If a transformed range endpoint is infinite, as at
 <code>log(0)</code>, the search keeps the recorded grid because no finite grid
 spans the fitted interval.</p>
 <p>With a fitted group term whose levels span concentrations, the control and

@@ -145,9 +145,9 @@ inline predictor transformation the grid is even on the fitted scale.</p></dd>
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
 <dd><p><code>NULL</code> or <code>identity</code> leaves the estimate on
-<code>x_scale</code>. Any other function is applied on the fitted scale and
-requires <code>x_scale = "recorded"</code> when the predictor is
-transformed inline; see Details.</p></dd>
+<code>x_scale</code>. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.</p></dd>
 
 
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>

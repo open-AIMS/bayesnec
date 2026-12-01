@@ -131,9 +131,9 @@ just the median and 95% credible intervals.</p></dd>
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
 <dd><p><code>NULL</code> or <code>identity</code> leaves the estimate on
-<code>x_scale</code>. Any other function is applied on the fitted scale and
-requires <code>x_scale = "recorded"</code> when the predictor is
-transformed inline; see Details.</p></dd>
+<code>x_scale</code>. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.</p></dd>
 
 
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
@@ -323,11 +323,10 @@ is exact for <code>log</code>, <code>log10</code>, <code>log2</code>, <code>log1
 constant, as in <code>log(concentration + 1)</code>. For any other
 transformation it is read off the prediction grid by linear interpolation,
 and a draw beyond that grid that is not censored is an error naming the
-remedy. A supplied <code>xform</code> is applied to the estimate on the
-transformed scale instead. <code>xform = identity</code> leaves the estimate
-on the recorded scale, while <code>x_scale = "fitted"</code> returns the fitted
-scale. <code>xform = exp</code> on <code>crf(log(concentration))</code> returns the
-recorded scale again.</p>
+remedy. <code>xform = identity</code> leaves the estimate on the recorded scale.
+Another function is applied to the concentration after the inverse, with
+a warning naming the transformation. Pass <code>x_scale = "fitted"</code> to
+apply a function to the fitted-scale estimate.</p>
     </div>
     <div id="capping-and-dropping">
     <h2>Capping and dropping</h2>

@@ -130,9 +130,8 @@ with <code><a href="autoplot.html">autoplot()</a></code>.</p></dd>
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
 <dd><p><code>NULL</code>, the default, or a function to apply to the
-predictor where <code>crf()</code> does not transform it inline. Where it does,
-the predictor is returned on the recorded scale, the scale the prediction
-grid is built on, and <code>xform</code> is not applied.</p></dd>
+predictor on the scale <code>x_scale</code> selects. With an inline predictor
+transformation, a function on the default recorded scale gives a warning.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

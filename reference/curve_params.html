@@ -168,8 +168,9 @@ return the summary table (the default) or the underlying posterior draws.</p></d
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
 <dd><p><code>NULL</code> or <code>identity</code> leaves <code>nec</code> and
 <code>ec50</code> on <code>x_scale</code>. Any other function is applied to those
-parameters on the fitted scale and requires <code>x_scale = "recorded"</code>
-for an inline transformation. No other parameter is transformed; see Details.</p></dd>
+parameters on the selected scale. With an inline predictor transformation,
+a function on the default recorded scale gives a warning. No other
+parameter is transformed; see Details.</p></dd>
 
 
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
@@ -280,10 +281,11 @@ scale by the inverse of the transformation, as <code><a href="nec.html">nec</a><
 the <code>nec</code> parameter: exactly where the inverse has a closed form, and
 otherwise by interpolating on the prediction grid. A draw beyond that grid
 then has no value, so it is <code>NA</code>, the row summarising it is
-<code>NA</code>, and a message names the remedy. A supplied <code>xform</code> is
-applied to them on the transformed scale. <code>xform = identity</code>
-leaves them on the recorded scale; <code>x_scale = "fitted"</code> returns the
-fitted scale. Every other parameter is a response level or a shape
+<code>NA</code>, and a message names the remedy. <code>xform = identity</code>
+leaves them on the recorded scale. Another function is applied after the
+inverse, with a warning naming the transformation. Pass
+<code>x_scale = "fitted"</code> to apply it on the fitted scale. Every other
+parameter is a response level or a shape
 parameter and is not on the predictor axis at all, so it is returned as
 sampled.</p>
 <p>Under the default <code>asymptote_observed = TRUE</code>, the <code>nec</code> and

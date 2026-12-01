@@ -193,8 +193,8 @@ plotting method.</p>
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
-<dd><p><code>NULL</code>, the default, or a function. See
-<code><a href="ggbnec_data.html">ggbnec_data</a></code>.</p></dd>
+<dd><p><code>NULL</code>, the default, or a function applied to the axis
+selected by <code>x_scale</code>. See <code><a href="ggbnec_data.html">ggbnec_data</a></code>.</p></dd>
 
 
 <dt id="arg-group">group<a class="anchor" aria-label="anchor" href="#arg-group"></a></dt>
@@ -333,6 +333,11 @@ the observations of a level whose deviation is large can lie outside it.
 The NEC, NSEC and ECx lines are read from the observed levels instead (see
 <code>pool</code> in <code><a href="ecx.html">ecx</a></code>), so they need not fall where the plotted
 curve equals the corresponding response.</p>
+<p>Where <code>crf()</code> transforms the predictor inline, the default axis and
+estimate annotations are on the recorded scale. A supplied <code>xform</code>
+acts on that scale and gives a warning naming the inverse already applied.
+The fitted axis uses recorded-concentration labels, so it refuses a
+non-identity <code>xform</code>.</p>
     </div>
 
     <div id="ref-examples">
