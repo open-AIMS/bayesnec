@@ -522,6 +522,8 @@ joint_ne_table <- function(object, no_effect, ..., pool = "none") {
 #' @export
 nec.bayesnecjointfit <- function(object, ..., no_effect = FALSE) {
   chk_lgl(no_effect)
+  old <- warn_forwarded_xform(object, nec, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   joint_ne_table(object, no_effect = no_effect, ...)
 }
 
@@ -529,6 +531,8 @@ nec.bayesnecjointfit <- function(object, ..., no_effect = FALSE) {
 #' @method ecx bayesnecjointfit
 #' @export
 ecx.bayesnecjointfit <- function(object, ...) {
+  old <- warn_forwarded_xform(object, ecx, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   joint_estimate_table(object, "ecx", function(f, ...) ecx(f, ...), ...)
 }
 
@@ -554,6 +558,8 @@ epx.bayesnecjointfit <- function(object, x, ...) {
 #' @export
 nsec.bayesnecjointfit <- function(object, ...) {
   check_nsec_no_type(list(...))
+  old <- warn_forwarded_xform(object, nsec, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   joint_estimate_table(object, "nsec", function(f, ...) nsec(f, ...), ...)
 }
 

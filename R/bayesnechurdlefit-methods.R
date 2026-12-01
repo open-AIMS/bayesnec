@@ -1143,9 +1143,8 @@ hurdle_axis_xform <- function(object, xform) {
 
 #' The xform a hurdle plot gives nec() for its no-effect line
 #'
-#' Where the predictor is transformed inline, the plot ignores \code{xform}
-#' and draws the recorded scale. Give \code{nec()} \code{NULL} so its line
-#' uses that scale too. Otherwise use the caller's \code{xform}.
+#' The plot and \code{nec()} use the same resolved \code{xform}, including
+#' a function marked for the recorded scale.
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #' @param xform The function the caller supplied, or \code{NULL}.

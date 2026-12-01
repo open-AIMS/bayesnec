@@ -15,7 +15,7 @@ check_xform <- function(xform) {
 #' Resolve the scale requested at a public estimator
 #'
 #' Internal estimators use NULL for the recorded scale and identity for the
-#' fitted scale. Keep that convention after validating the public arguments.
+#' fitted scale. A marked function applies after the recorded-scale inverse.
 #'
 #' @param object A fitted object.
 #' @param xform NULL or a function supplied by the caller.
@@ -45,11 +45,28 @@ resolve_estimator_xform <- function(object, xform, x_scale) {
   marked
 }
 
+#' Warn once before a public method forwards the same arguments to levels
+#'
+#' @param object A grouped or joint fit.
+#' @param generic The estimator whose arguments the method forwards.
+#' @param dots The arguments forwarded to that estimator.
+#'
+#' @return The previous option where it needs restoring, otherwise NULL.
+#' @noRd
+warn_forwarded_xform <- function(object, generic, dots) {
+  xform <- dots_xform(generic, dots)
+  x_scale <- dots_x_scale(generic, dots)
+  resolved <- resolve_estimator_xform(object, xform, x_scale)
+  if (!is.null(attr(resolved, "bayesnec_recorded_xform"))) {
+    return(options(bayesnec.recorded_xform_warned = TRUE))
+  }
+  NULL
+}
+
 #' Whether an estimator returns its estimate on the recorded scale
 #'
-#' \code{xform = NULL} asks for the recorded scale. That differs from the
-#' fitted scale only where \code{crf()} transforms the predictor inline, so on
-#' any other fit \code{NULL} gives what \code{identity} gives.
+#' \code{xform = NULL} and a marked function ask for the recorded scale.
+#' The scales differ only where \code{crf()} transforms the predictor inline.
 #'
 #' @param object A fitted object.
 #' @param xform The \code{xform} the caller supplied, or \code{NULL}.
@@ -65,8 +82,9 @@ returns_recorded <- function(object, xform) {
 #'
 #' For \code{\link{nec}}, \code{\link{curve_params}} and the no-effect row of
 #' \code{\link{summary}}, whose draws are on the fitted scale. A supplied
-#' \code{xform} is returned as it is. \code{NULL} gives the inverse of the
-#' \code{crf()} transformation, or \code{identity} where there is none.
+#' \code{xform} is returned as it is for a fitted-scale estimate. A marked
+#' function is applied after the inverse of the \code{crf()} transformation.
+#' \code{NULL} gives that inverse, or \code{identity} where there is none.
 #'
 #' @param object A fitted object.
 #' @param xform The \code{xform} the caller supplied, or \code{NULL}.
@@ -98,8 +116,8 @@ recorded_xform <- function(object, xform, extrapolate = FALSE) {
 #' Search coordinates for a curve with an inline predictor transformation
 #'
 #' The coordinate grows with recorded concentration, including when the
-#' transformation itself decreases. A supplied xform receives the actual
-#' fitted coordinate; otherwise the inverse returns recorded concentration.
+#' transformation itself decreases. A fitted-scale xform receives the fitted
+#' coordinate; a marked function acts after the inverse returns concentration.
 #'
 #' @param object A fit with an inline predictor transformation.
 #' @param recorded Increasing recorded concentrations on the search grid.
@@ -113,21 +131,21 @@ inline_curve_axis <- function(object, recorded, xform = NULL) {
   at <- function(raw) {
     direction * as.numeric(sub_x_transformation(raw, formula))
   }
-  recorded <- is.null(xform) ||
+  use_recorded <- is.null(xform) ||
     !is.null(attr(xform, "bayesnec_recorded_xform"))
-  direct <- if (recorded) {
+  direct <- if (use_recorded) {
     recorded_x_map(formula,
                    sort(unique(c(recorded_grid(object), recorded))),
                    inline_x_transform(object))
   } else xform
   map <- function(values) {
     out <- direct(direction * values)
-    if (recorded) {
+    if (use_recorded) {
       out[!is.na(values) & values == direction * fitted[1]] <- recorded[1]
       out[!is.na(values) & values == direction * fitted[length(fitted)]] <-
         recorded[length(recorded)]
     }
-    if (!is.null(xform) && recorded) xform(out) else out
+    if (!is.null(xform) && use_recorded) xform(out) else out
   }
   attr(map, "grid_inverse") <- attr(direct, "grid_inverse")
   list(x = at(recorded), at = at, map = map)
@@ -425,10 +443,8 @@ dots_x_scale <- function(generic, dots) {
 
 #' Whether a plot draws its estimates as the estimators return them by default
 #'
-#' Where the predictor is transformed inline, the axis is the recorded scale,
-#' and \code{xform} left at \code{NULL} or \code{identity} asks for nothing
-#' more. The estimates are then taken from the estimators' default, so the
-#' figure and \code{\link{nec}} or \code{\link{ecx}} report the same numbers.
+#' Where the predictor is transformed inline, the axis is the recorded scale.
+#' A marked function applies to that axis and its estimates.
 #'
 #' @param bdat A model frame carrying the \code{bnec_pop} attribute.
 #' @param xform The \code{xform} the caller supplied, or \code{NULL}.
