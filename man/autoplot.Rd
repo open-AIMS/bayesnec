@@ -196,6 +196,12 @@ the observations of a level whose deviation is large can lie outside it.
 The NEC, NSEC and ECx lines are read from the observed levels instead (see
 \code{pool} in \code{\link{ecx}}), so they need not fall where the plotted
 curve equals the corresponding response.
+
+Where \code{crf()} transforms the predictor inline, the default axis and
+estimate annotations are on the recorded scale. A supplied \code{xform}
+acts on that scale and gives a warning naming the inverse already applied.
+The fitted axis uses recorded-concentration labels, so it refuses a
+non-identity \code{xform}.
 }
 \examples{
 \dontrun{

@@ -1173,9 +1173,9 @@ hurdle_ne_axis_map <- function(object, xform) {
 #' \code{TRUE}.
 #' @param resolution The number of unique predictor values to predict over.
 #' @param x_range A range of predictor values to plot over.
-#' @param xform \code{NULL}, the default, or a function to apply to the
-#' predictor where \code{crf()} does not transform it inline. Where it does,
-#' the plot ignores \code{xform}. See Details.
+#' @param xform \code{NULL}, the default, or a function applied to the
+#' recorded predictor and no-effect line. With an inline transformation,
+#' the function gives a warning naming the inverse already applied.
 #' @param ylab Y axis label. Defaults to a label describing \code{which}.
 #' @param xlab X axis label.
 #'
@@ -1191,8 +1191,8 @@ hurdle_ne_axis_map <- function(object, xform) {
 #' no-effect line are drawn on the recorded scale, the scale the prediction
 #' grid is built on, as \code{\link{plot}} draws a \code{\link{bayesnecfit}}.
 #' The line is the estimate \code{\link{nec}} returns by default, which is on
-#' that scale. A supplied \code{xform} changes neither the line nor the points
-#' and curve on an inline-transformed fit.
+#' that scale. A supplied \code{xform} is applied to the recorded axis and
+#' no-effect estimate.
 #'
 #' @return A plot.
 #'
@@ -1298,9 +1298,8 @@ hurdle_check_plot_dots <- function(dots, what) {
 #' \code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them
 #' with \code{autoplot()}.
 #' @param xform \code{NULL}, the default, or a function to apply to the
-#' predictor where \code{crf()} does not transform it inline. Where it does,
-#' the predictor is returned on the recorded scale, the scale the prediction
-#' grid is built on, and \code{xform} is not applied.
+#' predictor on the scale \code{x_scale} selects. With an inline predictor
+#' transformation, a function on the default recorded scale gives a warning.
 #' @param x_scale \code{"recorded"} (the default) or \code{"fitted"}.
 #' The fitted option returns the predictor on the scale transformed inside
 #' \code{crf()}, with breaks in attribute \code{"x_axis"} labelled in

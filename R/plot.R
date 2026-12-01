@@ -55,8 +55,8 @@ NULL
 #' and to the annotated estimates. Where it does, the x data are drawn on the
 #' recorded scale, and the annotation is the estimate \code{\link{nec}} or
 #' \code{\link{ecx}} returns by default, which is on that scale. A function
-#' other than \code{identity} is then applied to the estimates on the
-#' transformed scale instead, as the estimators apply it.
+#' other than \code{identity} is then applied to the recorded predictor and
+#' estimates, with a warning naming the inverse already applied.
 #' @param lxform A function to be applied as a transformation only to axis
 #' labels and the annotated NEC / EC10 values.
 #' @param jitter_x A \code{\link[base]{logical}} value indicating if the x
