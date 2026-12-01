@@ -428,16 +428,21 @@ test_that("make_good_hurdle_inits uses the zi prefix", {
                   c("b_top", "b_beta", "b_nec", "b_zitop", "b_zibeta", "b_zinec"))
 })
 
-# model_survival selects a separate equation for the second block.
+# The survival equation selects a separate equation for the second block.
 
-test_that("wrangle_model_formula uses model_survival for the hu block", {
+test_that("wrangle_model_formula uses the survival equation for the hu block", {
   dat <- data.frame(lx = as.numeric(1:10), y = c(rep(5, 8), 0, 0))
-  f <- bnf(y ~ crf(lx, "nec3param"))
+  f <- bnf(y ~ crf(lx, "nec3param", survival = "ecx4param"))
   bdat <- model.frame(f, data = dat)
   mixed <- bayesnec:::wrangle_model_formula(
     "nec3param", f, bdat, bayesnec:::validate_family("hurdle_gamma"),
-    model_survival = "ecx4param"
+    model_survival = bayesnec:::get_survival_from_formula(f)
   )
+  previous <- bayesnec:::wrangle_model_formula(
+    "nec3param", bayesnec:::drop_crf_survival(f), bdat,
+    bayesnec:::validate_family("hurdle_gamma"), model_survival = "ecx4param"
+  )
+  expect_equal(mixed, previous, ignore_formula_env = TRUE)
   expect_true(all(c("top", "beta", "nec") %in% names(mixed$pforms)))
   expect_true(all(c("hutop", "hubot", "huec50", "hubeta") %in%
                     names(mixed$pforms)))
@@ -494,7 +499,7 @@ test_that("check_model_survival validates against the survival block", {
   expect_error(
     bayesnec:::check_model_survival(c("nec3param", "ecx4param"), hurdle_fam,
                                     bdat),
-    "must be a single model name"
+    "must name a single equation"
   )
   expect_error(
     suppressMessages(

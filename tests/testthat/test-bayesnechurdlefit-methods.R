@@ -404,7 +404,7 @@ test_that("a growth component at a bound is pointed to bnec_hurdle() (#486)", {
   expect_match(msg, paste0("name it in the bnec_hurdle() formula, as in",
                            " crf(x, \"ecxflat\"), and give the survival",
                            " component its equations through",
-                           " model_survival."),
+                           " crf(x, \"ecxflat\", survival = <survival equations>)."),
                fixed = TRUE)
   expect_false(grepl("call bnec()", msg, fixed = TRUE))
   from_hurdle <- expect_error(suppressMessages(
@@ -415,9 +415,8 @@ test_that("a growth component at a bound is pointed to bnec_hurdle() (#486)", {
   # The remedy passes every check before the first fit.
   expect_error(
     suppressMessages(
-      bnec_hurdle(y ~ crf(x, model = "ecxflat"), data = nd,
-                  family_growth = Beta(link = "identity"),
-                  model_survival = "nec4param")
+      bnec_hurdle(y ~ crf(x, model = "ecxflat", survival = "nec4param"),
+                  data = nd, family_growth = Beta(link = "identity"))
     ),
     "fit reached"
   )

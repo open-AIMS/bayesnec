@@ -328,13 +328,14 @@ check_model_survival <- function(model_survival, family, data) {
     return(NULL)
   }
   if (!is_hurdle_family(family)) {
-    stop("Argument `model_survival` only applies to the two-block families",
-         " \"hurdle_gamma\" and \"zero_inflated_beta\". For two separate fits",
+    stop("crf(..., survival = ) only applies to the two-block families",
+         " hurdle_gamma, zero_inflated_beta, hurdle_poisson and",
+         " hurdle_negbinomial. For two separate fits",
          " with a different model set on each component, see ?bnec_hurdle.",
          call. = FALSE)
   }
   if (!is.character(model_survival) || length(model_survival) != 1) {
-    stop("Argument `model_survival` must be a single model name. Model",
+    stop("crf(..., survival = ) must name a single equation in bnec(). Model",
          " averaging over both blocks at once means fitting every pair; use",
          " bnec_hurdle() and crossed_weights() for that.", call. = FALSE)
   }

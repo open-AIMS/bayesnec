@@ -830,7 +830,7 @@ test_that("bnec() reports no survival block whose equation has no bot", {
     )), 0L, info = m)
   }
   expect_identical(
-    report_of(y ~ crf(x, "nec4param"), model_survival = "ecxexp"), 0L
+    report_of(y ~ crf(x, "nec4param", survival = "ecxexp")), 0L
   )
   # bnec_group() reads the same function for each level.
   d2 <- rbind(transform(d, site = "a"), transform(d, site = "b"))

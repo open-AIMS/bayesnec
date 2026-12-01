@@ -51,8 +51,8 @@ test_that("priors come from the base count family", {
   }
 })
 
-test_that("model_survival is refused for the zero-inflated count families", {
-  # model_survival requires a separate curve for the zero-probability block.
+test_that("survival is refused for the zero-inflated count families", {
+  # A survival equation requires a separate curve for the zero-probability block.
   for (tag in c("zero_inflated_poisson", "zero_inflated_negbinomial")) {
     expect_error(
       check_model_survival("nec3param", validate_family(tag)),

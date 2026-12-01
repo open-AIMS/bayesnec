@@ -213,6 +213,22 @@ test_that("the hurdle component formulas keep the user's environment", {
   expect_identical(build(), c("nec3param", "ecxll3"))
 })
 
+test_that("crf() resolves the survival equation from its formula environment", {
+  build <- function() {
+    growth <- "ecx4param"
+    survival <- c("nec3param", "nec4param")
+    f <- bnf(y ~ crf(log(x), growth, survival = survival))
+    expect_identical(bayesnec:::get_model_from_formula(f), growth)
+    expect_identical(bayesnec:::get_survival_from_formula(f), survival)
+    expect_identical(bayesnec:::get_survival_from_formula(
+      bayesnec:::swap_crf_model(f, "ecxexp")),
+                     survival)
+    expect_null(bayesnec:::get_survival_from_formula(
+      bayesnec:::drop_crf_survival(f)))
+  }
+  build()
+})
+
 test_that("the fitting entry points resolve a character formula", {
   # The fitting and prior entry points pass their caller frame. Exercise
   # get_priors(), which returns a result without sampling.
