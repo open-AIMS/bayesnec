@@ -134,6 +134,11 @@ summary.bayesnecfit <- function(object, ..., ecx = FALSE,
   # row is on the scale of the ECx rows. See summary_ne_vals().
   ne_xform <- summary_ecx_xform(list(...))
   ne_x_scale <- summary_ecx_x_scale(list(...))
+  ne_xform <- resolve_estimator_xform(x, ne_xform, ne_x_scale)
+  if (!is.null(attr(ne_xform, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   ecs <- NULL
   if (ecx) {
     message("ECx calculation takes a few seconds per model, calculating...\n")
@@ -216,6 +221,11 @@ summary.bayesmanecfit <- function(object, ..., ecx = FALSE,
   check_summary_ecx_posterior(list(...))
   ne_xform <- summary_ecx_xform(list(...))
   ne_x_scale <- summary_ecx_x_scale(list(...))
+  ne_xform <- resolve_estimator_xform(x, ne_xform, ne_x_scale)
+  if (!is.null(attr(ne_xform, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   ecs <- NULL
   if (ecx) {
     message("ECx calculation takes a few seconds per model, calculating...\n")

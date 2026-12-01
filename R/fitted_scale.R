@@ -26,14 +26,23 @@ check_xform <- function(xform) {
 resolve_estimator_xform <- function(object, xform, x_scale) {
   check_xform(xform)
   x_scale <- match.arg(x_scale, c("recorded", "fitted"))
-  if (x_scale == "fitted" && !is.null(inline_x_transform(object))) {
-    if (!is.null(xform) && !identical(xform, identity)) {
-      stop('`x_scale = "fitted"` cannot be combined with a non-identity `xform`.',
-           call. = FALSE)
-    }
-    return(identity)
+  if (!is.null(attr(xform, "bayesnec_recorded_xform"))) return(xform)
+  tr <- inline_x_transform(object)
+  if (x_scale == "fitted") {
+    return(if (is.null(xform)) identity else xform)
   }
-  if (identical(xform, identity)) NULL else xform
+  if (is.null(xform) || identical(xform, identity)) return(NULL)
+  if (is.null(tr)) return(xform)
+  if (!isTRUE(getOption("bayesnec.recorded_xform_warned"))) {
+    warning("The estimate is on the recorded scale after the inverse of ",
+            tr$label, "; xform was applied to the recorded concentration. ",
+            "Pass x_scale = \"fitted\" to apply xform to the fitted scale.",
+            call. = FALSE)
+  }
+  supplied <- xform
+  marked <- function(...) supplied(...)
+  attr(marked, "bayesnec_recorded_xform") <- TRUE
+  marked
 }
 
 #' Whether an estimator returns its estimate on the recorded scale
@@ -48,7 +57,8 @@ resolve_estimator_xform <- function(object, xform, x_scale) {
 #' @return A \code{\link[base]{logical}} value.
 #' @noRd
 returns_recorded <- function(object, xform) {
-  is.null(xform) && !is.null(inline_x_transform(object))
+  (is.null(xform) || !is.null(attr(xform, "bayesnec_recorded_xform"))) &&
+    !is.null(inline_x_transform(object))
 }
 
 #' The function a parameter-read estimator applies to its draws
@@ -66,7 +76,8 @@ returns_recorded <- function(object, xform) {
 #' @return A \code{\link[base]{function}}.
 #' @noRd
 recorded_xform <- function(object, xform, extrapolate = FALSE) {
-  if (!is.null(xform)) {
+  if (!is.null(xform) &&
+      is.null(attr(xform, "bayesnec_recorded_xform"))) {
     return(xform)
   }
   tr <- inline_x_transform(object)
@@ -79,7 +90,9 @@ recorded_xform <- function(object, xform, extrapolate = FALSE) {
     grid <- sort(unique(c(grid, seq(lims[1], lims[2],
                                     length.out = length(grid)))))
   }
-  recorded_x_map(scale_source_fit(object)$bayesnecformula, grid, tr)
+  inverse <- recorded_x_map(scale_source_fit(object)$bayesnecformula, grid, tr)
+  if (is.null(xform)) return(inverse)
+  function(values) xform(inverse(values))
 }
 
 #' Search coordinates for a curve with an inline predictor transformation
@@ -100,19 +113,21 @@ inline_curve_axis <- function(object, recorded, xform = NULL) {
   at <- function(raw) {
     direction * as.numeric(sub_x_transformation(raw, formula))
   }
-  direct <- if (is.null(xform)) {
+  recorded <- is.null(xform) ||
+    !is.null(attr(xform, "bayesnec_recorded_xform"))
+  direct <- if (recorded) {
     recorded_x_map(formula,
                    sort(unique(c(recorded_grid(object), recorded))),
                    inline_x_transform(object))
   } else xform
   map <- function(values) {
     out <- direct(direction * values)
-    if (is.null(xform)) {
+    if (recorded) {
       out[!is.na(values) & values == direction * fitted[1]] <- recorded[1]
       out[!is.na(values) & values == direction * fitted[length(fitted)]] <-
         recorded[length(recorded)]
     }
-    out
+    if (!is.null(xform) && recorded) xform(out) else out
   }
   attr(map, "grid_inverse") <- attr(direct, "grid_inverse")
   list(x = at(recorded), at = at, map = map)
@@ -422,7 +437,8 @@ dots_x_scale <- function(generic, dots) {
 #' @noRd
 plot_reads_recorded <- function(bdat, xform) {
   pop_var_is_transformed(bdat, "x_var") &&
-    (is.null(xform) || identical(xform, identity))
+    (is.null(xform) || identical(xform, identity) ||
+     !is.null(attr(xform, "bayesnec_recorded_xform")))
 }
 
 #' The inline transformation of the predictor, where there is one

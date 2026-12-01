@@ -1133,7 +1133,9 @@ hurdle_panel <- function(object, which, resolution, x_range) {
 #' @return A \code{\link[base]{function}}.
 #' @noRd
 hurdle_axis_xform <- function(object, xform) {
-  if (!is.null(inline_x_transform(object)) || is.null(xform)) {
+  if (is.null(xform) ||
+      (!is.null(inline_x_transform(object)) &&
+       is.null(attr(xform, "bayesnec_recorded_xform")))) {
     return(identity)
   }
   xform
@@ -1151,9 +1153,6 @@ hurdle_axis_xform <- function(object, xform) {
 #' @return A \code{\link[base]{function}}, or \code{NULL}.
 #' @noRd
 hurdle_ne_axis_map <- function(object, xform) {
-  if (!is.null(inline_x_transform(object))) {
-    return(NULL)
-  }
   xform
 }
 
@@ -1207,6 +1206,7 @@ plot.bayesnechurdlefit <- function(x, ..., which = "combined", CI = TRUE,
   chk_lgl(CI)
   chk_lgl(add_nec)
   check_xform(xform)
+  xform <- resolve_estimator_xform(x, xform, "recorded")
   panels <- if (which == "all") {
     c("combined", "growth", "survival")
   } else {
@@ -1330,6 +1330,7 @@ ggbnec_data.bayesnechurdlefit <- function(x, add_nec = FALSE,
   check_plot_dpar(list(...), x)
   hurdle_check_plot_dots(list(...), "ggbnec_data")
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   panels <- if (which == "all") {
     c("combined", "growth", "survival")
   } else {
@@ -1465,6 +1466,7 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
   chk_lgl(ecx)
   check_xform(xform)
   x_scale <- plot_x_scale(object, x_scale, xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   dat <- ggbnec_data(object, which = which, resolution = resolution,
                      x_range = x_range, xform = xform, x_scale = x_scale)
   p <- ggplot(dat$curve, aes(x = .data$x, y = .data$y))

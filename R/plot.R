@@ -92,6 +92,7 @@ plot.bayesnecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   chk_lgl(add_nec)
   chk_lgl(add_ec10)
   check_xform(xform)
+  xform <- resolve_estimator_xform(x, xform, "recorded")
   if (!inherits(lxform, "function")) { 
     stop("lxform must be a function.")
   }
@@ -107,7 +108,7 @@ plot.bayesnecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   bdat <- model.frame(x$bayesnecformula, data = x$fit$data, run_par_checks = TRUE)
   # On the recorded axis with no xform, draw what the estimators return.
   recorded <- plot_reads_recorded(bdat, xform)
-  est_xform <- if (recorded) NULL else identity
+  est_xform <- if (recorded) xform else identity
   axis_xform <- if (is.null(xform)) identity else xform
   ec10 <- c(NA, NA, NA)
   if (add_ec10 & family != "gaussian") {
@@ -127,7 +128,8 @@ plot.bayesnecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   
   # Ask about the predictor alone: a transformation on the response must not
   # stop xform being applied to the predictor axis.
-  if (!pop_var_is_transformed(bdat, "x_var")) {
+  if (!pop_var_is_transformed(bdat, "x_var") ||
+      (recorded && !is.null(xform))) {
       x_dat <- axis_xform(x_dat)
       x_vec <- axis_xform(x_vec)
   }
@@ -136,7 +138,7 @@ plot.bayesnecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   nec <- c(NA, NA, NA)
   if (add_nec) {
     nec <- if (recorded) {
-      summary_ne_vals(x, NULL)
+      summary_ne_vals(x, xform)
     } else {
       to_axis_scale(x$ne, bdat, x$bayesnecformula, x_grid_raw, axis_xform)
     }
@@ -196,6 +198,7 @@ plot.bayesmanecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   chk_lgl(add_nec)
   chk_lgl(add_ec10)
   check_xform(xform)
+  xform <- resolve_estimator_xform(x, xform, "recorded")
   if (!inherits(lxform, "function")) { 
     stop("lxform must be a function.")
   }
@@ -297,7 +300,7 @@ plot_manec_average <- function(x, ..., CI, add_nec, legend_pos, add_ec10,
   y_dat <- plotted_response(mod_dat, attr(bdat, "bnec_pop"), family)
   # As in plot.bayesnecfit().
   recorded <- plot_reads_recorded(bdat, xform)
-  est_xform <- if (recorded) NULL else identity
+  est_xform <- if (recorded) xform else identity
   axis_xform <- if (is.null(xform)) identity else xform
   ec10 <- c(NA, NA, NA)
   if (add_ec10 & family != "gaussian") {
@@ -312,7 +315,8 @@ plot_manec_average <- function(x, ..., CI, add_nec, legend_pos, add_ec10,
   }
   x_dat <- mod_dat[[x_var]]
   x_vec <- x$w_pred_vals$data$x
-  if (!pop_var_is_transformed(bdat, "x_var")) {
+  if (!pop_var_is_transformed(bdat, "x_var") ||
+      (recorded && !is.null(xform))) {
     x_dat <- axis_xform(x_dat)
     x_vec <- axis_xform(x_vec)
   }
@@ -321,7 +325,7 @@ plot_manec_average <- function(x, ..., CI, add_nec, legend_pos, add_ec10,
   nec <- c(NA, NA, NA)
   if (add_nec) {
     nec <- if (recorded) {
-      summary_ne_vals(x, NULL)
+      summary_ne_vals(x, xform)
     } else {
       to_axis_scale(x$w_ne, bdat, manec_formula, x_grid_raw, axis_xform)
     }
