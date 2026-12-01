@@ -83,8 +83,8 @@
 
 \item{ecx}{Should ECx values be added to the plot? Defaults to FALSE.}
 
-\item{xform}{\code{NULL}, the default, or a function. See
-\code{\link{ggbnec_data}}.}
+\item{xform}{\code{NULL}, the default, or a function applied to the axis
+selected by \code{x_scale}. See \code{\link{ggbnec_data}}.}
 
 \item{group}{An optional character string naming a categorical variable in
 the data supplied to \code{\link{bnec}}. Observations are joined through
@@ -196,6 +196,12 @@ the observations of a level whose deviation is large can lie outside it.
 The NEC, NSEC and ECx lines are read from the observed levels instead (see
 \code{pool} in \code{\link{ecx}}), so they need not fall where the plotted
 curve equals the corresponding response.
+
+Where \code{crf()} transforms the predictor inline, the default axis and
+estimate annotations are on the recorded scale. A supplied \code{xform}
+acts on that scale and gives a warning naming the inverse already applied.
+The fitted axis uses recorded-concentration labels, so it refuses a
+non-identity \code{xform}.
 }
 \examples{
 \dontrun{

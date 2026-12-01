@@ -34,9 +34,9 @@
 
 \item{x_range}{A range of predictor values to plot over.}
 
-\item{xform}{\code{NULL}, the default, or a function to apply to the
-predictor where \code{crf()} does not transform it inline. Where it does,
-the plot ignores \code{xform}. See Details.}
+\item{xform}{\code{NULL}, the default, or a function applied to the
+recorded predictor and no-effect line. With an inline transformation,
+the function gives a warning naming the inverse already applied.}
 
 \item{ylab}{Y axis label. Defaults to a label describing \code{which}.}
 
@@ -61,6 +61,6 @@ Where \code{crf()} transforms the predictor inline, as
 no-effect line are drawn on the recorded scale, the scale the prediction
 grid is built on, as \code{\link{plot}} draws a \code{\link{bayesnecfit}}.
 The line is the estimate \code{\link{nec}} returns by default, which is on
-that scale. A supplied \code{xform} changes neither the line nor the points
-and curve on an inline-transformed fit.
+that scale. A supplied \code{xform} is applied to the recorded axis and
+no-effect estimate.
 }

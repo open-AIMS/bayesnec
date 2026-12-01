@@ -522,6 +522,8 @@ joint_ne_table <- function(object, no_effect, ..., pool = "none") {
 #' @export
 nec.bayesnecjointfit <- function(object, ..., no_effect = FALSE) {
   chk_lgl(no_effect)
+  old <- warn_forwarded_xform(object, nec, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   joint_ne_table(object, no_effect = no_effect, ...)
 }
 
@@ -529,6 +531,8 @@ nec.bayesnecjointfit <- function(object, ..., no_effect = FALSE) {
 #' @method ecx bayesnecjointfit
 #' @export
 ecx.bayesnecjointfit <- function(object, ...) {
+  old <- warn_forwarded_xform(object, ecx, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   joint_estimate_table(object, "ecx", function(f, ...) ecx(f, ...), ...)
 }
 
@@ -554,6 +558,8 @@ epx.bayesnecjointfit <- function(object, x, ...) {
 #' @export
 nsec.bayesnecjointfit <- function(object, ...) {
   check_nsec_no_type(list(...))
+  old <- warn_forwarded_xform(object, nsec, list(...))
+  if (!is.null(old)) on.exit(options(old), add = TRUE)
   joint_estimate_table(object, "nsec", function(f, ...) nsec(f, ...), ...)
 }
 
@@ -693,6 +699,7 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
     check_plot_relative(list(...), x)
   }
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   panel_group <- is.null(group) || identical(group, x$group_var)
   raw_group <- if (panel_group) NULL else group
   r_all <- prep_raw_data(x$fit, x$bayesnecformula, group = raw_group)
@@ -701,7 +708,7 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
                       run_par_checks = TRUE)
   # On the recorded axis with no xform, draw what the estimators return.
   recorded <- x_scale == "recorded" && plot_reads_recorded(bdat, xform)
-  est_xform <- if (recorded) NULL else identity
+  est_xform <- if (recorded) xform else identity
   axis_xform <- if (is.null(xform)) identity else xform
   pieces <- lapply(x$levels, function(lev) {
     curve <- joint_level_curve(x, lev, x_scale = x_scale)
@@ -718,7 +725,8 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       out$x_r <- as.numeric(sub_x_transformation(out$x_r,
                                                  x$bayesnecformula))
     }
-    if (!pop_var_is_transformed(bdat, "x_var")) {
+    if (!pop_var_is_transformed(bdat, "x_var") ||
+        (recorded && !is.null(xform))) {
       out <- out |>
         mutate(x_e = axis_xform(.data$x_e), x_r = axis_xform(.data$x_r))
     }
@@ -794,6 +802,7 @@ autoplot.bayesnecjointfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   check_xform(xform)
   check_point_alpha(point_alpha)
   x_scale <- plot_x_scale(object, x_scale, xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   dat <- ggbnec_data(object, add_nec = nec, add_ecx = ecx,
                      xform = xform, x_scale = x_scale, group = group, ...)
   x_axis <- attr(dat, "x_axis")
@@ -1312,6 +1321,7 @@ plot.bayesnecjointfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   chk_lgl(add_nec)
   chk_lgl(add_ec10)
   check_xform(xform)
+  xform <- resolve_estimator_xform(x, xform, "recorded")
   if (!inherits(lxform, "function")) {
     stop("lxform must be a function.")
   }
@@ -1329,7 +1339,7 @@ plot.bayesnecjointfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   # As in plot.bayesnecfit(): on the recorded axis with no xform, draw what
   # the estimators return.
   recorded <- plot_reads_recorded(bdat, xform)
-  est_xform <- if (recorded) NULL else identity
+  est_xform <- if (recorded) xform else identity
   axis_xform <- if (is.null(xform)) identity else xform
   rows <- joint_level_rows(x)
   n <- length(x$levels)
@@ -1339,7 +1349,8 @@ plot.bayesnecjointfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
     curve <- joint_level_curve(x, lev)
     x_dat <- x_all[rows[[lev]]]
     x_vec <- curve$x
-    if (!pop_var_is_transformed(bdat, "x_var")) {
+    if (!pop_var_is_transformed(bdat, "x_var") ||
+        (recorded && !is.null(xform))) {
       x_dat <- axis_xform(x_dat)
       x_vec <- axis_xform(x_vec)
     }
@@ -1408,6 +1419,11 @@ summary.bayesnecjointfit <- function(object, ..., ecx = FALSE,
   check_summary_ecx_posterior(list(...))
   ne_xform <- summary_ecx_xform(list(...))
   ne_x_scale <- summary_ecx_x_scale(list(...))
+  ne_xform <- resolve_estimator_xform(object, ne_xform, ne_x_scale)
+  if (!is.null(attr(ne_xform, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   ecs <- NULL
   if (ecx) {
     ecs <- joint_summary_ecx_rows(..., .fit = object, .ecx_vals = ecx_vals)

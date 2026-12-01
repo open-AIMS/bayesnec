@@ -31,9 +31,9 @@ or \code{\link{ecx}} respectively.}
 only where \code{estimate = "ecx"}, and refused for the other two.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves the estimate on
-\code{x_scale}. Any other function is applied on the fitted scale and
-requires \code{x_scale = "recorded"} for a predictor with an
-inline transformation; see \code{\link{nec}}.}
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. An inline predictor transformation gives a warning when
+the selected scale is the default recorded scale; see \code{\link{nec}}.}
 
 \item{x_scale}{\code{"recorded"} (the default) reads \code{threshold} on
 the recorded predictor scale. \code{"fitted"} reads it on the scale
@@ -97,12 +97,11 @@ the NSEC of that level's fitted curve instead, as
 estimator returns the estimate on. Without \code{xform} that is the scale
 the predictor was recorded on, so under \code{crf(log(concentration))} the
 threshold is a concentration. With \code{x_scale = "fitted"} it is a
-log concentration, the scale the model was fitted on. A decreasing \code{xform}
-reverses the order of the scale. A draw then exceeds the threshold on the
-transformed scale where it lies below the corresponding value on the fitted
-scale, and the censoring record is remapped with the draws, so that a draw
-beyond the top of the fitted range is counted at the foot of the
-transformed one.
+log concentration, the scale the model was fitted on. With \code{xform},
+the threshold is on the scale of the transformed estimate. A decreasing
+\code{xform} reverses the order of that scale. The censoring record is
+transformed with the draws, so a draw beyond the upper end of the selected
+scale is counted at the lower end of the transformed one.
 }
 \section{Censored draws}{
 
@@ -137,8 +136,8 @@ bound, so a censored draw may lie on the bound itself, and a draw equal to
 the threshold does not exceed it. A threshold equal to the lower bound is
 decided, because a draw at or below it does not exceed it. Where the bound
 is itself back-transformed, as for \code{"nec"} on a fit to
-\code{crf(log(concentration))} without \code{xform} or with
-\code{xform = exp}, it can differ in the last digits from the
+\code{crf(log(concentration))} without \code{xform}, it can differ in the
+last digits from the
 concentration it was computed from: \code{exp(log(100))} is slightly above
 100. A threshold given as that concentration then falls just inside or just
 outside the range, and the rounding decides whether its probability is

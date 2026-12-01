@@ -472,6 +472,13 @@ summary.bayesnechurdlefit <- function(object, ..., ecx = FALSE,
                                       ecx_vals = c(10, 50, 90)) {
   chk_lgl(ecx)
   chk_numeric(ecx_vals)
+  xform <- summary_ecx_xform(list(...))
+  x_scale <- summary_ecx_x_scale(list(...))
+  resolved <- resolve_estimator_xform(object, xform, x_scale)
+  if (!is.null(attr(resolved, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   warn_stale_ne_type(object)
   # The dots go to nec() and, with ecx = TRUE, to ecx(), so look for
   # posterior = TRUE as each of them will match it.
@@ -1133,7 +1140,9 @@ hurdle_panel <- function(object, which, resolution, x_range) {
 #' @return A \code{\link[base]{function}}.
 #' @noRd
 hurdle_axis_xform <- function(object, xform) {
-  if (!is.null(inline_x_transform(object)) || is.null(xform)) {
+  if (is.null(xform) ||
+      (!is.null(inline_x_transform(object)) &&
+       is.null(attr(xform, "bayesnec_recorded_xform")))) {
     return(identity)
   }
   xform
@@ -1141,9 +1150,8 @@ hurdle_axis_xform <- function(object, xform) {
 
 #' The xform a hurdle plot gives nec() for its no-effect line
 #'
-#' Where the predictor is transformed inline, the plot ignores \code{xform}
-#' and draws the recorded scale. Give \code{nec()} \code{NULL} so its line
-#' uses that scale too. Otherwise use the caller's \code{xform}.
+#' The plot and \code{nec()} use the same resolved \code{xform}, including
+#' a function marked for the recorded scale.
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #' @param xform The function the caller supplied, or \code{NULL}.
@@ -1151,9 +1159,6 @@ hurdle_axis_xform <- function(object, xform) {
 #' @return A \code{\link[base]{function}}, or \code{NULL}.
 #' @noRd
 hurdle_ne_axis_map <- function(object, xform) {
-  if (!is.null(inline_x_transform(object))) {
-    return(NULL)
-  }
   xform
 }
 
@@ -1168,9 +1173,9 @@ hurdle_ne_axis_map <- function(object, xform) {
 #' \code{TRUE}.
 #' @param resolution The number of unique predictor values to predict over.
 #' @param x_range A range of predictor values to plot over.
-#' @param xform \code{NULL}, the default, or a function to apply to the
-#' predictor where \code{crf()} does not transform it inline. Where it does,
-#' the plot ignores \code{xform}. See Details.
+#' @param xform \code{NULL}, the default, or a function applied to the
+#' recorded predictor and no-effect line. With an inline transformation,
+#' the function gives a warning naming the inverse already applied.
 #' @param ylab Y axis label. Defaults to a label describing \code{which}.
 #' @param xlab X axis label.
 #'
@@ -1186,8 +1191,8 @@ hurdle_ne_axis_map <- function(object, xform) {
 #' no-effect line are drawn on the recorded scale, the scale the prediction
 #' grid is built on, as \code{\link{plot}} draws a \code{\link{bayesnecfit}}.
 #' The line is the estimate \code{\link{nec}} returns by default, which is on
-#' that scale. A supplied \code{xform} changes neither the line nor the points
-#' and curve on an inline-transformed fit.
+#' that scale. A supplied \code{xform} is applied to the recorded axis and
+#' no-effect estimate.
 #'
 #' @return A plot.
 #'
@@ -1207,6 +1212,7 @@ plot.bayesnechurdlefit <- function(x, ..., which = "combined", CI = TRUE,
   chk_lgl(CI)
   chk_lgl(add_nec)
   check_xform(xform)
+  xform <- resolve_estimator_xform(x, xform, "recorded")
   panels <- if (which == "all") {
     c("combined", "growth", "survival")
   } else {
@@ -1292,9 +1298,8 @@ hurdle_check_plot_dots <- function(dots, what) {
 #' \code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them
 #' with \code{autoplot()}.
 #' @param xform \code{NULL}, the default, or a function to apply to the
-#' predictor where \code{crf()} does not transform it inline. Where it does,
-#' the predictor is returned on the recorded scale, the scale the prediction
-#' grid is built on, and \code{xform} is not applied.
+#' predictor on the scale \code{x_scale} selects. With an inline predictor
+#' transformation, a function on the default recorded scale gives a warning.
 #' @param x_scale \code{"recorded"} (the default) or \code{"fitted"}.
 #' The fitted option returns the predictor on the scale transformed inside
 #' \code{crf()}, with breaks in attribute \code{"x_axis"} labelled in
@@ -1330,6 +1335,7 @@ ggbnec_data.bayesnechurdlefit <- function(x, add_nec = FALSE,
   check_plot_dpar(list(...), x)
   hurdle_check_plot_dots(list(...), "ggbnec_data")
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   panels <- if (which == "all") {
     c("combined", "growth", "survival")
   } else {
@@ -1465,6 +1471,7 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
   chk_lgl(ecx)
   check_xform(xform)
   x_scale <- plot_x_scale(object, x_scale, xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   dat <- ggbnec_data(object, which = which, resolution = resolution,
                      x_range = x_range, xform = xform, x_scale = x_scale)
   p <- ggplot(dat$curve, aes(x = .data$x, y = .data$y))

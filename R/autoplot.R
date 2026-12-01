@@ -12,8 +12,8 @@
 #' @param ... Additional arguments to be passed to \code{\link{ggbnec_data}}.
 #' @param nec Should NEC values be added to the plot? Defaults to TRUE.
 #' @param ecx Should ECx values be added to the plot? Defaults to FALSE.
-#' @param xform \code{NULL}, the default, or a function. See
-#' \code{\link{ggbnec_data}}.
+#' @param xform \code{NULL}, the default, or a function applied to the axis
+#' selected by \code{x_scale}. See \code{\link{ggbnec_data}}.
 #' @param x_scale \code{"recorded"} (the default) draws the predictor as
 #' supplied to \code{bnec()}. \code{"fitted"} draws it as transformed inside
 #' \code{crf()}, with axis labels in the supplied units. It has no effect
@@ -71,6 +71,12 @@
 #' The NEC, NSEC and ECx lines are read from the observed levels instead (see
 #' \code{pool} in \code{\link{ecx}}), so they need not fall where the plotted
 #' curve equals the corresponding response.
+#'
+#' Where \code{crf()} transforms the predictor inline, the default axis and
+#' estimate annotations are on the recorded scale. A supplied \code{xform}
+#' acts on that scale and gives a warning naming the inverse already applied.
+#' The fitted axis uses recorded-concentration labels, so it refuses a
+#' non-identity \code{xform}.
 #'
 #' @return A \code{\link[ggplot2]{ggplot}} object, or, for a
 #' \code{\link{bayesmanecfit}} with \code{multi_facet = FALSE}, a
@@ -130,6 +136,7 @@ autoplot.bayesnecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   check_plot_dpar(list(...), x)
   blocks <- plot_blocks(x, which)
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   summ <- summary(x, ecx = FALSE, x_scale = "fitted") |>
     suppressWarnings() |>
     suppressMessages()
@@ -236,6 +243,7 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   }
   ylab <- plot_ylab(ylab, x)
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   shown <- resolve_model_average(
     x, model, average, all_models,
     new_supplied = !missing(model) || !missing(average)
@@ -594,8 +602,8 @@ fitted_axis_labels <- function(values, object, x_grid_raw) {
 #' predictor and to the estimates. Where it does, the predictor is on the
 #' recorded scale, and the estimates are those \code{\link{nec}} and
 #' \code{\link{ecx}} return by default, which are on that scale. A function
-#' other than \code{identity} is then applied to the estimates on the
-#' transformed scale instead, as the estimators apply it.
+#' other than \code{identity} is then applied to the recorded predictor and
+#' estimates, with a warning naming the inverse already applied.
 #' @param x_scale \code{"recorded"} (the default) returns the predictor in
 #' supplied units. \code{"fitted"} returns the scale transformed inside
 #' \code{crf()} and attaches \code{"x_axis"}, a list of fitted-scale breaks
@@ -819,6 +827,7 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   warn_stale_observed_display(x)
   warn_stale_ne_type(x)
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   r_df <- prep_raw_data(x$fit, x$bayesnecformula, group = group,
                         retained_data = x$retained_data)
   bdat <- model.frame(x$bayesnecformula, data = x$fit$data, run_par_checks = TRUE)
@@ -846,7 +855,8 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       out$x_r <- as.numeric(sub_x_transformation(out$x_r,
                                                  x$bayesnecformula))
     }
-    if (!pop_var_is_transformed(bdat, "x_var")) {
+    if (!pop_var_is_transformed(bdat, "x_var") ||
+        (recorded && !is.null(xform))) {
       out <- out |>
         mutate(x_e = axis_xform(.data$x_e), x_r = axis_xform(.data$x_r))
     }
@@ -855,7 +865,7 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       # to_axis_scale() puts the estimates and the censoring marks onto the
       # axis scale together, reversing both under a decreasing map.
       ne_vals <- if (recorded) {
-        summary_ne_vals(ne_fit, NULL)
+        summary_ne_vals(ne_fit, xform)
       } else if (x_scale == "fitted") {
         ne_fit$ne
       } else {
@@ -872,7 +882,7 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
       ecx_dots <- list(...)
       ecx_dots$dpar <- dpar
       ecx_vals <- plot_ecx(x, x$fit$family$family, ecx_dots,
-                           if (recorded) NULL else identity)
+                           if (recorded) xform else identity)
       if (!recorded && x_scale != "fitted") {
         ecx_vals <- to_axis_scale(ecx_vals, bdat, x$bayesnecformula,
                                   x_grid_raw, axis_xform)
@@ -1319,6 +1329,7 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   warn_stale_observed_display(x)
   warn_stale_ne_type(x)
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   e_df <- if (x_scale == "fitted") plot_fitted_curve(x) else x$w_pred_vals$data
   e_df <- data.frame(x_e = c(e_df$x, rev(e_df$x)),
                      y_e = c(e_df$Estimate, rep(NA, nrow(e_df))),
@@ -1342,13 +1353,14 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   # As in the bayesnecfit method.
   recorded <- x_scale == "recorded" && plot_reads_recorded(bdat, xform)
   axis_xform <- if (is.null(xform)) identity else xform
-  if (!pop_var_is_transformed(bdat, "x_var")) {
+  if (!pop_var_is_transformed(bdat, "x_var") ||
+      (recorded && !is.null(xform))) {
     out <- out |>
       mutate(x_e = axis_xform(.data$x_e), x_r = axis_xform(.data$x_r))
   }
   if (add_nec) {
     ne_vals <- if (recorded) {
-      summary_ne_vals(x, NULL)
+      summary_ne_vals(x, xform)
     } else if (x_scale == "fitted") {
       x$w_ne
     } else {
@@ -1362,7 +1374,7 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   }
   if (add_ecx) {
     ecx_vals <- plot_ecx(x, x$mod_fits[[1]]$fit$family$family, list(...),
-                         if (recorded) NULL else identity)
+                         if (recorded) xform else identity)
     if (!recorded && x_scale != "fitted") {
       ecx_vals <- to_axis_scale(ecx_vals, bdat, manec_formula, x_grid_raw,
                                 axis_xform)
@@ -1405,6 +1417,7 @@ ggbnec_data.bayesnecgroupfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
     check_plot_relative(list(...), x)
   }
   x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   panel_group <- is.null(group) || identical(group, x$group_var)
   pieces <- once_stale_ne_warning(x, lapply(seq_along(x$fits), function(i) {
     out <- ggbnec_data(x$fits[[i]], add_nec = add_nec, add_ecx = add_ecx,
@@ -1456,6 +1469,7 @@ autoplot.bayesnecgroupfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   check_xform(xform)
   check_point_alpha(point_alpha)
   x_scale <- plot_x_scale(object, x_scale, xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   dat <- ggbnec_data(object, add_nec = nec, add_ecx = ecx,
                      xform = xform, x_scale = x_scale, group = group, ...)
   x_axis <- attr(dat, "x_axis")
