@@ -984,6 +984,28 @@ test_that("bnec_group() reports the exclusion once, before any level (#470)", {
             min(grep("Fitting level", msgs, fixed = TRUE)))
 })
 
+test_that("bnec_group() passes hgl() to each level", {
+  seen <- list()
+  local_mocked_bindings(
+    bnec = function(formula, data, ...) {
+      seen[[length(seen) + 1L]] <<- list(formula = formula, data = data)
+      manec_example
+    },
+    .package = "bayesnec"
+  )
+  fit <- suppressMessages(bnec_group(
+    y ~ crf(x, "nec3param") + hgl(tank), grouped_levels_data(),
+    group_var = "site", family = "gaussian"
+  ))
+  expect_s3_class(fit, "bayesnecgroupfit")
+  expect_length(seen, 2)
+  for (level in seen) {
+    expect_match(deparse1(level$formula), "hgl(tank)", fixed = TRUE)
+    expect_s3_class(check_formula(level$formula, level$data),
+                    "bayesnecformula")
+  }
+})
+
 test_that("bnec_group() refuses a set excluded at every level (#470)", {
   calls <- 0L
   local_mocked_bindings(
