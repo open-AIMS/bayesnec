@@ -762,6 +762,10 @@ the same call returns.
 
 ## Other new features
 
+- `hgl(group)` adds a horizontal group-level deviation to `nec` or `ec50`,
+  whichever places an equation's curve along the concentration axis. It
+  selects the parameter for each equation in a model set (#623).
+
 - `autoplot()` gains `nsec = TRUE` to mark the median and 95% credible
   interval returned by `nsec()`. It can draw the NSEC and ECx together on a
   single fit, a model set, or each panel of a grouped or joint fit.

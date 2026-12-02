@@ -60,8 +60,9 @@ An error naming the unsupported class.
 }
 \description{
 Tabulates the group-level standard deviations of every equation of a fit,
-such as the single deviation of an \code{ogl(plate)} term or the one per
-parameter of a \code{pgl(plate)} term, beside that equation's model weight.
+such as the single deviation of an \code{ogl(plate)} or \code{hgl(plate)}
+term or the one per parameter of a \code{pgl(plate)} term, beside that
+equation's model weight.
 \code{\link{summary}} does not report them.
 }
 \details{

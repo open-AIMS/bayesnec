@@ -89,7 +89,7 @@ accepted, as in \code{crf(log(x + 1))}.
 
 \bold{Group-level terms: \code{glterms}}
 
-The user has three options to define group-level effects in a
+The user has four options to define group-level effects in a
 \code{\link{bayesnecformula}}: 1) a general "offset" group-level effect
 defined by the term \code{ogl} (as in e.g. \code{ogl(group_variable)}). This
 adds an additional population-level parameter \code{ogl} to the model defined
@@ -98,9 +98,11 @@ in a classic linear model. 2) A group-level effect applied to all
 parameters in a model at once. This is done by the special term \code{pgl},
 (as in e.g. \code{pgl(group_variable)}), which comes in handy so the user
 does not need to know the internal syntax and name of each parameter in the
-model. 3) A more classic approach where the user can specify which
-specific parameters --- NB: that requires prior knowledge on the model
-structure and parameter names --- to vary according to a grouping variable
+model. 3) A horizontal group-level effect, written
+\code{hgl(group_variable)}, applies to \code{nec} in an NEC equation or
+\code{ec50} in an ECx equation. 4) A more classic approach where the user
+can specify which parameters --- NB: that requires prior knowledge of the
+model structure and parameter names --- vary by a grouping variable
 (as in e.g. \code{(bot | group_variable)}). A term naming a parameter an
 equation does not have is left out of that equation, but each equation must
 keep at least one group-level term on every grouping variable such a term
@@ -118,8 +120,15 @@ no term on \code{group_variable}. Under
 is fitted with the term on \code{nec} alone, and \code{"nec4param"} with
 both.
 
-The grouping inside \code{ogl()} and \code{pgl()} uses the formula operators
-accepted on the right of the bar in a \pkg{brms} group-level term. The terms
+\code{ogl()} adds a vertical offset to the curve, \code{pgl()} gives every
+curve parameter a deviation, and \code{hgl()} shifts the curve along the
+concentration axis. An equation with neither \code{nec} nor \code{ec50}
+leaves out \code{hgl()}; if no other term remains on its grouping variable,
+that equation is excluded as described above.
+
+The grouping inside \code{ogl()}, \code{pgl()} and \code{hgl()} uses the
+formula operators accepted on the right of the bar in a \pkg{brms}
+group-level term. The terms
 are expanded before they are passed to \pkg{brms}. \code{ogl(a/b)} fits one
 deviation per level of \code{a} and a further one per level of \code{b}
 within each level of \code{a}, as \code{(1 | a/b)} does. \code{ogl(a:b)} fits one per
@@ -127,13 +136,13 @@ combination of the two. \code{ogl(a + b)} is two separate terms,
 \code{(1 | a) + (1 | b)}, the same as \code{ogl(a) + ogl(b)}.
 \code{ogl(a*b)} also includes \code{(1 | a:b)}.
 
-The grouping inside \code{ogl()} and \code{pgl()} may also be a
+The grouping inside \code{ogl()}, \code{pgl()} and \code{hgl()} may also be a
 \code{\link[brms]{gr}} call. \code{pgl(gr(plate, by = toxicant))} fits a
 separate standard deviation of the plate deviations for each level of
 \code{toxicant}, which suits a grouping whose levels each belong to one
 level of \code{toxicant}. A \code{gr()} call on the right of the bar in a
-\code{(par | group)} term is not supported; use \code{pgl()} or
-\code{ogl()}.
+\code{(par | group)} term is not supported; use \code{pgl()},
+\code{ogl()} or \code{hgl()}.
 
 A grouping whose levels are each observed at a single concentration, such
 as the replicate vessels at each concentration, changes how the model

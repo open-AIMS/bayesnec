@@ -122,6 +122,18 @@ test_that("a supplied hurdle formula selects each block by its declaration", {
                    "nec3param")
 })
 
+test_that("bnec_joint() keeps hgl() in a hurdle refit", {
+  o <- mock_disp_crossed(y ~ crf(x, "nec3param"), "Gamma")
+  o$data$tank <- factor(rep(c("t1", "t2"), length.out = nrow(o$data)))
+  captured <- capture_joint_call()
+  suppressMessages(bnec_joint(
+    o, formula = y ~ crf(x, "nec3param") + hgl(tank)
+  ))
+  joint <- make_brmsformula(captured$formula, captured$data,
+                            family = validate_family(captured$family))[[1]]
+  expect_match(deparse1(joint$pforms$nec), "(1 | tank)", fixed = TRUE)
+})
+
 test_that("a factorised censored survivor is marked for a joint likelihood", {
   o <- mock_disp_crossed(
     'y | cens(censor) ~ crf(x, c("nec3param", "ecx4param"))', "Gamma"
@@ -402,6 +414,8 @@ capture_joint_fit <- function(env = parent.frame()) {
   captured <- new.env()
   local_mocked_bindings(
     fit_bayesnec = function(formula, data, model, brm_args, ...) {
+      captured$formula <- formula
+      captured$data <- data
       captured$brm_args <- brm_args
       captured$dots <- list(...)
       stop("fit reached")
@@ -420,6 +434,19 @@ test_that("a supplied grouped formula fits its equation at every level", {
   )), "fit reached")
   expect_identical(unlist(captured$dots$level_spec$models),
                    c(a = "ecx4param", b = "ecx4param"))
+})
+
+test_that("bnec_joint() keeps hgl() in a grouped refit", {
+  g <- spread_group_fit()
+  g$data$tank <- factor(c("t1", "t2", "t1", "t2"))
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  captured <- capture_joint_fit()
+  expect_error(suppressMessages(bnec_joint(
+    g, formula = y ~ crf(x, "nec3param") + hgl(tank)
+  )), "fit reached")
+  joint <- make_brmsformula(captured$formula, captured$data,
+                            family = captured$brm_args$family)[[1]]
+  expect_match(deparse1(joint$pforms$nec), "(1 | tank)", fixed = TRUE)
 })
 
 test_that("a grouped joint refit builds its priors as the grouped fit did (#516)", {

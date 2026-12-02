@@ -207,6 +207,37 @@ test_that("bnec_hurdle passes a prior with x_control to the component fits", {
   )), "reached the component fit")
 })
 
+test_that("bnec_hurdle() expands hgl() in both components", {
+  dat <- nec_data
+  dat$y[dat$x == max(dat$x)] <- 0
+  dat$tank <- factor(rep(c("a", "b"), length.out = nrow(dat)))
+  calls <- list()
+  local_mocked_bindings(
+    bnec = function(formula, data, family, ...) {
+      calls[[length(calls) + 1L]] <<- list(formula = formula, data = data,
+                                         family = family)
+      structure(list(), class = c("bayesnecfit", "bnecfit"))
+    },
+    .package = "bayesnec"
+  )
+  for (survival in c("nec3param", "ecx4param")) {
+    calls <- list()
+    f <- bnf(paste0('y ~ crf(x, "nec3param", survival = "',
+                    survival, '") + hgl(tank)'))
+    suppressMessages(bnec_hurdle(f, data = dat,
+                                  family_growth = gaussian()))
+    expect_length(calls, 2L)
+    growth <- make_brmsformula(calls[[1]]$formula, calls[[1]]$data,
+                               family = calls[[1]]$family)[[1]]
+    survival_bf <- make_brmsformula(calls[[2]]$formula, calls[[2]]$data,
+                                    family = calls[[2]]$family)[[1]]
+    expect_match(deparse1(growth$pforms$nec), "(1 | tank)", fixed = TRUE)
+    par <- if (survival == "nec3param") "nec" else "ec50"
+    expect_match(deparse1(survival_bf$pforms[[par]]),
+                 "(1 | tank)", fixed = TRUE)
+  }
+})
+
 test_that("bnec_hurdle refuses a component with no equation left (#470)", {
   # Each component's bnec() call excludes such an equation. A survival set
   # with none left would otherwise be refused only after the growth component
