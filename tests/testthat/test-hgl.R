@@ -7,15 +7,36 @@ hgl_data <- function() {
 
 test_that("hgl() builds the explicit pair's formula for every equation", {
   d <- hgl_data()
-  horizontal <- make_brmsformula(y ~ crf(x, "all") + hgl(g), d,
-                                 family = gaussian())
-  explicit <- suppressMessages(make_brmsformula(
-    y ~ crf(x, "all") + (ec50 | g) + (nec | g), d,
-    family = gaussian()
-  ))
-  expect_setequal(names(horizontal), names(models("all")))
-  for (m in names(horizontal)) {
-    expect_identical(horizontal[[m]], explicit[[m]], info = m)
+  for (pair in list(
+    c("hgl(g)", "(ec50 | g) + (nec | g)"),
+    c("(top | h) + hgl(g)",
+      "(top | h) + (ec50 | g) + (nec | g)"),
+    c("hgl(g) + (top | h)",
+      "(ec50 | g) + (nec | g) + (top | h)")
+  )) {
+    horizontal <- make_brmsformula(
+      bnf(paste0('y ~ crf(x, "all") + ', pair[1])), d,
+      family = gaussian()
+    )
+    explicit <- suppressMessages(make_brmsformula(
+      bnf(paste0('y ~ crf(x, "all") + ', pair[2])), d,
+      family = gaussian()
+    ))
+    expect_setequal(names(horizontal), names(models("all")))
+    for (m in names(horizontal)) {
+      expect_identical(horizontal[[m]], explicit[[m]],
+                       info = paste(m, pair[1]))
+    }
+  }
+})
+
+test_that("longer call names are refused as unknown terms", {
+  d <- hgl_data()
+  for (term in c("myhgl(g)", "xpgl(g)", "myogl(g)")) {
+    f <- bnf(paste0('y ~ crf(x, "nec3param") + ', term))
+    expect_error(check_formula(f, d), term, fixed = TRUE)
+    expect_error(make_brmsformula(f, d, family = gaussian()),
+                 term, fixed = TRUE)
   }
 })
 
@@ -39,12 +60,58 @@ test_that("hgl() excludes exactly the equations without nec or ec50", {
   expect_match(report, "Dropping the model(s)", fixed = TRUE)
   for (m in excluded$model) expect_match(report, m, fixed = TRUE)
   expect_error(bayesnec:::check_group_terms(excluded$model, f),
-               "No equation requested can be fitted")
+               "No equation requested can be fitted.*hgl\\(\\)")
   for (term in c("ogl(g)", "pgl(g)")) {
     with_other <- bnf(paste0('y ~ crf(x, "ecxexp") + hgl(g) + ', term))
     expect_identical(nrow(bayesnec:::group_term_exclusions(
       with_other, "ecxexp")), 0L, info = term)
   }
+  for (term in c("ogl(g)", "pgl(g)")) {
+    f_by <- bnf(paste0('y ~ crf(x, "ecxflat") + ',
+                       'hgl(gr(g, by = h)) + ', term))
+    expect_identical(nrow(bayesnec:::group_term_exclusions(
+      f_by, "ecxflat")), 0L, info = term)
+  }
+})
+
+test_that("hgl() keeps the position of explicit group-level terms", {
+  d <- hgl_data()
+  horizontal <- make_brmsformula(
+    y ~ crf(x, "ecx4param") + (ec50 | h) + hgl(g), d,
+    family = gaussian()
+  )[[1]]
+  explicit <- make_brmsformula(
+    y ~ crf(x, "ecx4param") + (ec50 | h) + (ec50 | g) + (nec | g),
+    d, family = gaussian()
+  )[[1]]
+  expect_identical(horizontal, explicit)
+  expect_identical(deparse1(horizontal$pforms$ec50),
+                   "ec50 ~ 1 + (1 | h) + (1 | g)")
+
+  for (pair in list(
+    c("hgl(g) + pgl(h)", "(ec50 | g) + (nec | g) + pgl(h)"),
+    c("pgl(h) + hgl(g)", "pgl(h) + (ec50 | g) + (nec | g)")
+  )) {
+    horizontal <- make_brmsformula(
+      bnf(paste0('y ~ crf(x, "nec3param") + ', pair[1])), d,
+      family = gaussian()
+    )[[1]]
+    explicit <- suppressMessages(make_brmsformula(
+      bnf(paste0('y ~ crf(x, "nec3param") + ', pair[2])), d,
+      family = gaussian()
+    )[[1]])
+    expect_identical(horizontal, explicit, info = pair[1])
+  }
+
+  horizontal_priors <- get_priors(
+    y ~ crf(x, "nec3param") + hgl(g) + ogl(g), d,
+    family = gaussian()
+  )
+  explicit_priors <- get_priors(
+    y ~ crf(x, "nec3param") + (ec50 | g) + (nec | g) + ogl(g), d,
+    family = gaussian()
+  )
+  expect_identical(horizontal_priors, explicit_priors)
 })
 
 test_that("hgl() expands nested, crossed and gr() groupings", {

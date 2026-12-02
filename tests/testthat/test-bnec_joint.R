@@ -129,7 +129,9 @@ test_that("bnec_joint() keeps hgl() in a hurdle refit", {
   suppressMessages(bnec_joint(
     o, formula = y ~ crf(x, "nec3param") + hgl(tank)
   ))
-  expect_match(deparse1(captured$formula), "hgl(tank)", fixed = TRUE)
+  joint <- make_brmsformula(captured$formula, captured$data,
+                            family = validate_family(captured$family))[[1]]
+  expect_match(deparse1(joint$pforms$nec), "(1 | tank)", fixed = TRUE)
 })
 
 test_that("a factorised censored survivor is marked for a joint likelihood", {
@@ -413,6 +415,7 @@ capture_joint_fit <- function(env = parent.frame()) {
   local_mocked_bindings(
     fit_bayesnec = function(formula, data, model, brm_args, ...) {
       captured$formula <- formula
+      captured$data <- data
       captured$brm_args <- brm_args
       captured$dots <- list(...)
       stop("fit reached")
@@ -441,9 +444,9 @@ test_that("bnec_joint() keeps hgl() in a grouped refit", {
   expect_error(suppressMessages(bnec_joint(
     g, formula = y ~ crf(x, "nec3param") + hgl(tank)
   )), "fit reached")
-  expect_match(deparse1(captured$formula), "hgl(tank)", fixed = TRUE)
-  expect_identical(bayesnec:::parse_group_terms(
-    captured$formula, "nec3param")$nlpars, "nec")
+  joint <- make_brmsformula(captured$formula, captured$data,
+                            family = captured$brm_args$family)[[1]]
+  expect_match(deparse1(joint$pforms$nec), "(1 | tank)", fixed = TRUE)
 })
 
 test_that("a grouped joint refit builds its priors as the grouped fit did (#516)", {

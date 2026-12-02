@@ -613,8 +613,8 @@ check_formula.bayesnecformula <- function(formula, data,
   model <- all_models[1]
   brms_bf <- get(paste0("bf_", model))
   split_random_call <- setdiff(split_rhs_calls, x_str)
-  is_par_gl <- grepl("pgl(", split_random_call, fixed = TRUE) |
-    grepl("hgl(", split_random_call, fixed = TRUE)
+  is_par_gl <- is_group_call(split_random_call, "pgl") |
+    is_group_call(split_random_call, "hgl")
   if (any(is_par_gl)) {
     str_calls <- split_random_call[is_par_gl]
     vars <- all.vars(str2lang(paste0(str_calls, collapse = " + ")))
@@ -692,8 +692,8 @@ check_formula.bayesnecformula <- function(formula, data,
     }
     split_random_call <- setdiff(split_random_call, str_calls)
   }
-  if (any(grepl("ogl(", split_random_call, fixed = TRUE))) {
-    str_calls <- grep("ogl(", split_random_call, fixed = TRUE, value = TRUE)
+  if (any(is_group_call(split_random_call, "ogl"))) {
+    str_calls <- split_random_call[is_group_call(split_random_call, "ogl")]
     vars <- all.vars(str2lang(paste0(str_calls, collapse = " + ")))
     for (i in seq_along(brms_bf[[2]])) {
       for (j in seq_along(vars)) {
@@ -1271,6 +1271,19 @@ clean_bar_glef <- function(x) {
   gsub("\\(|\\)", "", x)
 }
 
+#' Match a whole group-level call name
+#'
+#' @param terms Deparsed right-hand-side terms.
+#' @param name The call name to match.
+#' @return A logical vector parallel to \code{terms}.
+#' @noRd
+is_group_call <- function(terms, name) {
+  vapply(terms, function(term) {
+    expr <- str2lang(term)
+    is.call(expr) && identical(expr[[1]], as.name(name))
+  }, logical(1))
+}
+
 #' The grouping terms written inside ogl(), pgl() or hgl()
 #'
 #' @param str_calls A \code{\link[base]{character}} vector of deparsed
@@ -1306,6 +1319,18 @@ gl_term_groups <- function(str_calls) {
     })
   })
   unique(unlist(groups, use.names = FALSE))
+}
+
+#' @noRd
+gl_term_vars <- function(str_calls) {
+  groups <- gl_term_groups(str_calls)
+  unique(unlist(lapply(groups, function(group) {
+    expr <- str2lang(group)
+    if (is.call(expr) && identical(expr[[1]], as.name("gr"))) {
+      expr <- expr[[2]]
+    }
+    all.vars(expr)
+  }), use.names = FALSE))
 }
 
 #' Apply a group-level deviation to one parameter multiplicatively
@@ -1411,96 +1436,68 @@ add_formula_glef <- function(model, brmform, bnecform, data,
   random_call <- rhs(eval(parse(text = to_eval)))
   random_call <- gsub("\\) \\+ ", ") impossiblestr ", deparse1(random_call))
   split_random_call <- strsplit(random_call, " impossiblestr ")[[1]]
-  # Decide once, before either branch, so that pgl() expands to exactly the
+  # Decide once, before expansion, so that pgl() expands to exactly the
   # (par | group) terms written out by hand. Only top and bot are transformed;
   # see par_transform_pars().
   par_kind <- par_transform_kind(family)
-  # Read before either branch, because add_par_gl_term() appends sub-formulas of
+  # Read before expansion, because add_par_gl_term() appends sub-formulas of
   # its own. Iterating over a list that is growing would put a group-level term
   # on the generated terms as well as on the parameters, and validating the
   # explicit terms against it would accept (botgl | group) as a parameter of the
   # model whenever a pgl term had already generated botgl.
   model_pars <- names(brmform[[2]])
-  if (any(grepl("pgl(", split_random_call, fixed = TRUE))) {
-    str_calls <- grep("pgl(", split_random_call, fixed = TRUE, value = TRUE)
-    vars <- gl_term_groups(str_calls)
-    for (p in model_pars) {
-      for (j in seq_along(vars)) {
-        if (par_is_transformed(p, par_kind)) {
-          brmform <- add_par_gl_term(brmform, p, vars[j], par_kind)
-        } else {
-          brmform[[2]][[p]] <- str2lang(paste0(deparse1(brmform[[2]][[p]]),
-                                               " + (1 |", vars[j], ")"))
+  # brms uses the written order for group-level coefficients and default priors.
+  for (term in split_random_call) {
+    if (is_group_call(term, "pgl")) {
+      for (par in model_pars) {
+        for (var in gl_term_groups(term)) {
+          if (par_is_transformed(par, par_kind)) {
+            brmform <- add_par_gl_term(brmform, par, var, par_kind)
+          } else {
+            tmp_rhs <- deparse1(rhs(brmform[[2]][[par]]))
+            if (!has_gl_term(tmp_rhs, var)) {
+              rhs(brmform[[2]][[par]]) <- str2lang(paste0(tmp_rhs,
+                                                          " + (1 |", var, ")"))
+            }
+          }
         }
       }
-    }
-  }
-  if (any(grepl("hgl(", split_random_call, fixed = TRUE))) {
-    str_calls <- grep("hgl(", split_random_call, fixed = TRUE, value = TRUE)
-    vars <- gl_term_groups(str_calls)
-    par <- if ("nec" %in% model_pars) {
-      "nec"
-    } else if ("ec50" %in% model_pars) {
-      "ec50"
-    } else {
-      NULL
-    }
-    if (!is.null(par)) {
-      for (var in vars) {
+    } else if (is_group_call(term, "hgl")) {
+      par <- if ("nec" %in% model_pars) "nec" else
+        if ("ec50" %in% model_pars) "ec50" else NULL
+      if (is.null(par)) next
+      for (var in gl_term_groups(term)) {
         tmp_rhs <- deparse1(rhs(brmform[[2]][[par]]))
         if (!has_gl_term(tmp_rhs, var)) {
           rhs(brmform[[2]][[par]]) <- str2lang(paste0(tmp_rhs, " + (1 |",
                                                       var, ")"))
         }
       }
-    }
-  }
-  if (any(grepl("|", split_random_call, fixed = TRUE))) {
-    str_calls <- grep("|", split_random_call, fixed = TRUE, value = TRUE)
-    split_str_calls <- lapply(str_calls, clean_bar_glef)
-    tmp_list <- list()
-    for (i in seq_along(split_str_calls)) {
-      if (any(grepl(" \\+ ", split_str_calls[[i]][1]))) {
-        extended_pars <- strsplit(split_str_calls[[i]][1], " \\+ ")[[1]]
-        tmp_list_i <- vector(mode = "list", length = length(extended_pars))
-        for (j in seq_along(tmp_list_i)) {
-          tmp_list_i[[j]] <- c(extended_pars[j], split_str_calls[[i]][2])
-        }
-        tmp_list <- c(tmp_list, tmp_list_i)
-      } else {
-        tmp_list <- c(tmp_list, split_str_calls[i])
+    } else if (grepl("|", term, fixed = TRUE)) {
+      parts <- clean_bar_glef(term)
+      pars <- trimws(strsplit(parts[1], " \\+ ")[[1]])
+      if (!all(pars %in% model_pars)) {
+        to_flag <- pars[!pars %in% model_pars]
+        message("The parameter(s) ",
+                paste0("\"", to_flag, "\"", collapse = "; "),
+                " are not valid parameters in ", model, ". Ignoring...")
+        pars <- pars[pars %in% model_pars]
       }
-    }
-    split_str_calls <- tmp_list
-    pars <- sapply(split_str_calls, `[[`, 1)
-    vars <- sapply(split_str_calls, `[[`, 2)
-    if (!all(pars %in% model_pars)) {
-      to_flag <- pars[!pars %in% model_pars]
-      message("The parameter(s) ", paste0("\"", to_flag, "\"", collapse = "; "),
-              " are not valid parameters in ", model, ". Ignoring...")
-      # Subset by membership, not match(), which finds the first position only
-      # and would keep the second of (nec | g) + (nec | h) for a missing nec.
-      split_str_calls <- split_str_calls[pars %in% model_pars]
-      pars <- sapply(split_str_calls, `[[`, 1)
-      vars <- sapply(split_str_calls, `[[`, 2)
-    }
-    if (length(split_str_calls) > 0) {
-      for (k in seq_along(pars)) {
-        if (par_is_transformed(pars[k], par_kind)) {
-          brmform <- add_par_gl_term(brmform, pars[k], vars[k], par_kind)
+      for (par in pars) {
+        if (par_is_transformed(par, par_kind)) {
+          brmform <- add_par_gl_term(brmform, par, parts[2], par_kind)
           next
         }
-        tmp_rhs <- deparse1(rhs(brmform[[2]][[pars[k]]]))
-        # See has_gl_term().
-        if (!has_gl_term(tmp_rhs, vars[k])) {
-          rhs(brmform[[2]][[pars[k]]]) <- str2lang(paste0(tmp_rhs, " + (1 |",
-                                                          vars[k], ")"))
+        tmp_rhs <- deparse1(rhs(brmform[[2]][[par]]))
+        if (!has_gl_term(tmp_rhs, parts[2])) {
+          rhs(brmform[[2]][[par]]) <- str2lang(paste0(tmp_rhs, " + (1 |",
+                                                      parts[2], ")"))
         }
       }
     }
   }
-  if (any(grepl("ogl(", split_random_call, fixed = TRUE))) {
-    str_calls <- grep("ogl(", split_random_call, fixed = TRUE, value = TRUE)
+  if (any(is_group_call(split_random_call, "ogl"))) {
+    str_calls <- split_random_call[is_group_call(split_random_call, "ogl")]
     vars <- gl_term_groups(str_calls)
     kind <- ogl_transform_kind(model, family)
     if (identical(kind, "none")) {
@@ -1762,30 +1759,21 @@ parse_group_terms <- function(formula, model) {
   model_pars <- names(get(paste0("bf_", model))[[2]])
   nlpars <- character(0)
   has_ogl <- FALSE
-  if (any(grepl("pgl(", split_random_call, fixed = TRUE))) {
-    # pgl puts a group-level term on every parameter of the model at once.
-    nlpars <- c(nlpars, model_pars)
-  }
-  if (any(grepl("hgl(", split_random_call, fixed = TRUE))) {
-    nlpars <- c(nlpars, if ("nec" %in% model_pars) "nec" else
-      if ("ec50" %in% model_pars) "ec50")
-  }
-  if (any(grepl("ogl(", split_random_call, fixed = TRUE))) {
-    has_ogl <- TRUE
-    nlpars <- c(nlpars, "ogl")
-  }
-  bar_calls <- grep("|", split_random_call, fixed = TRUE, value = TRUE)
-  bar_calls <- bar_calls[!grepl("pgl(", bar_calls, fixed = TRUE) &
-                           !grepl("ogl(", bar_calls, fixed = TRUE) &
-                           !grepl("hgl(", bar_calls, fixed = TRUE)]
-  if (length(bar_calls) > 0) {
-    split_str_calls <- lapply(bar_calls, clean_bar_glef)
-    for (i in seq_along(split_str_calls)) {
-      pars_i <- strsplit(split_str_calls[[i]][1], " \\+ ")[[1]]
-      nlpars <- c(nlpars, trimws(pars_i))
+  for (term in split_random_call) {
+    if (is_group_call(term, "pgl")) {
+      nlpars <- c(nlpars, model_pars)
+    } else if (is_group_call(term, "hgl")) {
+      nlpars <- c(nlpars, if ("nec" %in% model_pars) "nec" else
+        if ("ec50" %in% model_pars) "ec50")
+    } else if (is_group_call(term, "ogl")) {
+      has_ogl <- TRUE
+      nlpars <- c(nlpars, "ogl")
+    } else if (grepl("|", term, fixed = TRUE)) {
+      parts <- clean_bar_glef(term)
+      nlpars <- c(nlpars, trimws(strsplit(parts[1], " \\+ ")[[1]]))
     }
-    nlpars <- intersect(nlpars, c(model_pars, "ogl"))
   }
+  nlpars <- intersect(nlpars, c(model_pars, "ogl"))
   nlpars <- unique(nlpars)
   if (length(nlpars) == 0) {
     return(NULL)
@@ -1841,16 +1829,16 @@ group_term_exclusions <- function(formula, models) {
   split_random_call <- strsplit(random_call, " impossiblestr ")[[1]]
   split_random_call <- split_random_call[!grepl("disp(", split_random_call,
                                                 fixed = TRUE)]
-  is_gl <- grepl("pgl(", split_random_call, fixed = TRUE) |
-    grepl("ogl(", split_random_call, fixed = TRUE)
-  is_hgl <- grepl("hgl(", split_random_call, fixed = TRUE)
+  is_gl <- is_group_call(split_random_call, "pgl") |
+    is_group_call(split_random_call, "ogl")
+  is_hgl <- is_group_call(split_random_call, "hgl")
   bar_calls <- split_random_call[grepl("|", split_random_call, fixed = TRUE) &
                                    !is_gl & !is_hgl]
   if (length(bar_calls) == 0 && !any(is_hgl)) {
     return(out)
   }
   gl_vars <- if (any(is_gl)) {
-    all.vars(str2lang(paste0(split_random_call[is_gl], collapse = " + ")))
+    gl_term_vars(split_random_call[is_gl])
   } else {
     character(0)
   }
@@ -1864,7 +1852,7 @@ group_term_exclusions <- function(formula, models) {
   })
   bars <- c(bars, lapply(split_random_call[is_hgl], function(term) {
     list(term = term, pars = c("nec", "ec50"),
-         vars = all.vars(str2lang(term)))
+         vars = gl_term_vars(term))
   }))
   bar_vars <- setdiff(unique(unlist(lapply(bars, `[[`, "vars"))), gl_vars)
   for (m in models) {
@@ -1879,12 +1867,12 @@ group_term_exclusions <- function(formula, models) {
         lost <- c(lost, paste0(
           "keeps no group-level term on \"", v, "\": ",
           if (length(terms_v) == 1) {
-            if (grepl("hgl(", terms_v, fixed = TRUE)) {
+            if (is_group_call(terms_v, "hgl")) {
               paste0(terms_v, " has neither nec nor ec50")
             } else {
               paste0(terms_v, " names no parameter it has")
             }
-          } else if (any(grepl("hgl(", terms_v, fixed = TRUE))) {
+          } else if (any(is_group_call(terms_v, "hgl"))) {
             paste0("none of ", paste0(terms_v, collapse = ", "),
                    " applies to a parameter it has")
           } else {
@@ -1966,10 +1954,12 @@ group_terms_refusal <- function(excluded) {
          " the formula: ",
          paste0(excluded$model, " ", excluded$reason, collapse = "; "),
          ". An equation is fitted only where it keeps at least one term on",
-         " each grouping variable a (par | group) term names, because without",
+         " each grouping variable a (par | group) or hgl() term names, because",
+         " without",
          " one it would be fitted as one curve pooled over the levels of that",
          " variable. Write a term on a parameter the equations have (see",
-         " ?show_params), or use ogl() or pgl(), which apply to every",
+         " ?show_params), choose an equation with nec or ec50 for hgl(), or",
+         " use ogl() or pgl(), which apply to every",
          " equation. See ?bayesnecformula.")
 }
 
