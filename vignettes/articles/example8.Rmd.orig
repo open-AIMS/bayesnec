@@ -184,8 +184,8 @@ local({
 
 # Group-level term syntax
 
-`ogl()`, `(par | group)`, `hgl()` and `pgl()` are written into a `bayesnecformula`, and
-`make_brmsformula()` (the function `bnec()` uses to build the non-linear `brms`
+`ogl()`, `(par | group)`, `hgl()` and `pgl()` are written into a
+`bayesnecformula`, and `make_brmsformula()` (the function `bnec()` uses to build the non-linear `brms`
 formula it fits) shows what each term becomes. We use `nec4param`, which
 includes each parameter a term can be placed on (`top`, `bot`, `beta` and
 `nec`). `make_brmsformula()` needs only the column names of the data, so we use
@@ -1173,8 +1173,8 @@ diagonal of the crossed weights
 `pgl(gr(plate, by = toxicant))`. `gr()` is the `brms` function that declares a
 grouping, and with `by = toxicant` a separate SD is fitted for each metal (see
 `?brms::gr`). The dilution term `hgl(conc_group)` places one deviation on
-`ec50` for each dilution, with one SD for both metals, because an error in preparing a dilution arises from a
-procedure the two metals share.
+`ec50` for each dilution, with one SD for both metals, because an error in
+preparing a dilution arises from a procedure the two metals share.
 `disp_by_level = FALSE` fits one dispersion sub-model for both metals, where the
 default would fit one for each level:
 
