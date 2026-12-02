@@ -1446,6 +1446,8 @@ add_formula_glef <- function(model, brmform, bnecform, data,
   # explicit terms against it would accept (botgl | group) as a parameter of the
   # model whenever a pgl term had already generated botgl.
   model_pars <- names(brmform[[2]])
+  # Report the invalid parameters of every bar term in one message, after the loop.
+  invalid_pars <- character(0)
   # brms uses the written order for group-level coefficients and default priors.
   for (term in split_random_call) {
     if (is_group_call(term, "pgl")) {
@@ -1476,13 +1478,8 @@ add_formula_glef <- function(model, brmform, bnecform, data,
     } else if (grepl("|", term, fixed = TRUE)) {
       parts <- clean_bar_glef(term)
       pars <- trimws(strsplit(parts[1], " \\+ ")[[1]])
-      if (!all(pars %in% model_pars)) {
-        to_flag <- pars[!pars %in% model_pars]
-        message("The parameter(s) ",
-                paste0("\"", to_flag, "\"", collapse = "; "),
-                " are not valid parameters in ", model, ". Ignoring...")
-        pars <- pars[pars %in% model_pars]
-      }
+      invalid_pars <- c(invalid_pars, pars[!pars %in% model_pars])
+      pars <- pars[pars %in% model_pars]
       for (par in pars) {
         if (par_is_transformed(par, par_kind)) {
           brmform <- add_par_gl_term(brmform, par, parts[2], par_kind)
@@ -1495,6 +1492,11 @@ add_formula_glef <- function(model, brmform, bnecform, data,
         }
       }
     }
+  }
+  if (length(invalid_pars)) {
+    message("The parameter(s) ",
+            paste0("\"", invalid_pars, "\"", collapse = "; "),
+            " are not valid parameters in ", model, ". Ignoring...")
   }
   if (any(is_group_call(split_random_call, "ogl"))) {
     str_calls <- split_random_call[is_group_call(split_random_call, "ogl")]
