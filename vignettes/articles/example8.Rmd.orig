@@ -781,7 +781,7 @@ nsec_range <- range(vapply(plate_nsec, function(v) v[[1]], numeric(1)))
 ec10_span <- vapply(plate_ec10, function(v) v[[3]] / v[[2]], numeric(1))
 ```
 
-```{r fig-plate-terms, fig.show = "hold", out.width = "49%", fig.asp = 0.6, fig.alt = "Four plots, A to D, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (A to D, left to right and top to bottom). Each point is one well, coloured by plate, and in B to D the mean readings of each plate are joined by a line. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
+```{r fig-plate-terms, fig.show = "hold", out.width = "80%", fig.asp = 0.5, fig.alt = "Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (A to D, top to bottom). Each point is one well, coloured by plate, and in B to D the mean readings of each plate are joined by a line. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
 plate_titles <- c("(A) No plate term", "(B) ogl(plate)", "(C) pgl(plate)",
                   "(D) pgl(plate) and dilution term")
 for (i in seq_along(plate_fits)) {
@@ -837,13 +837,12 @@ nsec_text <- if (all(nsec_below)) {
          paste("panels", paste(LETTERS[1:4][!nsec_below], collapse = ", ")))
 }
 plate_nsec_text <- paste(
-  "Under a plate term, each plate's control is estimated from that plate's own",
-  "curve, which the plate's wells determine closely, so the 0.01 quantile of",
-  "the posterior of its control is close to the fitted control, and the curve",
-  "crosses it before it has fallen by 10 per cent. A plate term therefore does",
-  "not place the NSEC above the EC10, as the vertical dilution term did on the",
-  "single plate, because a plate's deviations apply to its control and to each",
-  "of its treatments, whereas each dilution has a deviation of its own."
+  "Under a plate term, each plate's NSEC is measured against that plate's own",
+  "control, which all of the plate's wells determine, so the 0.01 quantile of",
+  "its posterior is close to the fitted control, and the curve crosses it",
+  "before it has fallen by 10 per cent. On the single plate, by contrast, the",
+  "vertical term fitted a factor for each dilution, which left the control",
+  "less precise and placed the NSEC above the EC10."
 )
 ```
 
@@ -1305,8 +1304,8 @@ The metals keep separate curve parameters, and the batch deviation describes a c
 tested: the plates of both metals in a batch were dosed and read on one date,
 with cells reactivated that day from the single batch of lyophilised cells used
 for every test [@luter2025]. A
-condition of that date (e.g. the state of the reactivated cells, or that day's
-dilution series) would be expected to displace both metals' curves together. The
+condition of that date (e.g. the state of the reactivated cells) would be
+expected to displace both metals' curves together. The
 batch SD on `ec50` is `r ci(batch_sd)`, and five batches leave it poorly
 determined (its interval spans a factor of
 `r round(batch_sd[[3]] / batch_sd[[2]])` from end to end). `r cu_ec50_text`
