@@ -92,8 +92,8 @@ as fixed effects).
 
 | Grouping | Spans the series | Levels | Route | In this article |
 |---|---|---|---|---|
-| Replicate vessels at one concentration (e.g. tanks, chambers, or one dilution read in several wells) | No | A sample of possible vessels | `ogl()` or `(par \| group)` on the vessel, after what its observations share | `(ec50 \| conc_group) + (nec \| conc_group)` |
-| Repeated runs of the whole test (e.g. plates, batches, genotypes drawn from a population) | Yes | A sample of possible runs | `ogl()`, `(par \| group)` or `pgl()` on the run | `pgl(plate)` |
+| Replicate vessels at one concentration (e.g. tanks, chambers, or one dilution read in several wells) | No | A sample of possible vessels | `ogl()`, `hgl()` or `(par \| group)` on the vessel, after what its observations share | `hgl(conc_group)` |
+| Repeated runs of the whole test (e.g. plates, batches, genotypes drawn from a population) | Yes | A sample of possible runs | `ogl()`, `hgl()`, `(par \| group)` or `pgl()` on the run | `pgl(plate)` |
 | Treatments of interest (e.g. chemicals, species, exposure times) | Yes | Fixed, chosen by the investigator | `bnec_group()`, a model set per level | `toxicant` |
 | Treatments to be contrasted in one posterior, or sharing a group-level term | Yes | Fixed | `bnec_joint()` on a `bnec_group()` fit | copper and zinc with a shared `(ec50 \| batch)` |
 
@@ -184,7 +184,7 @@ local({
 
 # Group-level term syntax
 
-`ogl()`, `(par | group)` and `pgl()` are written into a `bayesnecformula`, and
+`ogl()`, `(par | group)`, `hgl()` and `pgl()` are written into a `bayesnecformula`, and
 `make_brmsformula()` (the function `bnec()` uses to build the non-linear `brms`
 formula it fits) shows what each term becomes. We use `nec4param`, which
 includes each parameter a term can be placed on (`top`, `bot`, `beta` and
@@ -249,6 +249,18 @@ invisible(check_formula(
 The message names `nec3param` as the equation without a `bot` parameter, and
 `(bot | group)` is the only term on `group` in this formula, so `bnec()` would
 exclude `nec3param` and fit `nec4param` only.
+
+`hgl()` places a deviation on the parameter that positions the curve along the
+concentration axis, `nec` in an NEC equation and `ec50` in an ECx equation, so
+that each level's curve is shifted horizontally (Figure 1b and 1e) without the
+parameter names having to be known. It is equivalent to writing
+`(nec | group) + (ec50 | group)`, and, as there, an equation with neither
+parameter (e.g. `ecxexp`) is excluded unless another term on the grouping
+variable remains.
+
+```{r form-hgl}
+brms_form(response ~ crf(conc, "nec4param") + hgl(group))
+```
 
 `pgl()` places a deviation on each parameter of the equation, so each level has
 its own curve, shrunk towards a common one, and the parameter names do not have
@@ -466,9 +478,10 @@ one_plate <- droplevels(subset(lum31, plate == "Zn 23Apr24 Rep6B" &
 Each fit uses `model = "all"`, which `bnec()` filters to the equations valid for
 the family and predictor. We do not use `decline`, because it includes no
 equation whose curve can rise above the control, and most zinc plates do
-(Figure 3). The horizontal term is written on both `ec50` and `nec`: `bnec()`
-places each on the equations that include that parameter, and excludes the
-equations that include neither (see *Group-level term syntax*). A fit with the
+(Figure 3). The horizontal term is written `hgl(conc_group)`, which places the
+deviation on `nec` or `ec50`, whichever the equation includes, and `bnec()`
+excludes the equations that include neither (see *Group-level term syntax*). A
+fit with the
 horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`), because at Stan's
 default of 0.8 the single-plate fit gave divergent transitions.
 
@@ -484,7 +497,7 @@ fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                 seed = 228, refresh = 0)
 
 fit_shift <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    (ec50 | conc_group) + (nec | conc_group) + disp("power"),
+                    hgl(conc_group) + disp("power"),
                   data = one_plate, family = gfam,
                   seed = 228, refresh = 0,
                   control = list(adapt_delta = 0.99))
@@ -587,7 +600,7 @@ knitr::kable(
   caption = paste("**Table 3.** The EC10 and NSEC of the zinc plate Zn 23Apr24",
                   "Rep6B at 15 minutes, fitted with no dilution term, with the",
                   "vertical term `ogl(conc_group)` and with the horizontal term",
-                  "`(ec50 | conc_group) + (nec | conc_group)`. Each fit has a",
+                  "`hgl(conc_group)`. Each fit has a",
                   "row for its model average and one for each equation given at",
                   "least 0.05 of its model weight. Each estimate is the median",
                   "and its 95% credible interval.")
@@ -609,7 +622,7 @@ place <- function(nsec, ec10) {
 We draw each fit with `autoplot()`, which marks the EC10 and NSEC of Table 3
 where `ecx = TRUE` and `nsec = TRUE` (Figure 5).
 
-```{r fig-conc-group, fig.show = "hold", out.width = "80%", fig.asp = 0.5, fig.alt = "Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC.", fig.cap = "**Figure 5.** The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term (top), with the vertical term `ogl(conc_group)` (middle) and with the horizontal term `(ec50 | conc_group) + (nec | conc_group)` (bottom). Each point is one well, coloured by its dilution, and in the middle and bottom plots each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
+```{r fig-conc-group, fig.show = "hold", out.width = "80%", fig.asp = 0.5, fig.alt = "Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC.", fig.cap = "**Figure 5.** The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term (top), with the vertical term `ogl(conc_group)` (middle) and with the horizontal term `hgl(conc_group)` (bottom). Each point is one well, coloured by its dilution, and in the middle and bottom plots each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
 plot_one_plate <- function(x, title) {
   # nec = FALSE drops the default no-effect mark, which is not the NSEC of
   # Table 3; ecx and nsec mark the EC10 and NSEC.
@@ -678,8 +691,8 @@ four plate structures, labelled A to D in Table 4 and Figure 6:
     the plate reader's gain takes;
 (C) `pgl(plate)`, which also lets each plate's curve differ in position and
     slope;
-(D) `pgl(plate) + (ec50 | conc_group) + (nec | conc_group)`, which adds the
-    horizontal dilution term of the single-plate fit.
+(D) `pgl(plate) + hgl(conc_group)`, which adds the horizontal dilution term of
+    the single-plate fit.
 
 In D each dilution is shifted from its own plate's curve and not from the
 population curve. Without a deviation on the position of each plate's curve
@@ -726,8 +739,7 @@ fit_pgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
 
 ```{r fit-pgl-cell, results = "hide"}
 fit_pgl_cell <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                       pgl(plate) + (ec50 | conc_group) + (nec | conc_group) +
-                       disp("power"),
+                       pgl(plate) + hgl(conc_group) + disp("power"),
                      data = zn15, family = gfam,
                      seed = 228, refresh = 0,
                      control = list(adapt_delta = 0.99))
@@ -895,7 +907,7 @@ the stored output.
 
 ```{r cv-code, eval = FALSE}
 fit_cv <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "ecxll5") +
-                 pgl(plate) + (ec50 | conc_group) + disp("power"),
+                 pgl(plate) + hgl(conc_group) + disp("power"),
                data = zn15, family = gfam, seed = 228, refresh = 0,
                control = list(adapt_delta = 0.99))
 cv_horizontal <- kfold_groups(fit_cv, group = "conc_group", K = 10,
@@ -981,7 +993,7 @@ equation keeps the default 8000 draws (see *Provenance*).
 ```{r fit-metals, results = "hide"}
 fits_tox <- bnec_group(
   rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-    pgl(plate) + (ec50 | conc_group) + (nec | conc_group) + disp("power"),
+    pgl(plate) + hgl(conc_group) + disp("power"),
   data = zn_cu_15, group_var = "toxicant", family = gfam,
   iter = 2e4, warmup = 1.6e4, thin = 2,
   seed = 228, refresh = 0, control = list(adapt_delta = 0.99))
@@ -1160,8 +1172,8 @@ diagonal of the crossed weights
 `(ec50 | batch)` to the structure of `fits_tox` and writes its plate term as
 `pgl(gr(plate, by = toxicant))`. `gr()` is the `brms` function that declares a
 grouping, and with `by = toxicant` a separate SD is fitted for each metal (see
-`?brms::gr`). The dilution term is written as `(ec50 | conc_group)`, with one SD
-for both metals, because an error in preparing a dilution arises from a
+`?brms::gr`). The dilution term `hgl(conc_group)` places one deviation on
+`ec50` for each dilution, with one SD for both metals, because an error in preparing a dilution arises from a
 procedure the two metals share.
 `disp_by_level = FALSE` fits one dispersion sub-model for both metals, where the
 default would fit one for each level:
@@ -1170,7 +1182,7 @@ default would fit one for each level:
 fits_tox_joint <- bnec_joint(
   fits_tox,
   formula = rlu_cens | cens(censoring) ~ crf(log(conc), "ecxll5") +
-    pgl(gr(plate, by = toxicant)) + (ec50 | conc_group) +
+    pgl(gr(plate, by = toxicant)) + hgl(conc_group) +
     (ec50 | batch) + disp("power"),
   disp_by_level = FALSE, seed = 228, refresh = 0,
   control = list(adapt_delta = 0.99))
