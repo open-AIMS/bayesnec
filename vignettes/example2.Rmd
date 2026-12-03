@@ -70,11 +70,11 @@ autoplot(exp_5)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp2-decline-1.png" alt="plot of chunk exmp2-decline" width="60%" />
-<p class="caption">plot of chunk exmp2-decline</p>
+<img src="vignette-fig-exmp2-decline-1.png" alt="Simulated responses against concentration, with the model-averaged curve of the decline set, its credible band and the N(S)EC with its interval." width="60%" />
+<p class="caption">**Figure 1.** The model-averaged fit of the `"decline"` set to the simulated data `df_`. Points are the observations, the dashed line and grey band are the posterior median and 95% credible interval of the model-averaged curve, and the solid and dashed vertical lines are the median N(S)EC and its 95% credible interval.</p>
 </div>
 
-The default plot looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, no-effect toxicity estimate reported by default on this plot (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
+The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
 
 The fitted `bayesmanecfit` object contains different elements to the `bayesnecfit`. In particular, `mod_stats` contains the table of model fit statistics for all the fitted models. This includes the model name, the WAIC (as returned from `brms`), wi (the model weight, currently defaulting to `"pseudobma"` using Bayesian bootstrap from `loo`), and the dispersion estimates (only reported if response is modelled with a Poisson or Binomial distribution, otherwise NA).
 
@@ -194,7 +194,7 @@ summary(exp_5)
 #> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.
 ```
 
-The `bayesmanecfit` object also contains all of the individual `brms` model fits, which can be extracted using the `pull_out` function. For example, we can pull out and plot the model **ecx4param**.
+The `bayesmanecfit` object also contains all of the individual `brms` model fits, which can be extracted using the `pull_out` function. For example, we can pull out and plot the model **ecx4param** (Figure 2).
 
 
 ``` r
@@ -203,11 +203,11 @@ autoplot(exp_5_ecx4param)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp2-ecx4param-1.png" alt="plot of chunk exmp2-ecx4param" width="60%" />
-<p class="caption">plot of chunk exmp2-ecx4param</p>
+<img src="vignette-fig-exmp2-ecx4param-1.png" alt="Simulated responses against concentration, with the ecx4param curve, its credible band and the NSEC with its interval." width="60%" />
+<p class="caption">**Figure 2.** `ecx4param`, pulled out of the model set `exp_5`. Points are the observations, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval.</p>
 </div>
 
-This extracts the **ecx4param** model from the `bayesmanecfit` and create a new object of class `bayesnecfit` which contains just a single fit. This is identical to fitting **ecx4param** as a single model using `bnec`. Several models in the `bayesmanecfit` can be plotted together by naming them in the argument `model` (here we plot all of the models that fitted successfully), and setting `average = FALSE` omits the panel of model averaged predictions.
+This extracts the **ecx4param** model from the `bayesmanecfit` and create a new object of class `bayesnecfit` which contains just a single fit. This is identical to fitting **ecx4param** as a single model using `bnec`. Several models in the `bayesmanecfit` can be plotted together by naming them in the argument `model` (here we plot all of the models that fitted successfully, in Figure 3), and setting `average = FALSE` omits the panel of model averaged predictions.
 
 
 ``` r
@@ -215,13 +215,13 @@ autoplot(exp_5, model = exp_5$success_models, average = FALSE)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp2-allmods-1.png" alt="plot of chunk exmp2-allmods" width="60%" />
-<p class="caption">plot of chunk exmp2-allmods</p>
+<img src="vignette-fig-exmp2-allmods-1.png" alt="A grid of panels, one for each equation of the decline set that fitted, each with the data, the fitted curve, its credible band and the NEC or NSEC." width="60%" />
+<p class="caption">**Figure 3.** Each equation of the `"decline"` set that fitted `df_`, in its own panel and drawn as in Figure 2. The label in each panel gives the NEC for an equation with a `nec` parameter and the NSEC for the others.</p>
 </div>
 
-You can see that some of these models represent very bad fits, and accordingly have extremely low model weights, such as the **ecxlin** and **neclin** models in this example. There is no harm in leaving in poor models with low weight, precisely because they have such a low model weight and therefore will not influence posterior predictions. However, it is important to assess the adequacy of model fits of all models, because a poor fit may be more to do with a model that has not converged.
+Figure 3 shows that some of these models represent very bad fits, and accordingly have extremely low model weights, such as the **ecxlin** and **neclin** models in this example. There is no harm in leaving in poor models with low weight, precisely because they have such a low model weight and therefore will not influence posterior predictions. However, it is important to assess the adequacy of model fits of all models, because a poor fit may be more to do with a model that has not converged.
  
-We can assess the chains for one of the higher weighted models to make sure they show good convergence. It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
+We can assess the chains of each model to make sure they show good convergence, as for **ecxwb1** in Figure 4. It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
 
 
 ``` r
@@ -229,8 +229,8 @@ plot(pull_brmsfit(exp_5, "ecxwb1"))
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp2-goodmod-1.png" alt="plot of chunk exmp2-goodmod" width="60%" />
-<p class="caption">plot of chunk exmp2-goodmod</p>
+<img src="vignette-fig-exmp2-goodmod-1.png" alt="Histograms and trace plots of the posterior draws of each parameter of ecxwb1, with four chains." width="60%" />
+<p class="caption">**Figure 4.** The posterior draws of the parameters of `ecxwb1` in `exp_5`, as a histogram for each parameter (left) and the trace of each of the four chains (right).</p>
 </div>
 
 Assessing chains for all the models in `bayesmanecfit` does not work as well using the default `brms` plotting method. Instead use `check_chains` and make sure to pass a `filename` argument, which means plots are automatically saved to pdf with a message.
@@ -240,7 +240,7 @@ Assessing chains for all the models in `bayesmanecfit` does not work as well usi
 check_chains(exp_5, filename = "example_5_all_chains")
 ```
 
-We can also make a plot to compare the posterior probability density to that of the prior using the `check_priors` function, for an individual model fit, but also saving all fits to a file in the working directory.
+We can also make a plot to compare the posterior probability density to that of the prior using the `check_priors` function, for an individual model fit (Figure 5), but also saving all fits to a file in the working directory.
 
 
 ``` r
@@ -248,8 +248,8 @@ check_priors(pull_out(exp_5, "nec4param"))
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp2-checkpriors-1.png" alt="plot of chunk exmp2-checkpriors" width="60%" />
-<p class="caption">plot of chunk exmp2-checkpriors</p>
+<img src="vignette-fig-exmp2-checkpriors-1.png" alt="Prior and posterior densities of the beta, bot, nec and top parameters of nec4param, in four panels." width="60%" />
+<p class="caption">**Figure 5.** Prior (light grey) and posterior (dark grey) densities of the four parameters of `nec4param` in `exp_5`, in one panel for each parameter.</p>
 </div>
 
 
@@ -377,7 +377,7 @@ Note that the new *NEC* estimates from the **nec**-containing model fits are sli
 
 ### Putting it all together
 
-Now we can make a combined plot of our output, showing the model averaged *NEC* model and the model average of the full `"decline"` set, along with the relevant thresholds.
+Now we can make a combined plot of our output (Figure 6), showing the model averaged *NEC* model and the model average of the full `"decline"` set, along with the relevant thresholds.
 
 
 ``` r
@@ -405,8 +405,8 @@ autoplot(exp_5, nec = FALSE) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp2-pretty-1.png" alt="plot of chunk exmp2-pretty" width="60%" />
-<p class="caption">plot of chunk exmp2-pretty</p>
+<img src="vignette-fig-exmp2-pretty-1.png" alt="Simulated responses against concentration, with the model-averaged curves of the full decline set and of its nec group, and vertical lines for the EC10, EC50 and NEC." width="60%" />
+<p class="caption">**Figure 6.** The model-averaged fits to `df_` of the full `"decline"` set (black dashed line and grey band) and of `exp_5_nec`, its equations in the `"nec"` group (red dashed lines), each as the posterior median and 95% credible interval. The vertical lines mark the EC~10~ (orange) and EC~50~ (blue) of the full set and the NEC of `exp_5_nec` (grey), each solid at the median and dotted at the 95% credible bounds.</p>
 </div>
 
 ## Fitting the model set in parallel
@@ -444,7 +444,9 @@ Two models in two forked workers did not collide, whereas thirteen models in eig
 
 ### Run times
 
-To measure what a plan changes, we fitted the `"decline"` set without `ecxflat` (fourteen equations, of which 13 fit these data and `ecxll5` does not initialise) in five ways. The runs were made on 2026-09-12 on an otherwise idle 22-core workstation under WSL2 (R 4.6.1, `cmdstanr`, `plan(multicore)`, `iter = 2e3`, `chains = 4`). Each run started from a fresh R session with the compiled-program cache emptied first, so that nothing was compiled in advance and each run built all 13 programs. Runs during which any other R process appeared were discarded and repeated (three were), and where a configuration has two runs the time shown is their midpoint. Because the fit shown earlier in this vignette also includes `ecxflat`, these timings are a separate measurement, not a description of that fit.
+To measure what a plan changes, we fitted the `"decline"` set without `ecxflat` (fourteen equations, of which 13 fit these data and `ecxll5` does not initialise) in five ways (Table 1). The runs were made on 2026-09-12 on an otherwise idle 22-core workstation under WSL2 (R 4.6.1, `cmdstanr`, `plan(multicore)`, `iter = 2e3`, `chains = 4`). Each run started from a fresh R session with the compiled-program cache emptied first, so that nothing was compiled in advance and each run built all 13 programs. Runs during which any other R process appeared were discarded and repeated (three were), and where a configuration has two runs the time shown is their midpoint. Because the fit shown earlier in this vignette also includes `ecxflat`, these timings are a separate measurement, not a description of that fit.
+
+Table: **Table 1.** Elapsed time to fit the `"decline"` set without `ecxflat` under each plan, with the cache of compiled programs emptied before each run. The change is relative to the fit with no plan.
 
 | plan | cores in use | runs | seconds | range | change vs no plan |
 |---|---|---|---|---|---|
@@ -454,11 +456,11 @@ To measure what a plan changes, we fitted the `"decline"` set without `ecxflat` 
 | `workers = 8` | 8, one per model | 2 | 149.9 | 146.7-153.2 | -50% |
 | `workers = 5`, `cores = 4` | 20, four per model | 2 | 153.5 | 149.7-157.3 | -49% |
 
-The cores listed in the table are those used for sampling. The elapsed time decreased as the number of workers increased, and was halved with eight workers, while five workers sampling four chains each (20 cores in total) took about as long as eight workers (153.5 against 149.9 seconds). Compilation is single-threaded for each program, so a run with no plan compiles the thirteen programs one after another on one core, whereas a plan of *n* workers compiles *n* at a time. This is why two workers completed the fit in 24 per cent less time than the nominally four-core baseline.
+The cores listed in Table 1 are those used for sampling. The elapsed time decreased as the number of workers increased, and was halved with eight workers, while five workers sampling four chains each (20 cores in total) took about as long as eight workers (153.5 against 149.9 seconds). Compilation is single-threaded for each program, so a run with no plan compiles the thirteen programs one after another on one core, whereas a plan of *n* workers compiles *n* at a time. This is why two workers completed the fit in 24 per cent less time than the nominally four-core baseline.
 
-We then ran the five configurations again (one run each) with the programs already built, and they took 99, 114, 108, 101 and 94 seconds, respectively, in the order of the table. Two workers then took 15 per cent longer than no plan, which is outside the spread these configurations show. The other three were within a few per cent of the sequential fit, a difference that one run each cannot resolve. Compilation is what the plan was overlapping. Once compilation is removed, the effect of the number of cores in use becomes visible: the sequential fit samples four chains on four cores, so two workers sampling one chain each use fewer cores than the fit they replace, and four workers use four cores arranged differently. Only with more than four workers does a plan use more cores than the sequential fit was already using. With the programs built, the remaining time is spent on sampling (which takes seconds per model) and on the work done in the calling process whatever plan is set (the model weights, the leave-one-out comparisons and the prediction grid are all computed there, after the fits are returned). How the remaining time divides between these was not measured, and no claim is made about it here.
+We then ran the five configurations again (one run each) with the programs already built, and they took 99, 114, 108, 101 and 94 seconds, respectively, in the order of Table 1. Two workers then took 15 per cent longer than no plan, which is outside the spread these configurations show. The other three were within a few per cent of the sequential fit, a difference that one run each cannot resolve. Compilation is what the plan was overlapping. Once compilation is removed, the effect of the number of cores in use becomes visible: the sequential fit samples four chains on four cores, so two workers sampling one chain each use fewer cores than the fit they replace, and four workers use four cores arranged differently. Only with more than four workers does a plan use more cores than the sequential fit was already using. With the programs built, the remaining time is spent on sampling (which takes seconds per model) and on the work done in the calling process whatever plan is set (the model weights, the leave-one-out comparisons and the prediction grid are all computed there, after the fits are returned). How the remaining time divides between these was not measured, and no claim is made about it here.
 
-The advice therefore depends on which run is being timed. A first fit of a model set, on a machine where the programs are not already built, is limited by compilation and parallelises well (see the table above). A repeat fit of that set against a warm cache (i.e. with the programs already built) is limited by sampling, so for models as small as these nothing is gained, and a plan with too few workers adds time. Where a single model takes minutes, not seconds, sampling dominates in both cases, and the pattern in the table above applies to the repeat run as well.
+The advice therefore depends on which run is being timed. A first fit of a model set, on a machine where the programs are not already built, is limited by compilation and parallelises well (Table 1). A repeat fit of that set against a warm cache (i.e. with the programs already built) is limited by sampling, so for models as small as these nothing is gained, and a plan with too few workers adds time. Where a single model takes minutes, not seconds, sampling dominates in both cases, and the pattern in Table 1 applies to the repeat run as well.
 
 ### Chains within models
 
