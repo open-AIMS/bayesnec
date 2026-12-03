@@ -36,13 +36,15 @@ dependency list of `bayesnec`, and which is selected with
 
 # Software requirements
 
+Table: **Table 1.** The software needed to fit a model with `bayesnec`, and the purpose of each.
+
 | Software | Purpose |
 |---|---|
 | R | the language the package runs in |
 | A C++ toolchain | compiles each model before it is fitted |
 | CmdStan | the sampler that runs the compiled model |
 
-Of these, the toolchain is the component that differs between operating systems
+Of the components in Table 1, the toolchain is the component that differs between operating systems
 (Rtools on Windows, the Xcode Command Line Tools on macOS, and the standard
 build tools on Linux), and it is also the component that most often fails.
 

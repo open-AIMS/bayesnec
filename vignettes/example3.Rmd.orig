@@ -74,17 +74,17 @@ The **nec** prior is a `lognormal` bounded to the tested range of `nec_data$x` (
 
 We can also use the function `check_priors()` (based on the `hypothesis()` function of `brms`) to assess how the posterior probability density for each parameter differs from that of the prior. This can be useful to assess whether the priors are suitably vague, and whether they might be having an undesirable influence on the posterior.
 
-```{r exmp3-checkpriors, fig.width = 9, fig.asp = 0.35, out.width = "100%", fig.cap = "Prior and posterior densities of the three parameters of nec3param fitted to nec_data under the default priors."}
+```{r exmp3-checkpriors, fig.width = 9, fig.asp = 0.35, out.width = "100%", fig.alt = "Prior and posterior densities of the three parameters of nec3param fitted to nec_data under the default priors.", fig.cap = "**Figure 1.** Prior (light grey) and posterior (dark grey) densities of the three parameters of `nec3param` fitted to `nec_data` under the default priors, in one panel for each parameter."}
 check_priors(exmp_a)
 ```
 
-For all three parameters the posterior is far narrower than the prior, and the prior density is close to flat across the width of the posterior (which is near `1.55` for **nec**, `0.89` for **top** and `0.6` for **beta**). In this case the priors therefore appear to have little influence on the posterior.
+For all three parameters the posterior is far narrower than the prior (Figure 1), and the prior density is close to flat across the width of the posterior (which is near `1.55` for **nec**, `0.89` for **top** and `0.6` for **beta**). In this case the priors therefore appear to have little influence on the posterior.
 
 The function `get_priors()` returns the priors `bnec()` would build for a formula and dataset without fitting anything, so that they can be inspected, or edited, before the first fit (see [Fixing a parameter](#fixing-a-parameter)). Samples from a set of priors can be drawn and plotted with `sample_priors()`.
 
 ## The default priors
 
-The default priors are built separately for three groups of parameters, according to the scale each parameter is on. The parameters **top** and **bot** scale with the response, **nec** and **ec50** scale with the predictor, and **beta**, **slope**, **d** and **f** are written in each equation on a scale on which they can take any value. The prior on **top** and **bot** also depends on the family and its link, the prior on **nec** and **ec50** depends on the scale on which the predictor is supplied, and both depend on which of the two default sets is selected (see the table below).
+The default priors are built separately for three groups of parameters, according to the scale each parameter is on. The parameters **top** and **bot** scale with the response, **nec** and **ec50** scale with the predictor, and **beta**, **slope**, **d** and **f** are written in each equation on a scale on which they can take any value. The prior on **top** and **bot** also depends on the family and its link, the prior on **nec** and **ec50** depends on the scale on which the predictor is supplied, and both depend on which of the two default sets is selected (Table 1).
 
 | Parameters | Families | `"uninformative"` | `"regularizing"` |
 |:---|:---|:---|:---|
@@ -97,7 +97,7 @@ The default priors are built separately for three groups of parameters, accordin
 | **d**, **f** | all | `normal(0, 5)` | `normal(0, 1)` |
 | group-level standard deviations | all | `student_t(3, 0, s)` | `student_t(3, 0, 0.4 s)` |
 
-Table: Summary of the default priors. The percentiles of the response are taken on the scale of the link, and *s* is defined in [Priors for group-level parameters](#priors-for-group-level-parameters). Under `asymptote_observed = FALSE` the upper bound on **nec** and **ec50** is removed and the **bot** entry is replaced. The full rules, including the limits on each spread and the treatment of zeros, are given in [Technical detail](#technical-detail).
+Table: **Table 1.** Summary of the default priors. The percentiles of the response are taken on the scale of the link, and *s* is defined in [Priors for group-level parameters](#priors-for-group-level-parameters). Under `asymptote_observed = FALSE` the upper bound on **nec** and **ec50** is removed and the **bot** entry is replaced. The full rules, including the limits on each spread and the treatment of zeros, are given in [Technical detail](#technical-detail).
 
 The parameters **nec** and **ec50** are estimated in units of concentration, and the prior on each is a `normal` distribution on the *logarithm* of the predictor, which is the scale on which a dilution series is designed. Where the predictor is supplied on the concentration scale the prior is written as a `lognormal`, whereas a predictor that spans negative values is treated as having already been log transformed by the user, and the prior is written as a `normal`. These two routes (concentration-scale and logged) apply one rule, written on two scales. The choice between them is made from the sign of the predictor under the default `predictor_scale = "auto"`, and the user can instead declare the scale with `predictor_scale = "concentration"` or `predictor_scale = "log"` (see `?bnec`). The declaration is needed for a logged series whose lowest concentration was at or above 1, because the logged values are then all non-negative, and under `"auto"` they would be logged a second time.
 
@@ -115,7 +115,7 @@ For the parameters **beta**, **slope**, **d** and **f**, each equation is writte
 
 The `"uninformative"` set is deliberately broad and close to truly uninformative. `bayesnec` also offers a narrower, more `"regularizing"` set, selected through the `prior_type` argument of `bnec()` (and `amend()`). When the data are sparse or noisy, these tighter priors may make convergence more likely and reduce the chance of an implausible fit, although they also exert more influence on the posterior. For example, [A complete analysis workflow][e9] fits the `all` set to one plate of the `lum31` zinc series under both sets, and compares their sampler diagnostics, the equations retained by the screen, the sampling times and the estimates. Note that `prior_type` applies only to the entries `bnec()` builds. A prior supplied through the `prior` argument is used as written, and any parameter or equation it omits takes its default from the set `prior_type` selects.
 
-The two sets differ in the entries shown in the table above. In addition, with a `disp("power")` term on a `Gamma`, `gaussian` or `negbinomial` response, the `"regularizing"` set centres the prior on the exponent `c1` on the slope shown by the replicates (see `?bnec`).
+The two sets differ in the entries shown in Table 1. In addition, with a `disp("power")` term on a `Gamma`, `gaussian` or `negbinomial` response, the `"regularizing"` set centres the prior on the exponent `c1` on the slope shown by the replicates (see `?bnec`).
 
 The `"regularizing"` entries for **top** and **bot** are centred on the mean response at each end of the concentration series (the lowest concentrations for **top** and the highest for **bot**), so they assume that the highest concentrations tested reached the lower asymptote. Where they did not, the location for **bot** is above the true value, and no choice of spread corrects a bias. Such a design should instead be declared with `asymptote_observed = FALSE`, whichever set is used (see [The default priors](#the-default-priors)).
 
@@ -145,13 +145,13 @@ pull_prior(exmp_uninformative)
 pull_prior(exmp_regularizing)
 ```
 
-Plotting the prior and posterior densities with `check_priors` shows the difference between the sets (plots below). Under `"regularizing"`, the **top** prior places its density close to the posterior, instead of across the whole `0` to `1` range. The **bot** prior is also much narrower than `beta(2, 5)`, but its maximum density (`0.163`) is above the **bot** posterior. This is because three of the five highest concentrations (`2.23` to `2.52`) have responses of `0.21` to `0.30`, well above the lower asymptote. The **bot** posterior is higher under the narrower prior, with its peak near `0.03` under `"regularizing"` against near `0.01` under `"uninformative"`, whereas the **nec** and **top** posteriors are similar under both sets. This suggests that the `"regularizing"` prior on **bot** is sensitive to the few observations at the highest concentrations from which it is located.
+Plotting the prior and posterior densities with `check_priors` shows the difference between the sets (Figures 2 and 3). Under `"regularizing"`, the **top** prior places its density close to the posterior, instead of across the whole `0` to `1` range. The **bot** prior is also much narrower than `beta(2, 5)`, but its maximum density (`0.163`) is above the **bot** posterior. This is because three of the five highest concentrations (`2.23` to `2.52`) have responses of `0.21` to `0.30`, well above the lower asymptote. The **bot** posterior is higher under the narrower prior, with its peak near `0.03` under `"regularizing"` against near `0.01` under `"uninformative"`, whereas the **nec** and **top** posteriors are similar under both sets. This suggests that the `"regularizing"` prior on **bot** is sensitive to the few observations at the highest concentrations from which it is located.
 
-```{r exmp3-checkpriors-uninformative, fig.width = 9, fig.asp = 0.35, out.width = "100%", fig.cap = "Prior and posterior densities of the four parameters of nec4param fitted to nec_data under the uninformative set."}
+```{r exmp3-checkpriors-uninformative, fig.width = 9, fig.asp = 0.35, out.width = "100%", fig.alt = "Prior and posterior densities of the four parameters of nec4param fitted to nec_data under the uninformative set.", fig.cap = "**Figure 2.** Prior (light grey) and posterior (dark grey) densities of the four parameters of `nec4param` fitted to `nec_data` under the `\"uninformative\"` set, in one panel for each parameter."}
 check_priors(exmp_uninformative)
 ```
 
-```{r exmp3-checkpriors-regularizing, fig.width = 9, fig.asp = 0.35, out.width = "100%", fig.cap = "Prior and posterior densities of the four parameters of nec4param fitted to nec_data under the regularizing set. The horizontal scales differ from those of the previous plot."}
+```{r exmp3-checkpriors-regularizing, fig.width = 9, fig.asp = 0.35, out.width = "100%", fig.alt = "Prior and posterior densities of the four parameters of nec4param fitted to nec_data under the regularizing set.", fig.cap = "**Figure 3.** Prior (light grey) and posterior (dark grey) densities of the four parameters of `nec4param` fitted to `nec_data` under the `\"regularizing\"` set, in one panel for each parameter. The horizontal scales differ from those of Figure 2."}
 check_priors(exmp_regularizing)
 ```
 
@@ -343,9 +343,9 @@ The standard deviation is set so that the central 95% interval of the untruncate
 
 The width is therefore given by the rule, not chosen, and it adapts to the design. Expressed as a multiple of `sd(log(x))`, it was between `0.73` and `1.18` across the five designs, `0.92` to `1.03` on the four `nassarius` series, and `1.75` on `nec_data` (whose predictor is continuous and densely sampled). Because it is set by the extreme concentrations, it also depends on how a control is recorded (see [The default priors](#the-default-priors)).
 
-The two `nec` entries `bnec()` builds for **nec4param** on `nec_data` are plotted below on the log scale, together with the tested concentrations, to show the location, the coverage rule and the truncation.
+The two `nec` entries `bnec()` builds for **nec4param** on `nec_data` are plotted in Figure 4 on the log scale, together with the tested concentrations, to show the location, the coverage rule and the truncation.
 
-```{r exmp3-nec-prior, fig.width = 7, fig.asp = 0.55, out.width = "80%", fig.cap = "Untruncated nec priors for nec4param on nec_data under each prior set, as densities on the log scale. Ticks mark the tested concentrations, and the shaded regions are outside the tested range."}
+```{r exmp3-nec-prior, fig.width = 7, fig.asp = 0.55, out.width = "80%", fig.alt = "Untruncated nec priors for nec4param on nec_data under each prior set, as densities on the log scale, with ticks at the tested concentrations and the regions outside the tested range shaded.", fig.cap = "**Figure 4.** Untruncated `nec` priors for `nec4param` on `nec_data` under the `\"uninformative\"` set (solid line) and the `\"regularizing\"` set (dashed line), as densities on the log scale. Ticks mark the tested concentrations, and the shaded regions are outside the tested range."}
 library(ggplot2)
 # Read the meanlog and sdlog of the nec entry from the lognormal() string.
 nec_entry <- function(prior_type) {
@@ -430,9 +430,9 @@ get_priors(y ~ crf(x, model = "nec4param"), data = count_data,
 
 The `"regularizing"` entries are `Gamma` priors with their maximum density, $(s - 1) / r$, at `36.3` for **top** and `5.5` for **bot**, which are the mean responses over the six observations at the lowest and the highest concentration respectively.
 
-The plot below shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
+Figure 5 shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
 
-```{r exmp3-count-anchors, fig.width = 7, fig.asp = 0.65, out.width = "80%", fig.cap = "Simulated counts from nec4param with a true top of 40 and bot of 5, with the mean response at the lowest and highest concentrations and the two extremes of the pooled response (the smallest observation and the 95th percentile)."}
+```{r exmp3-count-anchors, fig.width = 7, fig.asp = 0.65, out.width = "80%", fig.alt = "Simulated counts against concentration, with horizontal lines at the true top and bot, at the smallest observation and the 95th percentile, and short segments at the mean response at each end of the series.", fig.cap = "**Figure 5.** Counts simulated from `nec4param` with a true **top** of 40 and **bot** of 5 (black lines). The blue segments mark the mean response at the lowest and highest concentrations, and the red dotted lines the two extremes of the pooled response (the smallest observation and the 95th percentile). Points are jittered horizontally."}
 end_means <- data.frame(x = range(count_data$x),
                         y = c(mean(count_data$y[count_data$x == min(count_data$x)]),
                               mean(count_data$y[count_data$x == max(count_data$x)])))
@@ -521,9 +521,9 @@ There is one property of the default priors that a grouped fit does not inherit.
 
 `bayesnec` avoids this problem, instead of mitigating it. Where the deviation applies to the whole curve (through `ogl()`), it is applied *multiplicatively*, and not as an offset added to the mean. On a `0` to `1` response the deviation scales the odds of the mean, and on a positive response it scales the mean itself. Because the deviation is centred on zero, and a deviation of zero does not change the curve, **top**, **bot**, **nec** and **beta** keep their meanings, while the mean can no longer fall outside its support whatever value of the deviation is proposed. The prior on the deviation is widened to match the scale on which it acts. On a simulated `beta_binomial` design run with three seeds, this gave no divergent transitions at all, against 70 to 95 per cent for the additive form on those data, and it sampled about twice as fast.
 
-The plot below compares the two forms for **nec4param** on a `0` to `1` response, with a **top** of `0.9`, a **bot** of `0.05` and an *NEC* of `1`. Five groups are given deviations of `-1.2` to `1.2` on the log-odds scale, and the additive offsets are the same deviations converted to the response scale at a mean of `0.5`.
+Figure 6 compares the two forms for **nec4param** on a `0` to `1` response, with a **top** of `0.9`, a **bot** of `0.05` and an *NEC* of `1`. Five groups are given deviations of `-1.2` to `1.2` on the log-odds scale, and the additive offsets are the same deviations converted to the response scale at a mean of `0.5`.
 
-```{r exmp3-group-deviations, fig.width = 9, fig.asp = 0.4, out.width = "100%", fig.cap = "Group-level deviations on nec4param for a 0 to 1 response, added to the mean (left) or applied to its odds (right). The black curve has a deviation of zero, and the shaded regions are outside the support of the mean."}
+```{r exmp3-group-deviations, fig.width = 9, fig.asp = 0.4, out.width = "100%", fig.alt = "Two panels of nec4param curves for five groups, with deviations added to the mean on the left and applied to its odds on the right, and the regions outside 0 to 1 shaded.", fig.cap = "**Figure 6.** Group-level deviations on `nec4param` for a 0 to 1 response, added to the mean (left) or applied to its odds (right). Each curve is one of five groups, the black curve has a deviation of zero, and the shaded regions are outside the support of the mean."}
 x <- seq(0, 4, length.out = 200)
 mu <- 0.05 + (0.9 - 0.05) * exp(-exp(0.5) * pmax(x - 1, 0))
 deviation <- c(-1.2, -0.6, 0, 0.6, 1.2)

@@ -132,7 +132,7 @@ corals were held at each concentration. However, the container is not recorded
 in `herbicide`, so no group-level term can be included for it and the fits below
 include none.
 
-```{r exmp4-herbicide-raw, fig.asp = 1.15, out.width = "72%"}
+```{r exmp4-herbicide-raw, fig.asp = 1.15, out.width = "72%", fig.alt = "Effective quantum yield against herbicide concentration on a log axis, in seven panels, one for each herbicide.", fig.cap = "**Figure 1.** Effective quantum yield of the symbionts of *Seriatopora hystrix* against concentration, in one panel for each of the seven herbicides in `herbicide`. Each point is one reading. The concentration axis is on a log scale and differs between panels."}
 data(herbicide)
 ggplot(herbicide, aes(x = concentration, y = fvfm, colour = herbicide)) +
   geom_point(alpha = 0.6) +
@@ -144,7 +144,7 @@ ggplot(herbicide, aes(x = concentration, y = fvfm, colour = herbicide)) +
   labs(x = "Concentration (ug/L)", y = "Effective quantum yield")
 ```
 
-Effective quantum yield declines with concentration for all seven herbicides,
+Effective quantum yield declines with concentration for all seven herbicides (Figure 1),
 although the concentration at which it does so differs by about two orders of
 magnitude among them. For example, yield is at half its lowest-dose mean by
 1 µg/L of irgarol and 3 µg/L of diuron or ametryn, against 100 µg/L of
@@ -255,9 +255,9 @@ herb_k_text <- if (length(herb_k) > 0) {
 
 `summary()` on a `bayesnecgroupfit` prints a full summary for each level, which
 for seven herbicides is several hundred lines. Here we collate only the model
-weights, to show which equations each herbicide supports.
+weights, to show which equations each herbicide supports (Figure 2).
 
-```{r exmp4-herb-weights, fig.asp = 0.55, out.width = "85%"}
+```{r exmp4-herb-weights, fig.asp = 0.55, out.width = "85%", fig.alt = "A grid of tiles giving the model weight of each equation of the decline set for each of the seven herbicides, shaded from white to dark green.", fig.cap = "**Figure 2.** The model weight of each equation of the screened `\"decline\"` set (rows) for each herbicide (columns), shaded from white (0) to dark green (1). Cells with a weight of 0.05 or more are labelled with it, and the equations are ordered by their total weight across the herbicides."}
 herb_wi <- do.call(rbind, Map(function(s, lev) {
   w <- s$mod_weights[, "wi"]
   data.frame(herbicide = lev, equation = names(w), wi = as.numeric(w))
@@ -316,12 +316,12 @@ herb_nec_text <- if (max(herb_w[nec_eq, ]) < 0.05) {
 ```
 
 The herbicides differ in which equations describe them.`r herb_example_text`
-The number of equations given a weight of 0.05 or more (the labelled cells) is
+The number of equations given a weight of 0.05 or more (the labelled cells of Figure 2) is
 `r herb_spread_text`. `r herb_nec_text` This suggests that fitting the levels
 separately is appropriate here, because the curve they would be shrunk towards
 is not one the data agree on.
 
-```{r exmp4-herbicides, fig.asp = 1.15, out.width = "72%"}
+```{r exmp4-herbicides, fig.asp = 1.15, out.width = "72%", fig.alt = "Effective quantum yield against herbicide concentration on a log axis, in seven panels, each with the model-averaged curve, its credible band and three vertical lines for the N(S)EC.", fig.cap = "**Figure 3.** The model-averaged fit of the screened `\"decline\"` set to each herbicide, in one panel for each. Points are the readings, the dashed line and band are the posterior median and 95% credible interval of the fitted curve, and the three grey vertical lines are the median N(S)EC and its 95% credible interval. The concentration axis is on a log scale and differs between panels."}
 ggplot(ggbnec_data(fits_herb), aes(x = x_e, colour = panel, fill = panel)) +
   geom_polygon(aes(y = y_ci), colour = NA, alpha = 0.3) +
   # Give the line only the rows of the curve; the band's return half has no y_e.
@@ -337,7 +337,7 @@ ggplot(ggbnec_data(fits_herb), aes(x = x_e, colour = panel, fill = panel)) +
   labs(x = "Concentration (ug/L)", y = "Effective quantum yield")
 ```
 
-The fitted band follows the observations down for each herbicide, with the
+In Figure 3, the fitted band follows the observations down for each herbicide, with the
 N(S)EC (grey lines, the median and 95% credible interval) at or a little before
 the concentration where the points leave the control level. The N(S)EC is the
 model-averaged no-effect estimate, based mainly on the NEC where threshold
@@ -422,11 +422,11 @@ herb_span_text <- paste0(
 )
 ```
 
-`r herb_span_text` The density below uses finite draws only. Across the seven
+`r herb_span_text` The densities in Figure 4 use finite draws only. Across the seven
 herbicides, `r sum(herb_sum$n_below)` draws lie below and
 `r sum(herb_sum$n_above)` lie above their prediction ranges.
 
-```{r exmp4-cmp-herbicides, fig.asp = 0.5, out.width = "95%"}
+```{r exmp4-cmp-herbicides, fig.asp = 0.5, out.width = "95%", fig.alt = "Overlaid posterior densities of the N(S)EC of the seven herbicides on a log concentration axis.", fig.cap = "**Figure 4.** Posterior densities of the N(S)EC of each herbicide, from `compare_posterior()`, on a log axis. Draws beyond the prediction range of a herbicide are omitted."}
 herb_post <- bind_rows(lapply(cmp_herb$posterior_list, function(d) {
   data.frame(value = ranked_estimate(d))
 }), .id = "model") |>
@@ -491,7 +491,7 @@ herb_mode_text <- if (length(modes) == 0) {
 }
 ```
 
-This is the display shown in Figure 11 of @fisher2024. `r herb_top_text` The
+Figure 4 is the display shown in Figure 11 of @fisher2024. `r herb_top_text` The
 posteriors also differ in width as much as in position. `r herb_width_text`
 `r herb_mode_text` A model-averaged posterior is a mixture, and an equation with
 little weight that places its threshold elsewhere can appear as a second mode
@@ -856,7 +856,7 @@ that chamber to the model weights is approximate.
 `loo_controls = list(refit = TRUE)` would replace it by refitting each equation
 without the chamber, which we have not done here.
 
-```{r exmp4-coral-fits, fig.asp = 0.45, out.width = "95%"}
+```{r exmp4-coral-fits, fig.asp = 0.45, out.width = "95%", fig.alt = "Two panels, colour and yield against diuron concentration on a log axis, each with the observations and the model-averaged curve and credible band of each of three climate scenarios.", fig.cap = "**Figure 5.** The model-averaged fits to the colour (left) and yield (right) of *Acropora millepora* under each climate scenario, on a log axis with the control drawn at 0.1 µg/L. Points are the observations, and each line and band are the posterior median and 95% credible interval of the fitted curve of one scenario."}
 rbind(data.frame(endpoint = "colour (proportion)", ggbnec_data(fits_colour)),
       data.frame(endpoint = "yield", ggbnec_data(fits_yield))) |>
   ggplot(aes(x = x_e, colour = panel, fill = panel)) +
@@ -872,7 +872,7 @@ rbind(data.frame(endpoint = "colour (proportion)", ggbnec_data(fits_colour)),
        colour = "Scenario", fill = "Scenario")
 ```
 
-The scenarios appear to separate in colour and barely at all in yield. For example, mean
+In Figure 5, the scenarios appear to separate in colour and barely at all in yield. For example, mean
 colour at 2.9 µg/L is `r m29 <- sprintf("%.3f", with(subset(coral_colour, diuron == 2.9), tapply(proportion, climate, mean))); m29[1]`, `r m29[2]` and `r m29[3]` from 2018 to 2100, whereas mean
 yield differs between scenarios by at most `r sprintf("%.3f", yield_gap)` at
 each concentration below 9.6 µg/L.
@@ -901,10 +901,10 @@ coral_probs
 ```
 
 The posterior draws behind each probability are returned in `posterior_list`,
-with their censoring records. We plot the finite draws as densities, with one
+with their censoring records. We plot the finite draws as densities in Figure 6, with one
 panel for each endpoint and estimate.
 
-```{r exmp4-cmp-scenarios, fig.asp = 0.6, out.width = "95%"}
+```{r exmp4-cmp-scenarios, fig.asp = 0.6, out.width = "95%", fig.alt = "Six panels of posterior densities, the EC50, EC10 and N(S)EC of colour and of yield, each with one density for each of three climate scenarios on a log concentration axis.", fig.cap = "**Figure 6.** Posterior densities of the EC50, EC10 and N(S)EC (columns) of colour and yield (rows) under each climate scenario, from `compare_posterior()`, on a log axis with the control at 0.1 µg/L. Draws beyond the prediction range are omitted."}
 coral_counts <- bind_rows(lapply(cmp_coral, function(cmps) {
   bind_rows(lapply(cmps, function(cmp) {
     data.frame(n_below = sum(vapply(cmp$posterior_list, function(d) {
@@ -938,7 +938,7 @@ ggplot(data = coral_post, mapping = aes(x = value)) +
        colour = "Scenario")
 ```
 
-The six density panels omit draws beyond the prediction range:
+The six panels of Figure 6 omit draws beyond the prediction range:
 `r paste(apply(coral_counts, 1, function(x) paste0(x[["endpoint"]], " ",
   x[["estimate"]], ": ", x[["n_below"]], " below and ", x[["n_above"]],
   " above")), collapse = "; ")`.
@@ -1044,7 +1044,7 @@ yield_shape_text <- if (!yield_median_bound &&
 }
 ```
 
-For the colour EC50 (top left panel), the probability that the 2018 estimate is
+For the colour EC50 (top left panel of Figure 6), the probability that the 2018 estimate is
 the higher is `r p_coral("colour", "2018-2050", "EC50")` against the 2050
 scenario and `r p_coral("colour", "2018-2100", "EC50")` against the 2100
 scenario, where @flores2021 report 0.956 and 0.970. These could not be expected
@@ -1077,7 +1077,7 @@ against `r ci_coral("colour", "EC10", "2050")` µg/L for 2050), which is again
 likely to reflect the absence of observations between 2.9 and 9.6 µg/L.
 
 For yield, the EC50 posteriors of the three scenarios overlap almost completely
-(bottom left panel), with probabilities from
+(bottom left panel of Figure 6), with probabilities from
 `r sprintf("%.2f", min(yield_ec50))` to `r sprintf("%.2f", max(yield_ec50))`,
 which is consistent with the probabilities of 0.615 and 0.539 that @flores2021
 report for the yield EC50. `r yield_range_text` The model weights favour
@@ -1102,7 +1102,7 @@ In the case of `comparison = "fitted"` the elements returned by
 the differences and of the probabilities for each value of the predictor, for
 each scenario or pair of scenarios.
 
-```{r exmp4-colour-fitted}
+```{r exmp4-colour-fitted, fig.alt = "The fitted colour curve and credible band of each of three climate scenarios against diuron concentration on a log axis.", fig.cap = "**Figure 7.** The fitted colour curve of each climate scenario from `compare_posterior()` with `comparison = \"fitted\"`, as the posterior median (line) and 95% credible interval (band), on a log axis with the control at 0.1 µg/L."}
 ggplot(data = cmp_colour_fit$posterior_data) +
   geom_ribbon(mapping = aes(x = x, ymin = Q2.5, ymax = Q97.5, fill = model),
               alpha = 0.3) +
@@ -1114,7 +1114,7 @@ ggplot(data = cmp_colour_fit$posterior_data) +
        colour = "Scenario", fill = "Scenario")
 ```
 
-```{r exmp4-colour-prob}
+```{r exmp4-colour-prob, fig.alt = "The probability that the first scenario of each of three pairs has the higher fitted colour, against diuron concentration on a log axis, with a dashed line at 0.5.", fig.cap = "**Figure 8.** The posterior probability that the fitted colour of the first scenario of each pair is the higher, at each concentration, from the comparison drawn in Figure 7. The dashed line marks a probability of 0.5."}
 ggplot(data = cmp_colour_fit$prob_diff) +
   geom_hline(yintercept = 0.5, colour = "grey70", linetype = 2) +
   geom_line(mapping = aes(x = x, y = prob, colour = comparison),
@@ -1152,13 +1152,13 @@ sep_late <- with(fit_prob[["2050-2100"]],
                    top = prob[which.max(x)]))
 ```
 
-The fitted curves for the three scenarios start at a similar colour
+The fitted curves for the three scenarios (Figure 7) start at a similar colour
 (`r sprintf("%.2f", min(control_colour))` to
 `r sprintf("%.2f", max(control_colour))` at the control), and their medians
 fall 10 per cent below the control value in the order `r decline_text`. The
 band for 2018 is widest at `r signif(band_2018, 2)` µg/L, which is again likely
 to reflect the absence of observations between 2.9 and 9.6 µg/L. The probability
-that the 2018 curve is the higher first exceeds 0.9 at
+that the 2018 curve is the higher (Figure 8) first exceeds 0.9 at
 `r signif(exceeds[["2018-2100"]][["x"]], 2)` µg/L against the 2100 curve and at
 `r signif(exceeds[["2018-2050"]][["x"]], 2)` µg/L against the 2050 curve, and
 at the highest concentration it is
