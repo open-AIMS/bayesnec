@@ -268,7 +268,9 @@ are known by construction, so that each convention can be scored against them.
 ## 5.1 The conventions compared
 
 We compare six conventions, which differ only in what is done to the data before
-fitting and in the response distribution that is then used.
+fitting and in the response distribution that is then used (Table 1).
+
+Table: **Table 1.** The six conventions compared, and what the analyst does to the data under each.
 
 | name | what the analyst does |
 |---|---|
@@ -517,7 +519,7 @@ cells <- cbind(cells, do.call(rbind, lapply(seq_len(nrow(cells)),
 
 
 
-Table: **Table 1.** The seven simulated cells. `top` and `bot` are the true upper and lower asymptotes of the growth rate; `prop. negative` is the proportion of the 70 design points whose true mean growth rate is at or below zero. The true `nec` is 1.3 in every cell.
+Table: **Table 2.** The seven simulated cells. `top` and `bot` are the true upper and lower asymptotes of the growth rate; `prop. negative` is the proportion of the 70 design points whose true mean growth rate is at or below zero. The true `nec` is 1.3 in every cell.
 
 |Cell | delta| top factor|    R|   top|    bot| max conc.| true ErC10| true ErC50| control CV| prop. negative|
 |:----|-----:|----------:|----:|-----:|------:|---------:|----------:|----------:|----------:|--------------:|
@@ -531,7 +533,7 @@ Table: **Table 1.** The seven simulated cells. `top` and `bot` are the true uppe
 
 
 
-Three features of Table 1 are important for interpreting the results below.
+Three features of Table 2 are important for interpreting the results below.
 First, the true ErC10 and ErC50 depend only on `delta`, so `p1` to `p4` share
 one estimand and differ only in how precisely it can be measured. Second, the
 proportion of negative true means is one in seven in all cells except `ctl`,
@@ -599,7 +601,7 @@ ggplot(subset(point_data, x > 0), aes(x = x, y = y)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-cell-curves-1.png" alt="**Figure 1.** The seven simulated cells. Points are one simulated dataset per cell; the solid line is the true curve; the dashed horizontal line is zero growth. Vertical lines mark the true ErC10 (dotted) and ErC50 (dashed). Panels are labelled with the cell name, its design factors and the control coefficient of variation it realises." width="100%" />
+<img src="vignette-fig-cell-curves-1.png" alt="Seven panels, one for each simulated cell, each showing one simulated dataset of specific growth rate against concentration on a log axis, with the true curve and vertical lines at the true ErC10 and ErC50." width="100%" />
 <p class="caption">**Figure 1.** The seven simulated cells. Points are one simulated dataset per cell; the solid line is the true curve; the dashed horizontal line is zero growth. Vertical lines mark the true ErC10 (dotted) and ErC50 (dashed). Panels are labelled with the cell name, its design factors and the control coefficient of variation it realises.</p>
 </div>
 
@@ -610,7 +612,7 @@ ggplot(subset(point_data, x > 0), aes(x = x, y = y)) +
 
 
 
-The tables and figures below summarise each cell over its 100 realisations, and
+Figures 3 to 6 and Table 3 summarise each cell over its 100 realisations, and
 such a summary does not show what a convention does to an individual dataset.
 We therefore also fitted all six conventions to a single simulated dataset from
 `p1`, the noisiest cell tested, in which
@@ -646,7 +648,7 @@ ggplot(panel_fit, aes(x = x)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-one-dataset-1.png" alt="**Figure 2.** One simulated dataset from cell `p1`, fitted under each of the six conventions. Points are the data each convention was given; open symbols mark the 11 observations it altered or dropped, drawn at zero by the four conventions that substitute and at their measured values under `deleted`, which discards those rows. `measured` alters none, so nothing in its panel is marked. The coloured line is the model-averaged posterior median and the band its 95% credible interval; the black line is the true curve. The dashed horizontal line is zero growth and the dashed vertical line the true ErC50. The controls sit at a concentration of zero and have no position on a log axis, so they are not drawn; every fit uses them." width="100%" />
+<img src="vignette-fig-one-dataset-1.png" alt="Six panels, one for each convention, each showing one simulated dataset from cell p1 with the model-averaged curve, its credible band and the true curve, against concentration on a log axis." width="100%" />
 <p class="caption">**Figure 2.** One simulated dataset from cell `p1`, fitted under each of the six conventions. Points are the data each convention was given; open symbols mark the 11 observations it altered or dropped, drawn at zero by the four conventions that substitute and at their measured values under `deleted`, which discards those rows. `measured` alters none, so nothing in its panel is marked. The coloured line is the model-averaged posterior median and the band its 95% credible interval; the black line is the true curve. The dashed horizontal line is zero growth and the dashed vertical line the true ErC50. The controls sit at a concentration of zero and have no position on a log axis, so they are not drawn; every fit uses them.</p>
 </div>
 
@@ -714,7 +716,7 @@ bias_plot(precision, c("ErC10", "ErC50"))
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-precision-bias-1.png" alt="**Figure 3.** Relative bias in the estimated ErC10 and ErC50 against the control coefficient of variation, which decreases to the right as the experiment becomes more precise. Each point summarises 100 simulated datasets. The dashed line is zero bias." width="100%" />
+<img src="vignette-fig-precision-bias-1.png" alt="Relative bias in the ErC10 and ErC50 of each convention against the control coefficient of variation, in panels grouped by how each convention treats the zero boundary." width="100%" />
 <p class="caption">**Figure 3.** Relative bias in the estimated ErC10 and ErC50 against the control coefficient of variation, which decreases to the right as the experiment becomes more precise. Each point summarises 100 simulated datasets. The dashed line is zero bias.</p>
 </div>
 
@@ -821,7 +823,7 @@ ggplot(design_cells, aes(x = rel_bias, y = arm, colour = arm)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-design-bias-1.png" alt="**Figure 4.** Relative bias in the three cells that change the truth or the design rather than the measurement precision, all at a control coefficient of variation of 9.6%. `d2` and `d8` change how far the true curve descends below zero; `ctl` stops the concentration series at the zero crossing, leaving about two negative observations in seventy for a convention to act on." width="100%" />
+<img src="vignette-fig-design-bias-1.png" alt="Relative bias in the ErC10, ErC50 and NSEC of each convention, in rows for the cells d2, d8 and ctl." width="100%" />
 <p class="caption">**Figure 4.** Relative bias in the three cells that change the truth or the design rather than the measurement precision, all at a control coefficient of variation of 9.6%. `d2` and `d8` change how far the true curve descends below zero; `ctl` stops the concentration series at the zero crossing, leaving about two negative observations in seventy for a convention to act on.</p>
 </div>
 
@@ -875,7 +877,7 @@ cov_plot(precision, c("ErC10", "ErC50"))
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-precision-coverage-1.png" alt="**Figure 5.** Proportion of 95% credible intervals containing the true ErC10 or ErC50, against the control coefficient of variation. The dashed line is nominal coverage." width="100%" />
+<img src="vignette-fig-precision-coverage-1.png" alt="Coverage of the 95 per cent credible intervals of the ErC10 and ErC50 for each convention against the control coefficient of variation, with a dashed line at the nominal coverage." width="100%" />
 <p class="caption">**Figure 5.** Proportion of 95% credible intervals containing the true ErC10 or ErC50, against the control coefficient of variation. The dashed line is nominal coverage.</p>
 </div>
 
@@ -955,7 +957,7 @@ ggplot(nsec_long, aes(x = cv_f, y = value, colour = arm, group = arm)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-nsec-precision-1.png" alt="**Figure 6.** Relative bias in the estimated NSEC against the true `nec` of 1.3 (upper row) and the proportion of 95% credible intervals containing it (lower row), against the control coefficient of variation. The dashed lines are zero bias and nominal coverage. A correctly specified approach stays on zero bias as the residual error falls; a misspecified one departs further the more precise the experiment becomes." width="100%" />
+<img src="vignette-fig-nsec-precision-1.png" alt="Relative bias and interval coverage of the NSEC for each convention against the control coefficient of variation." width="100%" />
 <p class="caption">**Figure 6.** Relative bias in the estimated NSEC against the true `nec` of 1.3 (upper row) and the proportion of 95% credible intervals containing it (lower row), against the control coefficient of variation. The dashed lines are zero bias and nominal coverage. A correctly specified approach stays on zero bias as the residual error falls; a misspecified one departs further the more precise the experiment becomes.</p>
 </div>
 
@@ -1028,7 +1030,7 @@ explains the biases above.
 
 
 
-Table: **Table 2.** Mean model weight on the generating equation `nec4param` across the precision sweep, averaged over 100 realisations per cell. The remaining weight is spread over the other eleven to thirteen equations in the candidate set.
+Table: **Table 3.** Mean model weight on the generating equation `nec4param` across the precision sweep, averaged over 100 realisations per cell. The remaining weight is spread over the other eleven to thirteen equations in the candidate set.
 
 |Convention | p1 (CV 9.6%)| p2 (CV 6.7%)| p3 (CV 2.8%)| p4 (CV 1.9%)|
 |:----------|------------:|------------:|------------:|------------:|
@@ -1043,7 +1045,7 @@ Table: **Table 2.** Mean model weight on the generating equation `nec4param` acr
 
 Given the measurements as recorded, model averaging identifies the generating
 equation, and does so more clearly as the experiment becomes more precise
-(Table 2): `nec4param` receives
+(Table 3): `nec4param` receives
 0.51
 of the weight at a control coefficient of variation of 9.6% and
 0.85
@@ -1098,7 +1100,7 @@ The four tests are included in `bayesnec` as the `alga` data. Two are tests on
 *Cladocopium proliferum* (a coral endosymbiont) over seven days, and two are on
 *Rhodomonas salina* over three days, with each species exposed to two
 contaminants on undisclosed and mutually incomparable concentration scales. The
-summary of the datasets in Table 3 is computed from the data that ship with the
+summary of the datasets in Table 4 is computed from the data that ship with the
 package, so it describes whichever version you have installed.
 
 
@@ -1133,7 +1135,7 @@ datasets <- alga |>
 
 
 
-Table: **Table 3.** The four case-study datasets, computed from the `alga` data that ship with the package. `Below limit` counts the rows whose population fell below the counting limit, for which the source substituted a zero. All four have a substantial proportion of observations at or below zero growth, so all four are in the regime where Section 5 applies.
+Table: **Table 4.** The four case-study datasets, computed from the `alga` data that ship with the package. `Below limit` counts the rows whose population fell below the counting limit, for which the source substituted a zero. All four have a substantial proportion of observations at or below zero growth, so all four are in the regime where Section 5 applies.
 
 |                       |c_proliferum |c_proliferum2 |r_salina |r_salina2 |
 |:----------------------|:------------|:-------------|:--------|:---------|
@@ -1155,7 +1157,7 @@ At the highest concentrations in both *Rhodomonas* tests the population fell
 below the counting limit of 10 cells per mL, so the density is recorded as zero
 and the specific growth rate is *undefined*, not negative. These rows are
 flagged `sgr_source == "substituted"` in `alga` (16 on `r_salina` and 4 on
-`r_salina2`, Table 3). The *Cladocopium* tests have no such rows, and their
+`r_salina2`, Table 4). The *Cladocopium* tests have no such rows, and their
 negative values are measurements.
 
 Because there is no measured value to retain in these rows, each convention
@@ -1248,7 +1250,7 @@ ggplot(case_ratios, aes(x = r, y = arm, colour = arm, shape = usable)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-real-ratios-1.png" alt="**Figure 7.** Estimated ErC10, ErC50 and NSEC from each convention on the four real datasets, expressed as a ratio to the `measured` analysis of the same dataset, with 95% credible intervals. The vertical line at 1 is exact agreement. Open symbols mark estimates flagged as unusable, meaning the interval reached an edge of the tested concentration range, where the bound is the design rather than the data, or collapsed to a point. Intervals extending past the plotted range are clipped at the panel edge." width="100%" />
+<img src="vignette-fig-real-ratios-1.png" alt="The ErC10, ErC50 and NSEC of each convention on four real datasets, as ratios to the measured analysis with 95 per cent credible intervals, on a log axis with a dashed line at 1." width="100%" />
 <p class="caption">**Figure 7.** Estimated ErC10, ErC50 and NSEC from each convention on the four real datasets, expressed as a ratio to the `measured` analysis of the same dataset, with 95% credible intervals. The vertical line at 1 is exact agreement. Open symbols mark estimates flagged as unusable, meaning the interval reached an edge of the tested concentration range, where the bound is the design rather than the data, or collapsed to a point. Intervals extending past the plotted range are clipped at the panel edge.</p>
 </div>
 
@@ -1279,7 +1281,7 @@ of them.
 
 
 
-Table: **Table 4.** Total model weight on the six equations whose lower asymptote is fixed at zero, for each convention on each dataset.
+Table: **Table 5.** Total model weight on the six equations whose lower asymptote is fixed at zero, for each convention on each dataset.
 
 |Convention | c_proliferum| c_proliferum2| r_salina| r_salina2|
 |:----------|------------:|-------------:|--------:|---------:|
@@ -1297,11 +1299,11 @@ Each fit is an average over thirteen or fourteen equations, and on two datasets
 a substantial share of the weight is on equations that mixed poorly. For each
 fit, the transcribed table records the weight held by equations whose tail
 effective sample size fell below 400, which is the level at which the bounds of
-a 95% interval are no longer reliably estimated (Table 5).
+a 95% interval are no longer reliably estimated (Table 6).
 
 
 
-Table: **Table 5.** Model weight held by equations whose tail effective sample size fell below 400, for the fits where it exceeds 0.01. Fits not listed hold essentially none. In the simulation the largest such figure in any cell and convention is under 0.005.
+Table: **Table 6.** Model weight held by equations whose tail effective sample size fell below 400, for the fits where it exceeds 0.01. Fits not listed hold essentially none. In the simulation the largest such figure in any cell and convention is under 0.005.
 
 |Dataset      |Convention | weight on tail ESS < 400|
 |:------------|:----------|------------------------:|
@@ -1324,7 +1326,7 @@ an equation that did not converge.
 
 Third, the weight on the zero-asymptote equations, which Section 5.7 identifies
 as a diagnostic for flooring under an unbounded family, can be computed here
-because it needs no truth (Table 4). Averaged over the four datasets `floored`
+because it needs no truth (Table 5). Averaged over the four datasets `floored`
 places 61% of its weight
 on these equations, against
 0% under `measured` and
@@ -1496,7 +1498,7 @@ the result tables from which all figures here are transcribed.
 
 All figures quoted are transcribed from the output of the compendium at the
 commit named in its bibliography entry, i.e. `results/metrics.csv` for the
-simulation, `results/weights.csv` for the model weights of Table 2, and
+simulation, `results/weights.csv` for the model weights of Table 3, and
 `results/case_estimates.csv` for Section 6. The fits were run against `bayesnec`
 at commit `9269bf6d`, as recorded in the compendium's `hpc/bayesnec.lock`,
 inside the container identified by the compendium's `hpc/image.lock`, which
@@ -1525,7 +1527,7 @@ conventions, each an average over thirteen or fourteen equations, take about
 fifteen hours, which is too long to run on a workstation whenever the article
 is built. The case-study estimates therefore describe the pinned commit, as the
 simulation does, and not the version of `bayesnec` installed with this article.
-However, Table 3, which describes the four datasets themselves, is computed at
+However, Table 4, which describes the four datasets themselves, is computed at
 build time from the `alga` data that ship with the package, and therefore does
 reflect your installation.
 
