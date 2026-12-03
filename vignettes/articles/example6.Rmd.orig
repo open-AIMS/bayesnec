@@ -48,7 +48,9 @@ A hurdle model retains both processes by splitting the likelihood into a
 response component, which describes the measurement made on the units that
 provided one, and a zero-probability component, which describes whether a unit
 provided a measurement at all. It therefore gives three toxicity estimates where
-the conventional analysis gives one.
+the conventional analysis gives one (Table 1).
+
+Table: **Table 1.** The three endpoints of a hurdle model, the question each answers, and the value of `which` that selects it in `bayesnec`.
 
 | endpoint | question | in `bayesnec` |
 |---|---|---|
@@ -121,7 +123,7 @@ lowest dose tested, 0.001) inside the call to `crf()`, which is far enough below
 it to be read as a control and close enough not to stretch the fitted range.
 Because the transformation
 is written in the formula, `bayesnec` returns the estimates and plots on the
-dose scale (see the [Single model usage][e1] vignette). The figures below draw
+dose scale (see the [Single model usage][e1] vignette). Figures 1 to 4 draw
 dose on this log scale, with the control one decade below the lowest dose.
 
 ```{r dose-axis}
@@ -132,7 +134,7 @@ dose_axis <- scale_x_continuous(
 )
 ```
 
-```{r nassarius-plot, fig.width = 6, fig.asp = 0.6, fig.cap = "Growth of the snails in the test of contaminant D. A death is recorded as a growth of zero. Points are jittered horizontally."}
+```{r nassarius-plot, fig.width = 6, fig.asp = 0.6, fig.alt = "Growth of each snail against dose on a log axis, with snails that died drawn at zero in a second colour.", fig.cap = "**Figure 1.** Growth of the snails in the test of contaminant D, against dose on a log scale with the control at 0. A death (orange) is recorded as a growth of zero. Points are jittered horizontally."}
 ggplot(snails, aes(x = log(dose + off), y = growth, colour = alive == 0)) +
   geom_point(alpha = 0.5,
              position = position_jitter(width = 0.1, height = 0, seed = 1)) +
@@ -155,13 +157,13 @@ early <- snails$alive == 0 & snails$dose < 10
 
 Growth declines gradually across the series, from a mean of `r growth_at(0)`
 in the controls to `r growth_at(1)` at a dose of 1 and `r growth_at(15)` at
-`r top_survivor`, the highest dose at which any snail survived (figure above).
+`r top_survivor`, the highest dose at which any snail survived (Figure 1).
 Mortality, in contrast, is concentrated at the top of the series. At doses below
 10, `r sum(early)` snails died, spread over
 `r length(unique(snails$dose[early]))` doses with no trend with dose, whereas
 `r dead_at(10)` died at 10, `r dead_at(15)` of the `r sum(snails$dose == 15)` at
 15, and all `r sum(snails$dose == 20)` at 20. These deaths appear as zeros along
-the bottom of the plot. No survivor has a growth at or below zero (the smallest
+the bottom of Figure 1. No survivor has a growth at or below zero (the smallest
 is `r signif(min(snails$growth[snails$alive == 1]), 2)`), so the growth of the
 survivors can be fitted with a Gamma distribution as recorded.
 
@@ -178,7 +180,7 @@ joint route*.
 Each component can be given its own equation: `crf()` names the equation for
 growth, and its `survival` argument names the equation for survival. We begin with one
 equation for each. Growth declines gradually from the lowest doses and is still
-declining at `r top_survivor` (figure above), and we give it the smooth equation
+declining at `r top_survivor` (Figure 1), and we give it the smooth equation
 `ecxll3`, a three-parameter log-logistic equation that falls to zero without
 estimating a lower asymptote. Survival, in contrast, changes little up to a dose
 of 10 before it falls to zero, and we give it the threshold equation
@@ -295,9 +297,9 @@ dose, on which the ten lowest doses fall within the first twentieth of the
 width. With `x_scale = "fitted"`, `autoplot()` instead spaces the curves and the
 observations on the scale of the fit, `log(dose + 0.001 / 10)`, and labels the
 axis in dose, including the control at zero. It also marks the no-effect
-estimate of each endpoint, and with `ecx = TRUE` the EC10 (figure below).
+estimate of each endpoint, and with `ecx = TRUE` the EC10 (Figure 2).
 
-```{r plot-factorised, fig.width = 10, fig.asp = 0.4, out.width = "100%", fig.cap = "The combined endpoint (response per individual exposed), growth (response of survivors) and survival of the factorised fit, with the median and 95% credible band of each curve. Grey vertical lines mark the no-effect estimate and its credible limits; blue lines mark the EC10 and its limits. The deaths are the zeros along the bottom of the combined panel, and they are absent from the growth panel. The survival panel shows the proportion surviving at each dose."}
+```{r plot-factorised, fig.width = 10, fig.asp = 0.4, out.width = "100%", fig.alt = "Three panels, the combined endpoint, growth of survivors and survival against dose, each with the observations, the fitted curve, its credible band and vertical lines for the no-effect estimate and the EC10.", fig.cap = "**Figure 2.** The combined endpoint (response per individual exposed), growth (response of survivors) and survival of the factorised fit of `ecxll3` to growth and `nec3param` to survival, with the median and 95% credible band of each curve. Grey vertical lines mark the no-effect estimate and its credible limits; blue lines mark the EC10 and its limits. The deaths are the zeros along the bottom of the combined panel, and they are absent from the growth panel. The survival panel shows the proportion surviving at each dose."}
 autoplot(fit_f, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose")
 ```
 
@@ -306,7 +308,7 @@ The growth estimates are between the doses of `r growth_bracket[1]` and
 series, whereas the survival estimates are between `r survival_bracket[1]` and
 `r survival_bracket[2]`, over which survival falls from
 `r survival_at(survival_bracket[1])` to `r survival_at(survival_bracket[2])`
-(table and figure above). For example, the EC50 is
+(the table above and Figure 2). For example, the EC50 is
 `r sig2(summary_f$ecs$growth$ec50[[1]])` for growth and
 `r sig2(summary_f$ecs$survival$ec50[[1]])` for survival. On the combined
 curve, however, `r combined_ec_text`, and the combined curve follows the growth
@@ -502,13 +504,13 @@ sampled NEC, `"nsec"` where every draw is an NSEC, and `"n(s)ec"` where the
 draws mix the two.
 
 `autoplot()` draws the model-averaged curves of the screened sets with the
-arguments used for the single factorised fit (figure below). `bayesnec` forms
+arguments used for the single factorised fit (Figure 3). `bayesnec` forms
 each averaged curve from the posterior draws of the equations in its set, taken
 in proportion to their weights, so its credible band includes the uncertainty
 about the form of the curve as well as that about the parameters of each
 equation.
 
-```{r plot-manec, fig.width = 10, fig.asp = 0.4, out.width = "100%", fig.cap = "The model-averaged combined endpoint (response per individual exposed), growth (response of survivors) and survival of the screened sets, with the median and 95% credible band of each curve. Grey vertical lines mark the no-effect estimate and its credible limits; blue lines mark the EC10 and its limits. Points are the growth of each snail in the combined panel, with the deaths as zeros, the growth of the survivors in the growth panel, and the proportion surviving at each dose in the survival panel."}
+```{r plot-manec, fig.width = 10, fig.asp = 0.4, out.width = "100%", fig.alt = "Three panels, the model-averaged combined endpoint, growth of survivors and survival against dose, each with the observations, the curve, its credible band and vertical lines for the no-effect estimate and the EC10.", fig.cap = "**Figure 3.** The model-averaged combined endpoint (response per individual exposed), growth (response of survivors) and survival of the screened sets, with the median and 95% credible band of each curve. Grey vertical lines mark the no-effect estimate and its credible limits; blue lines mark the EC10 and its limits. Points are the growth of each snail in the combined panel, with the deaths as zeros, the growth of the survivors in the growth panel, and the proportion surviving at each dose in the survival panel."}
 autoplot(fit_ms, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose")
 ```
 
@@ -580,7 +582,9 @@ concentration-response curve, with the block name as a prefix on each of its
 non-linear parameters (e.g. `top` belongs to the response block and `hutop` to
 the survival block). Because the likelihood factorises, the factorised and
 joint routes give equivalent inference, so the choice between them depends on
-what each can fit.
+what each can fit (Table 2).
+
+Table: **Table 2.** The factorised and joint routes to a hurdle model compared.
 
 | | factorised (`bnec_hurdle`) | joint (`family = "hurdle_gamma"`) |
 |---|---|---|
@@ -755,10 +759,10 @@ priors, so they estimate one posterior, `r route_note`. `r joint_note`
 `r route_conclusion`
 
 `autoplot()` takes the same `which` argument for a joint fit as for a
-factorised one, so the joint refit is drawn as the factorised pair was (figure
-below).
+factorised one, so the joint refit is drawn as the factorised pair was (Figure
+4).
 
-```{r plot-joint, fig.width = 10, fig.asp = 0.4, out.width = "100%", fig.cap = "The combined endpoint (response per individual exposed), growth (response of survivors) and survival of the joint refit, with the median and 95% credible band of each curve. Grey vertical lines mark the no-effect estimate of each panel and its credible limits; blue lines mark the EC10 and its limits. Points are as in the figure of the model average."}
+```{r plot-joint, fig.width = 10, fig.asp = 0.4, out.width = "100%", fig.alt = "Three panels, the combined endpoint, growth of survivors and survival of the joint refit against dose, each with the observations, the curve, its credible band and vertical lines for the no-effect estimate and the EC10.", fig.cap = "**Figure 4.** The combined endpoint (response per individual exposed), growth (response of survivors) and survival of the joint refit of the selected combination, whose equations are named in the panel titles, with the median and 95% credible band of each curve. Grey vertical lines mark the no-effect estimate of each panel and its credible limits; blue lines mark the EC10 and its limits. Points are as in Figure 3."}
 autoplot(fit_j, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose",
          point_alpha = 0.25)
 ```
@@ -782,9 +786,9 @@ refit, `r ci_text(nsec_j)`, and the blue lines its combined EC10, and the EC10
 of each block is in the table above. At a dose of 15, where
 survival has fallen to about half its control value, the median expected growth
 per snail exposed is `r sig2(joint_15)` for the joint
-refit and `r sig2(ma_15)` for the model average (figure in *Model averaging*),
+refit and `r sig2(ma_15)` for the model average (Figure 3),
 against `r sig2(combined_15)` for the single factorised fit of `ecxll3` with
-`nec3param` (figure in *Endpoints of the factorised fit*). `r joint_ma_note`
+`nec3param` (Figure 2). `r joint_ma_note`
 
 The model average gives a growth EC10 of `r sig2(ma_growth[[1]])`
 (`r sig2(ma_growth[[2]])`–`r sig2(ma_growth[[3]])`), against
@@ -1052,7 +1056,7 @@ zib_growth_64 <- median(posterior_epred(zib_f, which = "growth", newdata = at_64
 zib_combined_64 <- median(posterior_epred(zib_f, newdata = at_64))
 ```
 
-`autoplot()` draws the three curves of the factorised fit (figure below), and
+`autoplot()` draws the three curves of the factorised fit (Figure 5), and
 with `ecx = TRUE` and `ecx_val = 50` it marks the EC50 of each panel beside the
 no-effect estimate it draws by default. On the `log1p` axis, which is
 `log(x + 1)` and so the scale of the fit, the control and the doses of the
@@ -1062,7 +1066,7 @@ cultures crash. At 64, for example, the median proportion
 achieved by cultures that grew is `r sig2(zib_growth_64)`, whereas the
 expected proportion per culture started is `r sig2(zib_combined_64)`.
 
-```{r zib-plot, fig.width = 10, fig.asp = 0.38, out.width = "100%", fig.cap = "The simulated hurdle Beta. The combined endpoint (response per individual exposed) is the expected proportion per culture started, growth (response of survivors) the proportion achieved by cultures that grew, and survival the probability of a culture growing at all. Grey vertical lines mark the NEC of each panel and its credible limits (on the combined panel, the per-draw minimum of the growth and survival NECs), and blue lines the EC50 and its limits. Concentration is drawn on a log(x + 1) axis, the scale of the fit."}
+```{r zib-plot, fig.width = 10, fig.asp = 0.38, out.width = "100%", fig.alt = "Three panels, the combined endpoint, growth of cultures that grew and the probability of growing, against concentration on a log axis, each with the observations, the curve, its credible band and vertical lines for the NEC and the EC50.", fig.cap = "**Figure 5.** The simulated hurdle Beta, fitted by the factorised route with `nec3param` for both components. The combined endpoint (response per individual exposed) is the expected proportion per culture started, growth (response of survivors) the proportion achieved by cultures that grew, and survival the probability of a culture growing at all. Grey vertical lines mark the NEC of each panel and its credible limits (on the combined panel, the per-draw minimum of the growth and survival NECs), and blue lines the EC50 and its limits. Concentration is drawn on a `log(x + 1)` axis, the scale of the fit."}
 autoplot(zib_f, which = "all", ecx = TRUE, ecx_val = 50,
          xlab = "Concentration") +
   scale_x_continuous(transform = "log1p",
@@ -1167,13 +1171,15 @@ computed on the processed data can do so. This is the second thing to establish,
 and it is a question of provenance (i.e. how the data were recorded and
 prepared), not of computation.
 
+Table: **Table 3.** The state behind a recorded zero, its true value, and the kind of zero it produces.
+
 | state | true value | kind of zero |
 |---|---|---|
 | individual died / replicate failed | undefined | **structural** |
 | individual shrank / population declined | negative | **floored** — a substituted value |
 | no measurable change | ≈ 0 | **genuine** |
 
-A hurdle model assumes structural zeros. Growth endpoints, however, frequently
+A hurdle model assumes structural zeros (Table 3). Growth endpoints, however, frequently
 contain floored zeros, because negative growth rates, yields or increments are
 routinely replaced with 0, or nudged to a small positive value, so that a
 zero-bounded family will accept them. Three things go wrong at once when a
@@ -1221,14 +1227,16 @@ change the function, not the values.
 The phrase is precise, and not rhetorical. Write `µ(x)` for the fitted mean at
 concentration `x`, `σ` for the residual scale and `f` for the density. For a
 unit whose growth was measured as some negative value `y`, keeping the value and
-flooring it contribute differently to the likelihood:
+flooring it contribute differently to the likelihood (Table 4).
+
+Table: **Table 4.** The likelihood contribution of a unit whose growth was measured as a negative value `y`, when the value is kept and when it is floored to zero.
 
 | treatment | contribution | what it asserts |
 |---|---|---|
 | keep `y`, on a real-line scale | `f(y; µ(x), σ)` | the true value **is** `y` — true |
 | floor to zero | `f(0; µ(x), σ)` | the true value **is** 0 — false |
 
-The first row is the remedy the guideline points to (i.e. keep the value, and
+The first row of Table 4 is the remedy the guideline points to (i.e. keep the value, and
 choose a regression function able to accommodate it). Its contribution is
 largest when `µ(x)` is near `y`, so the fitted curve is free to follow the data
 down. Flooring (the second row) replaces this with a contribution that is

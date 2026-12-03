@@ -123,11 +123,11 @@ ggplot(herbicide, aes(x = concentration, y = fvfm, colour = herbicide)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-herbicide-raw-1.png" alt="plot of chunk exmp4-herbicide-raw" width="72%" />
-<p class="caption">plot of chunk exmp4-herbicide-raw</p>
+<img src="vignette-fig-exmp4-herbicide-raw-1.png" alt="Effective quantum yield against herbicide concentration on a log axis, in seven panels, one for each herbicide." width="72%" />
+<p class="caption">**Figure 1.** Effective quantum yield of the symbionts of *Seriatopora hystrix* against concentration, in one panel for each of the seven herbicides in `herbicide`. Each point is one reading. The concentration axis is on a log scale and differs between panels.</p>
 </div>
 
-Effective quantum yield declines with concentration for all seven herbicides,
+Effective quantum yield declines with concentration for all seven herbicides (Figure 1),
 although the concentration at which it does so differs by about two orders of
 magnitude among them. For example, yield is at half its lowest-dose mean by
 1 µg/L of irgarol and 3 µg/L of diuron or ametryn, against 100 µg/L of
@@ -212,7 +212,7 @@ The screen removes `ecxll5` for atrazine and simazine, and `ecxwb2` for simazine
 
 `summary()` on a `bayesnecgroupfit` prints a full summary for each level, which
 for seven herbicides is several hundred lines. Here we collate only the model
-weights, to show which equations each herbicide supports.
+weights, to show which equations each herbicide supports (Figure 2).
 
 
 ``` r
@@ -236,14 +236,14 @@ ggplot(herb_wi, aes(x = herbicide, y = equation, fill = wi)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-herb-weights-1.png" alt="plot of chunk exmp4-herb-weights" width="85%" />
-<p class="caption">plot of chunk exmp4-herb-weights</p>
+<img src="vignette-fig-exmp4-herb-weights-1.png" alt="A grid of tiles giving the model weight of each equation of the decline set for each of the seven herbicides, shaded from white to dark green." width="85%" />
+<p class="caption">**Figure 2.** The model weight of each equation of the screened `"decline"` set (rows) for each herbicide (columns), shaded from white (0) to dark green (1). Cells with a weight of 0.05 or more are labelled with it, and the equations are ordered by their total weight across the herbicides.</p>
 </div>
 
 
 
 The herbicides differ in which equations describe them. For example, tebuthiuron puts 0.52 of its weight on `ecxwb2p3`, which receives no more than 0.12 for any other herbicide, and atrazine puts 0.63 of its weight on `ecxwb1`, which receives no more than 0.28 for any other herbicide.
-The number of equations given a weight of 0.05 or more (the labelled cells) is
+The number of equations given a weight of 0.05 or more (the labelled cells of Figure 2) is
 3 for ametryn, atrazine and tebuthiuron, 4 for hexazinone and irgarol, and 5 for diuron and simazine. No herbicide gives `nec3param` or `nec4param` a weight of 0.05 or more. This suggests that fitting the levels
 separately is appropriate here, because the curve they would be shrunk towards
 is not one the data agree on.
@@ -266,11 +266,11 @@ ggplot(ggbnec_data(fits_herb), aes(x = x_e, colour = panel, fill = panel)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-herbicides-1.png" alt="plot of chunk exmp4-herbicides" width="72%" />
-<p class="caption">plot of chunk exmp4-herbicides</p>
+<img src="vignette-fig-exmp4-herbicides-1.png" alt="Effective quantum yield against herbicide concentration on a log axis, in seven panels, each with the model-averaged curve, its credible band and three vertical lines for the N(S)EC." width="72%" />
+<p class="caption">**Figure 3.** The model-averaged fit of the screened `"decline"` set to each herbicide, in one panel for each. Points are the readings, the dashed line and band are the posterior median and 95% credible interval of the fitted curve, and the three grey vertical lines are the median N(S)EC and its 95% credible interval. The concentration axis is on a log scale and differs between panels.</p>
 </div>
 
-The fitted band follows the observations down for each herbicide, with the
+In Figure 3, the fitted band follows the observations down for each herbicide, with the
 N(S)EC (grey lines, the median and 95% credible interval) at or a little before
 the concentration where the points leave the control level. The N(S)EC is the
 model-averaged no-effect estimate, based mainly on the NEC where threshold
@@ -344,7 +344,7 @@ herb_sum[, c("model", "median_text", "lower_text", "upper_text",
 
 
 
-The N(S)EC estimates span a factor of about 79, from irgarol at 0.134 µg/L (0.106–0.177) and diuron at 0.152 (0.11–0.195), through ametryn at 0.191, hexazinone at 0.62 and atrazine at 1.12, to simazine at 4.24 and tebuthiuron at 10.6 (4.23–13.7). The density below uses finite draws only. Across the seven
+The N(S)EC estimates span a factor of about 79, from irgarol at 0.134 µg/L (0.106–0.177) and diuron at 0.152 (0.11–0.195), through ametryn at 0.191, hexazinone at 0.62 and atrazine at 1.12, to simazine at 4.24 and tebuthiuron at 10.6 (4.23–13.7). The densities in Figure 4 use finite draws only. Across the seven
 herbicides, 0 draws lie below and
 0 lie above their prediction ranges.
 
@@ -364,13 +364,13 @@ ggplot(data = herb_post, mapping = aes(x = value)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-cmp-herbicides-1.png" alt="plot of chunk exmp4-cmp-herbicides" width="95%" />
-<p class="caption">plot of chunk exmp4-cmp-herbicides</p>
+<img src="vignette-fig-exmp4-cmp-herbicides-1.png" alt="Overlaid posterior densities of the N(S)EC of the seven herbicides on a log concentration axis." width="95%" />
+<p class="caption">**Figure 4.** Posterior densities of the N(S)EC of each herbicide, from `compare_posterior()`, on a log axis. Draws beyond the prediction range of a herbicide are omitted.</p>
 </div>
 
 
 
-This is the display shown in Figure 11 of @fisher2024. Irgarol and diuron, the most potent of the herbicides, overlap substantially: their intervals run from 0.106 to 0.177 and from 0.11 to 0.195 µg/L. The
+Figure 4 is the display shown in Figure 11 of @fisher2024. Irgarol and diuron, the most potent of the herbicides, overlap substantially: their intervals run from 0.106 to 0.177 and from 0.11 to 0.195 µg/L. The
 posteriors also differ in width as much as in position. For example, the interval for irgarol spans a factor of 1.7 from end to end and that for diuron a factor of 1.8, against 11.1 for simazine and 8.3 for atrazine.
  The posteriors of ametryn, atrazine, hexazinone, simazine and tebuthiuron have a second mode, near 0.62, 1.7, 0.61, 10 and 7.4 µg/L respectively. A model-averaged posterior is a mixture, and an equation with
 little weight that places its threshold elsewhere can appear as a second mode
@@ -666,11 +666,11 @@ rbind(data.frame(endpoint = "colour (proportion)", ggbnec_data(fits_colour)),
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-coral-fits-1.png" alt="plot of chunk exmp4-coral-fits" width="95%" />
-<p class="caption">plot of chunk exmp4-coral-fits</p>
+<img src="vignette-fig-exmp4-coral-fits-1.png" alt="Two panels, colour and yield against diuron concentration on a log axis, each with the observations and the model-averaged curve and credible band of each of three climate scenarios." width="95%" />
+<p class="caption">**Figure 5.** The model-averaged fits to the colour (left) and yield (right) of *Acropora millepora* under each climate scenario, on a log axis with the control drawn at 0.1 µg/L. Points are the observations, and each line and band are the posterior median and 95% credible interval of the fitted curve of one scenario.</p>
 </div>
 
-The scenarios appear to separate in colour and barely at all in yield. For example, mean
+In Figure 5, the scenarios appear to separate in colour and barely at all in yield. For example, mean
 colour at 2.9 µg/L is 0.724, 0.604 and 0.446 from 2018 to 2100, whereas mean
 yield differs between scenarios by at most 0.014 at
 each concentration below 9.6 µg/L.
@@ -707,7 +707,7 @@ coral_probs
 ```
 
 The posterior draws behind each probability are returned in `posterior_list`,
-with their censoring records. We plot the finite draws as densities, with one
+with their censoring records. We plot the finite draws as densities in Figure 6, with one
 panel for each endpoint and estimate.
 
 
@@ -746,16 +746,16 @@ ggplot(data = coral_post, mapping = aes(x = value)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-cmp-scenarios-1.png" alt="plot of chunk exmp4-cmp-scenarios" width="95%" />
-<p class="caption">plot of chunk exmp4-cmp-scenarios</p>
+<img src="vignette-fig-exmp4-cmp-scenarios-1.png" alt="Six panels of posterior densities, the EC50, EC10 and N(S)EC of colour and of yield, each with one density for each of three climate scenarios on a log concentration axis." width="95%" />
+<p class="caption">**Figure 6.** Posterior densities of the EC50, EC10 and N(S)EC (columns) of colour and yield (rows) under each climate scenario, from `compare_posterior()`, on a log axis with the control at 0.1 µg/L. Draws beyond the prediction range are omitted.</p>
 </div>
 
-The six density panels omit draws beyond the prediction range:
+The six panels of Figure 6 omit draws beyond the prediction range:
 colour EC50: 0 below and 0 above; colour EC10: 0 below and 0 above; colour N(S)EC: 0 below and 0 above; yield EC50: 0 below and 0 above; yield EC10: 0 below and 0 above; yield N(S)EC: 0 below and 0 above.
 
 
 
-For the colour EC50 (top left panel), the probability that the 2018 estimate is
+For the colour EC50 (top left panel of Figure 6), the probability that the 2018 estimate is
 the higher is 0.885 against the 2050
 scenario and 0.998 against the 2100
 scenario, where @flores2021 report 0.956 and 0.970. These could not be expected
@@ -788,7 +788,7 @@ against 1.7 to 4 µg/L for 2050), which is again
 likely to reflect the absence of observations between 2.9 and 9.6 µg/L.
 
 For yield, the EC50 posteriors of the three scenarios overlap almost completely
-(bottom left panel), with probabilities from
+(bottom left panel of Figure 6), with probabilities from
 0.36 to 0.43,
 which is consistent with the probabilities of 0.615 and 0.539 that @flores2021
 report for the yield EC50. None of the yield probabilities, for any of the three estimates, is below 0.05 or above 0.95. The model weights favour
@@ -835,8 +835,8 @@ ggplot(data = cmp_colour_fit$posterior_data) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-colour-fitted-1.png" alt="plot of chunk exmp4-colour-fitted" width="60%" />
-<p class="caption">plot of chunk exmp4-colour-fitted</p>
+<img src="vignette-fig-exmp4-colour-fitted-1.png" alt="The fitted colour curve and credible band of each of three climate scenarios against diuron concentration on a log axis." width="60%" />
+<p class="caption">**Figure 7.** The fitted colour curve of each climate scenario from `compare_posterior()` with `comparison = "fitted"`, as the posterior median (line) and 95% credible interval (band), on a log axis with the control at 0.1 µg/L.</p>
 </div>
 
 
@@ -852,19 +852,19 @@ ggplot(data = cmp_colour_fit$prob_diff) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp4-colour-prob-1.png" alt="plot of chunk exmp4-colour-prob" width="60%" />
-<p class="caption">plot of chunk exmp4-colour-prob</p>
+<img src="vignette-fig-exmp4-colour-prob-1.png" alt="The probability that the first scenario of each of three pairs has the higher fitted colour, against diuron concentration on a log axis, with a dashed line at 0.5." width="60%" />
+<p class="caption">**Figure 8.** The posterior probability that the fitted colour of the first scenario of each pair is the higher, at each concentration, from the comparison drawn in Figure 7. The dashed line marks a probability of 0.5.</p>
 </div>
 
 
 
-The fitted curves for the three scenarios start at a similar colour
+The fitted curves for the three scenarios (Figure 7) start at a similar colour
 (0.71 to
 0.73 at the control), and their medians
 fall 10 per cent below the control value in the order 2100 (1.4 µg/L), 2050 (2.4 µg/L) and 2018 (5.4 µg/L). The
 band for 2018 is widest at 8.9 µg/L, which is again likely
 to reflect the absence of observations between 2.9 and 9.6 µg/L. The probability
-that the 2018 curve is the higher first exceeds 0.9 at
+that the 2018 curve is the higher (Figure 8) first exceeds 0.9 at
 0.82 µg/L against the 2100 curve and at
 1.2 µg/L against the 2050 curve, and
 at the highest concentration it is

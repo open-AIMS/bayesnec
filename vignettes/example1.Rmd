@@ -230,13 +230,13 @@ autoplot(exp_1, xform = exp) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-binom-1.png" alt="plot of chunk exmp1-binom" width="60%" />
-<p class="caption">plot of chunk exmp1-binom</p>
+<img src="vignette-fig-exmp1-binom-1.png" alt="Proportion of successes against concentration on a log axis, with the binomial nec4param curve, its narrow credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 1.** `nec4param` fitted to `binom_data` with the binomial family. Points are the observed proportions of successes, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval. The concentration axis is on a log scale.</p>
 </div>
 
 There are many built in methods available for `brmsfit` objects and we encourage you to make use of these in full.
 
-The error bounds around the fit are narrower than the variability among the points, which suggests overdispersion (the data are more variable than this model fit predicts). For models whose response data are Binomial- or Poisson-distributed, an estimate of dispersion is provided by `bayesnec`, and this can be extracted using `exp_1$dispersion`. Values > 1 indicate overdispersion and values < 1 indicate underdispersion. In this case the overdispersion value is much bigger than 1, suggesting extreme overdispersion (meaning our model does not properly capture the true variability represented in this data). We would need to consider alternative ways of modelling this data using a different distribution, such as the Beta-Binomial.
+The credible band around the fit in Figure 1 is narrower than the variability among the points, which suggests overdispersion (the data are more variable than this model fit predicts). For models whose response data are Binomial- or Poisson-distributed, an estimate of dispersion is provided by `bayesnec`, and this can be extracted using `exp_1$dispersion`. Values > 1 indicate overdispersion and values < 1 indicate underdispersion. In this case the overdispersion value is much bigger than 1, suggesting extreme overdispersion (meaning our model does not properly capture the true variability represented in this data). We would need to consider alternative ways of modelling this data using a different distribution, such as the Beta-Binomial.
 
 
 ``` r
@@ -256,7 +256,7 @@ exp_1b <- bnec(suc | trials(tot) ~ crf(log(raw_x), model = "nec4param"),
                seed = 333)
 ```
 
-Fitting this data with the `beta_binomial` yields a much more realistic fit in terms of the confidence bounds (check `autoplot(exp_1b, xform = exp)`) and the spread in the data. Note that a dispersion estimate is not provided here, as overdispersion is only relevant for Poisson and Binomial data.
+Fitting these data with the `beta_binomial` yields a much more realistic fit in terms of the credible bands (Figure 2) and the spread in the data. Note that a dispersion estimate is not provided here, as overdispersion is only relevant for Poisson and Binomial data.
 
 
 
@@ -266,8 +266,8 @@ autoplot(exp_1b, xform = exp) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-bbinom-1.png" alt="plot of chunk exmp1-bbinom" width="60%" />
-<p class="caption">plot of chunk exmp1-bbinom</p>
+<img src="vignette-fig-exmp1-bbinom-1.png" alt="Proportion of successes against concentration on a log axis, with the beta-binomial nec4param curve, its credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 2.** `nec4param` fitted to `binom_data` with the beta-binomial family. Points are the observed proportions of successes, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval. The concentration axis is on a log scale.</p>
 </div>
 
 
@@ -364,7 +364,7 @@ round(c(linear = spacing_cv(conc),
 #>       1.72       0.58       0.44
 ```
 
-With the offset, the coefficient of variation of the gaps is 0.44, against 0.58 for `log(raw_x)`. An offset of one is chosen for convenience and not on any principle, although it is reasonable here because the concentrations span several orders of magnitude and the value one is within their range. Because the offset is written inside `crf()`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. The `xform` passed below is this inverse written out explicitly, and gives an identical figure. The concentration axis is drawn with `scale_x_continuous(transform = "log1p")`, which is the scale on which the model was fitted.
+With the offset, the coefficient of variation of the gaps is 0.44, against 0.58 for `log(raw_x)`. An offset of one is chosen for convenience and not on any principle, although it is reasonable here because the concentrations span several orders of magnitude and the value one is within their range. Because the offset is written inside `crf()`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. The `xform` passed below for Figure 3 is this inverse written out explicitly, and gives an identical figure. The concentration axis is drawn with `scale_x_continuous(transform = "log1p")`, which is the scale on which the model was fitted.
 
 
 ``` r
@@ -384,8 +384,8 @@ autoplot(exp_2, xform = function(x)exp(x) - 1) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-beta-1.png" alt="plot of chunk exmp1-beta" width="60%" />
-<p class="caption">plot of chunk exmp1-beta</p>
+<img src="vignette-fig-exmp1-beta-1.png" alt="Proportion against concentration on a log1p axis, with the Beta nec4param curve, its credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 3.** `nec4param` fitted to `prop_data` with the Beta family, with the predictor fitted as `log(raw_x + 1)`. Points are the observed proportions, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval. The concentration axis is on the `log1p` scale on which the model was fitted.</p>
 </div>
 
 ### Poisson data
@@ -437,8 +437,8 @@ autoplot(exp_3)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-poisson-1.png" alt="plot of chunk exmp1-poisson" width="60%" />
-<p class="caption">plot of chunk exmp1-poisson</p>
+<img src="vignette-fig-exmp1-poisson-1.png" alt="Simulated counts against concentration, with the Poisson nec4param curve, its credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 4.** `nec4param` fitted with the Poisson family to the simulated counts in `count_data`. Points are the counts, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval.</p>
 </div>
 
 ``` r
@@ -447,7 +447,7 @@ exp_3$dispersion
 #> 0.9614115 0.7338588 1.2965095 0.3903750
 ```
 
-The dispersion estimate (described in the Binomial example above) is close to one (0.96), as it should be for data simulated from a Poisson distribution, and the width of the credible bands is consistent with the spread of the points. We would also plot the model chains (with `plot(exp_3$fit)`) and the parameter estimates to check the fit.
+The dispersion estimate (described in the Binomial example above) is close to one (0.96), as it should be for data simulated from a Poisson distribution, and the width of the credible bands in Figure 4 is consistent with the spread of the points. We would also plot the model chains (with `plot(exp_3$fit)`) and the parameter estimates to check the fit.
 
 ### Negative binomial
 
@@ -462,7 +462,7 @@ count_data_od <- data.frame(
 )
 ```
 
-Fitting these data with a Poisson distribution gives credible bands that are narrower than the variability among the points and a dispersion estimate well above one, which indicates that a different distribution should be used.
+Fitting these data with a Poisson distribution gives credible bands that are narrower than the variability among the points (Figure 5) and a dispersion estimate well above one, which indicates that a different distribution should be used.
 
 
 ``` r
@@ -476,8 +476,8 @@ autoplot(exp_3b)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-poisson-od-1.png" alt="plot of chunk exmp1-poisson-od" width="60%" />
-<p class="caption">plot of chunk exmp1-poisson-od</p>
+<img src="vignette-fig-exmp1-poisson-od-1.png" alt="Overdispersed simulated counts against concentration, with the Poisson nec4param curve, its narrow credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 5.** `nec4param` fitted with the Poisson family to the counts in `count_data_od`, which were simulated with extra-Poisson variability. Points are the counts, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval.</p>
 </div>
 
 ``` r
@@ -494,7 +494,7 @@ exp_3c <- bnec(y ~ crf(x, model = "nec4param"), data = count_data_od,
                family = "negbinomial", seed = 333)
 ```
 
-The resultant plot has wider and more realistic credible bands than the Poisson fit to these data. Note that a dispersion estimate is not returned here, because `bayesnec` calculates one only for the Poisson and Binomial families. See the [Model details][e2b] and [Multi model usage][e2] vignettes for options to fit other models to these data.
+The resultant plot (Figure 6) has wider and more realistic credible bands than the Poisson fit to these data (Figure 5). Note that a dispersion estimate is not returned here, because `bayesnec` calculates one only for the Poisson and Binomial families. See the [Model details][e2b] and [Multi model usage][e2] vignettes for options to fit other models to these data.
 
 
 ``` r
@@ -502,8 +502,8 @@ autoplot(exp_3c)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-negbinbase-1.png" alt="plot of chunk exmp1-negbinbase" width="60%" />
-<p class="caption">plot of chunk exmp1-negbinbase</p>
+<img src="vignette-fig-exmp1-negbinbase-1.png" alt="Overdispersed simulated counts against concentration, with the negative binomial nec4param curve, its credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 6.** `nec4param` fitted with the negative binomial family to the counts in `count_data_od`, the data of Figure 5. Points are the counts, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval.</p>
 </div>
 
 ### Counts observed over an exposure
@@ -535,7 +535,7 @@ exp_3d <- bnec(y | rate(n_females) ~ crf(x, model = "nec4param"),
                seed = 333)
 ```
 
-Because `bnec` uses an identity link, `brms` applies the denominator multiplicatively on the response scale, and not as a log offset on the linear predictor. The fitted mean is therefore the rate itself, so `top` and `bot` can be interpreted directly as offspring per female (and `nec` as a concentration, as in the other examples). The denominator is set to 1 on the prediction grid, so the fitted curve (and any `ecx` or `nsec` estimate derived from it) is on this scale, and `autoplot` divides the observed counts by the denominator so that they are plotted on this scale as well.
+Because `bnec` uses an identity link, `brms` applies the denominator multiplicatively on the response scale, and not as a log offset on the linear predictor. The fitted mean is therefore the rate itself, so `top` and `bot` can be interpreted directly as offspring per female (and `nec` as a concentration, as in the other examples). The denominator is set to 1 on the prediction grid, so the fitted curve (and any `ecx` or `nsec` estimate derived from it) is on this scale, and `autoplot` divides the observed counts by the denominator so that they are plotted on this scale as well (Figure 7).
 
 
 ``` r
@@ -543,8 +543,8 @@ autoplot(exp_3d)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-rate-1.png" alt="plot of chunk exmp1-rate" width="60%" />
-<p class="caption">plot of chunk exmp1-rate</p>
+<img src="vignette-fig-exmp1-rate-1.png" alt="Offspring per female against concentration, with the Poisson nec4param curve fitted with a rate term, its credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 7.** `nec4param` fitted with the Poisson family and the exposure term `rate(n_females)` to the simulated offspring counts in `fecundity_data`. Points are the counts divided by the number of females in each replicate, so that the response is offspring per female, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval.</p>
 </div>
 
 
@@ -593,8 +593,8 @@ autoplot(exp_4)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-gammabase-1.png" alt="plot of chunk exmp1-gammabase" width="60%" />
-<p class="caption">plot of chunk exmp1-gammabase</p>
+<img src="vignette-fig-exmp1-gammabase-1.png" alt="Measured response against concentration, with the Gamma nec4param curve, its credible band and the NEC with its interval." width="60%" />
+<p class="caption">**Figure 8.** `nec4param` fitted with the Gamma family to `measure_data`, the response of `nec_data` on the exponential scale. Points are the observations, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval.</p>
 </div>
 
 ``` r
@@ -642,7 +642,7 @@ summary(exp_4)
 #> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.
 ```
 
-In this case our model has converged really well.
+In Figure 8 the fitted curve follows the observations on both sides of the threshold, with a *NEC* of 1.50 (95% credible interval 1.46 to 1.54). In this case our model has converged really well.
 
 # Preparing the response
 
@@ -692,7 +692,9 @@ This saturation prevents the censored likelihood from implying more than the dat
 
 The lower asymptote is the parameter most often affected. Where every response near the bottom of the curve is censored, the data indicate only that `bot` is somewhere below the bound, and nothing in the likelihood distinguishes one such value from another.
 
-As an example, we use the `alga` dataset supplied with the package, for *Rhodomonas salina* under contaminant A (the combination in which the population fell below the counting limit at the highest concentrations, so that specific growth rate is undefined there). These 16 rows are flagged `sgr_source == "substituted"`. A counting limit of 10 cells mL^-1^, against the recorded `density_initial` of 3871 cells mL^-1^ over three days, implies a bound of $(\log 10 - \log 3871)/3 = -1.99$ d^-1^. We fitted `nec4param` with a Gaussian family and the same prior throughout, and varied only how these rows were declared:
+As an example, we use the `alga` dataset supplied with the package, for *Rhodomonas salina* under contaminant A (the combination in which the population fell below the counting limit at the highest concentrations, so that specific growth rate is undefined there). These 16 rows are flagged `sgr_source == "substituted"`. A counting limit of 10 cells mL^-1^, against the recorded `density_initial` of 3871 cells mL^-1^ over three days, implies a bound of $(\log 10 - \log 3871)/3 = -1.99$ d^-1^. We fitted `nec4param` with a Gaussian family and the same prior throughout, and varied only how these rows were declared (Table 1).
+
+Table: **Table 1.** The lower asymptote `bot` of `nec4param` fitted to the `alga` data for *Rhodomonas salina* under contaminant A, with each declaration of the 16 rows below the counting limit. The asymptote is a specific growth rate, in d^-1^.
 
 | below-limit rows declared as | `bot`, median [95% CI] | posterior SD |
 |---|---|---|
@@ -700,11 +702,11 @@ As an example, we use the `alga` dataset supplied with the package, for *Rhodomo
 | `cens(censoring)`, left-censored at the bound | −5.64 [−11.0, −2.51] | 2.23 |
 | `cens(censoring, upper)`, interval-censored from extinction to the bound | −2.45 [−2.68, −2.10] | 0.17 |
 
-When the rows are substituted (first row of the table), the estimate is not only wrong about the value but also overconfident, with a posterior SD of 0.014 and an interval a tenth the width of either of the others. This is because these rows have been treated as being exactly at the bound, when all that is known is that they are below it.
+When the rows are substituted (first row of Table 1), the estimate is not only wrong about the value but also overconfident, with a posterior SD of 0.014 and an interval a tenth the width of either of the others. This is because these rows have been treated as being exactly at the bound, when all that is known is that they are below it.
 
 Declaring the rows left-censored removes this false assumption, and shows that the data contain almost no information about `bot`. The posterior SD increases by a factor of 160, and the interval extends down to −11 d^-1^, a rate at which the population would decline by a factor of $e^{33}$ over the test. This is the lower tail of the prior, not an estimate. There is no mechanical problem with this fit, and nothing that a routine check would stop on: the chains mix, $\widehat{R}$ is 1.00, and the sampler gave 5 divergent transitions in 8000 draws. The estimate is simply uninformed by the data, and an interval alone does not show this.
 
-Interval censoring (third row of the table) resolves this problem. A population below the counting limit is not below extinction, so the true value is within an interval, and `cens(censoring, upper)` declares this interval. Bounding the flat region from below restores a usable posterior. However, the lower end of the interval is then the declared extinction floor (here 1 cell mL^-1^, and therefore −2.75 d^-1^), and the lower end of the posterior interval is close to it (−2.68, against −2.75). The asymptote is constrained by this assumption and not measured, and should be reported as such. This fit also needed a longer warmup and a smaller step size to converge (with the default settings, one chain of four became stranded on a ridge in `beta`, with $\widehat{R} = 1.47$), because the interval declaration gives the curve freedom in the region that the other two treatments fix, and this freedom has to be sampled.
+Interval censoring (third row of Table 1) resolves this problem. A population below the counting limit is not below extinction, so the true value is within an interval, and `cens(censoring, upper)` declares this interval. Bounding the flat region from below restores a usable posterior. However, the lower end of the interval is then the declared extinction floor (here 1 cell mL^-1^, and therefore −2.75 d^-1^), and the lower end of the posterior interval is close to it (−2.68, against −2.75). The asymptote is constrained by this assumption and not measured, and should be reported as such. This fit also needed a longer warmup and a smaller step size to converge (with the default settings, one chain of four became stranded on a ridge in `beta`, with $\widehat{R} = 1.47$), because the interval declaration gives the curve freedom in the region that the other two treatments fix, and this freedom has to be sampled.
 
 There are two implications for practice. First, identification should be judged from the contraction from prior to posterior, and not from the interval. Across these three fits the contraction was 0.996, 0.379 and 0.953 respectively, and the middle value identifies the problem that the interval does not show. This can be computed from `pull_prior()` and the posterior draws. Second, the problem propagates, because any quantity derived from the deep part of the fitted curve (well below the bound) also depends on the prior, so an `ecx()` value whose target is near the asymptote should be treated with as much caution as `bot` itself.
 
@@ -887,11 +889,11 @@ ggplot(bands, aes(x = x)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp1-disp-bands-1.png" alt="plot of chunk exmp1-disp-bands" width="100%" />
-<p class="caption">plot of chunk exmp1-disp-bands</p>
+<img src="vignette-fig-exmp1-disp-bands-1.png" alt="Two panels on log axes, credible intervals of the fitted mean and prediction intervals for new observations, each comparing the constant-dispersion and power variance function fits of ecx4param with the simulated data." width="100%" />
+<p class="caption">**Figure 9.** `ecx4param` fitted with the Gamma family to the simulated data `disp_dat`, with constant dispersion (red) and with `disp("power")` (blue-green), on log axes. The left panel shows the 95% credible interval of the fitted mean and the right panel the 95% prediction interval for a new observation, each as a band around the posterior median. Points are the observations.</p>
 </div>
 
-In the figure above, the median curves of the constant-dispersion and `disp("power")` fits are indistinguishable. At the low concentrations, where the replicates agree to within about 4 per cent of their mean, the constant-dispersion prediction interval is about twice as wide as the interval from the variance function. At the high concentrations, where the coefficient of variation has increased to about 0.12, it is narrower than the data warrant. This is the uneven error described at the start of this section, and it is the reason that the consequences of the variance function are for the toxicity estimates and not for the fitted curve. These consequences are also uneven across the toxicity estimates.
+In Figure 9, the median curves of the constant-dispersion and `disp("power")` fits are indistinguishable. At the low concentrations, where the replicates agree to within about 4 per cent of their mean, the constant-dispersion prediction interval is about twice as wide as the interval from the variance function. At the high concentrations, where the coefficient of variation has increased to about 0.12, it is narrower than the data warrant. This is the uneven error described at the start of this section, and it is the reason that the consequences of the variance function are for the toxicity estimates and not for the fitted curve. These consequences are also uneven across the toxicity estimates.
 
 
 ``` r
