@@ -14,17 +14,18 @@ bibliography: ../bayesnec.bib
 
 # Overview
 
-Concentration-response experiments are rarely a single series. Replicates are
-often held in shared vessels (e.g. tanks, vials or chambers), and a test may be
-repeated on several plates, in several batches, or for several chemicals.
-Ignoring that structure treats observations as independent when they are not,
-and may change both an estimate and its uncertainty.
+Concentration-response experiments are rarely a single series with completely
+independent replicates. Replicates are often held in shared vessels (e.g. tanks,
+vials or chambers), and a test may be repeated on several plates, in several
+batches, or for several chemicals. Ignoring that structure treats observations
+as independent when they are not, and may change both an estimate and its
+uncertainty.
 
-`bayesnec` provides three routes for such data: a group-level term in the model
-formula, a separate model set for each level fitted by `bnec_group()`, and a
-joint refit of those separate fits by `bnec_joint()`. Which route applies
-depends on the kind of grouping (see the table under *Types of grouping*), and
-here we apply all three to the `lum31` bioluminescence data of @luter2025.
+`bayesnec` provides three routes for such data: a group-level term (random
+effects) in the model formula, a separate model set for each level fitted by
+`bnec_group()`, and a joint refit of those separate fits by `bnec_joint()`.
+Which route applies depends on the kind of grouping (Table 1), and here we apply
+all three to the `lum31` bioluminescence data of @luter2025.
 
 
 ``` r
@@ -33,76 +34,67 @@ library(ggplot2)
 library(dplyr)
 ```
 
-Each plate of `lum31` spans more than three orders of magnitude of
-concentration, so each figure is drawn on a log axis. `autoplot()` returns the
-predictor on the scale it was recorded on, having inverted the `log()` written
-inside `crf()`, so the axis is set by transforming the scale and not the values
-or the breaks (see *The scale of the predictor* in [Single model usage][e1]).
-`rlu_axes` names and formats the axes of the `autoplot()` figures.
 
-
-``` r
-log_x <- scale_x_continuous(transform = "log10",
-                            labels = function(x) signif(x, 2))
-rlu_axes <- list(
-  labs(x = "Dissolved metal (mg/L)", y = "Relative light units"),
-  scale_y_continuous(labels = function(y) format(y, big.mark = ",",
-                                                 scientific = FALSE))
-)
-```
 
 # Types of grouping
 
 The route for a grouping follows from two of its properties: whether each level
 spans the concentration series, and whether the levels are a sample from a
-larger set (e.g. plates, which could have been any plates) or treatments chosen
-by the investigator (e.g. copper and zinc).
+larger set (e.g. plates, which could have been any plates, treated as random
+effects) or treatments chosen by the investigator (e.g. copper and zinc, treated
+as fixed effects).
 
 | Grouping | Spans the series | Levels | Route | In this article |
 |---|---|---|---|---|
-| Replicate vessels at one concentration (e.g. tanks, chambers, or one dilution read in several wells) | No | A sample of possible vessels | `ogl()` or `(par \| group)` on the vessel, after what its observations share | `(ec50 \| conc_group) + (nec \| conc_group)` |
-| Repeated runs of the whole test (e.g. plates, batches, genotypes drawn from a population) | Yes | A sample of possible runs | `ogl()`, `(par \| group)` or `pgl()` on the run | `pgl(plate)` |
+| Replicate vessels at one concentration (e.g. tanks, chambers, or one dilution read in several wells) | No | A sample of possible vessels | `ogl()`, `hgl()` or `(par \| group)` on the vessel, after what its observations share | `hgl(conc_group)` |
+| Repeated runs of the whole test (e.g. plates, batches, genotypes drawn from a population) | Yes | A sample of possible runs | `ogl()`, `hgl()`, `(par \| group)` or `pgl()` on the run | `pgl(plate)` |
 | Treatments of interest (e.g. chemicals, species, exposure times) | Yes | Fixed, chosen by the investigator | `bnec_group()`, a model set per level | `toxicant` |
 | Treatments to be contrasted in one posterior, or sharing a group-level term | Yes | Fixed | `bnec_joint()` on a `bnec_group()` fit | copper and zinc with a shared `(ec50 \| batch)` |
+
+Table: **Table 1.** The route for each kind of grouping, by whether each level spans the concentration series and whether the levels are a sample or fixed by the investigator. The last column gives the term or grouping variable used for `lum31` in this article.
 
 A vessel at one concentration has no curve of its own, because it is observed at
 a single concentration, so its mean can only be displaced from the curve. The
 displacement takes one of two forms, depending on what the vessel's observations
-share (panels d and e of the figure below). Where they share a condition that
+share (Figure 1d and e). Where they share a condition that
 acts on the response (e.g. the light or food in a tank), the vessel's mean is
 displaced vertically, by the same proportion at every concentration, and `ogl()`
 is the term for it. Where they share the vessel's dose (e.g. one prepared
 dilution read in several wells), an error in that dose displaces the vessel
-horizontally, along the concentration axis, and `(ec50 | group)` or
-`(nec | group)` is the term. The term is written on `ec50` or `nec` because each
-equation's curve is a function of `x - ec50` or `x - nec`, so a deviation on that
-parameter slides the curve along the axis; it does not mean that a vessel has an
-EC50 or a threshold of its own. A grouping whose levels each span the series can
-also differ in shape. `(par | group)` places a deviation on one named parameter where there is
-a hypothesis about which feature of the curve varies (for example,
-`(nec | group)` for a threshold that differs between levels), and `pgl()` places
-one on each parameter where there is no such hypothesis. Treatments of interest
-are not a sample from a larger population, so shrinking them towards a common
-curve would answer a different question, and their functional forms may also
-differ. The routes can be combined (e.g. the copper and zinc fits below include
-group-level terms within each level of a `bnec_group()` call). The figure below
-shows what each term does to a curve.
+horizontally, along the concentration axis, and `hgl()` is the term. It places
+the deviation on `nec` in an NEC equation and on `ec50` in an ECx equation,
+because each equation's curve is a function of `x - nec` or `x - ec50`, so a
+deviation on that parameter shifts the curve along the axis; it does not mean
+that a vessel has a threshold or an EC50 of its own. A grouping whose levels
+each span the series can also differ in shape. `(par | group)` places a
+deviation on one named parameter where there is a hypothesis about which feature
+of the curve varies (for example, `(nec | group)` for a threshold that differs
+between levels), and `pgl()` places one on each parameter where there is no such
+hypothesis. Figure 1 shows what
+each term does to a curve.
+
+Treatments of interest are not a sample from a larger population, so shrinking
+them towards a common curve, as a random-effects grouping does, is
+inappropriate. Their functional forms may also differ, so `bnec_group()` treats
+such factors as fixed effects, and allows a different model set to be fitted to
+each level. The random- and fixed-effect grouping structures can be combined
+(e.g. the copper and zinc fits below include group-level terms within each level
+of a `bnec_group()` call).
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-grouping-schematic-1.png" alt="The effect of each group-level term on a nec4param curve, drawn from chosen parameter values without fitting. The dashed black line is the population curve. In (a) to (c) the grouping is a run of the whole test, observed at every concentration, and each colour is one run. (a) ogl(run) scales each run's curve by one factor, with the shape shared. (b) (nec | run) shifts each run's threshold along the axis and shares the rest of the curve. (c) pgl(run) gives every parameter a deviation, so each curve differs a little in each respect. In (d) and (e) the grouping is a vessel observed at a single concentration, so each vessel (grey point) is one mean with no curve of its own. (d) ogl(vessel) displaces each vessel's mean by one factor, the same proportion at every concentration. (e) (nec | vessel) shifts each vessel along the axis by the length of its grey segment, and the faint grey lines are the shifted curves of two vessels (open points). A vessel on the plateau stays on the population curve whatever its shift, whereas one on the decline departs from it by about the slope times the shift. On an ECx equation, (ec50 | run) and (ec50 | vessel) act as (nec | run) and (nec | vessel) do in (b) and (e)." width="85%" />
-<p class="caption">The effect of each group-level term on a nec4param curve, drawn from chosen parameter values without fitting. The dashed black line is the population curve. In (a) to (c) the grouping is a run of the whole test, observed at every concentration, and each colour is one run. (a) ogl(run) scales each run's curve by one factor, with the shape shared. (b) (nec | run) shifts each run's threshold along the axis and shares the rest of the curve. (c) pgl(run) gives every parameter a deviation, so each curve differs a little in each respect. In (d) and (e) the grouping is a vessel observed at a single concentration, so each vessel (grey point) is one mean with no curve of its own. (d) ogl(vessel) displaces each vessel's mean by one factor, the same proportion at every concentration. (e) (nec | vessel) shifts each vessel along the axis by the length of its grey segment, and the faint grey lines are the shifted curves of two vessels (open points). A vessel on the plateau stays on the population curve whatever its shift, whereas one on the decline departs from it by about the slope times the shift. On an ECx equation, (ec50 | run) and (ec50 | vessel) act as (nec | run) and (nec | vessel) do in (b) and (e).</p>
+<img src="vignette-fig-fig-grouping-schematic-1.png" alt="Five panels showing how each group-level term changes a nec4param curve: ogl, nec and pgl terms on a run observed at every concentration, and ogl and nec terms on a vessel observed at one concentration." width="85%" />
+<p class="caption">**Figure 1.** The effect of each group-level term on a nec4param curve, drawn from chosen parameter values without fitting. The dashed black line is the population curve. In (a) to (c) the grouping is a run of the whole test, observed at every concentration, and each colour is one run. (a) ogl(run) scales each run's curve by one factor, with the shape shared. (b) (nec | run) shifts each run's threshold along the axis and shares the rest of the curve. (c) pgl(run) gives every parameter a deviation, so each curve differs a little in each respect. In (d) and (e) the grouping is a vessel observed at a single concentration, so each vessel (grey point) is one mean with no curve of its own. (d) ogl(vessel) displaces each vessel's mean by one factor, the same proportion at every concentration. (e) (nec | vessel) shifts each vessel along the axis by the length of its grey segment, and the faint grey lines are the shifted curves of two vessels (open points). A vessel on the plateau stays on the population curve whatever its shift, whereas one on the decline departs from it by about the slope times the shift. On an ECx equation, (ec50 | run) and (ec50 | vessel) act as (nec | run) and (nec | vessel) do in (b) and (e).</p>
 </div>
 
 # Group-level term syntax
 
-`ogl()`, `(par | group)` and `pgl()` are written into a `bayesnecformula`, and
-`make_brmsformula()` (the function `bnec()` uses to build the non-linear `brms`
-formula it fits) shows what each term becomes. We use `nec4param`, which
-includes each parameter a term can be placed on (`top`, `bot`, `beta` and
-`nec`). `make_brmsformula()` needs only the column names of the data, so we use
-a small synthetic data frame with a proportion as the response and a `Beta`
-family. The identity link is stated because a family object held in a variable
-keeps its own link, and `Beta()` defaults to `logit`.
+`ogl()`, `(par | group)`, `hgl()` and `pgl()` are written into a
+`bayesnecformula`, and `make_brmsformula()` (the function `bnec()` uses to
+build the non-linear `brms` formula it fits) shows what each term becomes. We
+use `nec4param`, which includes each parameter a term can be placed on (`top`,
+`bot`, `beta` and `nec`). `make_brmsformula()` needs only the column names of
+the data, so we use a small synthetic data frame with a proportion as the
+response and a `Beta` family.
 
 
 ``` r
@@ -122,8 +114,8 @@ brms_form <- function(formula, family = beta_fam) {
 ```
 
 `ogl()` gives each level one deviation applied to the whole fitted mean, so the
-curve is displaced and its shape is shared (the analogue of a random intercept
-in a linear model).
+curve is displaced vertically and its shape is shared (the analogue of a random
+intercept in a linear model).
 
 
 ``` r
@@ -142,7 +134,7 @@ through `bnecmu * exp(ogl) / (1 - bnecmu + bnecmu * exp(ogl))`, which adds it to
 the log-odds of the mean. How the deviation is applied depends on the family: it
 is added to the mean under `gaussian()`, multiplies the mean by `exp(ogl)` under
 `Gamma(link = "identity")`, and is added on the log-odds under `Beta`. Its
-standard deviation (SD) is therefore read on that scale and not on the response
+standard deviation (SD) is therefore estimated on that scale and not on the response
 scale (e.g. under the `Gamma` family used for `lum31`, an SD of 0.1 corresponds
 to a departure of about 10 per cent). The *Priors for group-level parameters*
 section of the [Priors][e3] vignette lists which deviations are applied in this
@@ -174,6 +166,24 @@ The message names `nec3param` as the equation without a `bot` parameter, and
 `(bot | group)` is the only term on `group` in this formula, so `bnec()` would
 exclude `nec3param` and fit `nec4param` only.
 
+`hgl()` places a deviation on the parameter that positions the curve along the
+concentration axis, `nec` in an NEC equation and `ec50` in an ECx equation, so
+that each level's curve is shifted horizontally (Figure 1b and 1e) without the
+parameter names having to be known. It is equivalent to writing
+`(nec | group) + (ec50 | group)`, and, as there, an equation with neither
+parameter (e.g. `ecxexp`) is excluded unless another term on the grouping
+variable remains.
+
+
+``` r
+brms_form(response ~ crf(conc, "nec4param") + hgl(group))
+#> response ~ bot + (top - bot) * exp(-exp(beta) * (conc - nec) * step(conc - nec)) 
+#> bot ~ 1
+#> top ~ 1
+#> beta ~ 1
+#> nec ~ 1 + (1 | group)
+```
+
 `pgl()` places a deviation on each parameter of the equation, so each level has
 its own curve, shrunk towards a common one, and the parameter names do not have
 to be known in advance.
@@ -201,13 +211,17 @@ to need more levels than the other terms to be well determined.
 
 # The bioluminescence data
 
-`lum31` contains acute copper and zinc toxicity tests on the tropical marine
+We illustrate all of the grouping structures above with the `lum31` dataset,
+which contains acute copper and zinc toxicity tests on the tropical marine
 bacterium *Vibrio azureus* (strain Lum-31), reported by @luter2025 at
 <https://doi.org/10.1002/tox.70003>. Light output falls as the cells are
 inhibited, so the response is the luminescence reading itself (in relative light
-units). Copper and zinc were tested repeatedly as reference toxicants to show
-that the assay is repeatable, which gives the data replication at four nested
-scales (table below; see also `?lum31`).
+units), read 15 and 30 minutes after exposure. Low-effect and no-effect
+estimates such as the EC10 and NSEC are not usually appropriate endpoints for
+such an acute assay, and we report them here only to illustrate the methods.
+Copper and zinc were tested repeatedly as reference toxicants to show that the
+assay is repeatable, which gives the data replication at four nested scales
+(Table 2; see also `?lum31`).
 
 
 ``` r
@@ -216,19 +230,21 @@ data(lum31)
 
 
 
-|Scale    |Column       |Unit                                                   | One plate| Zinc at 15 minutes|
-|:--------|:------------|:------------------------------------------------------|---------:|------------------:|
-|Well     |`well`       |One reading of one well                                |        44|                748|
-|Dilution |`conc_group` |One prepared dilution on one plate, read in four wells |        11|                187|
-|Plate    |`plate`      |One complete test of 11 concentrations                 |         1|                 17|
-|Batch    |`batch`      |The plates dosed and read on one date                  |         1|                  5|
+Table: **Table 2.** The four nested scales of replication in `lum31`, with the number of each in the copper and the zinc tests. Each well was read at 15 and 30 minutes, so there are twice as many readings as wells.
+
+|Scale    |Column       |Unit                                                   | Copper| Zinc|
+|:--------|:------------|:------------------------------------------------------|------:|----:|
+|Well     |`well`       |One well, read at 15 and 30 minutes                    |    704|  748|
+|Dilution |`conc_group` |One prepared dilution on one plate, read in four wells |    176|  187|
+|Plate    |`plate`      |One complete test of 11 concentrations                 |     16|   17|
+|Batch    |`batch`      |The plates dosed and read on one date                  |      5|    5|
 
 
 
-Copper has 16 plates (176 dilutions and 704 wells) in the five batches, and each
-well was read again at 30 minutes. We call each combination of toxicant and
-exposure time an arm. Concentrations are measured dissolved metal, and each
-batch was dosed separately, so a given dilution step is at a slightly different
+Copper was tested on 16 plates and zinc on 17, in five batches (Table 2). We
+call each combination of toxicant
+and exposure time (e.g. zinc at 15 minutes) an arm. Concentrations are measured dissolved metal, and each batch was
+dosed separately, so a given dilution step is at a slightly different
 concentration in each batch.
 
 
@@ -246,12 +262,12 @@ ggplot(lum31, aes(x = conc, y = rlu_cens, group = plate,
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-lum31-raw-1.png" alt="plot of chunk fig-lum31-raw" width="95%" />
-<p class="caption">plot of chunk fig-lum31-raw</p>
+<img src="vignette-fig-fig-lum31-raw-1.png" alt="Luminescence against dissolved metal on a log axis, in four panels for copper and zinc at 15 and 30 minutes, with one line per plate." width="95%" />
+<p class="caption">**Figure 2.** The `lum31` readings, in one panel for each toxicant and exposure time. Each point is one reading of one well, and each line joins the mean readings of one plate at each concentration. Each panel has its own axes.</p>
 </div>
 
-In each arm, luminescence stays near its control level over the lower part of
-the series and then falls across about a tenfold range of concentration. Zinc is
+In each arm (Figure 2), luminescence stays near its control level over the lower
+part of the series and then falls across about a tenfold range of concentration. Zinc is
 less potent than copper by about an order of magnitude, and both metals are more
 potent at 30 minutes. At the highest concentrations the readings reach the
 instrument's floor. The plates of one arm differ by a factor of four to five at
@@ -259,9 +275,9 @@ the control, which is likely to reflect mainly the gain of the plate reader, set
 separately for each read.
 
 Dividing each plate's dilution means by its mean at the lowest concentration divides
-out that gain, so that the positions of the plates' curves can be compared.
-`conc_rank` numbers the concentrations of a plate from lowest to highest (read
-from the suffix of `conc_group`):
+out that gain, so that the positions of the plates' curves can be compared
+(Figure 3). `conc_rank` numbers the concentrations of a plate from lowest to
+highest (read from the suffix of `conc_group`):
 
 
 ``` r
@@ -290,8 +306,8 @@ zn_cu_15 |>
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-plate-relative-1.png" alt="plot of chunk fig-plate-relative" width="95%" />
-<p class="caption">plot of chunk fig-plate-relative</p>
+<img src="vignette-fig-fig-plate-relative-1.png" alt="Each plate's dilution means at 15 minutes divided by its mean at the lowest concentration, against dissolved metal on a log axis, for copper and zinc, with one line per plate coloured by batch." width="95%" />
+<p class="caption">**Figure 3.** The dilution means of each plate at 15 minutes, divided by that plate's mean at its lowest concentration. Each line is one plate, coloured by batch, and the dashed line marks a relative mean of 1.</p>
 </div>
 
 For zinc, 12 or 13 of the 17 plates have a relative mean above 1 at each of the
@@ -312,11 +328,12 @@ through `rlu_cens | cens(censoring)`, and are not treated as zeros from a
 separate process (see `?lum31`, and *Censoring* in [Single model usage][e1]). In
 addition, a `Gamma` family with a constant shape has a constant coefficient of
 variation, whereas the coefficient of variation within a dilution rises as the
-response falls (figure below), so each fit includes `disp("power")` (see
+response falls (Figure 4), so each fit includes `disp("power")` (see
 *Non-constant dispersion* in [Single model usage][e1], and *The dispersion
-sub-model* in [A complete analysis workflow][e9]). The
-single-plate and plate fits use the zinc readings at 15 minutes, and all fits
-use a `Gamma` family with the identity link:
+sub-model* in [A complete analysis workflow][e9]). The single-plate and plate
+fits use the zinc readings at 15 minutes. All fits use a `Gamma` family with the
+identity link, and fit the concentration on the log scale through
+`crf(log(conc), ...)`, which is why the figures are drawn on a log axis:
 
 
 ``` r
@@ -336,7 +353,7 @@ step_medians <- dilution_cv |>
   summarise(dilution_mean = median(dilution_mean), cv = median(cv))
 
 ggplot(dilution_cv, aes(x = dilution_mean, y = cv)) +
-  geom_point(alpha = 0.4, size = 1) +
+  geom_point(colour = "grey45", alpha = 0.35, size = 1.4) +
   geom_line(data = step_medians, linewidth = 0.5) +
   geom_point(data = step_medians, size = 1.8) +
   scale_x_continuous(transform = "log10",
@@ -348,15 +365,13 @@ ggplot(dilution_cv, aes(x = dilution_mean, y = cv)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-cell-cv-1.png" alt="plot of chunk fig-cell-cv" width="70%" />
-<p class="caption">plot of chunk fig-cell-cv</p>
+<img src="vignette-fig-fig-cell-cv-1.png" alt="The coefficient of variation within each zinc dilution at 15 minutes against the dilution mean on a log axis, with a line joining the medians at each dilution step; the coefficient of variation rises as the mean falls." width="70%" />
+<p class="caption">**Figure 4.** The coefficient of variation of the four wells of each dilution of the zinc arm at 15 minutes, against the dilution mean. Each grey point is one of the 187 dilutions, drawn with transparency so that overlapping points appear darker, and the black line joins the medians at each dilution step.</p>
 </div>
 
-Each grey point is one of the 187 dilutions of the zinc arm (four wells each), and
-the black line joins the medians at each dilution step. The coefficient of
-variation is about 0.05 at the lowest concentration
-and rises to about 0.36 where the response is
-lowest.
+The median coefficient of variation within a dilution is about
+0.05 at the lowest concentration and rises to about
+0.36 where the response is lowest (Figure 4).
 
 # Grouping within a concentration
 
@@ -376,84 +391,23 @@ deviation, which cannot be separated from the residual.
 The form of the term follows from what the four wells of a dilution share (see
 *Types of grouping*). They share the concentration of that dilution, and an
 error in preparing it displaces the dilution horizontally, along the
-concentration axis (panel e of the schematic). This is a Berkson, or
-controlled-variable, error in the dose, in which the concentration a vessel
-receives varies about the stated one [@rudemo1989random], and the
-errors of serial dilution have been modelled in the same way in immunoassays
-[@racinepoon1991estimation; @higgins1998serial]. The wells could also share a
+concentration axis (Figure 1e). This is a Berkson, or controlled-variable, error
+in the dose, in which the dose acting on the organisms varies about the stated
+one [@rudemo1989random]. Errors in preparing a serial dilution have also been
+modelled as Berkson errors in immunoassays, on the log concentration and shared
+by the replicates of a dilution [@racinepoon1991estimation;
+@higgins1998serial], although there each error accumulates down the series,
+whereas the term used here treats the dilutions of a plate as independent. Part
+of an accumulated error is shared by every dilution of a plate, and the plate
+term used below describes that part, so the independent term approximates the
+remainder. The
+wells could also share a
 condition that acts on the response, which would displace the dilution
-vertically (panel d). The two forms differ in where they act: a horizontal
+vertically (Figure 1d). The two forms differ in where they act: a horizontal
 deviation changes the response by about the slope of the curve times the shift,
 so it has no effect where the curve is flat, whereas a vertical deviation
 changes the response by the same proportion at every concentration, including
 the control.
-
-The data can separate the two forms before any curve is fitted. Within each zinc
-plate we took the second difference of the log dilution means at neighbouring
-dilution steps, which removes the plate's level and its local slope, computed
-its variance across the plates, and subtracted the part of it that the scatter of
-the four wells explains. The slope at each step is the median over plates of
-the change in log response per unit of log concentration. Steps 10 and 11 are
-left out, because their readings approach the instrument's floor.
-
-
-``` r
-dilutions <- zn15 |>
-  filter(censoring == "none") |>
-  mutate(step = as.integer(sub(".*-c", "", as.character(conc_group)))) |>
-  group_by(plate, step) |>
-  summarise(x = log(conc[1]), n = n(), m = mean(log(rlu_cens)),
-            v = var(log(rlu_cens)), .groups = "drop")
-# The variance of a dilution mean that the scatter of its wells explains.
-within_var <- tapply(dilutions$v / dilutions$n, dilutions$step, mean,
-                     na.rm = TRUE)
-at_step <- function(var, k) {
-  wide <- reshape(as.data.frame(dilutions[, c("plate", "step", var)]),
-                  idvar = "plate", timevar = "step", direction = "wide")
-  wide[[paste0(var, ".", k)]]
-}
-by_step <- do.call(rbind, lapply(2:9, function(k) {
-  d2 <- at_step("m", k - 1) - 2 * at_step("m", k) + at_step("m", k + 1)
-  w <- within_var[as.character(c(k - 1, k, k + 1))]
-  data.frame(
-    step = k,
-    conc = median(exp(at_step("x", k))),
-    sd = sqrt(max(var(d2) - (w[[1]] + 4 * w[[2]] + w[[3]]), 0) / 6),
-    slope = median((at_step("m", k + 1) - at_step("m", k - 1)) /
-                     (at_step("x", k + 1) - at_step("x", k - 1)))
-  )
-}))
-# One SD of the shift on log concentration, fitted across the steps.
-shift_sd <- with(by_step, sum(sd * abs(slope)) / sum(slope^2))
-by_step$shift <- shift_sd * abs(by_step$slope)
-```
-
-
-
-| Step|Median zinc, mg/L |Between-dilution SD |Slope  |SD from one shift |
-|----:|:-----------------|:-------------------|:------|:-----------------|
-|    2|0.037             |0.000               |0.005  |0.000             |
-|    3|0.067             |0.000               |0.004  |0.000             |
-|    4|0.13              |0.000               |-0.011 |0.001             |
-|    5|0.25              |0.019               |-0.126 |0.011             |
-|    6|0.50              |0.043               |-0.326 |0.029             |
-|    7|0.99              |0.056               |-0.476 |0.042             |
-|    8|2.0               |0.122               |-1.119 |0.098             |
-|    9|3.9               |0.180               |-2.251 |0.197             |
-
-
-
-The between-dilution SD is below 0.01 on the log scale at
-steps 2 to 4, where the curve is flat, and rises with the slope
-to 0.18 at step
-9. One shift with an SD of
-0.088 on log concentration (an error of about
-9 per cent in each dilution's concentration), multiplied
-by each step's slope, gives SDs of 0.011
-to 0.197 at steps 5 to 9 (last column), which
-follow the rise in the observed SDs, whereas a vertical deviation would give
-one SD at every step. These data therefore indicate a horizontal deviation and
-give no indication of a vertical one.
 
 To see what each form does to the estimates, we fit one plate at 15 minutes,
 which has one dilution at each of its 11 concentrations, so that the plate
@@ -467,16 +421,13 @@ one_plate <- droplevels(subset(lum31, plate == "Zn 23Apr24 Rep6B" &
 
 Each fit uses `model = "all"`, which `bnec()` filters to the equations valid for
 the family and predictor. We do not use `decline`, because it includes no
-equation whose curve can rise above the control, and most zinc plates do (figure
-of plate-relative means). The horizontal term is written on both `ec50` and
-`nec`: `bnec()` places each on the equations that include that parameter, and
+equation whose curve can rise above the control, and most zinc plates do
+(Figure 3). The horizontal term is written `hgl(conc_group)`, which places the
+deviation on `nec` or `ec50`, whichever the equation includes, and `bnec()`
 excludes the equations that include neither (see *Group-level term syntax*). A
-fit with the horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`): at
-Stan's default of 0.8, the single-plate fit gave divergent transitions. Apart
-from that setting, and the longer chains of the fit of copper and zinc (see
-*Copper against zinc*), every fit in this article samples at `bnec()`'s
-defaults, so a diagnostic shown here is what a reader would obtain from the
-same call.
+fit with the
+horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`), because at Stan's
+default of 0.8 the single-plate fit gave divergent transitions.
 
 
 ``` r
@@ -491,18 +442,16 @@ fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                 seed = 228, refresh = 0)
 
 fit_shift <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    (ec50 | conc_group) + (nec | conc_group) + disp("power"),
+                    hgl(conc_group) + disp("power"),
                   data = one_plate, family = gfam,
                   seed = 228, refresh = 0,
                   control = list(adapt_delta = 0.99))
 ```
 
-
-
 `screen_models()` tests each equation of a set against R-hat, the effective
 sample size and the number of divergent transitions, drops those that fail, and
 recomputes the model weights over the rest (section 3 of [A complete analysis
-workflow][e9] gives the cut-offs). We read all estimates from the screened sets.
+workflow][e9] gives the cut-offs). We take all estimates from the screened sets.
 
 
 
@@ -535,45 +484,36 @@ fit_shift <- screen_models(fit_shift)
 
 
 
-Of the 15 equations, the screen dropped
-6 from the fit without a term and
-3 from the fit with the vertical term. The
-horizontal term excluded 2 equations before fitting,
-and the screen dropped 1 of the remaining
-13. Because the four wells of a dilution share its deviations, the
-weights of the fits with a term are computed by leaving out each dilution whole
-(the summary prints "each level of conc_group left out"), whereas those of
-`fit_plain` leave out one observation at a time, so weights are compared within
-a fit and not between these fits. The left-out score is approximate (Pareto *k*
-at or above 0.7) for 2 of the 11 dilutions under
-`ecxwb1` with the vertical term and for 2 under
-`ecxhormebc4` with the horizontal term, and `kfold_groups()` replaces such
-scores by exact ones (see *Choosing the dilution term*).
+The messages name each equation the screen dropped and the reason. Because the
+four wells of a dilution share its deviations, `bnec()` computes the weights of
+the fits with a dilution term by leaving out each dilution whole, whereas the
+weights of `fit_plain` leave out one observation at a time, so weights are
+compared within a fit and not between these fits. The message about Pareto *k*
+means that, in the equations it names, the left-out scores of 1 to 5 of the
+11 dilutions are approximate, and so are the weights computed from them; a user
+who relies on those weights can replace the scores by exact ones with
+`loo_controls = list(refit = TRUE)`, which refits each such equation without
+each of those dilutions.
 
 `group_level_sd()` returns the SD of each group-level term for each equation,
-beside that equation's weight. Each equation estimates its own SD, so an SD is
-read against the weight of the equation that estimated it: an equation given
-almost no weight describes its own curve and says little about the model
-average.
+beside that equation's weight. The SD of the vertical term is on the log scale
+of a factor on the mean, and that of the horizontal term on the scale of log
+concentration. Each equation estimates its own SD, so an SD is interpreted
+against the weight of the equation that estimated it: an equation given almost no weight
+describes its own curve and says little about the model average.
 
 
 ``` r
 sd_ogl <- group_level_sd(fit_ogl)
-sd_ogl[sd_ogl$wi >= 0.01, ]
-#>          model         wi      group by parameter   Estimate       Q2.5     Q97.5
-#> 5       ecxwb1 0.94090300 conc_group          ogl 0.08219069 0.03470957 0.1743023
-#> 10      ecxll3 0.03237592 conc_group          ogl 0.16244728 0.09661981 0.2907289
-#> 11 ecxhormebc4 0.02016902 conc_group          ogl 0.16420342 0.09867076 0.2960686
+sd_ogl[sd_ogl$wi >= 0.05, ]
+#>    model       wi      group by parameter   Estimate       Q2.5     Q97.5
+#> 5 ecxwb1 0.940903 conc_group          ogl 0.08219069 0.03470957 0.1743023
 sd_shift <- group_level_sd(fit_shift)
-sd_shift[sd_shift$wi >= 0.01, ]
+sd_shift[sd_shift$wi >= 0.05, ]
 #>          model         wi      group by parameter  Estimate      Q2.5     Q97.5
-#> 1    nec3param 0.01687423 conc_group          nec 0.5429616 0.2877560 1.2366153
-#> 3     nechorme 0.01433397 conc_group          nec 0.5487680 0.2947016 1.2803963
-#> 5    ecx4param 0.03447600 conc_group         ec50 0.3897376 0.1919070 1.0002929
 #> 6       ecxwb1 0.13450487 conc_group         ec50 0.2155366 0.0648188 0.6512893
 #> 8     ecxwb1p3 0.05876371 conc_group         ec50 0.2776110 0.1206323 0.7573452
 #> 9     ecxwb2p3 0.06780609 conc_group         ec50 0.4288216 0.2313033 1.0224850
-#> 10      ecxll4 0.01969887 conc_group         ec50 0.3933330 0.1918795 1.0029105
 #> 11      ecxll3 0.29965591 conc_group         ec50 0.3087422 0.1613429 0.7178315
 #> 12 ecxhormebc4 0.34143947 conc_group         ec50 0.3140790 0.1618445 0.7962952
 ec10_plain <- ecx(fit_plain, ecx_val = 10)
@@ -584,91 +524,50 @@ nsec_ogl <- nsec(fit_ogl)
 nsec_shift <- nsec(fit_shift)
 ```
 
-`lum31` comes from an acute assay, in which luminescence is read 15 and 30
-minutes after exposure. Low-effect and no-effect estimates such as the EC10 and
-NSEC are not usually appropriate endpoints for such an assay, and we report them
-here only to illustrate the methods. The table below gives each fit's EC10 and
-NSEC, and the weight, EC10, NSEC and dilution SD of each equation given at least
-0.01 of the weight. The SD of the vertical term is on the log scale of a factor
-on the mean, and that of the horizontal term on the scale of log concentration.
+For each fit, we show the model-averaged EC10 and NSEC, together with the
+weight, EC10 and NSEC of each equation given at least 0.05 of the model weight
+(Table 3).
 
 
 
-|Fit                                    |Equation      |Weight |EC10, mg/L        |NSEC, mg/L         |Dilution SD         |
-|:--------------------------------------|:-------------|:------|:-----------------|:------------------|:-------------------|
-|No term                                |model average |       |0.27 (0.20--0.36) |0.15 (0.041--0.24) |                    |
-|                                       |`ecxwb1`      |0.99   |0.27 (0.21--0.35) |0.15 (0.040--0.24) |                    |
-|Vertical, `ogl(conc_group)`            |model average |       |0.27 (0.17--0.87) |0.31 (0.10--1.0)   |                    |
-|                                       |`ecxwb1`      |0.94   |0.27 (0.17--0.40) |0.30 (0.10--0.47)  |0.082 (0.035--0.17) |
-|                                       |`ecxll3`      |0.03   |0.82 (0.57--1.1)  |1.0 (0.56--1.3)    |0.16 (0.097--0.29)  |
-|                                       |`ecxhormebc4` |0.02   |0.82 (0.56--1.1)  |0.99 (0.58--1.3)   |0.16 (0.099--0.30)  |
-|Horizontal, `(ec50 &#124; conc_group)` |model average |       |0.45 (0.20--0.85) |0.30 (0.079--0.72) |                    |
-|                                       |`ecxhormebc4` |0.34   |0.47 (0.29--0.77) |0.33 (0.18--0.58)  |0.31 (0.16--0.80)   |
-|                                       |`ecxll3`      |0.30   |0.47 (0.28--0.76) |0.29 (0.11--0.51)  |0.31 (0.16--0.72)   |
-|                                       |`ecxwb1`      |0.13   |0.29 (0.18--0.58) |0.15 (0.040--0.28) |0.22 (0.065--0.65)  |
-|                                       |`ecxwb2p3`    |0.07   |0.58 (0.30--1.0)  |0.48 (0.21--0.87)  |0.43 (0.23--1.0)    |
-|                                       |`ecxwb1p3`    |0.06   |0.25 (0.15--0.54) |0.12 (0.034--0.26) |0.28 (0.12--0.76)   |
-|                                       |`ecx4param`   |0.03   |0.51 (0.28--0.93) |0.33 (0.14--0.68)  |0.39 (0.19--1.0)    |
-|                                       |`ecxll4`      |0.02   |0.51 (0.29--0.97) |0.33 (0.13--0.70)  |0.39 (0.19--1.0)    |
-|                                       |`nec3param`   |0.02   |0.71 (0.31--1.3)  |0.68 (0.25--1.3)   |0.54 (0.29--1.2)    |
-|                                       |`nechorme`    |0.01   |0.72 (0.31--1.3)  |0.69 (0.29--1.3)   |0.55 (0.29--1.3)    |
+Table: **Table 3.** The EC10 and NSEC of the zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term, with the vertical term `ogl(conc_group)` and with the horizontal term `hgl(conc_group)`. Each fit has a row for its model average and one for each equation given at least 0.05 of its model weight. Each estimate is the median and its 95% credible interval.
+
+|Dilution term |Equation      |Weight |EC10, mg/L        |NSEC, mg/L         |
+|:-------------|:-------------|:------|:-----------------|:------------------|
+|No term       |model average |       |0.27 (0.20--0.36) |0.15 (0.041--0.24) |
+|              |`ecxwb1`      |0.99   |0.27 (0.21--0.35) |0.15 (0.040--0.24) |
+|Vertical      |model average |       |0.27 (0.17--0.87) |0.31 (0.10--1.0)   |
+|              |`ecxwb1`      |0.94   |0.27 (0.17--0.40) |0.30 (0.10--0.47)  |
+|Horizontal    |model average |       |0.45 (0.20--0.85) |0.30 (0.079--0.72) |
+|              |`ecxhormebc4` |0.34   |0.47 (0.29--0.77) |0.33 (0.18--0.58)  |
+|              |`ecxll3`      |0.30   |0.47 (0.28--0.76) |0.29 (0.11--0.51)  |
+|              |`ecxwb1`      |0.13   |0.29 (0.18--0.58) |0.15 (0.040--0.28) |
+|              |`ecxwb2p3`    |0.07   |0.58 (0.30--1.0)  |0.48 (0.21--0.87)  |
+|              |`ecxwb1p3`    |0.06   |0.25 (0.15--0.54) |0.12 (0.034--0.26) |
 
 
 
-`autoplot()` with `group = "conc_group"` colours each well by its dilution and,
-for a fit with a term, marks the mean of each dilution (diamonds). The legend is
-removed, because the position of each dilution on the axis already identifies
-it. `nec = TRUE`, the default, would mark the model average of each equation's
-own no-effect estimate, which is an NEC for an equation of the `nec` group, so
-we set it to `FALSE`. We then add the EC10 and NSEC of the table above with
-`mark_estimate()`, which draws an estimate as `autoplot()` draws an ECx under
-`ecx = TRUE`, so that the figures show the estimates given in the tables.
+We draw each fit with `autoplot()`, which marks the EC10 and NSEC of Table 3
+where `ecx = TRUE` and `nsec = TRUE` (Figure 5).
 
 
 ``` r
-# autoplot() draws an ECx in this blue.
-ec10_colour <- "dodgerblue4"
-nsec_colour <- "darkorange3"
-# `est` holds Q50, Q2.5 and Q97.5, and a column for each facet variable.
-mark_estimate <- function(est, name, colour, vjust) {
-  est$label <- paste0(name, ": ", fmt(est$Q50), " (", fmt(est$Q2.5), "-",
-                      fmt(est$Q97.5), ")")
-  list(
-    geom_vline(data = est, aes(xintercept = Q50), colour = colour,
-               linewidth = 0.5),
-    geom_vline(data = est, aes(xintercept = Q2.5), colour = colour,
-               linetype = 2, linewidth = 0.2),
-    geom_vline(data = est, aes(xintercept = Q97.5), colour = colour,
-               linetype = 2, linewidth = 0.2),
-    geom_text(data = est, aes(label = label), x = Inf, y = Inf, hjust = 1.1,
-              vjust = vjust, size = 3, colour = colour)
-  )
-}
-# One row of `est` from the vector ecx() or nsec() returns for a model set.
-est_row <- function(v, ...) {
-  v <- unname(unlist(v))[1:3]
-  data.frame(..., Q50 = v[1], Q2.5 = v[2], Q97.5 = v[3])
-}
-```
-
-
-``` r
-plot_one_plate <- function(x, ec10, nsec, title) {
+plot_one_plate <- function(x, title) {
+  # nec = FALSE drops the default no-effect mark, which is not the NSEC of
+  # Table 3; ecx and nsec mark the EC10 and NSEC.
   autoplot(x, group = "conc_group", group_aes = "colour", nec = FALSE,
-           point_alpha = 0.5) +
-    mark_estimate(est_row(nsec), "NSEC", nsec_colour, vjust = 1.5) +
-    mark_estimate(est_row(ec10), "EC10", ec10_colour, vjust = 3.2) +
+           ecx = TRUE, nsec = TRUE, ecx_val = 10, point_alpha = 0.5) +
     log_x + rlu_axes + theme(legend.position = "none") +
     ggtitle(title)
 }
-plot_one_plate(fit_plain, ec10_plain, nsec_plain, "No term")
-plot_one_plate(fit_ogl, ec10_ogl, nsec_ogl, "Vertical")
-plot_one_plate(fit_shift, ec10_shift, nsec_shift, "Horizontal")
+plot_one_plate(fit_plain, "No term")
+plot_one_plate(fit_ogl, "Vertical")
+plot_one_plate(fit_shift, "Horizontal")
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-conc-group-1.png" alt="The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted without a dilution term, with the vertical term ogl(conc_group) and with the horizontal term (ec50 | conc_group) + (nec | conc_group). Each point is one well, coloured by its dilution, and in the second and third panels each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds." width="32%" /><img src="vignette-fig-fig-conc-group-2.png" alt="The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted without a dilution term, with the vertical term ogl(conc_group) and with the horizontal term (ec50 | conc_group) + (nec | conc_group). Each point is one well, coloured by its dilution, and in the second and third panels each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds." width="32%" /><img src="vignette-fig-fig-conc-group-3.png" alt="The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted without a dilution term, with the vertical term ogl(conc_group) and with the horizontal term (ec50 | conc_group) + (nec | conc_group). Each point is one well, coloured by its dilution, and in the second and third panels each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds." width="32%" />
-<p class="caption">The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted without a dilution term, with the vertical term ogl(conc_group) and with the horizontal term (ec50 | conc_group) + (nec | conc_group). Each point is one well, coloured by its dilution, and in the second and third panels each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
+<img src="vignette-fig-fig-conc-group-1.png" alt="Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC." width="80%" /><img src="vignette-fig-fig-conc-group-2.png" alt="Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC." width="80%" /><img src="vignette-fig-fig-conc-group-3.png" alt="Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC." width="80%" />
+<p class="caption">**Figure 5.** The zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term (top), with the vertical term `ogl(conc_group)` (middle) and with the horizontal term `hgl(conc_group)` (bottom). Each point is one well, coloured by its dilution, and in the middle and bottom plots each diamond marks a dilution mean. The dashed black line is the model-averaged curve and the grey band its 95% credible interval. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
 </div>
 
 
@@ -676,50 +575,49 @@ plot_one_plate(fit_shift, ec10_shift, nsec_shift, "Horizontal")
 The median EC10 is 0.27 mg/L without a term,
 0.27 with the vertical term and 0.45 with
 the horizontal term, and the upper bound of its interval is 2.4 times that without a term, with either term
-(table above). With either term, the four wells of a dilution share
+(Table 3). With either term, the four wells of a dilution share
 a deviation, so the curve is informed by eleven dilution means, each with its own
 departure, and not by 44 wells treated as independent. On one plate there is
 one dilution per concentration, so each dilution's deviation is also its
 concentration's departure from the curve, and the EC10 interval widens with
-either form. A model-averaged interval is also read against the weights and the
-estimates of the equations behind it (table above).
+either form. A model-averaged interval is also interpreted against the weights
+and the estimates of the equations behind it (Table 3).
 
-The EC10 is read where the curve has fallen 10 per cent below the fitted
-control, whereas the NSEC is read where the curve falls below the 0.01 quantile
+The EC10 is estimated where the curve has fallen 10 per cent below the fitted
+control, whereas the NSEC is estimated where the curve falls below the 0.01 quantile
 of the posterior of the control (the fitted mean at the lowest concentration),
 so the NSEC also depends on how precisely the control is estimated, and there
 the two forms differ. The vertical term applies the same deviation at the
 control as at every other dilution, so the control is represented by one
-dilution with its own departure, and its band at the lowest concentration spans
-a factor of 1.26, against 1.10
+dilution with its own departure, and its band at the lowest concentration
+(Figure 5) spans a factor of 1.26, against 1.10
 without a term. The horizontal term has no effect where the curve is flat, so
 the control band spans 1.09. The median NSEC is
 0.15 mg/L without a term (below
 the EC10), 0.31 mg/L with the vertical term
 (above the EC10) and 0.30 mg/L with
 the horizontal term (below the EC10). The vertical
-term therefore widens the posterior of the control by a deviation that the data
-in the table of between-dilution SDs give no evidence of at the low steps, and
-it places the NSEC above the EC10 as a result. We use the horizontal
-term in the remaining fits, and test that choice in *Choosing the dilution term*.
+term therefore widens the posterior of the control, and places the NSEC above
+the EC10 as a result. We use the horizontal term in the remaining fits, and
+compare it with the other dilution terms on the whole zinc arm at the end of
+*Grouping across the concentration series*.
 
 # Grouping across the concentration series
 
 A plate spans the whole concentration series, so, unlike a dilution, each plate can
-have a curve of its own. The figure of plate-relative means suggests that the
-zinc plates differ in two ways: the plate reader's gain scales each plate's
-whole curve by one factor, and once that factor is divided out, the plates still
-appear to differ in where and how steeply their curves fall. We fitted the zinc
-readings at 15 minutes with four plate structures, labelled A to D in the table
-and figure below:
+have a curve of its own. Figure 3 suggests that the zinc plates differ in two
+ways: the plate reader's gain scales each plate's whole curve by one factor, and
+once that factor is divided out, the plates still appear to differ in where and
+how steeply their curves fall. We fitted the zinc readings at 15 minutes with
+four plate structures, labelled A to D in Table 4 and Figure 6:
 
-- (A) no plate term;
-- (B) `ogl(plate)`, which multiplies each plate's curve by one factor, the form
-  the plate reader's gain takes;
-- (C) `pgl(plate)`, which also lets each plate's curve differ in position and
-  slope;
-- (D) `pgl(plate) + (ec50 | conc_group) + (nec | conc_group)`, which adds the
-  horizontal dilution term of the single-plate fit, for the reasons given there.
+(A) no plate term;
+(B) `ogl(plate)`, which multiplies each plate's curve by one factor, the form
+    the plate reader's gain takes;
+(C) `pgl(plate)`, which also lets each plate's curve differ in position and
+    slope;
+(D) `pgl(plate) + hgl(conc_group)`, which adds the horizontal dilution term of
+    the single-plate fit.
 
 In D each dilution is shifted from its own plate's curve and not from the
 population curve. Without a deviation on the position of each plate's curve
@@ -727,8 +625,8 @@ population curve. Without a deviation on the position of each plate's curve
 have to describe each plate's shift along the concentration axis. We call D the
 arm structure, because it is the structure fitted to each metal below.
 
-A plate spans the series, so `ecx()` and `nsec()` read a fit with a plate term
-from each observed plate's own curve, with all of that plate's deviations, and
+A plate spans the series, so `ecx()` and `nsec()` estimate from a fit with a
+plate term using each observed plate's own curve, with all of that plate's deviations, and
 measure each plate against its own control (its fitted mean at its lowest
 concentration). The plates are then pooled by mixing their posterior draws in
 proportion to each plate's number of observations, so the estimate describes
@@ -736,11 +634,11 @@ the 17 plates that were tested and not a new plate.
 The curve and band that `autoplot()` and `ggbnec_data()` draw are those of the
 population curve, with every plate's deviation at zero. The band is therefore
 the credible interval of the mean response of a typical plate, and it does not
-include the differences between plates. The EC10 and NSEC are read from the
-plates' own curves, so their lines need not fall where the plotted curve has
+include the differences between plates. The EC10 and NSEC are estimated from
+the plates' own curves, so their lines need not fall where the plotted curve has
 fallen by 10 per cent or below the 0.01 quantile of its control. `pool` selects
 another combination (e.g. one estimate per plate with `pool = "none"`), and `x_control` sets the concentration at which each
-plate's control is read (see `?ecx`). The dilution term in D is set to zero in
+plate's control is estimated (see `?ecx`). The dilution term in D is set to zero in
 these predictions, as on the single plate, because each dilution is observed at
 one concentration, so the curve with no shift is the response at the stated
 concentration.
@@ -769,8 +667,7 @@ fit_pgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
 
 ``` r
 fit_pgl_cell <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                       pgl(plate) + (ec50 | conc_group) + (nec | conc_group) +
-                       disp("power"),
+                       pgl(plate) + hgl(conc_group) + disp("power"),
                      data = zn15, family = gfam,
                      seed = 228, refresh = 0,
                      control = list(adapt_delta = 0.99))
@@ -786,18 +683,12 @@ fit_pgl <- screen_models(fit_pgl)
 fit_pgl_cell <- screen_models(fit_pgl_cell)
 ```
 
-The screen dropped 4 equations from
-`fit_pgl` (C). In each of `nec3param`, `nec4param`, `nechorme` and `ecxwb1`,
-one
-of the four chains sampled a mode of its own, at a
-lower log density than the others, which
-gives R-hat values of up to 1.53 and effective sample
-sizes as low as 7. The
-table below gives the number of equations each structure retained, the weights,
-and the EC10 and NSEC of each model average, and the figure that follows shows
-each fit.
+Table 4 gives the number of equations each structure retained, the weights, and
+the EC10 and NSEC of each model average, and Figure 6 shows each fit.
 
 
+
+Table: **Table 4.** The zinc readings at 15 minutes fitted with each plate structure: the number of equations retained by the screen, the model weight of each equation given at least 0.05, and the model-averaged EC10 and NSEC, each the median and its 95% credible interval. The panels are those of Figure 6.
 
 |Panel |Plate structure                |Equations retained |Weight of 0.05 or more                           |EC10, mg/L        |NSEC, mg/L         |
 |:-----|:------------------------------|:------------------|:------------------------------------------------|:-----------------|:------------------|
@@ -810,49 +701,26 @@ each fit.
 
 
 ``` r
-plate_panels <- c("(A) No plate term", "(B) ogl(plate)", "(C) pgl(plate)",
+plate_titles <- c("(A) No plate term", "(B) ogl(plate)", "(C) pgl(plate)",
                   "(D) pgl(plate) and dilution term")
-plate_plot <- do.call(rbind, Map(function(x, panel) {
-  d <- ggbnec_data(x, add_nec = FALSE, group = "plate")
-  d$panel <- panel
-  d
-}, plate_fits, plate_panels))
-plate_plot$panel <- factor(plate_plot$panel, levels = plate_panels)
-plate_band <- filter(plate_plot, !is.na(y_ci))
-plate_obs <- filter(plate_plot, !is.na(y_r))
-by_panel <- function(est) {
-  do.call(rbind, Map(est_row, est,
-                     panel = factor(plate_panels, levels = plate_panels)))
+for (i in seq_along(plate_fits)) {
+  print(autoplot(plate_fits[[i]], group = "plate", group_aes = "colour",
+                 nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
+                 point_alpha = 0.3) +
+          log_x + rlu_axes + theme(legend.position = "none") +
+          ggtitle(plate_titles[i]))
 }
-
-ggplot() +
-  geom_polygon(data = plate_band, aes(x = x_e, y = y_ci), fill = "grey75",
-               alpha = 0.5) +
-  geom_point(data = plate_obs, aes(x = x_r, y = y_r, colour = group),
-             alpha = 0.3, size = 0.6) +
-  stat_summary(data = plate_obs, aes(x = x_r, y = y_r, colour = group,
-                                     group = group),
-               fun = mean, geom = "line", linewidth = 0.3) +
-  geom_line(data = filter(plate_band, !is.na(y_e)), aes(x = x_e, y = y_e),
-            linetype = 2) +
-  mark_estimate(by_panel(plate_nsec), "NSEC", nsec_colour, vjust = 1.5) +
-  mark_estimate(by_panel(plate_ec10), "EC10", ec10_colour, vjust = 3.2) +
-  facet_wrap(~panel, ncol = 2) +
-  log_x + rlu_axes + theme_classic() +
-  theme(legend.position = "none", strip.background = element_blank(),
-        strip.text = element_text(hjust = 0))
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-plate-terms-1.png" alt="The zinc readings at 15 minutes fitted with each plate structure (panels A to D). Each point is one well, and each thin line joins one plate's observed means, coloured by plate; these do not change between panels. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in panels B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds." width="100%" />
-<p class="caption">The zinc readings at 15 minutes fitted with each plate structure (panels A to D). Each point is one well, and each thin line joins one plate's observed means, coloured by plate; these do not change between panels. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in panels B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
+<img src="vignette-fig-fig-plate-terms-1.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" /><img src="vignette-fig-fig-plate-terms-2.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" /><img src="vignette-fig-fig-plate-terms-3.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" /><img src="vignette-fig-fig-plate-terms-4.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" />
+<p class="caption">**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (A to D, top to bottom). Each point is one well, coloured by plate, and in B to D the mean readings of each plate are joined by a line. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
 </div>
 
 
 
-The observations, and the thin lines that join each plate's observed means, do
-not change between panels. The panels differ only in the fitted curve, its band,
-and the EC10 and NSEC.
+The observations do not change between the four fits, which differ only in the
+fitted curve, its band, and the EC10 and NSEC.
 
 Without a plate term (panel A), the differences in gain between plates are
 counted as residual variation, and one curve is fitted to the wells of all
@@ -879,88 +747,29 @@ The four structures also give the curve different positions. Across the panels
 the median EC10 ranges from 0.32 to 0.50
 mg/L (a factor of 1.5) and the median NSEC from
 0.14 to 0.27 (a factor of
-1.9), so the EC10 and the NSEC changed by similar factors. In each panel the median NSEC is below the median EC10 (orange and blue lines in
-the figure). Under a plate term, each plate's control is read from that plate's own curve, which the plate's wells determine closely, so the 0.01 quantile of the posterior of its control is close to the fitted control, and the curve crosses it before it has fallen by 10 per cent. A plate term therefore does not place the NSEC above the EC10, as the vertical dilution term did on the single plate, because a plate's deviations apply to its control and to each of its treatments, whereas each dilution has a deviation of its own. Because the estimates
+1.9), so the EC10 and the NSEC changed by similar factors. In each panel the median NSEC is below the median EC10 (Figure 6). Under a plate term, each plate's NSEC is measured against that plate's own control, which all of the plate's wells determine, so the 0.01 quantile of its posterior is close to the fitted control, and the curve crosses it before it has fallen by 10 per cent. On the single plate, by contrast, the vertical term fitted a factor for each dilution, which left the control less precise and placed the NSEC above the EC10. Because the estimates
 differ between structures, a report should state the structure as well as the
-estimate. The weights changed as well, although `ecxll5` was given most of the weight under every structure (0.53 to 1.00). Under
-`pgl(plate)` (panel C) `ecxll5` was given 1.00 of the weight and the EC10 was
-0.38 (0.25--0.53) mg/L, whereas adding the dilution term (panel D) gave
-`ecxll5` 0.53 of the weight and an EC10
-of 0.50 (0.35--0.81) mg/L.
+estimate.
 
-The table below gives the group-level SDs of `fit_pgl_cell` (structure D) from
-`group_level_sd()`, for each equation given at least 0.01 of the weight. Each SD
-measures how much the plates, or the dilutions within a plate, differ in one
-parameter.
-
-
-
-|Equation      |Weight |Grouping     |Parameter |SD                    |
-|:-------------|:------|:------------|:---------|:---------------------|
-|`ecxll5`      |0.53   |`plate`      |`beta`    |0.027 (0.0011--0.092) |
-|`ecxll5`      |0.53   |`plate`      |`ec50`    |0.15 (0.013--0.30)    |
-|`ecxll5`      |0.53   |`plate`      |`f`       |0.13 (0.0091--0.26)   |
-|`ecxll5`      |0.53   |`plate`      |`botgl`   |0.30 (0.012--1.2)     |
-|`ecxll5`      |0.53   |`plate`      |`topgl`   |0.45 (0.33--0.65)     |
-|`ecxll5`      |0.53   |`conc_group` |`ec50`    |0.23 (0.19--0.28)     |
-|`ecxll3`      |0.08   |`plate`      |`beta`    |0.053 (0.0030--0.13)  |
-|`ecxll3`      |0.08   |`plate`      |`ec50`    |0.20 (0.11--0.34)     |
-|`ecxll3`      |0.08   |`plate`      |`topgl`   |0.45 (0.33--0.64)     |
-|`ecxll3`      |0.08   |`conc_group` |`ec50`    |0.28 (0.23--0.33)     |
-|`ecxhormebc4` |0.37   |`plate`      |`beta`    |0.057 (0.0033--0.14)  |
-|`ecxhormebc4` |0.37   |`plate`      |`ec50`    |0.19 (0.097--0.32)    |
-|`ecxhormebc4` |0.37   |`plate`      |`slope`   |0.42 (0.021--1.8)     |
-|`ecxhormebc4` |0.37   |`plate`      |`topgl`   |0.45 (0.33--0.64)     |
-|`ecxhormebc4` |0.37   |`conc_group` |`ec50`    |0.28 (0.24--0.34)     |
-
-
-
-`ecxll5` is given 0.53 of the weight
-under structure D, so its SDs describe the model average. Its SD on `topgl`,
-0.45 (0.33--0.65), measures the differences in gain
-between plates on the log scale of a multiplicative factor, so the control of a
-plate one SD above the population is about 1.6 times as high.
-The plates also appear to differ in position along the concentration axis,
-which `ogl(plate)` (B) cannot describe, because it only scales each plate's
-curve. Under `pgl(plate)` without the dilution term (C), `ecxll5`, the only equation given at least 0.05 of the weight, estimates an SD on `ec50` of 0.079 (0.0029--0.35) on
-the scale of log concentration. Under D,
-the dilutions of a plate are shifted from its curve with an SD of
-0.23 (0.19--0.28) on the same scale.
-That is larger than the SD of about 0.09 that the between-dilution SDs imply (see *Grouping within a concentration*), probably because a fitted shift also describes any departure of the curve from the readings that is common to every plate at a step, as well as error in the dilution itself.
-
-Two cautions apply to plate terms. First, the SD of a plate term combines the
-plate reader's gain with any biological difference between plates, and nothing
-in these data separates gain from biology, so it is not a biological quantity
-and should not be reported as one. Second, a plate term belongs within one arm:
-copper against zinc, or 15 against 30 minutes, are fixed levels, for
-`bnec_group()` or `bnec_joint()` (see below).
-
-# Choosing the dilution term
-
-The design gives each dilution a term, and the between-dilution SDs and the
-single-plate fits point to its form. We checked that choice by how well each
-form predicts dilutions left out of the fit, which is what a dilution term is
-for: describing a new dilution at a stated concentration on a plate that was
-tested. The score that `bnec()` computes for a single equation leaves out one
-well at a time, and a well whose dilution remains in the fit is predicted
-largely from the other wells of that dilution, so that score does not test the
-term. `kfold_groups()` instead divides the dilutions into folds (ten by default,
-assigned within each concentration), refits the model once without each fold,
-and scores the four wells of each held-out dilution jointly, with that
-dilution's deviations integrated over their fitted distribution and each
-plate's deviations taken from the refit (see `?kfold_groups`).
-
-We compared four dilution terms on each metal's arm at 15 minutes: no term, the
-vertical term, the horizontal term and both. Each fit used `ecxll5`, the
-equation of the joint refit below, and `pgl(plate)`. The code for the horizontal
-term on zinc is shown below. The eight fits and their 80 refits were run on a
-computing cluster, with 4000 iterations for each refit (see *Provenance*), and
-the results are read from the stored output.
+Structure D includes the horizontal dilution term chosen on the single plate.
+To check that choice on more data, we compared four treatments of the dilutions
+on the zinc arm at 15 minutes: no dilution term, the vertical term, the
+horizontal term, and both terms together. Each was scored by how well it
+predicted dilutions left out of the fit, which `kfold_groups()` computes by
+refitting the model without each of ten sets of dilutions (see
+`?kfold_groups`). The fits of Table 4 cannot be compared in this way: none has
+the vertical term, and the model weights of C leave out one observation at a
+time, whereas those of D leave out one dilution at a time. Each fit therefore
+used `pgl(plate)` and one equation, `ecxll5`, the equation given the most weight
+under D (Table 4), so that the four differ only in the dilution term. The code
+for the horizontal term is shown below. The four fits and their 40 refits were
+run on a computing cluster (see *Provenance*), and the results are read from
+the stored output.
 
 
 ``` r
 fit_cv <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "ecxll5") +
-                 pgl(plate) + (ec50 | conc_group) + disp("power"),
+                 pgl(plate) + hgl(conc_group) + disp("power"),
                data = zn15, family = gfam, seed = 228, refresh = 0,
                control = list(adapt_delta = 0.99))
 cv_horizontal <- kfold_groups(fit_cv, group = "conc_group", K = 10,
@@ -969,59 +778,38 @@ cv_horizontal <- kfold_groups(fit_cv, group = "conc_group", K = 10,
 
 
 
-The table gives, for each metal, the expected log predictive density (elpd) of
-the held-out dilutions under each term, as a difference from the horizontal
-term, so that a negative value means the dilutions were predicted less well.
-Each difference has two standard errors: one over dilutions, as
-`loo::loo_compare()` computes it, and one over plates, from the differences
-summed within each plate, because the dilutions of a plate share that plate's
-fitted deviations.
+Table 5 gives the expected log predictive density (elpd) of the held-out
+dilutions under each treatment, as a difference from the horizontal term, so
+that a negative value means the dilutions were predicted less well.
+Its standard errors are computed over plates, because the dilutions of a plate
+share that plate's fitted deviations.
 
 
 
-|Toxicant |Dilution term |elpd difference |SE over dilutions |SE over plates |
-|:--------|:-------------|:---------------|:-----------------|:--------------|
-|Copper   |No term       |-147.2          |37.9              |66.0           |
-|Copper   |Vertical      |-71.0           |21.2              |37.9           |
-|Copper   |Horizontal    |0.0             |                  |               |
-|Copper   |Both          |0.9             |1.5               |1.9            |
-|Zinc     |No term       |-135.2          |32.6              |46.7           |
-|Zinc     |Vertical      |-46.2           |21.1              |28.8           |
-|Zinc     |Horizontal    |0.0             |                  |               |
-|Zinc     |Both          |-8.1            |6.8               |7.1            |
+Table: **Table 5.** The expected log predictive density (elpd) of the dilutions left out of each fit to the zinc arm at 15 minutes, as a difference from the fit with the horizontal term, with its standard error over plates. Each fit used `ecxll5` and `pgl(plate)`.
+
+|Dilution term |elpd difference |SE over plates |
+|:-------------|:---------------|:--------------|
+|No term       |-135.2          |46.7           |
+|Vertical      |-46.2           |28.8           |
+|Horizontal    |0.0             |               |
+|Both          |-8.1            |7.1            |
 
 
 
 Either dilution term predicts new dilutions better than no term: the vertical
-term by 76
-and the horizontal term by 147 on
-copper, and by
-89 and
-135 on zinc. The horizontal term
-predicts them better than the vertical term, by
-71.0 (SE
-37.9 over plates) on copper and
-46.2
-(28.8) on zinc, and it scores higher at
-9 of copper's 11 dilution steps and 8 of
-zinc's. Adding the vertical term to the horizontal one changes the elpd by
-0.9 on copper and
--8.1 on zinc, and the vertical SD in the
-fits with both terms is 0.023 for both metals, a departure of about
-2 per cent. Those deviations are not spread at random among the dilutions:
-on zinc, the dilution at step 5 is above the curve on 16 of the 17 plates, by 1.7 per cent on average, and on copper, the control is above the curve on all 16 plates, by 1.4 per cent on average. The
-vertical term therefore describes chiefly where `ecxll5` departs from every
-plate at the same step, which is a matter for the curve and not for a term on
-the dilutions.
-
-These results support the horizontal term, and we fit it alone. The comparison
-cannot exclude a small vertical deviation, but such a deviation makes little
-difference to prediction, and where the curve is flat the data cannot separate
-it from the horizontal one. Comparisons of predictive accuracy can be
-insensitive between multilevel models [@wang2015difficulty], and the difference
-between the vertical and the horizontal term is of the order of one to two SEs
-over plates. The comparison is therefore a check on the choice that the design
-and the between-dilution SDs had already indicated, and not the basis of it.
+term by 89
+and the horizontal term by 135. The
+horizontal term predicts them better than the vertical term, by
+46.2 (SE
+28.8), and adding the vertical term to
+the horizontal one changes the elpd by -8.1
+(SE 7.1). These results support the
+horizontal term, and we fit it alone. However, the difference between the
+vertical and the horizontal term is 1.6 SEs, and comparisons of
+predictive accuracy can be insensitive between multilevel models
+[@wang2015difficulty], so the comparison supports the choice that the design
+indicates, but would not by itself establish it.
 
 # Copper against zinc
 
@@ -1041,7 +829,7 @@ equation keeps the default 8000 draws (see *Provenance*).
 ``` r
 fits_tox <- bnec_group(
   rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-    pgl(plate) + (ec50 | conc_group) + (nec | conc_group) + disp("power"),
+    pgl(plate) + hgl(conc_group) + disp("power"),
   data = zn_cu_15, group_var = "toxicant", family = gfam,
   iter = 2e4, warmup = 1.6e4, thin = 2,
   seed = 228, refresh = 0, control = list(adapt_delta = 0.99))
@@ -1059,6 +847,8 @@ fits_tox <- screen_models(fits_tox, group_action = "per_level")
 
 
 
+Table: **Table 6.** The separate fits of copper and zinc at 15 minutes by `bnec_group()`: the number of equations each metal retained after the screen, the model weight of each equation given at least 0.01, and each metal's model-averaged EC10 and NSEC, each the median and its 95% credible interval.
+
 |Toxicant |Equations retained |Weight of 0.01 or more                           |EC10, mg/L           |NSEC, mg/L            |
 |:--------|:------------------|:------------------------------------------------|:--------------------|:---------------------|
 |Cu       |10 of 15           |`ecxll5` 0.81, `ecxwb1` 0.18                     |0.034 (0.021--0.072) |0.023 (0.0093--0.061) |
@@ -1066,87 +856,35 @@ fits_tox <- screen_models(fits_tox, group_action = "per_level")
 
 
 
-`autoplot()` draws one panel for each level of a `bnec_group()` fit and
-identifies the panels by a column named `model`, so a layer added to the plot
-needs that column to be drawn in the right panel. We add the EC10 and NSEC of
-each metal from the table above in this way.
+`autoplot()` draws one panel for each level of a `bnec_group()` fit, and marks
+each with that metal's EC10 and NSEC from Table 6 (Figure 7).
 
 
 ``` r
-by_level <- function(tab) {
-  data.frame(model = paste0(fits_tox$group_var, " = ", tab$level),
-             tab[, c("Q50", "Q2.5", "Q97.5")])
-}
-autoplot(fits_tox, nec = FALSE, point_alpha = 0.5) +
-  mark_estimate(by_level(level_nsec), "NSEC", nsec_colour, vjust = 1.5) +
-  mark_estimate(by_level(level_ec10), "EC10", ec10_colour, vjust = 3.2) +
+autoplot(fits_tox, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
+         point_alpha = 0.5) +
   log_x + rlu_axes
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-metals-1.png" alt="The copper and zinc readings at 15 minutes, with the model-averaged curve of each metal's separate fit (dashed line, the population curve, with each plate's deviation at zero) and its 95% credible interval (grey band). The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds." width="95%" />
-<p class="caption">The copper and zinc readings at 15 minutes, with the model-averaged curve of each metal's separate fit (dashed line, the population curve, with each plate's deviation at zero) and its 95% credible interval (grey band). The blue lines mark the EC10 and the orange lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
+<img src="vignette-fig-fig-metals-1.png" alt="Two panels, copper and zinc at 15 minutes, each with the readings, the population curve of that metal's separate fit, its credible band, the EC10 and the NSEC." width="95%" />
+<p class="caption">**Figure 7.** The copper and zinc readings at 15 minutes, with the model-averaged curve of each metal's separate fit (dashed line, the population curve, with each plate's deviation at zero) and its 95% credible interval (grey band). The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
 </div>
 
 The screen retained 10 equations for copper and
 13 for zinc, and the equation given the most
 weight was `ecxll5` at both levels
-(table above). The EC10 is 0.034 (0.021--0.072) mg/L for copper
+(Table 6). The EC10 is 0.034 (0.021--0.072) mg/L for copper
 and 0.50 (0.34--0.80) mg/L for zinc, so copper is the more potent
 metal, as @luter2025 report. The NSEC is 0.023 (0.0093--0.061) mg/L
 for copper and 0.26 (0.093--0.63) mg/L for zinc, so its median is
-below the median EC10 for both metals (orange and blue lines in the figure). The upper bound of
+below the median EC10 for both metals (Figure 7). The upper bound of
 copper's EC10 interval is 3.5 times its lower bound,
-against 2.3 for zinc, most likely because the mixture over copper's plates includes the two 1Oct24 plates, whose curves fall at higher concentrations than those of the other copper plates (figure of plate-relative means).
+against 2.3 for zinc, most likely because the mixture over copper's plates includes the two 1Oct24 plates, whose curves fall at higher concentrations than those of the other copper plates (Figure 3).
 Each panel has its own response axis, because the plates of each metal were
 read at different gains, and their relative light units are not comparable
-between metals. Under the equation given the most weight, the
-left-out score is approximate (Pareto *k* at or above 0.7) for 4 of
-the 176 copper dilutions and 4 of the 187 zinc dilutions, so
-these weights are approximate as well. `kfold_groups()` and `kfold_weights()`
-would replace every dilution's score by an exact one, from ten refits of each
-equation (see `?kfold_weights`).
-
-`check_fit()` compares the observed mean and residual SD of each group of
-readings with those of responses simulated from each equation of a set, and on
-a `bnec_group()` fit it computes the check within each level. Each batch was
-dosed separately, so we group the readings by dilution step (`conc_rank`) and
-not by concentration, and a censored reading is held at its bound in both the
-observed and the simulated responses (see `?check_fit`). The rows below are
-those of the equation given the most weight for copper: the number of censored
-readings at each step, and the ratio of the observed to the simulated mean and
-residual SD, each with its posterior predictive p-value.
-
-
-``` r
-checks_tox <- check_fit(fits_tox, group = zn_cu_15$conc_rank, ndraws = 1000,
-                        seed = 228)
-cu_check <- as.data.frame(checks_tox$fits[["Cu"]])
-print(cu_check[cu_check$model == level_top[["Cu"]],
-               c("group", "n_cens", "mean_ratio", "ppp_mean", "sd_ratio",
-                 "ppp_sd")], digits = 2, row.names = FALSE)
-#>  group n_cens mean_ratio ppp_mean sd_ratio ppp_sd
-#>      1      0       1.04    0.003     0.73   1.00
-#>      2      0       0.98    0.989     0.68   1.00
-#>      3      0       0.98    0.954     0.55   1.00
-#>      4      0       1.00    0.515     0.54   1.00
-#>      5      0       1.01    0.321     1.04   0.36
-#>      6      0       1.01    0.345     1.54   0.00
-#>      7      2       0.98    0.588     1.20   0.12
-#>      8      6       0.96    0.591     0.56   1.00
-#>      9     38       0.54    0.997     0.43   1.00
-#>     10     39       0.89    0.702     0.74   0.81
-#>     11     21       1.02    0.465     0.58   0.94
-```
-
-
-
-For zinc, under `ecxll5`, the observed mean is within the
-simulated span at every step except steps 1 and 5,
-and the residual SD is below the simulated span at steps 4, 5, 7, 8 and 11. For copper, the observed mean is
-outside the simulated span at steps 1, 2 and 9 (from 0.0020 mg/L, against an EC10 of 0.034 mg/L), where 0, 0 and 38 of the 64 readings, respectively, are censored at the instrument's floor,
-and the residual SD is below the simulated span at steps 1, 2, 3, 4, 8 and 9 and above it at step 6. 
-At copper's control the simulated SD is larger than the observed one, and *Why the control row matters* in `?check_fit` explains how an overstated spread at the control can place the NSEC at a higher concentration.
+between metals. The message about Pareto *k* has the meaning given for the
+single plate (see *Grouping within a concentration*).
 
 Each metal's model average is formed over its own equations, so a different
 equation may describe each metal. Because the metals share no parameter, the
@@ -1169,11 +907,13 @@ round(crossed$diagonal[crossed$diagonal >= 0.001], 3)
 #>  0.996  0.004
 ```
 
-The table below gives the crossed weight of each combination of the equations
-given at least 0.01 of the weight at each level, with each equation's own weight
-in parentheses.
+Table 7 gives the crossed weight of each combination of the equations given at
+least 0.01 of the weight at each level, with each equation's own weight in
+parentheses.
 
 
+
+Table: **Table 7.** The crossed model weight of each combination of a copper equation (rows) and a zinc equation (columns), for the equations given at least 0.01 of the weight at each level, with each equation's weight at its own level in parentheses.
 
 |Copper equation (weight) |Zinc `ecxll5` (0.57) |Zinc `ecxhormebc4` (0.32) |Zinc `ecxll3` (0.08) |
 |:------------------------|:--------------------|:-------------------------|:--------------------|
@@ -1191,15 +931,14 @@ copper's. On the diagonal, `ecxll5` is given
 0.996 of the weight over the
 10 equations retained for both metals. The crossed
 weights do not change either metal's model average, which is formed over that
-metal's own equations. They show instead which single equation best describes
-both metals, the choice that a joint refit of copper and zinc requires (see
-below).
+metal's own equations. They show instead which combination of equations the
+weights of copper and zinc favour together. That combination may pair a
+different equation with each metal, although for these data it pairs `ecxll5` with itself.
 
 # Joint refit of copper and zinc
 
 Each of the five batches includes plates of both metals (two to five of each),
-which were dosed and read on one date, and the figure of plate-relative means
-shows the 1Oct24 plates of each metal displaced to higher concentrations, the
+which were dosed and read on one date, and Figure 3 shows the 1Oct24 plates of each metal displaced to higher concentrations, the
 copper plates clearly and the zinc plates less so. A
 deviation on `ec50` for each batch, shared by the metals, is the term for such a
 displacement. The separate fits of `fits_tox` cannot include it, because each
@@ -1208,10 +947,12 @@ twice and independently. `bnec_joint()` refits the levels of a `bnec_group()`
 fit as one model, in which each level keeps its own curve parameters and a
 group-level term can span the levels (see `?bnec_joint`).
 
-Without `model`, `bnec_joint()` fits each level the equation its own weights
-favour, which may differ between levels. A group-level term that spans the
-levels, however, can be written only on a parameter that each level's equation
-includes, so `model` names one equation to be fitted to both metals. We use
+Where its formula names a set of equations, or no formula is given,
+`bnec_joint()` fits each level the equation its own weights favour, which may
+differ between levels. However, `bnec_joint()` accepts a group-level term only
+where one equation is fitted to each level, because levels fitted with
+different equations share no parameter on which the term could be written, so
+the `crf()` of the formula below names one equation for both metals. We use
 `ecxll5`, the equation given the most weight at both levels
 (0.81 for copper and
 0.57 for zinc) and on the
@@ -1220,18 +961,18 @@ diagonal of the crossed weights
 `(ec50 | batch)` to the structure of `fits_tox` and writes its plate term as
 `pgl(gr(plate, by = toxicant))`. `gr()` is the `brms` function that declares a
 grouping, and with `by = toxicant` a separate SD is fitted for each metal (see
-`?brms::gr`). The dilution term is written as `(ec50 | conc_group)`, with one SD
-for both metals, because an error in preparing a dilution arises from a
-procedure the two metals share.
+`?brms::gr`). The dilution term `hgl(conc_group)` places one deviation on
+`ec50` for each dilution, with one SD for both metals, because an error in
+preparing a dilution arises from a procedure the two metals share.
 `disp_by_level = FALSE` fits one dispersion sub-model for both metals, where the
 default would fit one for each level:
 
 
 ``` r
 fits_tox_joint <- bnec_joint(
-  fits_tox, model = "ecxll5",
+  fits_tox,
   formula = rlu_cens | cens(censoring) ~ crf(log(conc), "ecxll5") +
-    pgl(gr(plate, by = toxicant)) + (ec50 | conc_group) +
+    pgl(gr(plate, by = toxicant)) + hgl(conc_group) +
     (ec50 | batch) + disp("power"),
   disp_by_level = FALSE, seed = 228, refresh = 0,
   control = list(adapt_delta = 0.99))
@@ -1285,11 +1026,13 @@ Each curve parameter of `ecxll5` takes a separate value for each metal
 (`0 + toxicant`). The metals share the five batch deviations of `(1 | batch)` on
 `ec50`, the SD of the dilution shifts, and the coefficients `c0` and `c1` of
 `disp("power")`. Each plate belongs to one metal, and its deviations are drawn
-from SDs estimated from that metal's plates alone, as in the separate fits. The
-table below gives the SDs of the joint refit beside those of `ecxll5` in each
-level of `fits_tox`.
+from SDs estimated from that metal's plates alone, as in the separate fits.
+Table 8 gives the SDs of the joint refit beside those of `ecxll5` in each level
+of `fits_tox`.
 
 
+
+Table: **Table 8.** The SD of each group-level term of the joint refit of copper and zinc, beside the SD of that term under `ecxll5` in each metal's separate fit, each the median and its 95% credible interval. A term the metals share was not fitted separately.
 
 |Grouping     |Parameter |Toxicant |Separate fit          |Joint refit           |
 |:------------|:---------|:--------|:---------------------|:---------------------|
@@ -1321,49 +1064,49 @@ for these data. In the joint refit the plate SD on `ec50` is
 it is 0.66 (0.38--1.1) and
 0.28 (0.017--1.0).
 
-A batch term shared by the metals is consistent with the caution above that a
-plate term belongs within one arm. The metals keep separate curve parameters,
-and the batch deviation describes a condition of the date on which both were
+The metals keep separate curve parameters, and the batch deviation describes a condition of the date on which both were
 tested: the plates of both metals in a batch were dosed and read on one date,
 with cells reactivated that day from the single batch of lyophilised cells used
 for every test [@luter2025]. A
-condition of that date (e.g. the state of the reactivated cells, or that day's
-dilution series) would be expected to displace both metals' curves together. The
+condition of that date (e.g. the state of the reactivated cells) would be
+expected to displace both metals' curves together. The
 batch SD on `ec50` is 0.33 (0.15--0.88), and five batches leave it poorly
 determined (its interval spans a factor of
 6 from end to end). The median of copper's plate SD on `ec50` in the joint refit is 0.25 times that of its separate fit, so part of the difference in position that the copper fit attributed to plates appears to be attributed to batches here.
 
-The table below sets the EC50 of each metal from the joint refit beside the
-model-averaged EC50 of the separate fits and the per-plate EC50s that @luter2025
-report for 15 minutes.
+Table 9 sets the EC10 and NSEC of each metal from the joint refit beside the
+model averages of the separate fits.
 
 
 
-|Toxicant |Joint refit        |Separate fits, model average |Luter et al. (2025), mean of per-plate EC50s (range) |
-|:--------|:------------------|:----------------------------|:----------------------------------------------------|
-|Copper   |0.10 (0.069--0.20) |0.10 (0.067--0.21)           |0.109 (0.069--0.201; 16 plates)                      |
-|Zinc     |1.5 (1.2--2.6)     |1.5 (1.1--2.2)               |1.546 (1.207--2.076; 17 plates)                      |
+Table: **Table 9.** The EC10 and NSEC of copper and zinc at 15 minutes, in mg/L, from the joint refit with `ecxll5` and from the model averages of the separate fits in Table 6, each the median and its 95% credible interval.
+
+|Toxicant |EC10, joint refit    |EC10, separate fits  |NSEC, joint refit     |NSEC, separate fits   |
+|:--------|:--------------------|:--------------------|:---------------------|:---------------------|
+|Copper   |0.033 (0.022--0.068) |0.034 (0.021--0.072) |0.020 (0.0086--0.055) |0.023 (0.0093--0.061) |
+|Zinc     |0.44 (0.32--0.77)    |0.50 (0.34--0.80)    |0.22 (0.073--0.51)    |0.26 (0.093--0.63)    |
 
 
 
-The EC50 is 0.10 (0.069--0.20) mg/L for copper and
-1.5 (1.2--2.6) mg/L for zinc in the joint refit, against
-0.10 (0.067--0.21) and 1.5 (1.1--2.2) from the
-separate fits, and
-all four medians lie
-within the range of the per-plate EC50s that @luter2025 report. The intervals of
-the joint refit are similar in width to those of the separate fits, although the joint refit conditions on one equation. Both estimates are mixtures over each
-metal's observed plates, so their intervals include the differences between
-plates as well as the uncertainty in each plate's curve. The published values
-are also read from each plate's own curve. However, they average a separate fit
-to each plate of the normalised response, whereas `ecx()` mixes the plates'
-curves from one model, in which the plates of a metal share information through
-the plate SDs.
+The median EC10 of the joint refit is 0.033 mg/L for
+copper and 0.44 mg/L for zinc, against
+0.034 and 0.50 mg/L from the separate
+fits, and its median NSEC is 0.020 and
+0.22 mg/L, against 0.023 and
+0.26 mg/L (Table 9). The intervals of the joint refit are
+similar in width to those of the separate fits. Both sets of estimates are
+mixtures over each metal's observed plates, so their intervals include the
+differences between plates as well as the uncertainty in each plate's curve.
+However, the joint refit conditions on one equation per level, so its intervals
+omit the model uncertainty that the other equations of each separate fit
+represent, more for zinc than for copper, where `ecxll5` was given less of the
+weight.
 
 Because the metals are estimated in one posterior, `compare_posterior()`
-compares their EC10s draw by draw. Each metal is read at its own observed
-plates, as `ecx()` reads it. The plates are matched on the batches the metals
-share: at each draw both metals are read in the same batch as far as their
+compares their EC10s draw by draw. Each metal's EC10 is estimated at its own
+observed plates, as `ecx()` estimates it. The plates are matched on the batches
+the metals share: at each draw both metals' EC10s are estimated in the same
+batch as far as their
 numbers of observations per batch allow, so that the comparison is made within
 a batch, as in a paired design. The function returns the probability that
 copper's EC10 exceeds zinc's in `prob_diff`. It returns each metal's EC10 draws
@@ -1427,33 +1170,18 @@ ggplot(ratio_plot, aes(x = ratio)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-ratio-joint-1.png" alt="plot of chunk fig-ratio-joint" width="70%" />
-<p class="caption">plot of chunk fig-ratio-joint</p>
+<img src="vignette-fig-fig-ratio-joint-1.png" alt="The posterior density of the ratio of zinc's EC10 to copper's from the joint refit, on a log axis." width="70%" />
+<p class="caption">**Figure 8.** The posterior density of the ratio of zinc's EC10 to copper's, from the paired draws of the joint refit, on a log axis.</p>
 </div>
 
-Zinc's EC10 is 13 (8.5–20) times copper's, from all 8000 paired draws. No EC10 draw of either metal is beyond its prediction range, so every ratio is finite and the density shows all of them. The
+Zinc's EC10 is 13 (8.5–20) times copper's (Figure 8), from all 8000 paired draws. Where an EC10 draw is beyond its prediction range, `ecx()` marks it as censored, and the code above gives the ratio at that draw a lower and an upper bound in place of a value. No draw of either metal is censored here, so each ratio is finite and the density shows all of them. The
 probability that
 zinc's EC10 exceeds copper's, one minus the `prob` of `prob_diff`, is
-more than 99.9 per cent. Both metals are read in the same batch at
+more than 99.9 per cent. Both metals' EC10s are estimated in the same batch at
 95 per cent of the draws. Across all paired draws, their
 EC10s have a Spearman rank correlation of 0.59.
 The ratio interval spans a factor of 2.4 between its bounds, narrower than the EC10 interval of copper and as wide as that of zinc, which span a factor of 3.2 for copper and 2.4 for zinc. The separate fits of `fits_tox` share no parameter, so a ratio
 formed from their draws could include no dependence between the metals.
-
-
-
-A joint refit conditions on one equation per level, so the model uncertainty
-that the per-level averages represent is absent from it. `ecxll5` was given only
-part of the weight at each level, so the intervals of the joint refit omit the
-uncertainty that the other equations represent (more for zinc than for copper). The
-refit recorded
-0 divergent transitions in 8000 post-warmup draws,
-with a largest R-hat of 1.010 and a smallest
-bulk effective sample size of 416 over the
-population-level, family and group-level SD parameters. Of its transitions,
-100 per cent reached the maximum tree depth of
-10, which Stan treats as a limit on the efficiency of the
-sampler, not on the validity of the draws.
 
 # Fitting the levels in parallel
 
@@ -1550,13 +1278,14 @@ for longer, at 20000 iterations with 19000 of warmup and `adapt_delta = 0.99`.
 The behaviour of nested `future` plans described under *Fitting the levels in
 parallel* was measured on R 4.6.1 with `future` 1.70.0.
 
-The leave-dilutions-out comparison in *Choosing the dilution term* was not run
-when this article was precompiled, because its 80 refits take several hours. It
+The comparison of dilution terms in *Grouping across the concentration series*
+was not run when this article was precompiled, because its 40 refits, each of
+4000 iterations with 2000 of warmup, take several hours. It
 was run on a computing cluster with the same version of `bayesnec`, by the
 scripts `analysis/cellcv_template.R`, `analysis/cellcv_fold.R` and
 `analysis/cellcv_combine.R` of the `grouping-structures` repository, which also
 fits this article's models, and the article reads its stored result. The
-eight fits that it refitted are those of `ecxll5` at `bnec()`'s defaults with
+four fits that it refitted are those of `ecxll5` at `bnec()`'s defaults with
 `adapt_delta = 0.99`.
 
 `lum31` was built by `data-raw/lum31.R` from the AIMS data repository deposit

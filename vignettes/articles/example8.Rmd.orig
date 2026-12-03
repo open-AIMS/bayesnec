@@ -107,15 +107,16 @@ acts on the response (e.g. the light or food in a tank), the vessel's mean is
 displaced vertically, by the same proportion at every concentration, and `ogl()`
 is the term for it. Where they share the vessel's dose (e.g. one prepared
 dilution read in several wells), an error in that dose displaces the vessel
-horizontally, along the concentration axis, and `(ec50 | group)` or
-`(nec | group)` is the term. The term is written on `ec50` or `nec` because each
-equation's curve is a function of `x - ec50` or `x - nec`, so a deviation on that
-parameter slides the curve along the axis; it does not mean that a vessel has an
-EC50 or a threshold of its own. A grouping whose levels each span the series can
-also differ in shape. `(par | group)` places a deviation on one named parameter where there is
-a hypothesis about which feature of the curve varies (for example,
-`(nec | group)` for a threshold that differs between levels), and `pgl()` places
-one on each parameter where there is no such hypothesis. Figure 1 shows what
+horizontally, along the concentration axis, and `hgl()` is the term. It places
+the deviation on `nec` in an NEC equation and on `ec50` in an ECx equation,
+because each equation's curve is a function of `x - nec` or `x - ec50`, so a
+deviation on that parameter shifts the curve along the axis; it does not mean
+that a vessel has a threshold or an EC50 of its own. A grouping whose levels
+each span the series can also differ in shape. `(par | group)` places a
+deviation on one named parameter where there is a hypothesis about which feature
+of the curve varies (for example, `(nec | group)` for a threshold that differs
+between levels), and `pgl()` places one on each parameter where there is no such
+hypothesis. Figure 1 shows what
 each term does to a curve.
 
 Treatments of interest are not a sample from a larger population, so shrinking
@@ -185,12 +186,12 @@ local({
 # Group-level term syntax
 
 `ogl()`, `(par | group)`, `hgl()` and `pgl()` are written into a
-`bayesnecformula`, and `make_brmsformula()` (the function `bnec()` uses to build the non-linear `brms`
-formula it fits) shows what each term becomes. We use `nec4param`, which
-includes each parameter a term can be placed on (`top`, `bot`, `beta` and
-`nec`). `make_brmsformula()` needs only the column names of the data, so we use
-a small synthetic data frame with a proportion as the response and a `Beta`
-family.
+`bayesnecformula`, and `make_brmsformula()` (the function `bnec()` uses to
+build the non-linear `brms` formula it fits) shows what each term becomes. We
+use `nec4param`, which includes each parameter a term can be placed on (`top`,
+`bot`, `beta` and `nec`). `make_brmsformula()` needs only the column names of
+the data, so we use a small synthetic data frame with a proportion as the
+response and a `Beta` family.
 
 ```{r syntax-data}
 set.seed(228)
