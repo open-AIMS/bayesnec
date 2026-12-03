@@ -184,7 +184,7 @@ parentheses, including where <code><a href="https://rdrr.io/r/base/AsIs.html" cl
 An operator inside a function call is arithmetic and is
 accepted, as in <code>crf(log(x + 1))</code>.</p>
 <p><b>Group-level terms: <code>glterms</code></b></p>
-<p>The user has three options to define group-level effects in a
+<p>The user has four options to define group-level effects in a
 <code>bayesnecformula</code>: 1) a general "offset" group-level effect
 defined by the term <code>ogl</code> (as in e.g. <code>ogl(group_variable)</code>). This
 adds an additional population-level parameter <code>ogl</code> to the model defined
@@ -193,9 +193,11 @@ in a classic linear model. 2) A group-level effect applied to all
 parameters in a model at once. This is done by the special term <code>pgl</code>,
 (as in e.g. <code>pgl(group_variable)</code>), which comes in handy so the user
 does not need to know the internal syntax and name of each parameter in the
-model. 3) A more classic approach where the user can specify which
-specific parameters — NB: that requires prior knowledge on the model
-structure and parameter names — to vary according to a grouping variable
+model. 3) A horizontal group-level effect, written
+<code>hgl(group_variable)</code>, applies to <code>nec</code> in an NEC equation or
+<code>ec50</code> in an ECx equation. 4) A more classic approach where the user
+can specify which parameters — NB: that requires prior knowledge of the
+model structure and parameter names — vary by a grouping variable
 (as in e.g. <code>(bot | group_variable)</code>). A term naming a parameter an
 equation does not have is left out of that equation, but each equation must
 keep at least one group-level term on every grouping variable such a term
@@ -212,21 +214,27 @@ no term on <code>group_variable</code>. Under
 <code>(bot | group_variable) + (nec | group_variable)</code>, <code>"nec3param"</code>
 is fitted with the term on <code>nec</code> alone, and <code>"nec4param"</code> with
 both.</p>
-<p>The grouping inside <code>ogl()</code> and <code>pgl()</code> uses the formula operators
-accepted on the right of the bar in a <span class="pkg">brms</span> group-level term. The terms
+<p><code>ogl()</code> adds a vertical offset to the curve, <code>pgl()</code> gives every
+curve parameter a deviation, and <code>hgl()</code> shifts the curve along the
+concentration axis. An equation with neither <code>nec</code> nor <code>ec50</code>
+leaves out <code>hgl()</code>; if no other term remains on its grouping variable,
+that equation is excluded as described above.</p>
+<p>The grouping inside <code>ogl()</code>, <code>pgl()</code> and <code>hgl()</code> uses the
+formula operators accepted on the right of the bar in a <span class="pkg">brms</span>
+group-level term. The terms
 are expanded before they are passed to <span class="pkg">brms</span>. <code>ogl(a/b)</code> fits one
 deviation per level of <code>a</code> and a further one per level of <code>b</code>
 within each level of <code>a</code>, as <code>(1 | a/b)</code> does. <code>ogl(a:b)</code> fits one per
 combination of the two. <code>ogl(a + b)</code> is two separate terms,
 <code>(1 | a) + (1 | b)</code>, the same as <code>ogl(a) + ogl(b)</code>.
 <code>ogl(a*b)</code> also includes <code>(1 | a:b)</code>.</p>
-<p>The grouping inside <code>ogl()</code> and <code>pgl()</code> may also be a
+<p>The grouping inside <code>ogl()</code>, <code>pgl()</code> and <code>hgl()</code> may also be a
 <code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">gr</a></code> call. <code>pgl(gr(plate, by = toxicant))</code> fits a
 separate standard deviation of the plate deviations for each level of
 <code>toxicant</code>, which suits a grouping whose levels each belong to one
 level of <code>toxicant</code>. A <code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">gr()</a></code> call on the right of the bar in a
-<code>(par | group)</code> term is not supported; use <code>pgl()</code> or
-<code>ogl()</code>.</p>
+<code>(par | group)</code> term is not supported; use <code>pgl()</code>,
+<code>ogl()</code> or <code>hgl()</code>.</p>
 <p>A grouping whose levels are each observed at a single concentration, such
 as the replicate vessels at each concentration, changes how the model
 weights are computed: each level is left out whole, rather than each
@@ -473,34 +481,34 @@ formula.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">bayesnecformula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x599c0c1ed8f0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x6545364722c0&gt;</span>
 <span class="r-in"><span><span class="co"># or use shot alias bnf</span></span></span>
 <span class="r-in"><span><span class="fu">bayesnecformula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(sqrt(x), "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x599c0c1ed8f0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x6545364722c0&gt;</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(x, "nec3param") + ogl(group_1) + pgl(group_2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x599c0c1ed8f0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x6545364722c0&gt;</span>
 <span class="r-in"><span><span class="co"># dispersion as a function of the predictor</span></span></span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="op">~</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param") + disp(~x)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x599c0c1ed8f0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x6545364722c0&gt;</span>
 <span class="r-in"><span><span class="co"># dispersion as a function of the fitted mean</span></span></span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param") + disp("power")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x599c0c1ed8f0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x6545364722c0&gt;</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">nec</span> <span class="op">+</span> <span class="va">top</span> <span class="op">|</span> <span class="va">group_1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(x, "nec3param") + (nec + top | group_1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x599c0c1ed8f0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x6545364722c0&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># The predictor expression is passed to Stan by brms. Precompute a</span></span></span>
 <span class="r-in"><span><span class="co"># transformation unless its function is also defined for Stan.</span></span></span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">x</span>, scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(scale(x, scale = TRUE), "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x599c0c1ed8f0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x6545364722c0&gt;</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
