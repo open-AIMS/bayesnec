@@ -423,7 +423,15 @@ below 1.</p>
 <h3 id="ecx-models">
 <em>EC<sub>x</sub></em> models<a class="anchor" aria-label="anchor" href="#ecx-models"></a>
 </h3>
-<p><img src="vignette-fig-exmp2b-theoretical_ecx_curves.png" alt="Representative shapes of the currently implemented ECx models." width="100%"></p>
+<p>Figure 1 shows the shape of each equation whose name begins with
+<code>ecx</code>.</p>
+<div class="figure" style="text-align: center">
+<img src="vignette-fig-exmp2b-theoretical_ecx_curves.png" alt="A grid of panels, one for each ECx equation, each showing the shape of its curve against concentration." width="100%"><p class="caption">
+<strong>Figure 1.</strong> The shape of each equation whose name begins
+with <code>ecx</code>, drawn from chosen parameter values without
+fitting, in one panel for each equation. The axes have no scale.
+</p>
+</div>
 <div class="section level5">
 <h5 id="ecxlin">ecxlin<a class="anchor" aria-label="anchor" href="#ecxlin"></a>
 </h5>
@@ -644,7 +652,16 @@ with the respective <code>brmsformula</code> being</p>
 <h3 id="nec-models">
 <em>NEC</em> models<a class="anchor" aria-label="anchor" href="#nec-models"></a>
 </h3>
-<p><img src="vignette-fig-exmp2b-theoretical_nec_curves.png" alt="Representative shapes of the currently implemented NEC models." width="100%"></p>
+<p>Figure 2 shows the shape of each equation whose name begins with
+<code>nec</code>.</p>
+<div class="figure" style="text-align: center">
+<img src="vignette-fig-exmp2b-theoretical_nec_curves.png" alt="A grid of panels, one for each NEC equation, each showing the shape of its curve against concentration." width="100%"><p class="caption">
+<strong>Figure 2.</strong> The shape of each equation whose name begins
+with <code>nec</code>, drawn from chosen parameter values without
+fitting, in one panel for each equation. The threshold is at the same
+concentration in every panel, and the axes have no scale.
+</p>
+</div>
 <div class="section level5">
 <h5 id="neclin">neclin<a class="anchor" aria-label="anchor" href="#neclin"></a>
 </h5>
@@ -891,8 +908,13 @@ the two packages evaluate the same expression. The
 below and above that range, and the two were identical in every
 case.</p>
 <p><code>drc</code>’s three functions are wrappers around a single
-generator that differ only in which parameters they hold fixed:</p>
+generator that differ only in which parameters they hold fixed (Table
+1).</p>
 <table class="table">
+<caption>
+<strong>Table 1.</strong> The three NEC functions of
+<code>drc</code>, the parameters each fixes, and the equivalent equation
+in <code>bayesnec</code>.</caption>
 <colgroup>
 <col width="15%">
 <col width="35%">
@@ -974,7 +996,7 @@ term,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>2</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><msub><mi>b</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">d_2 / (1 + e^{b_2(\log(x) - \log(e_2))})</annotation></semantics></math>,
 reproducing the general model of <span class="citation">Pires et al.
 (2002)</span>, but the function <code>drc</code> fits does not include
-that term. The equivalences in the table above are therefore with the
+that term. The equivalences in Table 1 are therefore with the
 <em>fitted</em> model, not the documented one.</p>
 <div class="section level3">
 <h3 id="the-absence-of-an-equivalent-of-nec-2">The absence of an equivalent of <code>NEC.2()</code><a class="anchor" aria-label="anchor" href="#the-absence-of-an-equivalent-of-nec-2"></a>

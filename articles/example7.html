@@ -171,7 +171,7 @@ toxicity estimates that become more confidently wrong as data quality
 improves.</p>
 </div>
 <div class="section level2">
-<h2 id="negative-growth-rates">1 Negative growth rates<a class="anchor" aria-label="anchor" href="#negative-growth-rates"></a>
+<h2 id="negative-growth-rates">Negative growth rates<a class="anchor" aria-label="anchor" href="#negative-growth-rates"></a>
 </h2>
 <p>Some ecotoxicological responses can legitimately take negative
 values. Specific growth rate is the most common example: as a rate of
@@ -192,22 +192,24 @@ the rows that hold them, by replacing them with zero before fitting, by
 declaring them censored at zero, or by fitting a response distribution
 that has no support below zero (e.g. a Beta or a Gamma). In a minority
 of cases the negative values are kept and the model is fitted to the
-data as recorded, which is the <code>measured</code> convention of
-Section 5.</p>
+data as recorded, which is the <code>measured</code> convention of the
+<em>Simulation study</em>.</p>
 <p>Here we examine how each of these conventions affects the toxicity
 estimate that is subsequently reported. We first define the estimates
 and explain why their definition is important when the response can
-cross zero (Section 2), and then set out what replacing a negative value
-commits the analyst to, which is more than an edit to the data (Section
-3). We also list the equations <code>bayesnec</code> fits under a
-Gaussian family, and the ECx that <code><a href="../reference/ecx.html">ecx()</a></code> returns for them
-(Section 4). The conventions are then evaluated in a simulation study in
-which the true values are known, so that each convention can be scored
-against the truth and not merely compared with the others (Section 5),
-and the comparison is repeated on four real algal growth tests (Section
-6). The recommendations and the limitations are given in Sections 7 and
-8, and the provenance of each figure quoted is recorded in Section
-9.</p>
+cross zero (<em>Toxicity estimates and their reference</em>), and then
+set out what replacing a negative value commits the analyst to, which is
+more than an edit to the data (<em>Flooring and the response
+distribution</em>). We also list the equations <code>bayesnec</code>
+fits under a Gaussian family, and the ECx that <code><a href="../reference/ecx.html">ecx()</a></code>
+returns for them (<em>Zero-asymptote equations under a Gaussian
+family</em>). The conventions are then evaluated in a simulation study
+in which the true values are known, so that each convention can be
+scored against the truth and not merely compared with the others, and
+the comparison is repeated on four real algal growth tests (<em>Worked
+case studies</em>). The recommendations and the limitations are given in
+sections of their own, and the provenance of each figure quoted is
+recorded in <em>Provenance of the reported results</em>.</p>
 <p>To run this article we will need the following packages.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://open-aims.github.io/bayesnec/">bayesnec</a></span><span class="op">)</span></span>
@@ -217,10 +219,10 @@ and the comparison is repeated on four real algal growth tests (Section
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="toxicity-estimates-and-their-reference">2 Toxicity estimates and their reference<a class="anchor" aria-label="anchor" href="#toxicity-estimates-and-their-reference"></a>
+<h2 id="toxicity-estimates-and-their-reference">Toxicity estimates and their reference<a class="anchor" aria-label="anchor" href="#toxicity-estimates-and-their-reference"></a>
 </h2>
 <div class="section level3">
-<h3 id="growth-rate-and-the-ercx-notation">2.1 Growth rate and the ErCx notation<a class="anchor" aria-label="anchor" href="#growth-rate-and-the-ercx-notation"></a>
+<h3 id="growth-rate-and-the-ercx-notation">Growth rate and the ErCx notation<a class="anchor" aria-label="anchor" href="#growth-rate-and-the-ercx-notation"></a>
 </h3>
 <p>In OECD terminology the <em>endpoint</em> is the measured biological
 response, and OECD Test Guideline 201 <span class="citation">(OECD
@@ -240,7 +242,7 @@ because it is the growth-rate endpoint, and not the toxicity estimate,
 that can take negative values. Everything below concerns ErCx.</p>
 </div>
 <div class="section level3">
-<h3 id="the-ecx-reference">2.2 The ECx reference<a class="anchor" aria-label="anchor" href="#the-ecx-reference"></a>
+<h3 id="the-ecx-reference">The ECx reference<a class="anchor" aria-label="anchor" href="#the-ecx-reference"></a>
 </h3>
 <p><code>bayesnec</code> measures each ECx from the control, which is
 the predicted mean at the lowest concentration in the supplied
@@ -278,7 +280,7 @@ the error structure <span class="citation">(Ritz et al.
 2026)</span>.</p>
 </div>
 <div class="section level3">
-<h3 id="the-nsec">2.3 The NSEC<a class="anchor" aria-label="anchor" href="#the-nsec"></a>
+<h3 id="the-nsec">The NSEC<a class="anchor" aria-label="anchor" href="#the-nsec"></a>
 </h3>
 <p>The NSEC is the no-significant-effect-concentration of <span class="citation">Fisher and Fox (2023)</span>, i.e. the highest
 concentration at which the modelled mean response is still statistically
@@ -311,7 +313,7 @@ not its expected value at any finite level of noise.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="flooring-and-the-response-distribution">3 Flooring and the response distribution<a class="anchor" aria-label="anchor" href="#flooring-and-the-response-distribution"></a>
+<h2 id="flooring-and-the-response-distribution">Flooring and the response distribution<a class="anchor" aria-label="anchor" href="#flooring-and-the-response-distribution"></a>
 </h2>
 <p>Replacing a negative growth rate with zero is more than an edit to
 the data, because it asserts that the response cannot be negative. This
@@ -352,7 +354,7 @@ models</a> article). However, these families are not a remedy for a
 substituted negative.</p>
 </div>
 <div class="section level2">
-<h2 id="zero-asymptote-equations-under-a-gaussian-family">4 Zero-asymptote equations under a Gaussian family<a class="anchor" aria-label="anchor" href="#zero-asymptote-equations-under-a-gaussian-family"></a>
+<h2 id="zero-asymptote-equations-under-a-gaussian-family">Zero-asymptote equations under a Gaussian family<a class="anchor" aria-label="anchor" href="#zero-asymptote-equations-under-a-gaussian-family"></a>
 </h2>
 <p>The interval within which a response distribution allows the mean to
 fall is a property of the distribution, and not of the link function.
@@ -387,7 +389,7 @@ equation is fitted, and it is this decision that we examine in the
 remaining sections.</p>
 </div>
 <div class="section level2">
-<h2 id="simulation-study">5 Simulation study<a class="anchor" aria-label="anchor" href="#simulation-study"></a>
+<h2 id="simulation-study">Simulation study<a class="anchor" aria-label="anchor" href="#simulation-study"></a>
 </h2>
 <p>Real datasets can show that the conventions disagree, but not which
 of them is correct, because the true toxicity of a real substance is
@@ -395,12 +397,15 @@ unknown. We therefore make the comparison on simulated data, for which
 the true ErC10, ErC50 and <code>nec</code> are known by construction, so
 that each convention can be scored against them.</p>
 <div class="section level3">
-<h3 id="the-conventions-compared">5.1 The conventions compared<a class="anchor" aria-label="anchor" href="#the-conventions-compared"></a>
+<h3 id="the-conventions-compared">The conventions compared<a class="anchor" aria-label="anchor" href="#the-conventions-compared"></a>
 </h3>
 <p>We compare six conventions, which differ only in what is done to the
-data before fitting and in the response distribution that is then
-used.</p>
+data before fitting and in the response distribution that is then used
+(Table 1).</p>
 <table class="table">
+<caption>
+<strong>Table 1.</strong> The six conventions compared, and
+what the analyst does to the data under each.</caption>
 <thead><tr class="header">
 <th>name</th>
 <th>what the analyst does</th>
@@ -501,9 +506,10 @@ Gamma to the floored response.</p>
 <span>     family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"identity"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Under the <code>beta</code> and <code>gamma</code> conventions the
 zeros created by flooring are shifted off the boundary by
-<code>check_data()</code> (Section 3), and this shift is part of the
-convention under test, not something the study pre-empts. Dividing by
-the maximum does not affect the reported toxicity estimates, because
+<code>check_data()</code> (see <em>Flooring and the response
+distribution</em>), and this shift is part of the convention under test,
+not something the study pre-empts. Dividing by the maximum does not
+affect the reported toxicity estimates, because
 <code>ecx(type = "absolute")</code> solves
 <code>f(x) = control * (1 - x/100)</code>. A positive scaling of the
 response therefore applies to both sides of this equation, and the
@@ -512,13 +518,13 @@ choice of family changes the fitted curve, but not the definition of the
 estimate.</p>
 <p>The candidate set differs between families, because the declining set
 is filtered according to what the support of each family allows. Under a
-Gaussian family the study used the fourteen equations listed in Section
-4 other than <code>ecxflat</code> (which was added to the set after the
-study was run), whereas under a Beta and under a Gamma it used
-twelve.</p>
+Gaussian family the study used the fourteen equations listed under
+<em>Zero-asymptote equations under a Gaussian family</em> other than
+<code>ecxflat</code> (which was added to the set after the study was
+run), whereas under a Beta and under a Gamma it used twelve.</p>
 </div>
 <div class="section level3">
-<h3 id="design">5.2 Design<a class="anchor" aria-label="anchor" href="#design"></a>
+<h3 id="design">Design<a class="anchor" aria-label="anchor" href="#design"></a>
 </h3>
 <p>The data are generated from <code>nec4param</code>, which is in the
 candidate set of each Gaussian convention, so that the generating shape
@@ -637,7 +643,7 @@ was unidentified.</p>
 <span>                                            <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu">cell_detail</span><span class="op">(</span><span class="va">cells</span><span class="op">[</span><span class="va">i</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>
-<strong>Table 1.</strong> The seven simulated cells.
+<strong>Table 2.</strong> The seven simulated cells.
 <code>top</code> and <code>bot</code> are the true upper and lower
 asymptotes of the growth rate; <code>prop. negative</code> is the
 proportion of the 70 design points whose true mean growth rate is at or
@@ -762,7 +768,7 @@ below zero. The true <code>nec</code> is 1.3 in every cell.</caption>
 </tr>
 </tbody>
 </table>
-<p>Three features of Table 1 are important for interpreting the results
+<p>Three features of Table 2 are important for interpreting the results
 below. First, the true ErC10 and ErC50 depend only on
 <code>delta</code>, so <code>p1</code> to <code>p4</code> share one
 estimand and differ only in how precisely it can be measured. Second,
@@ -829,7 +835,7 @@ true curve crosses zero.</p>
 <span>        plot.margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>        strip.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-cell-curves-1.png" alt="**Figure 1.** The seven simulated cells. Points are one simulated dataset per cell; the solid line is the true curve; the dashed horizontal line is zero growth. Vertical lines mark the true ErC10 (dotted) and ErC50 (dashed). Panels are labelled with the cell name, its design factors and the control coefficient of variation it realises." width="100%"><p class="caption">
+<img src="vignette-fig-cell-curves-1.png" alt="Seven panels, one for each simulated cell, each showing one simulated dataset of specific growth rate against concentration on a log axis, with the true curve and vertical lines at the true ErC10 and ErC50." width="100%"><p class="caption">
 <strong>Figure 1.</strong> The seven simulated cells. Points are one
 simulated dataset per cell; the solid line is the true curve; the dashed
 horizontal line is zero growth. Vertical lines mark the true ErC10
@@ -839,9 +845,9 @@ design factors and the control coefficient of variation it realises.
 </div>
 </div>
 <div class="section level3">
-<h3 id="one-dataset-under-each-convention">5.3 One dataset under each convention<a class="anchor" aria-label="anchor" href="#one-dataset-under-each-convention"></a>
+<h3 id="one-dataset-under-each-convention">One dataset under each convention<a class="anchor" aria-label="anchor" href="#one-dataset-under-each-convention"></a>
 </h3>
-<p>The tables and figures below summarise each cell over its 100
+<p>Figures 3 to 6 and Table 3 summarise each cell over its 100
 realisations, and such a summary does not show what a convention does to
 an individual dataset. We therefore also fitted all six conventions to a
 single simulated dataset from <code>p1</code>, the noisiest cell tested,
@@ -872,7 +878,7 @@ picture it makes.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>        strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-one-dataset-1.png" alt="**Figure 2.** One simulated dataset from cell `p1`, fitted under each of the six conventions. Points are the data each convention was given; open symbols mark the 11 observations it altered or dropped, drawn at zero by the four conventions that substitute and at their measured values under `deleted`, which discards those rows. `measured` alters none, so nothing in its panel is marked. The coloured line is the model-averaged posterior median and the band its 95% credible interval; the black line is the true curve. The dashed horizontal line is zero growth and the dashed vertical line the true ErC50. The controls sit at a concentration of zero and have no position on a log axis, so they are not drawn; every fit uses them." width="100%"><p class="caption">
+<img src="vignette-fig-one-dataset-1.png" alt="Six panels, one for each convention, each showing one simulated dataset from cell p1 with the model-averaged curve, its credible band and the true curve, against concentration on a log axis." width="100%"><p class="caption">
 <strong>Figure 2.</strong> One simulated dataset from cell
 <code>p1</code>, fitted under each of the six conventions. Points are
 the data each convention was given; open symbols mark the 11
@@ -882,9 +888,9 @@ conventions that substitute and at their measured values under
 alters none, so nothing in its panel is marked. The coloured line is the
 model-averaged posterior median and the band its 95% credible interval;
 the black line is the true curve. The dashed horizontal line is zero
-growth and the dashed vertical line the true ErC50. The controls sit at
-a concentration of zero and have no position on a log axis, so they are
-not drawn; every fit uses them.
+growth and the dashed vertical line the true ErC50. The controls, at a
+concentration of zero, have no position on a log axis and are not drawn;
+every fit uses them.
 </p>
 </div>
 <p>Under <code>measured</code> the model-averaged curve follows the true
@@ -905,7 +911,8 @@ made at the top of the concentration series, but the resulting curve is
 displaced over a range that includes the concentrations from which the
 estimates are read. The displacement is small at the ErC50 and large at
 the low-concentration end of the curve, where the NSEC is read, and this
-ordering is measured in Sections 5.4 and 5.6.</p>
+ordering is measured in <em>ErC10 and ErC50</em> and <em>NSEC
+estimates</em>.</p>
 <p>The <code>deleted</code> panel shows a different consequence. In this
 dataset, removing all rows with a negative value removed the highest
 concentrations entirely, so the fitted curve stops where the surviving
@@ -915,10 +922,10 @@ of the mean. Its credible band is widest at the control (on the left of
 the panel), where the generated residual spread is no wider than at any
 other concentration, because an identity-link Gamma ties the spread to
 the fitted mean. We quantify this with a posterior predictive check in
-Section 5.4.</p>
+<em>ErC10 and ErC50</em>.</p>
 </div>
 <div class="section level3">
-<h3 id="erc10-and-erc50">5.4 ErC10 and ErC50<a class="anchor" aria-label="anchor" href="#erc10-and-erc50"></a>
+<h3 id="erc10-and-erc50">ErC10 and ErC50<a class="anchor" aria-label="anchor" href="#erc10-and-erc50"></a>
 </h3>
 <p>Relative bias is the mean of the estimated value minus the true value
 over the 100 realisations of a cell, expressed as a percentage of the
@@ -948,7 +955,7 @@ precise, whereas the error due to model misspecification does not.</p>
 <span><span class="op">}</span></span>
 <span><span class="fu">bias_plot</span><span class="op">(</span><span class="va">precision</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ErC10"</span>, <span class="st">"ErC50"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-precision-bias-1.png" alt="**Figure 3.** Relative bias in the estimated ErC10 and ErC50 against the control coefficient of variation, which decreases to the right as the experiment becomes more precise. Each point summarises 100 simulated datasets. The dashed line is zero bias." width="100%"><p class="caption">
+<img src="vignette-fig-precision-bias-1.png" alt="Relative bias in the ErC10 and ErC50 of each convention against the control coefficient of variation, in panels grouped by how each convention treats the zero boundary." width="100%"><p class="caption">
 <strong>Figure 3.</strong> Relative bias in the estimated ErC10 and
 ErC50 against the control coefficient of variation, which decreases to
 the right as the experiment becomes more precise. Each point summarises
@@ -968,8 +975,9 @@ throughout, so both conventions make the substance appear more toxic
 than it is. This residual bias is smaller than the 8 to 15% reported for
 these conventions under a fixed <code>nec4param</code>, because the
 candidate set contains the zero-asymptote shapes that floored data
-resemble (Section 4), and averaging over these shapes absorbs part of
-the distortion. However, it does not absorb all of it.</p>
+resemble (see <em>Zero-asymptote equations under a Gaussian
+family</em>), and averaging over these shapes absorbs part of the
+distortion. However, it does not absorb all of it.</p>
 <p>The Gamma converges on the true ErC50, but is the least accurate of
 the six conventions on ErC10. Its ErC50 bias falls from 4.3% to 0.2%
 across the sweep, whereas its ErC10 is displaced by -8.7% at the
@@ -1005,9 +1013,9 @@ almost none, so that it is the fit at the shoulder of the curve (where a
 Gaussian family the floored data are described by a correctly specified
 variance model, with a control ratio for <code>floored</code> of 0.91 to
 1.12 and a gradient of 1.04, both within the reference. What the
-substitution changes is the mean structure (examined in Section 5.7),
-whereas under a Gamma the failures of the mean and of the variance
-compound.</p>
+substitution changes is the mean structure (examined in <em>The
+equations the data are made to resemble</em>), whereas under a Gamma the
+failures of the mean and of the variance compound.</p>
 <p>The Beta is a third case. Its control ratio of 1.09 to 1.10 is within
 the reference, and its gradient of 1.71 to 2.66 is a mild departure
 compared with that of the Gamma. Whatever displaces the ErC10 of the
@@ -1034,7 +1042,7 @@ misspecification and not estimation error.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">9</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-design-bias-1.png" alt="**Figure 4.** Relative bias in the three cells that change the truth or the design rather than the measurement precision, all at a control coefficient of variation of 9.6%. `d2` and `d8` change how far the true curve descends below zero; `ctl` stops the concentration series at the zero crossing, leaving about two negative observations in seventy for a convention to act on." width="100%"><p class="caption">
+<img src="vignette-fig-design-bias-1.png" alt="Relative bias in the ErC10, ErC50 and NSEC of each convention, in rows for the cells d2, d8 and ctl." width="100%"><p class="caption">
 <strong>Figure 4.</strong> Relative bias in the three cells that change
 the truth or the design rather than the measurement precision, all at a
 control coefficient of variation of 9.6%. <code>d2</code> and
@@ -1060,7 +1068,7 @@ observations are at or below zero growth, the choice of convention is
 therefore unlikely to change the reported value.</p>
 </div>
 <div class="section level3">
-<h3 id="credible-interval-coverage">5.5 Credible interval coverage<a class="anchor" aria-label="anchor" href="#credible-interval-coverage"></a>
+<h3 id="credible-interval-coverage">Credible interval coverage<a class="anchor" aria-label="anchor" href="#credible-interval-coverage"></a>
 </h3>
 <p>Coverage is the proportion of the 100 realisations whose 95% credible
 interval contains the true value. We report it together with the mean
@@ -1086,7 +1094,7 @@ nominal coverage, although they are different results.</p>
 <span><span class="op">}</span></span>
 <span><span class="fu">cov_plot</span><span class="op">(</span><span class="va">precision</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ErC10"</span>, <span class="st">"ErC50"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-precision-coverage-1.png" alt="**Figure 5.** Proportion of 95% credible intervals containing the true ErC10 or ErC50, against the control coefficient of variation. The dashed line is nominal coverage." width="100%"><p class="caption">
+<img src="vignette-fig-precision-coverage-1.png" alt="Coverage of the 95 per cent credible intervals of the ErC10 and ErC50 for each convention against the control coefficient of variation, with a dashed line at the nominal coverage." width="100%"><p class="caption">
 <strong>Figure 5.</strong> Proportion of 95% credible intervals
 containing the true ErC10 or ErC50, against the control coefficient of
 variation. The dashed line is nominal coverage.
@@ -1115,16 +1123,17 @@ truth at the nominal rate. Neither coverage nor width should therefore
 be reported without the other.</p>
 </div>
 <div class="section level3">
-<h3 id="the-nsec-1">5.6 The NSEC<a class="anchor" aria-label="anchor" href="#the-nsec-1"></a>
+<h3 id="nsec-estimates">NSEC estimates<a class="anchor" aria-label="anchor" href="#nsec-estimates"></a>
 </h3>
 <p>ErC10 and the NSEC are both commonly used as a no-effect value, but
 the conventions affect them differently. Because the true
 <code>nec</code> is the limiting value of the NSEC as the residual error
 goes to zero, and not its expected value at any finite level of noise
-(Section 2.3), an approach is identified by the precision sweep and not
-by any single cell. A correctly specified approach remains on the truth
-as the experiment becomes more precise, whereas a misspecified one
-departs further from it the more precise the experiment becomes.</p>
+(see <em>The NSEC</em>), an approach is identified by the precision
+sweep and not by any single cell. A correctly specified approach remains
+on the truth as the experiment becomes more precise, whereas a
+misspecified one departs further from it the more precise the experiment
+becomes.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Bias and coverage in one figure, as two rows of a facet rather than two plots</span></span>
 <span><span class="co"># stacked by a layout package: the reference line differs between the rows, so</span></span>
@@ -1157,7 +1166,7 @@ departs further from it the more precise the experiment becomes.</p>
 <span>        legend.position <span class="op">=</span> <span class="st">"bottom"</span>, legend.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>        legend.key.width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grid/unit.html" class="external-link">unit</a></span><span class="op">(</span><span class="fl">1.4</span>, <span class="st">"lines"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-nsec-precision-1.png" alt="**Figure 6.** Relative bias in the estimated NSEC against the true `nec` of 1.3 (upper row) and the proportion of 95% credible intervals containing it (lower row), against the control coefficient of variation. The dashed lines are zero bias and nominal coverage. A correctly specified approach stays on zero bias as the residual error falls; a misspecified one departs further the more precise the experiment becomes." width="100%"><p class="caption">
+<img src="vignette-fig-nsec-precision-1.png" alt="Relative bias and interval coverage of the NSEC for each convention against the control coefficient of variation." width="100%"><p class="caption">
 <strong>Figure 6.</strong> Relative bias in the estimated NSEC against
 the true <code>nec</code> of 1.3 (upper row) and the proportion of 95%
 credible intervals containing it (lower row), against the control
@@ -1176,14 +1185,14 @@ departure of the three is 10.8%, for <code>measured</code> at a control
 coefficient of variation of 6.7%), but the departures do not grow as the
 experiment becomes more precise, and this is what distinguishes
 estimation error from misspecification.</p>
-<p>Section 2.3 gives the reason to expect an overestimate at finite
-noise. Under the priors used here, however, this overshoot is small
-enough to be lost in the Monte Carlo error of 100 realisations, and does
-not appear as a trend. It was visible under the superseded prior, where
-these three conventions ranged from about +14% down to +4%. A correctly
-specified approach is therefore identified here by remaining on the
-truth as the residual error falls, and not by the direction from which
-it approaches.</p>
+<p>The reason to expect an overestimate at finite noise is given in
+<em>The NSEC</em>. Under the priors used here, however, this overshoot
+is small enough to be lost in the Monte Carlo error of 100 realisations,
+and does not appear as a trend. It was visible under the superseded
+prior, where these three conventions ranged from about +14% down to +4%.
+A correctly specified approach is therefore identified here by remaining
+on the truth as the residual error falls, and not by the direction from
+which it approaches.</p>
 <p>In contrast, the conventions that replace the measurement diverge
 downward. The NSEC bias of <code>floored</code> ranges from -11.9% to
 -52.9%, that of <code>beta</code> from -1.4% to -42.7%, and that of
@@ -1205,16 +1214,17 @@ provides no information about the quantity it names cannot be relied on
 to be cautious on the next dataset either.</p>
 <p><code>measured</code> is the only convention whose NSEC coverage
 falls without its bias diverging, from 0.99 to 0.88. This is the
-property of the metric described in Section 2.3, and not a failure of
-the convention. The NSEC overshoots the true <code>nec</code> slightly
-at finite noise, and by <code>p4</code> the interval has narrowed faster
-than the remaining bias of 3.2% has closed, so that an interval
-correctly placed to within a few per cent no longer contains the truth.
-Over this range <code>censored</code> and <code>deleted</code> maintain
-nominal coverage, with intervals 1.81 and 2.10 times as wide.</p>
+property of the metric described in <em>The NSEC</em>, and not a failure
+of the convention. The NSEC overshoots the true <code>nec</code>
+slightly at finite noise, and by <code>p4</code> the interval has
+narrowed faster than the remaining bias of 3.2% has closed, so that an
+interval correctly placed to within a few per cent no longer contains
+the truth. Over this range <code>censored</code> and
+<code>deleted</code> maintain nominal coverage, with intervals 1.81 and
+2.10 times as wide.</p>
 </div>
 <div class="section level3">
-<h3 id="the-equations-the-data-are-made-to-resemble">5.7 The equations the data are made to resemble<a class="anchor" aria-label="anchor" href="#the-equations-the-data-are-made-to-resemble"></a>
+<h3 id="the-equations-the-data-are-made-to-resemble">The equations the data are made to resemble<a class="anchor" aria-label="anchor" href="#the-equations-the-data-are-made-to-resemble"></a>
 </h3>
 <p>Each convention is model-averaged over the declining set for its
 family, and the data were generated from <code>nec4param</code>, so the
@@ -1225,7 +1235,7 @@ to the fit and not the substance, and we report it because it explains
 the biases above.</p>
 <table class="table">
 <caption>
-<strong>Table 2.</strong> Mean model weight on the generating
+<strong>Table 3.</strong> Mean model weight on the generating
 equation <code>nec4param</code> across the precision sweep, averaged
 over 100 realisations per cell. The remaining weight is spread over the
 other eleven to thirteen equations in the candidate set.</caption>
@@ -1283,7 +1293,7 @@ other eleven to thirteen equations in the candidate set.</caption>
 </table>
 <p>Given the measurements as recorded, model averaging identifies the
 generating equation, and does so more clearly as the experiment becomes
-more precise (Table 2): <code>nec4param</code> receives 0.51 of the
+more precise (Table 3): <code>nec4param</code> receives 0.51 of the
 weight at a control coefficient of variation of 9.6% and 0.85 at 1.9%.
 Under <code>censored</code> and <code>deleted</code> it still receives
 0.47 and 0.36 of the weight at the highest precision, with most of the
@@ -1314,7 +1324,7 @@ family, and not for the zero boundary in general.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="worked-case-studies">6 Worked case studies<a class="anchor" aria-label="anchor" href="#worked-case-studies"></a>
+<h2 id="worked-case-studies">Worked case studies<a class="anchor" aria-label="anchor" href="#worked-case-studies"></a>
 </h2>
 <p>The simulation establishes which conventions recover the truth, but
 it cannot show how large the difference is on a real dataset, where the
@@ -1327,7 +1337,7 @@ estimate with the <code>measured</code> estimate on that dataset.</p>
 (a coral endosymbiont) over seven days, and two are on <em>Rhodomonas
 salina</em> over three days, with each species exposed to two
 contaminants on undisclosed and mutually incomparable concentration
-scales. The summary of the datasets in Table 3 is computed from the data
+scales. The summary of the datasets in Table 4 is computed from the data
 that ship with the package, so it describes whichever version you have
 installed.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
@@ -1359,12 +1369,12 @@ installed.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>fold_change_R <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">control_rate</span> <span class="op">*</span> <span class="va">duration_d</span><span class="op">)</span>, .before <span class="op">=</span> <span class="va">below_limit</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>
-<strong>Table 3.</strong> The four case-study datasets,
+<strong>Table 4.</strong> The four case-study datasets,
 computed from the <code>alga</code> data that ship with the package.
 <code>Below limit</code> counts the rows whose population fell below the
 counting limit, for which the source substituted a zero. All four have a
 substantial proportion of observations at or below zero growth, so all
-four are in the regime where Section 5 applies.</caption>
+four are in the regime to which the simulation study applies.</caption>
 <colgroup>
 <col width="33%">
 <col width="18%">
@@ -1446,14 +1456,14 @@ four are in the regime where Section 5 applies.</caption>
 </tbody>
 </table>
 <div class="section level3">
-<h3 id="undefined-growth-rates-in-the-rhodomonas-tests">6.1 Undefined growth rates in the <em>Rhodomonas</em> tests<a class="anchor" aria-label="anchor" href="#undefined-growth-rates-in-the-rhodomonas-tests"></a>
+<h3 id="undefined-growth-rates-in-the-rhodomonas-tests">Undefined growth rates in the <em>Rhodomonas</em> tests<a class="anchor" aria-label="anchor" href="#undefined-growth-rates-in-the-rhodomonas-tests"></a>
 </h3>
 <p>At the highest concentrations in both <em>Rhodomonas</em> tests the
 population fell below the counting limit of 10 cells per mL, so the
 density is recorded as zero and the specific growth rate is
 <em>undefined</em>, not negative. These rows are flagged
 <code>sgr_source == "substituted"</code> in <code>alga</code> (16 on
-<code>r_salina</code> and 4 on <code>r_salina2</code>, Table 3). The
+<code>r_salina</code> and 4 on <code>r_salina2</code>, Table 4). The
 <em>Cladocopium</em> tests have no such rows, and their negative values
 are measurements.</p>
 <p>Because there is no measured value to retain in these rows, each
@@ -1473,12 +1483,12 @@ The latter is a stronger statement than “below zero”, and is the one
 thing the test does establish about that row.</p>
 </div>
 <div class="section level3">
-<h3 id="estimates-from-each-convention">6.2 Estimates from each convention<a class="anchor" aria-label="anchor" href="#estimates-from-each-convention"></a>
+<h3 id="estimates-from-each-convention">Estimates from each convention<a class="anchor" aria-label="anchor" href="#estimates-from-each-convention"></a>
 </h3>
-<p>Each dataset is prepared by each convention exactly as in Section
-5.1, and passed to <code><a href="../reference/bnec.html">bnec()</a></code> with package defaults, so the
-conventions and candidate sets in the case studies match those in the
-simulation.</p>
+<p>Each dataset is prepared by each convention exactly as in <em>The
+conventions compared</em>, and passed to <code><a href="../reference/bnec.html">bnec()</a></code> with
+package defaults, so the conventions and candidate sets in the case
+studies match those in the simulation.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Every convention takes bnec()'s own default priors here, unlike the</span></span>
 <span><span class="co"># simulation, where one prior is fixed per cell and convention so that repeated</span></span>
@@ -1510,8 +1520,8 @@ simulation.</p>
 <p>These 24 fits are not run when this article is built. Instead, they
 are run in the compendium used for the simulation, against the pinned
 version of <code>bayesnec</code> used there, and their results are
-transcribed here (Section 9 gives the time they take and what this means
-for reading them).</p>
+transcribed here (the time they take, and what this means for reading
+them, is given in <em>Provenance of the reported results</em>).</p>
 <p>Because the toxicity values of the four datasets are on completely
 different concentration scales, each estimate is shown as a ratio,
 i.e. the estimate from a convention divided by the <code>measured</code>
@@ -1540,7 +1550,7 @@ estimate on that dataset, so that a ratio of 1 is exact agreement
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">9</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-real-ratios-1.png" alt="**Figure 7.** Estimated ErC10, ErC50 and NSEC from each convention on the four real datasets, expressed as a ratio to the `measured` analysis of the same dataset, with 95% credible intervals. The vertical line at 1 is exact agreement. Open symbols mark estimates flagged as unusable, meaning the interval reached an edge of the tested concentration range, where the bound is the design rather than the data, or collapsed to a point. Intervals extending past the plotted range are clipped at the panel edge." width="100%"><p class="caption">
+<img src="vignette-fig-real-ratios-1.png" alt="The ErC10, ErC50 and NSEC of each convention on four real datasets, as ratios to the measured analysis with 95 per cent credible intervals, on a log axis with a dashed line at 1." width="100%"><p class="caption">
 <strong>Figure 7.</strong> Estimated ErC10, ErC50 and NSEC from each
 convention on the four real datasets, expressed as a ratio to the
 <code>measured</code> analysis of the same dataset, with 95% credible
@@ -1576,7 +1586,7 @@ because the <code>measured</code> analysis has its own error and there
 is no truth against which to score either of them.</p>
 <table class="table">
 <caption>
-<strong>Table 4.</strong> Total model weight on the six
+<strong>Table 5.</strong> Total model weight on the six
 equations whose lower asymptote is fixed at zero, for each convention on
 each dataset.</caption>
 <thead><tr class="header">
@@ -1637,10 +1647,10 @@ and on two datasets a substantial share of the weight is on equations
 that mixed poorly. For each fit, the transcribed table records the
 weight held by equations whose tail effective sample size fell below
 400, which is the level at which the bounds of a 95% interval are no
-longer reliably estimated (Table 5).</p>
+longer reliably estimated (Table 6).</p>
 <table class="table">
 <caption>
-<strong>Table 5.</strong> Model weight held by equations whose
+<strong>Table 6.</strong> Model weight held by equations whose
 tail effective sample size fell below 400, for the fits where it exceeds
 0.01. Fits not listed hold essentially none. In the simulation the
 largest such figure in any cell and convention is under 0.005.</caption>
@@ -1687,11 +1697,12 @@ over its 4,200 fits, equations failing either diagnostic account for
 convention is 5.2% (under <code>gamma</code> in the <code>ctl</code>
 cell), so no figure reported from the simulation depends on an equation
 that did not converge.</p>
-<p>Third, the weight on the zero-asymptote equations, which Section 5.7
-identifies as a diagnostic for flooring under an unbounded family, can
-be computed here because it needs no truth (Table 4). Averaged over the
-four datasets <code>floored</code> places 61% of its weight on these
-equations, against 0% under <code>measured</code> and 0% under
+<p>Third, the weight on the zero-asymptote equations, identified in
+<em>The equations the data are made to resemble</em> as a diagnostic for
+flooring under an unbounded family, can be computed here because it
+needs no truth (Table 5). Averaged over the four datasets
+<code>floored</code> places 61% of its weight on these equations,
+against 0% under <code>measured</code> and 0% under
 <code>censored</code>, whereas in the simulation the corresponding
 weights range from near zero to near one. Two things differ between the
 simulation and the case studies. In the simulation the generating
@@ -1707,7 +1718,7 @@ known truth they cannot.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="recommendations">7 Recommendations<a class="anchor" aria-label="anchor" href="#recommendations"></a>
+<h2 id="recommendations">Recommendations<a class="anchor" aria-label="anchor" href="#recommendations"></a>
 </h2>
 <p>We recommend analysing the growth rates as measured, and letting the
 model set determine the shape of the curve, because nothing in a
@@ -1778,7 +1789,7 @@ data supplied to the model, and not about which process produced the
 measurements.</p>
 </div>
 <div class="section level2">
-<h2 id="limitations">8 Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
+<h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
 </h2>
 <p>The data are generated from a single equation
 (<code>nec4param</code>), which is in the candidate set of each Gaussian
@@ -1791,8 +1802,8 @@ homoscedastic to match. This is a deliberate simplification, made so
 that no convention is misspecified in its variance, but it means that
 none of the conventions reported here estimates a dispersion that varies
 along the curve. One of the four <code>alga</code> datasets does show a
-residual gradient (Section 5.2), so the homoscedastic case is not the
-only one that arises.</p>
+residual gradient (see <em>Design</em>), so the homoscedastic case is
+not the only one that arises.</p>
 <p>We also ran the precision sweep with a dispersion sub-model, on the
 cells and realisations used above, but do not report those results. A
 sub-model does not repair the conventions that impose the zero boundary
@@ -1828,14 +1839,15 @@ at all.</p>
 <p>The case studies compare the conventions on four datasets whose truth
 is unknown. They show that the choice of convention changes the reported
 value, and the results that they do not reproduce from the simulation
-are described in Section 6.2. However, they are not recommendations for
-how those particular tests should be analysed, and the
-<em>Rhodomonas</em> comparison is weaker than the <em>Cladocopium</em>
-comparison, because no convention there is a true analysis of the
-measurements (Section 6.1).</p>
+are described in <em>Estimates from each convention</em>. However, they
+are not recommendations for how those particular tests should be
+analysed, and the <em>Rhodomonas</em> comparison is weaker than the
+<em>Cladocopium</em> comparison, because no convention there is a true
+analysis of the measurements (see the section on undefined growth rates
+in the <em>Rhodomonas</em> tests).</p>
 </div>
 <div class="section level2">
-<h2 id="provenance-of-the-reported-results">9 Provenance of the reported results<a class="anchor" aria-label="anchor" href="#provenance-of-the-reported-results"></a>
+<h2 id="provenance-of-the-reported-results">Provenance of the reported results<a class="anchor" aria-label="anchor" href="#provenance-of-the-reported-results"></a>
 </h2>
 <p>Neither the simulation nor the case studies are run when this article
 is built. Together they comprise 4,224 model-averaged fits, which is far
@@ -1848,13 +1860,13 @@ figures here are transcribed.</p>
 <p>All figures quoted are transcribed from the output of the compendium
 at the commit named in its bibliography entry,
 i.e. <code>results/metrics.csv</code> for the simulation,
-<code>results/weights.csv</code> for the model weights of Table 2, and
-<code>results/case_estimates.csv</code> for Section 6. The fits were run
-against <code>bayesnec</code> at commit <code>9269bf6d</code>, as
-recorded in the compendium’s <code>hpc/bayesnec.lock</code>, inside the
-container identified by the compendium’s <code>hpc/image.lock</code>,
-which provides the toolchain and installs the package from that pinned
-source.</p>
+<code>results/weights.csv</code> for the model weights of Table 3, and
+<code>results/case_estimates.csv</code> for the case studies. The fits
+were run against <code>bayesnec</code> at commit <code>9269bf6d</code>,
+as recorded in the compendium’s <code>hpc/bayesnec.lock</code>, inside
+the container identified by the compendium’s
+<code>hpc/image.lock</code>, which provides the toolchain and installs
+the package from that pinned source.</p>
 <p>This commit is a development version of <code>bayesnec</code>, and
 not a release. The version is more important here than usual, because
 this article measures the behaviour of the package defaults. The results
@@ -1866,27 +1878,27 @@ the first point of the searched grid. The NSEC search was revised after
 that commit in ways that may change NSEC estimates and their intervals
 (see <code>NEWS.md</code>), so an analysis run under a later version of
 <code>bayesnec</code> may not reproduce these numbers exactly.</p>
-<p>The posterior predictive figures quoted in Section 5.4 are
-transcribed from <code>results/ppc_spread.csv</code>, which summarises
-100 realisations of each cell and convention, and cover only the four
-precision cells. The study also keeps one fitted object per cell and
-convention, and all 24 case fits, chosen by a seed fixed on the cell and
-convention names before any result was seen. These fits are not in the
-compendium’s repository (66 model-averaged fits is too much to track),
-and are instead fetched from the cluster with
+<p>The posterior predictive figures quoted in <em>ErC10 and ErC50</em>
+are transcribed from <code>results/ppc_spread.csv</code>, which
+summarises 100 realisations of each cell and convention, and cover only
+the four precision cells. The study also keeps one fitted object per
+cell and convention, and all 24 case fits, chosen by a seed fixed on the
+cell and convention names before any result was seen. These fits are not
+in the compendium’s repository (66 model-averaged fits is too much to
+track), and are instead fetched from the cluster with
 <code>hpc/fetch-fits.sh</code>.</p>
 <p>The case studies are also fitted in the compendium. Four datasets by
 six conventions, each an average over thirteen or fourteen equations,
 take about fifteen hours, which is too long to run on a workstation
 whenever the article is built. The case-study estimates therefore
 describe the pinned commit, as the simulation does, and not the version
-of <code>bayesnec</code> installed with this article. However, Table 3,
+of <code>bayesnec</code> installed with this article. However, Table 4,
 which describes the four datasets themselves, is computed at build time
 from the <code>alga</code> data that ship with the package, and
 therefore does reflect your installation.</p>
 </div>
 <div class="section level2">
-<h2 class="unnumbered" id="references">10 References<a class="anchor" aria-label="anchor" href="#references"></a>
+<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-negresponse2026" class="csl-entry">

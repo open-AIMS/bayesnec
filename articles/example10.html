@@ -225,8 +225,8 @@ below the control, and only the NSEC is defined by a statistical
 comparison with it, which makes it the regression counterpart of
 Environment Canada’s rule for hypothesis tests.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-estimand-plot-1.png" alt="Figure 1. A theoretical hormetic curve, $m(c)=1+0.25c\exp(1-c)-0.15\max(c-1,0)$, showing the four candidate locations, with each concentration given in the legend. The grey dashed lines mark the control response $m(0)=1$, a lower reference of 0.95 standing in for a lower posterior quantile of the control, and the EC10 target of 0.9. The peak is labelled with the `nec` parameter because, in a threshold hormesis equation, that parameter is where the decline starts: at the peak in `neclinhorme`, and at or just below it in `nechorme` and `nechorme4`. This applies only to the threshold hormesis equations; the smooth equations `ecxhormebc4` and `ecxhormebc5` have no `nec` parameter." width="75%"><p class="caption">
-Figure 1. A theoretical hormetic curve,
+<img src="vignette-fig-estimand-plot-1.png" alt="A theoretical hormetic curve that rises to a peak and then declines, with vertical lines at the peak, the return to the control, the post-peak NSEC and the EC10, and horizontal reference lines at the control, a lower reference and the EC10 target." width="75%"><p class="caption">
+<strong>Figure 1.</strong> A theoretical hormetic curve,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>c</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mn>0.25</mn><mi>c</mi><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>c</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>0.15</mn><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>c</mi><mo>−</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m(c)=1+0.25c\exp(1-c)-0.15\max(c-1,0)</annotation></semantics></math>,
 showing the four candidate locations, with each concentration given in
 the legend. The grey dashed lines mark the control response
@@ -243,6 +243,10 @@ the threshold hormesis equations; the smooth equations
 </p>
 </div>
 <table class="table">
+<caption>
+<strong>Table 1.</strong> Candidate locations on a hormetic
+curve for an endpoint in which a decrease represents poorer
+performance.</caption>
 <colgroup>
 <col width="50%">
 <col width="50%">
@@ -282,8 +286,6 @@ falls to a lower posterior quantile of
 </tr>
 </tbody>
 </table>
-<p>Table 1. Candidate locations on a hormetic curve for an endpoint in
-which a decrease represents poorer performance.</p>
 <p><span class="citation">Fisher and Fox (2023)</span> defined the NSEC
 as the highest concentration at which the predicted response does not
 differ significantly from the predicted response at zero concentration.
@@ -364,11 +366,11 @@ from zero to 100 mg/L (Figure 2). It is distributed with
 and terrestrial endpoint make it a methods example and not an aquatic
 guideline input.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-lettuce-plot-1.png" alt="Figure 2. The 14 individual lettuce shoot biomass observations. Concentrations are labelled in mg/L on a logarithmic axis offset by 0.1 mg/L, and the line joins treatment means for visual orientation; it is not a fitted model." width="75%"><p class="caption">
-Figure 2. The 14 individual lettuce shoot biomass observations.
-Concentrations are labelled in mg/L on a logarithmic axis offset by 0.1
-mg/L, and the line joins treatment means for visual orientation; it is
-not a fitted model.
+<img src="vignette-fig-lettuce-plot-1.png" alt="Lettuce shoot biomass against isobutyl alcohol concentration on a log axis, with a line joining the treatment means." width="75%"><p class="caption">
+<strong>Figure 2.</strong> The 14 individual lettuce shoot biomass
+observations. Concentrations are labelled in mg/L on a logarithmic axis
+offset by 0.1 mg/L, and the line joins treatment means for visual
+orientation; it is not a fitted model.
 </p>
 </div>
 </div>
@@ -558,22 +560,32 @@ the model-averaged EC10 of 2.16 mg/L (1.71–2.58).
 the NSEC to three figures, because <code>neclin</code> has 0.002 of the
 weight.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-example10-marine-fits.png" alt="Figure 3. Model-averaged (first panel) and candidate fits to individual *C. goreaui* growth rates, with each equation's model weight in its panel title. Each panel shows the posterior median fitted mean (line) and its 95% credible band (shading), the median fitted control (dashed line), the lower 0.01 quantile of the posterior of the fitted control (dotted line), and the NSEC as a purple line (median) with purple shading (95% credible interval). The model-average panel has no dotted line, because its NSEC mixes the equations' posterior draws, each read against its own control. Black points are treatment means calculated from the Negri et al. (2021) workbook (CC BY-NC 3.0 Australia); individual observations are not redistributed with the package. TAH concentrations are relative to the source-coded control." width="100%"><p class="caption">
-Figure 3. Model-averaged (first panel) and candidate fits to individual
-<em>C. goreaui</em> growth rates, with each equation’s model weight in
-its panel title. Each panel shows the posterior median fitted mean
-(line) and its 95% credible band (shading), the median fitted control
-(dashed line), the lower 0.01 quantile of the posterior of the fitted
-control (dotted line), and the NSEC as a purple line (median) with
-purple shading (95% credible interval). The model-average panel has no
-dotted line, because its NSEC mixes the equations’ posterior draws, each
-read against its own control. Black points are treatment means
-calculated from the Negri et al. (2021) workbook (CC BY-NC 3.0
-Australia); individual observations are not redistributed with the
-package. TAH concentrations are relative to the source-coded control.
+<img src="vignette-fig-example10-marine-fits.png" alt="Six panels of specific growth rate against concentration, the model average and five candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
+<strong>Figure 3.</strong> Model-averaged (first panel) and candidate
+fits to individual <em>C. goreaui</em> growth rates, with each
+equation’s model weight in its panel title. Each panel shows the
+posterior median fitted mean (line) and its 95% credible band (shading),
+the median fitted control (dashed line), the lower 0.01 quantile of the
+posterior of the fitted control (dotted line), and the NSEC as a purple
+line (median) with purple shading (95% credible interval). The
+model-average panel has no dotted line, because its NSEC mixes the
+equations’ posterior draws, each read against its own control. Black
+points are treatment means calculated from the Negri et al. (2021)
+workbook (CC BY-NC 3.0 Australia); individual observations are not
+redistributed with the package. TAH concentrations are relative to the
+source-coded control.
 </p>
 </div>
 <table style="width:100%;" class="table">
+<caption>
+<strong>Table 2.</strong> Pseudo-BMA model weights and
+estimates for the <em>C. goreaui</em> candidate set, as posterior
+medians with 95% credible intervals, with TAH concentrations relative to
+the source-coded control. The rise at peak is the maximum of each draw’s
+curve above that draw’s fitted control, and the ECNSEC is the decline
+from the fitted control at the NSEC, calculated draw by draw. For
+monotone <code>neclin</code> the <code>nec</code> parameter is its
+NEC.</caption>
 <colgroup>
 <col width="14%">
 <col width="14%">
@@ -650,13 +662,6 @@ package. TAH concentrations are relative to the source-coded control.
 </tr>
 </tbody>
 </table>
-<p>Table 2. Pseudo-BMA model weights and estimates for the <em>C.
-goreaui</em> candidate set, as posterior medians with 95% credible
-intervals, with TAH concentrations relative to the source-coded control.
-The rise at peak is the maximum of each draw’s curve above that draw’s
-fitted control, and the ECNSEC is the decline from the fitted control at
-the NSEC, calculated draw by draw. For monotone <code>neclin</code> the
-<code>nec</code> parameter is its NEC.</p>
 <p>The <code>neclin</code> panel shows the consequence of leaving the
 rise out of a candidate set. Its flat upper limb is fitted to the
 control and the stimulated treatments together, so its fitted control
@@ -689,21 +694,27 @@ sampled <code>nec</code> parameters of 0.919 mg/L for
 mg/L for <code>nechorme4</code>. The model-averaged curve peaks at 1.02
 mg/L, 11% (0.0004–46%) above its fitted control.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-example10-lettuce-fit.png" alt="Figure 4. Model-averaged (first panel) and candidate fits to lettuce shoot biomass, with each equation's model weight in its panel title. Each panel shows the posterior median fitted mean (line) and its 95% credible band (shading), the median fitted control (dashed line), the lower 0.01 quantile of the posterior of the fitted control (dotted line), and the NSEC as a purple line (median) with purple shading (95% credible interval). The model-average panel has no dotted line, because its NSEC mixes the equations' posterior draws, each read against its own control. Pale points are individual observations and black points are treatment means. Concentrations are labelled in mg/L on the axis of Figure 2." width="100%"><p class="caption">
-Figure 4. Model-averaged (first panel) and candidate fits to lettuce
-shoot biomass, with each equation’s model weight in its panel title.
-Each panel shows the posterior median fitted mean (line) and its 95%
-credible band (shading), the median fitted control (dashed line), the
-lower 0.01 quantile of the posterior of the fitted control (dotted
-line), and the NSEC as a purple line (median) with purple shading (95%
-credible interval). The model-average panel has no dotted line, because
-its NSEC mixes the equations’ posterior draws, each read against its own
-control. Pale points are individual observations and black points are
-treatment means. Concentrations are labelled in mg/L on the axis of
-Figure 2.
+<img src="vignette-fig-example10-lettuce-fit.png" alt="Five panels of lettuce shoot biomass against concentration, the model average and four candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
+<strong>Figure 4.</strong> Model-averaged (first panel) and candidate
+fits to lettuce shoot biomass, with each equation’s model weight in its
+panel title. Each panel shows the posterior median fitted mean (line)
+and its 95% credible band (shading), the median fitted control (dashed
+line), the lower 0.01 quantile of the posterior of the fitted control
+(dotted line), and the NSEC as a purple line (median) with purple
+shading (95% credible interval). The model-average panel has no dotted
+line, because its NSEC mixes the equations’ posterior draws, each read
+against its own control. Pale points are individual observations and
+black points are treatment means. Concentrations are labelled in mg/L on
+the axis of Figure 2.
 </p>
 </div>
 <table style="width:100%;" class="table">
+<caption>
+<strong>Table 3.</strong> Pseudo-BMA model weights and
+estimates for the lettuce candidate set, as posterior medians with 95%
+credible intervals. The rise at peak is the maximum of each draw’s curve
+above that draw’s fitted control, and the ECNSEC is the decline from the
+fitted control at the NSEC, calculated draw by draw.</caption>
 <colgroup>
 <col width="14%">
 <col width="14%">
@@ -771,11 +782,6 @@ Figure 2.
 </tr>
 </tbody>
 </table>
-<p>Table 3. Pseudo-BMA model weights and estimates for the lettuce
-candidate set, as posterior medians with 95% credible intervals. The
-rise at peak is the maximum of each draw’s curve above that draw’s
-fitted control, and the ECNSEC is the decline from the fitted control at
-the NSEC, calculated draw by draw.</p>
 <p>The ECNSEC of each lettuce fit is set by its control. For each
 posterior draw it equals (control − reference)/control, where the
 reference is the lower 1% quantile of the posterior of the fitted

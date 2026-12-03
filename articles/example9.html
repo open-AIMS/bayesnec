@@ -264,18 +264,20 @@ covariates</em>.</p>
 <span>  <span class="va">zinc_axis</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-zinc-data-1.png" alt="plot of chunk exmp9-zinc-data" width="80%"><p class="caption">
-plot of chunk exmp9-zinc-data
+<img src="vignette-fig-exmp9-zinc-data-1.png" alt="Relative light units of each well against zinc concentration on a log axis." width="80%"><p class="caption">
+<strong>Figure 1.</strong> Luminescence of the zinc plate
+<code>Zn 23Apr24 Rep6B</code> read at 15 minutes, against zinc
+concentration on a log axis. Each point is one well.
 </p>
 </div>
-<p>Each point is one well. The mean response rises above its control
-value at low concentrations, to 1.08 times the control at 0.067 mg/L,
-remains above 90 per cent of the control up to 0.25 mg/L, and falls to
-0.3 per cent of it at the highest concentration (15.7 mg/L). The mean at
-each of the second to fifth concentrations is above the mean at the
-lowest on 8 of the 17 zinc plates of this assay read at 15 minutes, so a
-rise of this kind is common in the assay, and step 2 includes equations
-that allow it.</p>
+<p>Each point in Figure 1 is one well. The mean response rises above its
+control value at low concentrations, to 1.08 times the control at 0.067
+mg/L, remains above 90 per cent of the control up to 0.25 mg/L, and
+falls to 0.3 per cent of it at the highest concentration (15.7 mg/L).
+The mean at each of the second to fifth concentrations is above the mean
+at the lowest on 8 of the 17 zinc plates of this assay read at 15
+minutes, so a rise of this kind is common in the assay, and step 2
+includes equations that allow it.</p>
 <p>The four wells at a concentration share one cell of the plate, and
 readings from one cell can vary together. Each fit below therefore
 includes <code>ogl(conc_group)</code>, a deviation for each cell, so
@@ -841,23 +843,27 @@ screening.</p>
 </h3>
 <p>The screen summarises each chain in a few numbers, whereas the traces
 show the draws themselves. Here we inspect the traces for the
-highest-weighted equation:</p>
+highest-weighted equation (Figure 2):</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">best_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pull_best.html">pull_best</a></span><span class="op">(</span><span class="va">screened_default</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/check_chains.html">check_chains</a></span><span class="op">(</span><span class="va">best_default</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-chains-1.png" alt="plot of chunk exmp9-chains" width="90%"><p class="caption">
-plot of chunk exmp9-chains
+<img src="vignette-fig-exmp9-chains-1.png" alt="Autocorrelation plots and trace plots of the four chains for each parameter of the highest-weighted equation." width="90%"><p class="caption">
+<strong>Figure 2.</strong> The draws of the highest-weighted equation of
+the screened set under the default priors, named above the panels, from
+<code><a href="../reference/check_chains.html">check_chains()</a></code>. Each row is one parameter, with the
+autocorrelation of its draws against lag (left) and its trace in each of
+the four chains (right).
 </p>
 </div>
 <p>For <code>ecxwb1</code> the maximum Rhat is 1.002 and the minimum ESS
 1795, and the autocorrelation between draws five iterations apart is at
 most 0.06 for its population-level parameters (averaged over the
-chains). The trace panels show whether the four chains share one stable
-range, which a satisfactory Rhat summarises but does not replace, and
-before reporting a model average we would inspect the traces of each
-retained equation. <code><a href="../reference/check_chains.html">check_chains()</a></code> can write one page per
-equation to a PDF for that review:</p>
+chains). The trace panels of Figure 2 show whether the four chains share
+one stable range, which a satisfactory Rhat summarises but does not
+replace, and before reporting a model average we would inspect the
+traces of each retained equation. <code><a href="../reference/check_chains.html">check_chains()</a></code> can write
+one page per equation to a PDF for that review:</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_chains.html">check_chains</a></span><span class="op">(</span><span class="va">screened_default</span>, filename <span class="op">=</span> <span class="st">"zinc_chains"</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -1295,13 +1301,13 @@ at the control (<code>ctrl_ratio</code>) and the number of
 concentrations flagged for spread (<code>n_flag</code>). The control
 ratio is 0.26 to 1.34 across the 15 equations, and 2 of them have more
 than one flagged concentration.</p>
-<p><code><a href="../reference/plot.html">plot()</a></code> draws each statistic against the spread that the
-fit simulates for it, and takes both fits at once where a
-<code>model</code> column distinguishes the panels. Because the response
-falls from about 504,000 relative light units at the control to about
-1,360 at its lowest, we put the display on a logarithmic scale, as on a
-linear scale the lower half of the series would be a row of points on
-the axis.</p>
+<p><code><a href="../reference/plot.html">plot()</a></code> draws each statistic against its spread across
+datasets simulated from the fit (Figure 3), and takes both fits at once
+where a <code>model</code> column distinguishes the panels. Because the
+response falls from about 504,000 relative light units at the control to
+about 1,360 at its lowest, we put the display on a logarithmic scale, as
+on a linear scale the lower half of the series would be a row of points
+on the axis.</p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cf_power</span>, model <span class="op">=</span> <span class="st">"disp(\"power\")"</span><span class="op">)</span>,</span>
 <span>              <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cf_const</span>, model <span class="op">=</span> <span class="st">"constant"</span><span class="op">)</span><span class="op">)</span></span>
@@ -1311,17 +1317,23 @@ the axis.</p>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">x</span>, big.mark <span class="op">=</span> <span class="st">","</span>, scientific <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-disp-checkfit-1.png" alt="plot of chunk exmp9-disp-checkfit" width="92%"><p class="caption">
-plot of chunk exmp9-disp-checkfit
+<img src="vignette-fig-exmp9-disp-checkfit-1.png" alt="Four panels of the observed mean and standard deviation at each zinc concentration against their simulated spans, for a fit with constant dispersion and a fit with a power dispersion function, on a log scale." width="92%"><p class="caption">
+<strong>Figure 3.</strong> The observed mean (left) and standard
+deviation (right) of the wells at each concentration (points, with the
+control as a red triangle), each against the 95% span simulated from the
+fit (bars). The upper row is the highest-weighted equation of the final
+set refitted with a constant <code>shape</code>, and the lower row the
+same equation with <code>disp("power")</code>. The response axis is on a
+log scale.
 </p>
 </div>
-<p>Each bar is the 95% span of the statistic simulated from the fit, and
-each point is the observed value. Of the 11 concentrations, the observed
-mean falls inside its bar at 11 with the sub-model and at 11 with a
-constant <code>shape</code>. This says little about the curve, because
-<code><a href="../reference/check_fit.html">check_fit()</a></code> simulates each concentration with its fitted
-cell deviation, which can absorb a departure of the mean from the curve.
-The spread of the four wells within a cell is unaffected by that
+<p>In Figure 3, each bar is the 95% span of the statistic simulated from
+the fit, and each point is the observed value. Of the 11 concentrations,
+the observed mean falls inside its bar at 11 with the sub-model and at
+11 with a constant <code>shape</code>. This says little about the curve,
+because <code><a href="../reference/check_fit.html">check_fit()</a></code> simulates each concentration with its
+fitted cell deviation, which can absorb a departure of the mean from the
+curve. The spread of the four wells within a cell is unaffected by that
 deviation, so the scale panels remain a test of the dispersion
 structure. The observed standard deviation falls inside its bar at 11 of
 those concentrations with the sub-model and at 7 with a constant
@@ -1393,12 +1405,18 @@ the experiment.</p>
 <h3 id="the-final-model-averaged-fit">The final model-averaged fit<a class="anchor" aria-label="anchor" href="#the-final-model-averaged-fit"></a>
 </h3>
 <p>We report the estimates of the screened set fitted under the
-regularising priors (step 4), shown here with its credible band.</p>
+regularising priors (step 4), shown in Figure 4 with its credible
+band.</p>
 <div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">screened_final</span><span class="op">)</span> <span class="op">+</span> <span class="va">zinc_axis</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-autoplot-1.png" alt="plot of chunk exmp9-autoplot" width="80%"><p class="caption">
-plot of chunk exmp9-autoplot
+<img src="vignette-fig-exmp9-autoplot-1.png" alt="Relative light units against zinc concentration on a log axis, with the model-averaged curve, its credible band and the N(S)EC with its interval." width="80%"><p class="caption">
+<strong>Figure 4.</strong> The model-averaged fit of the final screened
+set to the zinc plate. Points are the wells, the dashed line and grey
+band are the posterior median and 95% credible interval of the
+model-averaged curve, and the solid and dashed vertical lines are the
+median <em>N(S)EC</em> and its 95% credible interval. The concentration
+axis is on a log scale.
 </p>
 </div>
 <p>The curve is the model-averaged prediction over the retained
