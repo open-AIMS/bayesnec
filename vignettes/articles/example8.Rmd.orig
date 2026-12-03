@@ -127,14 +127,14 @@ each level. The random- and fixed-effect grouping structures can be combined
 (e.g. the copper and zinc fits below include group-level terms within each level
 of a `bnec_group()` call).
 
-```{r fig-grouping-schematic, echo = FALSE, fig.asp = 1.1, out.width = "85%", fig.alt = "Five panels showing how each group-level term changes a nec4param curve: ogl, nec and pgl terms on a run observed at every concentration, and ogl and nec terms on a vessel observed at one concentration.", fig.cap = "**Figure 1.** The effect of each group-level term on a nec4param curve, drawn from chosen parameter values without fitting. The dashed black line is the population curve. In (a) to (c) the grouping is a run of the whole test, observed at every concentration, and each colour is one run. (a) ogl(run) scales each run's curve by one factor, with the shape shared. (b) (nec | run) shifts each run's threshold along the axis and shares the rest of the curve. (c) pgl(run) gives every parameter a deviation, so each curve differs a little in each respect. In (d) and (e) the grouping is a vessel observed at a single concentration, so each vessel (grey point) is one mean with no curve of its own. (d) ogl(vessel) displaces each vessel's mean by one factor, the same proportion at every concentration. (e) (nec | vessel) shifts each vessel along the axis by the length of its grey segment, and the faint grey lines are the shifted curves of two vessels (open points). A vessel on the plateau stays on the population curve whatever its shift, whereas one on the decline departs from it by about the slope times the shift. On an ECx equation, (ec50 | run) and (ec50 | vessel) act as (nec | run) and (nec | vessel) do in (b) and (e)."}
+```{r fig-grouping-schematic, echo = FALSE, fig.asp = 1.1, out.width = "85%", fig.alt = "Five panels showing how each group-level term changes a nec4param curve: ogl, nec and pgl terms on a run observed at every concentration, and ogl and hgl terms on a vessel observed at one concentration.", fig.cap = "**Figure 1.** The effect of each group-level term on a nec4param curve, drawn from chosen parameter values without fitting. The dashed black line is the population curve. In (a) to (c) the grouping is a run of the whole test, observed at every concentration, and each colour is one run. (a) ogl(run) scales each run's curve by one factor, with the shape shared. (b) (nec | run) shifts each run's threshold along the axis and shares the rest of the curve. (c) pgl(run) gives every parameter a deviation, so each curve differs a little in each respect. In (d) and (e) the grouping is a vessel observed at a single concentration, so each vessel (grey point) is one mean with no curve of its own. (d) ogl(vessel) displaces each vessel's mean by one factor, the same proportion at every concentration. (e) hgl(vessel) shifts each vessel along the axis by the length of its grey segment, and the faint grey lines are the shifted curves of two vessels (open points). A vessel on the plateau stays on the population curve whatever its shift, whereas one on the decline departs from it by about the slope times the shift. On an ECx equation, (ec50 | run) acts as (nec | run) does in (b), and hgl(vessel) places its deviation on ec50, with the effect shown in (e)."}
 local({
   nec4 <- function(x, top = 1, bot = 0.1, beta = log(0.6), nec = 4) {
     bot + (top - bot) * exp(-exp(beta) * (x - nec) * (x > nec))
   }
   x <- seq(0, 12, length.out = 241)
   panel <- c("(a) ogl(run)", "(b) (nec | run)", "(c) pgl(run)",
-             "(d) ogl(vessel)", "(e) (nec | vessel)")
+             "(d) ogl(vessel)", "(e) hgl(vessel)")
   u <- c(-0.22, -0.07, 0.08, 0.2)
   curves <- rbind(
     data.frame(panel = panel[1], level = rep(letters[1:4], each = length(x)),
@@ -497,7 +497,7 @@ fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                 data = one_plate, family = gfam,
                 seed = 228, refresh = 0)
 
-fit_shift <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+fit_hgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                     hgl(conc_group) + disp("power"),
                   data = one_plate, family = gfam,
                   seed = 228, refresh = 0,
@@ -516,13 +516,13 @@ invisible(requireNamespace("rstan", quietly = TRUE))
 ```{r screen-conc-group, message = TRUE}
 fit_plain <- screen_models(fit_plain)
 fit_ogl <- screen_models(fit_ogl)
-fit_shift <- screen_models(fit_shift)
+fit_hgl <- screen_models(fit_hgl)
 ```
 
 ```{r weights-conc-group, include = FALSE}
 # The number of dilutions with an approximate left-out score in each retained
 # equation of the fits with a dilution term.
-n_high_k <- unlist(lapply(list(fit_ogl, fit_shift), function(x) {
+n_high_k <- unlist(lapply(list(fit_ogl, fit_hgl), function(x) {
   vapply(x$success_models, function(m) {
     sum(x$mod_fits[[m]]$fit$criteria$logo$diagnostics$pareto_k >= 0.7)
   }, integer(1))
@@ -553,14 +553,14 @@ describes its own curve and says little about the model average.
 ```{r sd-conc-group}
 sd_ogl <- group_level_sd(fit_ogl)
 sd_ogl[sd_ogl$wi >= 0.05, ]
-sd_shift <- group_level_sd(fit_shift)
-sd_shift[sd_shift$wi >= 0.05, ]
+sd_hgl <- group_level_sd(fit_hgl)
+sd_hgl[sd_hgl$wi >= 0.05, ]
 ec10_plain <- ecx(fit_plain, ecx_val = 10)
 ec10_ogl <- ecx(fit_ogl, ecx_val = 10)
-ec10_shift <- ecx(fit_shift, ecx_val = 10)
+ec10_hgl <- ecx(fit_hgl, ecx_val = 10)
 nsec_plain <- nsec(fit_plain)
 nsec_ogl <- nsec(fit_ogl)
-nsec_shift <- nsec(fit_shift)
+nsec_hgl <- nsec(fit_hgl)
 ```
 
 For each fit, we show the model-averaged EC10 and NSEC, together with the
@@ -579,7 +579,7 @@ eq_estimates <- function(x, min_wi = 0.05) {
 }
 eq_plain <- eq_estimates(fit_plain)
 eq_ogl <- eq_estimates(fit_ogl)
-eq_shift <- eq_estimates(fit_shift)
+eq_hgl <- eq_estimates(fit_hgl)
 weight_rows <- function(x, label, ec10, nsec, by_eq) {
   keep <- names(by_eq)
   data.frame(
@@ -593,8 +593,8 @@ weight_rows <- function(x, label, ec10, nsec, by_eq) {
 knitr::kable(
   rbind(weight_rows(fit_plain, "No term", ec10_plain, nsec_plain, eq_plain),
         weight_rows(fit_ogl, "Vertical", ec10_ogl, nsec_ogl, eq_ogl),
-        weight_rows(fit_shift, "Horizontal", ec10_shift, nsec_shift,
-                    eq_shift)),
+        weight_rows(fit_hgl, "Horizontal", ec10_hgl, nsec_hgl,
+                    eq_hgl)),
   col.names = c("Dilution term", "Equation", "Weight", "EC10, mg/L",
                 "NSEC, mg/L"),
   row.names = FALSE,
@@ -608,7 +608,7 @@ knitr::kable(
 )
 # The ratio of the upper to the lower bound of the band at the lowest
 # concentration, a measure of how precisely the control is estimated.
-control_span <- vapply(list(fit_plain, fit_ogl, fit_shift), function(x) {
+control_span <- vapply(list(fit_plain, fit_ogl, fit_hgl), function(x) {
   d <- x$w_pred_vals$data[which.min(x$w_pred_vals$data$x), ]
   d$Q97.5 / d$Q2.5
 }, numeric(1))
@@ -634,12 +634,12 @@ plot_one_plate <- function(x, title) {
 }
 plot_one_plate(fit_plain, "No term")
 plot_one_plate(fit_ogl, "Vertical")
-plot_one_plate(fit_shift, "Horizontal")
+plot_one_plate(fit_hgl, "Horizontal")
 ```
 
 ```{r one-plate-text, include = FALSE}
 ub_ratio <- c(fmt(ec10_ogl[[3]] / ec10_plain[[3]]),
-              fmt(ec10_shift[[3]] / ec10_plain[[3]]))
+              fmt(ec10_hgl[[3]] / ec10_plain[[3]]))
 ub_text <- if (ub_ratio[1] == ub_ratio[2]) {
   paste(ub_ratio[1], "times that without a term, with either term")
 } else {
@@ -649,7 +649,7 @@ ub_text <- if (ub_ratio[1] == ub_ratio[2]) {
 ```
 
 The median EC10 is `r fmt(ec10_plain[[1]])` mg/L without a term,
-`r fmt(ec10_ogl[[1]])` with the vertical term and `r fmt(ec10_shift[[1]])` with
+`r fmt(ec10_ogl[[1]])` with the vertical term and `r fmt(ec10_hgl[[1]])` with
 the horizontal term, and the upper bound of its interval is `r ub_text`
 (Table 3). With either term, the four wells of a dilution share
 a deviation, so the curve is informed by eleven dilution means, each with its own
@@ -671,8 +671,8 @@ without a term. The horizontal term has no effect where the curve is flat, so
 the control band spans `r fmt(control_span[3], 3)`. The median NSEC is
 `r fmt(nsec_plain[[1]])` mg/L without a term (`r place(nsec_plain, ec10_plain)`
 the EC10), `r fmt(nsec_ogl[[1]])` mg/L with the vertical term
-(`r place(nsec_ogl, ec10_ogl)` the EC10) and `r fmt(nsec_shift[[1]])` mg/L with
-the horizontal term (`r place(nsec_shift, ec10_shift)` the EC10). The vertical
+(`r place(nsec_ogl, ec10_ogl)` the EC10) and `r fmt(nsec_hgl[[1]])` mg/L with
+the horizontal term (`r place(nsec_hgl, ec10_hgl)` the EC10). The vertical
 term therefore widens the posterior of the control, and places the NSEC above
 the EC10 as a result. We use the horizontal term in the remaining fits, and
 compare it with the other dilution terms on the whole zinc arm at the end of

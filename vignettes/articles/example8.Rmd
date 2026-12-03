@@ -82,8 +82,8 @@ each level. The random- and fixed-effect grouping structures can be combined
 of a `bnec_group()` call).
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-grouping-schematic-1.png" alt="Five panels showing how each group-level term changes a nec4param curve: ogl, nec and pgl terms on a run observed at every concentration, and ogl and nec terms on a vessel observed at one concentration." width="85%" />
-<p class="caption">**Figure 1.** The effect of each group-level term on a nec4param curve, drawn from chosen parameter values without fitting. The dashed black line is the population curve. In (a) to (c) the grouping is a run of the whole test, observed at every concentration, and each colour is one run. (a) ogl(run) scales each run's curve by one factor, with the shape shared. (b) (nec | run) shifts each run's threshold along the axis and shares the rest of the curve. (c) pgl(run) gives every parameter a deviation, so each curve differs a little in each respect. In (d) and (e) the grouping is a vessel observed at a single concentration, so each vessel (grey point) is one mean with no curve of its own. (d) ogl(vessel) displaces each vessel's mean by one factor, the same proportion at every concentration. (e) (nec | vessel) shifts each vessel along the axis by the length of its grey segment, and the faint grey lines are the shifted curves of two vessels (open points). A vessel on the plateau stays on the population curve whatever its shift, whereas one on the decline departs from it by about the slope times the shift. On an ECx equation, (ec50 | run) and (ec50 | vessel) act as (nec | run) and (nec | vessel) do in (b) and (e).</p>
+<img src="vignette-fig-fig-grouping-schematic-1.png" alt="Five panels showing how each group-level term changes a nec4param curve: ogl, nec and pgl terms on a run observed at every concentration, and ogl and hgl terms on a vessel observed at one concentration." width="85%" />
+<p class="caption">**Figure 1.** The effect of each group-level term on a nec4param curve, drawn from chosen parameter values without fitting. The dashed black line is the population curve. In (a) to (c) the grouping is a run of the whole test, observed at every concentration, and each colour is one run. (a) ogl(run) scales each run's curve by one factor, with the shape shared. (b) (nec | run) shifts each run's threshold along the axis and shares the rest of the curve. (c) pgl(run) gives every parameter a deviation, so each curve differs a little in each respect. In (d) and (e) the grouping is a vessel observed at a single concentration, so each vessel (grey point) is one mean with no curve of its own. (d) ogl(vessel) displaces each vessel's mean by one factor, the same proportion at every concentration. (e) hgl(vessel) shifts each vessel along the axis by the length of its grey segment, and the faint grey lines are the shifted curves of two vessels (open points). A vessel on the plateau stays on the population curve whatever its shift, whereas one on the decline departs from it by about the slope times the shift. On an ECx equation, (ec50 | run) acts as (nec | run) does in (b), and hgl(vessel) places its deviation on ec50, with the effect shown in (e).</p>
 </div>
 
 # Group-level term syntax
@@ -441,7 +441,7 @@ fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                 data = one_plate, family = gfam,
                 seed = 228, refresh = 0)
 
-fit_shift <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+fit_hgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                     hgl(conc_group) + disp("power"),
                   data = one_plate, family = gfam,
                   seed = 228, refresh = 0,
@@ -475,7 +475,7 @@ fit_ogl <- screen_models(fit_ogl)
 #> Fitted models are: nec3param nec4param nechorme ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat
 #> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.
 #> The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxwb1 (weight 0.94); 3 of 11 levels of conc_group in ecxll3 (weight 0.032); 3 of 11 levels of conc_group in ecxhormebc4 (weight 0.02). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
-fit_shift <- screen_models(fit_shift)
+fit_hgl <- screen_models(fit_hgl)
 #> Dropping 1 of 13 candidate models that failed the sampler screen:
 #>   -  ecxll5: 49 divergent transitions (0.61% of 8000 draws)
 #> Fitted models are: nec3param nec4param nechorme nechorme4 ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4
@@ -508,8 +508,8 @@ sd_ogl <- group_level_sd(fit_ogl)
 sd_ogl[sd_ogl$wi >= 0.05, ]
 #>    model       wi      group by parameter   Estimate       Q2.5     Q97.5
 #> 5 ecxwb1 0.940903 conc_group          ogl 0.08219069 0.03470957 0.1743023
-sd_shift <- group_level_sd(fit_shift)
-sd_shift[sd_shift$wi >= 0.05, ]
+sd_hgl <- group_level_sd(fit_hgl)
+sd_hgl[sd_hgl$wi >= 0.05, ]
 #>          model         wi      group by parameter  Estimate      Q2.5     Q97.5
 #> 6       ecxwb1 0.13450487 conc_group         ec50 0.2155366 0.0648188 0.6512893
 #> 8     ecxwb1p3 0.05876371 conc_group         ec50 0.2776110 0.1206323 0.7573452
@@ -518,10 +518,10 @@ sd_shift[sd_shift$wi >= 0.05, ]
 #> 12 ecxhormebc4 0.34143947 conc_group         ec50 0.3140790 0.1618445 0.7962952
 ec10_plain <- ecx(fit_plain, ecx_val = 10)
 ec10_ogl <- ecx(fit_ogl, ecx_val = 10)
-ec10_shift <- ecx(fit_shift, ecx_val = 10)
+ec10_hgl <- ecx(fit_hgl, ecx_val = 10)
 nsec_plain <- nsec(fit_plain)
 nsec_ogl <- nsec(fit_ogl)
-nsec_shift <- nsec(fit_shift)
+nsec_hgl <- nsec(fit_hgl)
 ```
 
 For each fit, we show the model-averaged EC10 and NSEC, together with the
@@ -562,7 +562,7 @@ plot_one_plate <- function(x, title) {
 }
 plot_one_plate(fit_plain, "No term")
 plot_one_plate(fit_ogl, "Vertical")
-plot_one_plate(fit_shift, "Horizontal")
+plot_one_plate(fit_hgl, "Horizontal")
 ```
 
 <div class="figure" style="text-align: center">
