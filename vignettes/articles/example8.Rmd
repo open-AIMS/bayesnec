@@ -253,12 +253,14 @@ ggplot(lum31, aes(x = conc, y = rlu_cens, group = plate,
                   colour = toxicant)) +
   geom_point(alpha = 0.3, size = 1) +
   stat_summary(fun = mean, geom = "line", linewidth = 0.3) +
-  facet_wrap(~toxicant + minutes, scales = "free", labeller = label_both) +
+  # Name each panel as autoplot() names a level of a bnec_group() fit.
+  facet_wrap(~toxicant + minutes, scales = "free",
+             labeller = function(x) label_both(x, sep = " = ")) +
   log_x +
   # The facet strip names the toxicant, so a legend would repeat it.
   scale_colour_hue(guide = "none") +
   theme_classic() +
-  labs(x = "Dissolved metal (mg/L)", y = "Relative light units")
+  rlu_axes
 ```
 
 <div class="figure" style="text-align: center">
@@ -297,7 +299,8 @@ zn_cu_15 |>
   geom_hline(yintercept = 1, linetype = 2, colour = "grey60") +
   geom_line(linewidth = 0.4) +
   geom_point(size = 0.8) +
-  facet_wrap(~toxicant, scales = "free_x", labeller = label_both) +
+  facet_wrap(~toxicant, scales = "free_x",
+             labeller = function(x) label_both(x, sep = " = ")) +
   log_x +
   theme_classic() +
   labs(x = "Dissolved metal (mg/L)",
@@ -365,7 +368,7 @@ ggplot(dilution_cv, aes(x = dilution_mean, y = cv)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-cell-cv-1.png" alt="The coefficient of variation within each zinc dilution at 15 minutes against the dilution mean on a log axis, with a line joining the medians at each dilution step; the coefficient of variation rises as the mean falls." width="70%" />
+<img src="vignette-fig-fig-dilution-cv-1.png" alt="The coefficient of variation within each zinc dilution at 15 minutes against the dilution mean on a log axis, with a line joining the medians at each dilution step; the coefficient of variation rises as the mean falls." width="70%" />
 <p class="caption">**Figure 4.** The coefficient of variation of the four wells of each dilution of the zinc arm at 15 minutes, against the dilution mean. Each grey point is one of the 187 dilutions, drawn with transparency so that overlapping points appear darker, and the black line joins the medians at each dilution step.</p>
 </div>
 
@@ -431,10 +434,10 @@ default of 0.8 the single-plate fit gave divergent transitions.
 
 
 ``` r
-fit_plain <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    disp("power"),
-                  data = one_plate, family = gfam,
-                  seed = 228, refresh = 0)
+fit_none <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                   disp("power"),
+                 data = one_plate, family = gfam,
+                 seed = 228, refresh = 0)
 
 fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   ogl(conc_group) + disp("power"),
@@ -442,10 +445,10 @@ fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                 seed = 228, refresh = 0)
 
 fit_hgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    hgl(conc_group) + disp("power"),
-                  data = one_plate, family = gfam,
-                  seed = 228, refresh = 0,
-                  control = list(adapt_delta = 0.99))
+                  hgl(conc_group) + disp("power"),
+                data = one_plate, family = gfam,
+                seed = 228, refresh = 0,
+                control = list(adapt_delta = 0.99))
 ```
 
 `screen_models()` tests each equation of a set against R-hat, the effective
@@ -457,7 +460,7 @@ workflow][e9] gives the cut-offs). We take all estimates from the screened sets.
 
 
 ``` r
-fit_plain <- screen_models(fit_plain)
+fit_none <- screen_models(fit_none)
 #> Dropping 6 of 15 candidate models that failed the sampler screen:
 #>   -  nec3param: Rhat 1.014, ESS 282.6
 #>   -  nec4param: Rhat 1.013, ESS 271.2
@@ -487,7 +490,7 @@ fit_hgl <- screen_models(fit_hgl)
 The messages name each equation the screen dropped and the reason. Because the
 four wells of a dilution share its deviations, `bnec()` computes the weights of
 the fits with a dilution term by leaving out each dilution whole, whereas the
-weights of `fit_plain` leave out one observation at a time, so weights are
+weights of `fit_none` leave out one observation at a time, so weights are
 compared within a fit and not between these fits. The message about Pareto *k*
 means that, in the equations it names, the left-out scores of 1 to 5 of the
 11 dilutions are approximate, and so are the weights computed from them; a user
@@ -516,10 +519,10 @@ sd_hgl[sd_hgl$wi >= 0.05, ]
 #> 9     ecxwb2p3 0.06780609 conc_group         ec50 0.4288216 0.2313033 1.0224850
 #> 11      ecxll3 0.29965591 conc_group         ec50 0.3087422 0.1613429 0.7178315
 #> 12 ecxhormebc4 0.34143947 conc_group         ec50 0.3140790 0.1618445 0.7962952
-ec10_plain <- ecx(fit_plain, ecx_val = 10)
+ec10_none <- ecx(fit_none, ecx_val = 10)
 ec10_ogl <- ecx(fit_ogl, ecx_val = 10)
 ec10_hgl <- ecx(fit_hgl, ecx_val = 10)
-nsec_plain <- nsec(fit_plain)
+nsec_none <- nsec(fit_none)
 nsec_ogl <- nsec(fit_ogl)
 nsec_hgl <- nsec(fit_hgl)
 ```
@@ -532,18 +535,18 @@ weight, EC10 and NSEC of each equation given at least 0.05 of the model weight
 
 Table: **Table 3.** The EC10 and NSEC of the zinc plate Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term, with the vertical term `ogl(conc_group)` and with the horizontal term `hgl(conc_group)`. Each fit has a row for its model average and one for each equation given at least 0.05 of its model weight. Each estimate is the median and its 95% credible interval.
 
-|Dilution term |Equation      |Weight |EC10, mg/L        |NSEC, mg/L         |
-|:-------------|:-------------|:------|:-----------------|:------------------|
-|No term       |model average |       |0.27 (0.20--0.36) |0.15 (0.041--0.24) |
-|              |`ecxwb1`      |0.99   |0.27 (0.21--0.35) |0.15 (0.040--0.24) |
-|Vertical      |model average |       |0.27 (0.17--0.87) |0.31 (0.10--1.0)   |
-|              |`ecxwb1`      |0.94   |0.27 (0.17--0.40) |0.30 (0.10--0.47)  |
-|Horizontal    |model average |       |0.45 (0.20--0.85) |0.30 (0.079--0.72) |
-|              |`ecxhormebc4` |0.34   |0.47 (0.29--0.77) |0.33 (0.18--0.58)  |
-|              |`ecxll3`      |0.30   |0.47 (0.28--0.76) |0.29 (0.11--0.51)  |
-|              |`ecxwb1`      |0.13   |0.29 (0.18--0.58) |0.15 (0.040--0.28) |
-|              |`ecxwb2p3`    |0.07   |0.58 (0.30--1.0)  |0.48 (0.21--0.87)  |
-|              |`ecxwb1p3`    |0.06   |0.25 (0.15--0.54) |0.12 (0.034--0.26) |
+|Dilution term     |Equation      |Weight |EC10, mg/L        |NSEC, mg/L         |
+|:-----------------|:-------------|:------|:-----------------|:------------------|
+|None              |model average |       |0.27 (0.20--0.36) |0.15 (0.041--0.24) |
+|                  |`ecxwb1`      |0.99   |0.27 (0.21--0.35) |0.15 (0.040--0.24) |
+|`ogl(conc_group)` |model average |       |0.27 (0.17--0.87) |0.31 (0.10--1.0)   |
+|                  |`ecxwb1`      |0.94   |0.27 (0.17--0.40) |0.30 (0.10--0.47)  |
+|`hgl(conc_group)` |model average |       |0.45 (0.20--0.85) |0.30 (0.079--0.72) |
+|                  |`ecxhormebc4` |0.34   |0.47 (0.29--0.77) |0.33 (0.18--0.58)  |
+|                  |`ecxll3`      |0.30   |0.47 (0.28--0.76) |0.29 (0.11--0.51)  |
+|                  |`ecxwb1`      |0.13   |0.29 (0.18--0.58) |0.15 (0.040--0.28) |
+|                  |`ecxwb2p3`    |0.07   |0.58 (0.30--1.0)  |0.48 (0.21--0.87)  |
+|                  |`ecxwb1p3`    |0.06   |0.25 (0.15--0.54) |0.12 (0.034--0.26) |
 
 
 
@@ -560,9 +563,9 @@ plot_one_plate <- function(x, title) {
     log_x + rlu_axes + theme(legend.position = "none") +
     ggtitle(title)
 }
-plot_one_plate(fit_plain, "No term")
-plot_one_plate(fit_ogl, "Vertical")
-plot_one_plate(fit_hgl, "Horizontal")
+plot_one_plate(fit_none, "No dilution term")
+plot_one_plate(fit_ogl, "ogl(conc_group)")
+plot_one_plate(fit_hgl, "hgl(conc_group)")
 ```
 
 <div class="figure" style="text-align: center">
@@ -645,15 +648,15 @@ concentration.
 
 
 ``` r
-fit_pooled <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                     disp("power"),
-                   data = zn15, family = gfam,
-                   seed = 228, refresh = 0)
+fit_no_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                       disp("power"),
+                     data = zn15, family = gfam,
+                     seed = 228, refresh = 0)
 
-fit_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    ogl(plate) + disp("power"),
-                  data = zn15, family = gfam,
-                  seed = 228, refresh = 0)
+fit_ogl_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                        ogl(plate) + disp("power"),
+                      data = zn15, family = gfam,
+                      seed = 228, refresh = 0)
 ```
 
 
@@ -666,21 +669,21 @@ fit_pgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
 
 
 ``` r
-fit_pgl_cell <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                       pgl(plate) + hgl(conc_group) + disp("power"),
-                     data = zn15, family = gfam,
-                     seed = 228, refresh = 0,
-                     control = list(adapt_delta = 0.99))
+fit_pgl_hgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                      pgl(plate) + hgl(conc_group) + disp("power"),
+                    data = zn15, family = gfam,
+                    seed = 228, refresh = 0,
+                    control = list(adapt_delta = 0.99))
 ```
 
 
 
 
 ``` r
-fit_pooled <- screen_models(fit_pooled)
-fit_plate <- screen_models(fit_plate)
+fit_no_plate <- screen_models(fit_no_plate)
+fit_ogl_plate <- screen_models(fit_ogl_plate)
 fit_pgl <- screen_models(fit_pgl)
-fit_pgl_cell <- screen_models(fit_pgl_cell)
+fit_pgl_hgl <- screen_models(fit_pgl_hgl)
 ```
 
 Table 4 gives the number of equations each structure retained, the weights, and
@@ -695,14 +698,14 @@ Table: **Table 4.** The zinc readings at 15 minutes fitted with each plate struc
 |A     |None                           |14 of 15           |`ecxll5` 0.57, `ecxwb1` 0.34, `ecxll3` 0.06      |0.32 (0.22--0.70) |0.19 (0.044--0.51) |
 |B     |`ogl(plate)`                   |13 of 15           |`ecxll5` 0.67, `ecxwb1` 0.33                     |0.35 (0.32--0.38) |0.14 (0.035--0.24) |
 |C     |`pgl(plate)`                   |11 of 15           |`ecxll5` 1.00                                    |0.38 (0.25--0.53) |0.17 (0.044--0.35) |
-|D     |`pgl(plate)` and dilution term |9 of 15            |`ecxll5` 0.53, `ecxhormebc4` 0.37, `ecxll3` 0.08 |0.50 (0.35--0.81) |0.27 (0.097--0.64) |
+|D     |`pgl(plate) + hgl(conc_group)` |9 of 15            |`ecxll5` 0.53, `ecxhormebc4` 0.37, `ecxll3` 0.08 |0.50 (0.35--0.81) |0.27 (0.097--0.64) |
 
 
 
 
 ``` r
 plate_titles <- c("(A) No plate term", "(B) ogl(plate)", "(C) pgl(plate)",
-                  "(D) pgl(plate) and dilution term")
+                  "(D) pgl(plate) + hgl(conc_group)")
 for (i in seq_along(plate_fits)) {
   print(autoplot(plate_fits[[i]], group = "plate", group_aes = "colour",
                  nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
@@ -713,7 +716,7 @@ for (i in seq_along(plate_fits)) {
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-plate-terms-1.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" /><img src="vignette-fig-fig-plate-terms-2.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" /><img src="vignette-fig-fig-plate-terms-3.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" /><img src="vignette-fig-fig-plate-terms-4.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%" />
+<img src="vignette-fig-fig-plate-terms-1.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%" /><img src="vignette-fig-fig-plate-terms-2.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%" /><img src="vignette-fig-fig-plate-terms-3.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%" /><img src="vignette-fig-fig-plate-terms-4.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%" />
 <p class="caption">**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (A to D, top to bottom). Each point is one well, coloured by plate, and in B to D the mean readings of each plate are joined by a line. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
 </div>
 
@@ -788,12 +791,12 @@ share that plate's fitted deviations.
 
 Table: **Table 5.** The expected log predictive density (elpd) of the dilutions left out of each fit to the zinc arm at 15 minutes, as a difference from the fit with the horizontal term, with its standard error over plates. Each fit used `ecxll5` and `pgl(plate)`.
 
-|Dilution term |elpd difference |SE over plates |
-|:-------------|:---------------|:--------------|
-|No term       |-135.2          |46.7           |
-|Vertical      |-46.2           |28.8           |
-|Horizontal    |0.0             |               |
-|Both          |-8.1            |7.1            |
+|Dilution term                       |elpd difference |SE over plates |
+|:-----------------------------------|:---------------|:--------------|
+|None                                |-135.2          |46.7           |
+|`ogl(conc_group)`                   |-46.2           |28.8           |
+|`hgl(conc_group)`                   |0.0             |               |
+|`ogl(conc_group) + hgl(conc_group)` |-8.1            |7.1            |
 
 
 
@@ -851,8 +854,8 @@ Table: **Table 6.** The separate fits of copper and zinc at 15 minutes by `bnec_
 
 |Toxicant |Equations retained |Weight of 0.01 or more                           |EC10, mg/L           |NSEC, mg/L            |
 |:--------|:------------------|:------------------------------------------------|:--------------------|:---------------------|
-|Cu       |10 of 15           |`ecxll5` 0.81, `ecxwb1` 0.18                     |0.034 (0.021--0.072) |0.023 (0.0093--0.061) |
-|Zn       |13 of 15           |`ecxll5` 0.57, `ecxhormebc4` 0.32, `ecxll3` 0.08 |0.50 (0.34--0.80)    |0.26 (0.093--0.63)    |
+|Copper   |10 of 15           |`ecxll5` 0.81, `ecxwb1` 0.18                     |0.034 (0.021--0.072) |0.023 (0.0093--0.061) |
+|Zinc     |13 of 15           |`ecxll5` 0.57, `ecxhormebc4` 0.32, `ecxll3` 0.08 |0.50 (0.34--0.80)    |0.26 (0.093--0.63)    |
 
 
 
@@ -1282,8 +1285,9 @@ The comparison of dilution terms in *Grouping across the concentration series*
 was not run when this article was precompiled, because its 40 refits, each of
 4000 iterations with 2000 of warmup, take several hours. It
 was run on a computing cluster with the same version of `bayesnec`, by the
-scripts `analysis/cellcv_template.R`, `analysis/cellcv_fold.R` and
-`analysis/cellcv_combine.R` of the `grouping-structures` repository, which also
+scripts `analysis/dilution_kfold_templates.R`,
+`analysis/dilution_kfold_folds.R` and `analysis/dilution_kfold_combine.R` of
+the `grouping-structures` repository, which also
 fits this article's models, and the article reads its stored result. The
 four fits that it refitted are those of `ecxll5` at `bnec()`'s defaults with
 `adapt_delta = 0.99`.

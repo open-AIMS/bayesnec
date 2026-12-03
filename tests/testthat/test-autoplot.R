@@ -734,6 +734,16 @@ test_that("autoplot draws that annotation without error", {
     "ggplot")
 })
 
+test_that("the ecx annotation names the effect level as plain text", {
+  skip_on_cran()
+  p <- suppressMessages(suppressWarnings(autoplot(nec4param, ecx = TRUE)))
+  drawn <- suppressWarnings(ggplot2::ggplot_build(p))$data
+  labels <- unlist(lapply(drawn, function(d) d$label))
+  ecx_label <- unique(grep("^EC", labels, value = TRUE))
+  expect_length(ecx_label, 1)
+  expect_match(ecx_label, "^EC10: ")
+})
+
 # The layers that draw observations. stat_summary() also draws points, the
 # per-level means, which point_alpha must leave opaque.
 is_observation_layer <- function(layer) {

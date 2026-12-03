@@ -884,6 +884,9 @@ the same call returns.
   `"hormesis"`, and gives an informative error for input it cannot map
   (#170).
 
+- `autoplot()` labels the ECx annotation `EC10` (for `ecx_val = 10`), as
+  `plot()` does. 2.1.3.1 printed `EC[10]`.
+
 - `bnec()` excludes, before fitting, an equation left with no group-level term
   on a grouping variable the formula names, and records why. 2.1.3.1 fitted it
   and then stopped after sampling with "Group-level variable(s) ... not found

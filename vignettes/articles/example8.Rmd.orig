@@ -330,12 +330,14 @@ ggplot(lum31, aes(x = conc, y = rlu_cens, group = plate,
                   colour = toxicant)) +
   geom_point(alpha = 0.3, size = 1) +
   stat_summary(fun = mean, geom = "line", linewidth = 0.3) +
-  facet_wrap(~toxicant + minutes, scales = "free", labeller = label_both) +
+  # Name each panel as autoplot() names a level of a bnec_group() fit.
+  facet_wrap(~toxicant + minutes, scales = "free",
+             labeller = function(x) label_both(x, sep = " = ")) +
   log_x +
   # The facet strip names the toxicant, so a legend would repeat it.
   scale_colour_hue(guide = "none") +
   theme_classic() +
-  labs(x = "Dissolved metal (mg/L)", y = "Relative light units")
+  rlu_axes
 ```
 
 In each arm (Figure 2), luminescence stays near its control level over the lower
@@ -367,7 +369,8 @@ zn_cu_15 |>
   geom_hline(yintercept = 1, linetype = 2, colour = "grey60") +
   geom_line(linewidth = 0.4) +
   geom_point(size = 0.8) +
-  facet_wrap(~toxicant, scales = "free_x", labeller = label_both) +
+  facet_wrap(~toxicant, scales = "free_x",
+             labeller = function(x) label_both(x, sep = " = ")) +
   log_x +
   theme_classic() +
   labs(x = "Dissolved metal (mg/L)",
@@ -405,7 +408,7 @@ zn15 <- droplevels(subset(lum31, toxicant == "Zn" & minutes == 15))
 gfam <- Gamma(link = "identity")
 ```
 
-```{r fig-cell-cv, fig.asp = 0.6, out.width = "70%", fig.alt = "The coefficient of variation within each zinc dilution at 15 minutes against the dilution mean on a log axis, with a line joining the medians at each dilution step; the coefficient of variation rises as the mean falls.", fig.cap = "**Figure 4.** The coefficient of variation of the four wells of each dilution of the zinc arm at 15 minutes, against the dilution mean. Each grey point is one of the 187 dilutions, drawn with transparency so that overlapping points appear darker, and the black line joins the medians at each dilution step."}
+```{r fig-dilution-cv, fig.asp = 0.6, out.width = "70%", fig.alt = "The coefficient of variation within each zinc dilution at 15 minutes against the dilution mean on a log axis, with a line joining the medians at each dilution step; the coefficient of variation rises as the mean falls.", fig.cap = "**Figure 4.** The coefficient of variation of the four wells of each dilution of the zinc arm at 15 minutes, against the dilution mean. Each grey point is one of the 187 dilutions, drawn with transparency so that overlapping points appear darker, and the black line joins the medians at each dilution step."}
 dilution_cv <- zn15 |>
   group_by(conc_group) |>
   summarise(dilution_mean = mean(rlu_cens),
@@ -487,10 +490,10 @@ horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`), because at Stan's
 default of 0.8 the single-plate fit gave divergent transitions.
 
 ```{r fit-conc-group, results = "hide"}
-fit_plain <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    disp("power"),
-                  data = one_plate, family = gfam,
-                  seed = 228, refresh = 0)
+fit_none <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                   disp("power"),
+                 data = one_plate, family = gfam,
+                 seed = 228, refresh = 0)
 
 fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   ogl(conc_group) + disp("power"),
@@ -498,10 +501,10 @@ fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                 seed = 228, refresh = 0)
 
 fit_hgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    hgl(conc_group) + disp("power"),
-                  data = one_plate, family = gfam,
-                  seed = 228, refresh = 0,
-                  control = list(adapt_delta = 0.99))
+                  hgl(conc_group) + disp("power"),
+                data = one_plate, family = gfam,
+                seed = 228, refresh = 0,
+                control = list(adapt_delta = 0.99))
 ```
 
 `screen_models()` tests each equation of a set against R-hat, the effective
@@ -514,7 +517,7 @@ invisible(requireNamespace("rstan", quietly = TRUE))
 ```
 
 ```{r screen-conc-group, message = TRUE}
-fit_plain <- screen_models(fit_plain)
+fit_none <- screen_models(fit_none)
 fit_ogl <- screen_models(fit_ogl)
 fit_hgl <- screen_models(fit_hgl)
 ```
@@ -535,7 +538,7 @@ k_text <- if (n_high_k[1] == n_high_k[2]) n_high_k[1] else
 The messages name each equation the screen dropped and the reason. Because the
 four wells of a dilution share its deviations, `bnec()` computes the weights of
 the fits with a dilution term by leaving out each dilution whole, whereas the
-weights of `fit_plain` leave out one observation at a time, so weights are
+weights of `fit_none` leave out one observation at a time, so weights are
 compared within a fit and not between these fits. The message about Pareto *k*
 means that, in the equations it names, the left-out scores of `r k_text` of the
 11 dilutions are approximate, and so are the weights computed from them; a user
@@ -555,10 +558,10 @@ sd_ogl <- group_level_sd(fit_ogl)
 sd_ogl[sd_ogl$wi >= 0.05, ]
 sd_hgl <- group_level_sd(fit_hgl)
 sd_hgl[sd_hgl$wi >= 0.05, ]
-ec10_plain <- ecx(fit_plain, ecx_val = 10)
+ec10_none <- ecx(fit_none, ecx_val = 10)
 ec10_ogl <- ecx(fit_ogl, ecx_val = 10)
 ec10_hgl <- ecx(fit_hgl, ecx_val = 10)
-nsec_plain <- nsec(fit_plain)
+nsec_none <- nsec(fit_none)
 nsec_ogl <- nsec(fit_ogl)
 nsec_hgl <- nsec(fit_hgl)
 ```
@@ -577,7 +580,7 @@ eq_estimates <- function(x, min_wi = 0.05) {
     list(ec10 = ecx(fit_m, ecx_val = 10), nsec = nsec(fit_m))
   })
 }
-eq_plain <- eq_estimates(fit_plain)
+eq_none <- eq_estimates(fit_none)
 eq_ogl <- eq_estimates(fit_ogl)
 eq_hgl <- eq_estimates(fit_hgl)
 weight_rows <- function(x, label, ec10, nsec, by_eq) {
@@ -591,9 +594,10 @@ weight_rows <- function(x, label, ec10, nsec, by_eq) {
   )
 }
 knitr::kable(
-  rbind(weight_rows(fit_plain, "No term", ec10_plain, nsec_plain, eq_plain),
-        weight_rows(fit_ogl, "Vertical", ec10_ogl, nsec_ogl, eq_ogl),
-        weight_rows(fit_hgl, "Horizontal", ec10_hgl, nsec_hgl,
+  rbind(weight_rows(fit_none, "None", ec10_none, nsec_none, eq_none),
+        weight_rows(fit_ogl, "`ogl(conc_group)`", ec10_ogl, nsec_ogl,
+                    eq_ogl),
+        weight_rows(fit_hgl, "`hgl(conc_group)`", ec10_hgl, nsec_hgl,
                     eq_hgl)),
   col.names = c("Dilution term", "Equation", "Weight", "EC10, mg/L",
                 "NSEC, mg/L"),
@@ -608,7 +612,7 @@ knitr::kable(
 )
 # The ratio of the upper to the lower bound of the band at the lowest
 # concentration, a measure of how precisely the control is estimated.
-control_span <- vapply(list(fit_plain, fit_ogl, fit_hgl), function(x) {
+control_span <- vapply(list(fit_none, fit_ogl, fit_hgl), function(x) {
   d <- x$w_pred_vals$data[which.min(x$w_pred_vals$data$x), ]
   d$Q97.5 / d$Q2.5
 }, numeric(1))
@@ -632,14 +636,14 @@ plot_one_plate <- function(x, title) {
     log_x + rlu_axes + theme(legend.position = "none") +
     ggtitle(title)
 }
-plot_one_plate(fit_plain, "No term")
-plot_one_plate(fit_ogl, "Vertical")
-plot_one_plate(fit_hgl, "Horizontal")
+plot_one_plate(fit_none, "No dilution term")
+plot_one_plate(fit_ogl, "ogl(conc_group)")
+plot_one_plate(fit_hgl, "hgl(conc_group)")
 ```
 
 ```{r one-plate-text, include = FALSE}
-ub_ratio <- c(fmt(ec10_ogl[[3]] / ec10_plain[[3]]),
-              fmt(ec10_hgl[[3]] / ec10_plain[[3]]))
+ub_ratio <- c(fmt(ec10_ogl[[3]] / ec10_none[[3]]),
+              fmt(ec10_hgl[[3]] / ec10_none[[3]]))
 ub_text <- if (ub_ratio[1] == ub_ratio[2]) {
   paste(ub_ratio[1], "times that without a term, with either term")
 } else {
@@ -648,7 +652,7 @@ ub_text <- if (ub_ratio[1] == ub_ratio[2]) {
 }
 ```
 
-The median EC10 is `r fmt(ec10_plain[[1]])` mg/L without a term,
+The median EC10 is `r fmt(ec10_none[[1]])` mg/L without a term,
 `r fmt(ec10_ogl[[1]])` with the vertical term and `r fmt(ec10_hgl[[1]])` with
 the horizontal term, and the upper bound of its interval is `r ub_text`
 (Table 3). With either term, the four wells of a dilution share
@@ -669,7 +673,7 @@ dilution with its own departure, and its band at the lowest concentration
 (Figure 5) spans a factor of `r fmt(control_span[2], 3)`, against `r fmt(control_span[1], 3)`
 without a term. The horizontal term has no effect where the curve is flat, so
 the control band spans `r fmt(control_span[3], 3)`. The median NSEC is
-`r fmt(nsec_plain[[1]])` mg/L without a term (`r place(nsec_plain, ec10_plain)`
+`r fmt(nsec_none[[1]])` mg/L without a term (`r place(nsec_none, ec10_none)`
 the EC10), `r fmt(nsec_ogl[[1]])` mg/L with the vertical term
 (`r place(nsec_ogl, ec10_ogl)` the EC10) and `r fmt(nsec_hgl[[1]])` mg/L with
 the horizontal term (`r place(nsec_hgl, ec10_hgl)` the EC10). The vertical
@@ -720,15 +724,15 @@ one concentration, so the curve with no shift is the response at the stated
 concentration.
 
 ```{r fit-plate, results = "hide"}
-fit_pooled <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                     disp("power"),
-                   data = zn15, family = gfam,
-                   seed = 228, refresh = 0)
+fit_no_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                       disp("power"),
+                     data = zn15, family = gfam,
+                     seed = 228, refresh = 0)
 
-fit_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                    ogl(plate) + disp("power"),
-                  data = zn15, family = gfam,
-                  seed = 228, refresh = 0)
+fit_ogl_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                        ogl(plate) + disp("power"),
+                      data = zn15, family = gfam,
+                      seed = 228, refresh = 0)
 ```
 
 ```{r fit-pgl, results = "hide"}
@@ -738,37 +742,37 @@ fit_pgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                 seed = 228, refresh = 0)
 ```
 
-```{r fit-pgl-cell, results = "hide"}
-fit_pgl_cell <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
-                       pgl(plate) + hgl(conc_group) + disp("power"),
-                     data = zn15, family = gfam,
-                     seed = 228, refresh = 0,
-                     control = list(adapt_delta = 0.99))
+```{r fit-pgl-hgl, results = "hide"}
+fit_pgl_hgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+                      pgl(plate) + hgl(conc_group) + disp("power"),
+                    data = zn15, family = gfam,
+                    seed = 228, refresh = 0,
+                    control = list(adapt_delta = 0.99))
 ```
 
 ```{r candidates-plate, include = FALSE}
-n_candidates_plate <- length(fit_pooled$success_models)
+n_candidates_plate <- length(fit_no_plate$success_models)
 ```
 
 ```{r screen-plate}
-fit_pooled <- screen_models(fit_pooled)
-fit_plate <- screen_models(fit_plate)
+fit_no_plate <- screen_models(fit_no_plate)
+fit_ogl_plate <- screen_models(fit_ogl_plate)
 fit_pgl <- screen_models(fit_pgl)
-fit_pgl_cell <- screen_models(fit_pgl_cell)
+fit_pgl_hgl <- screen_models(fit_pgl_hgl)
 ```
 
 Table 4 gives the number of equations each structure retained, the weights, and
 the EC10 and NSEC of each model average, and Figure 6 shows each fit.
 
 ```{r table-plate, echo = FALSE}
-plate_fits <- list(fit_pooled, fit_plate, fit_pgl, fit_pgl_cell)
+plate_fits <- list(fit_no_plate, fit_ogl_plate, fit_pgl, fit_pgl_hgl)
 plate_ec10 <- lapply(plate_fits, ecx, ecx_val = 10)
 plate_nsec <- lapply(plate_fits, nsec)
 knitr::kable(
   data.frame(
     panel = LETTERS[1:4],
     structure = c("None", "`ogl(plate)`", "`pgl(plate)`",
-                  "`pgl(plate)` and dilution term"),
+                  "`pgl(plate) + hgl(conc_group)`"),
     retained = paste(vapply(plate_fits, function(x) length(x$success_models),
                             integer(1)), "of", n_candidates_plate),
     weights = vapply(plate_fits, function(x) {
@@ -794,9 +798,9 @@ nsec_range <- range(vapply(plate_nsec, function(v) v[[1]], numeric(1)))
 ec10_span <- vapply(plate_ec10, function(v) v[[3]] / v[[2]], numeric(1))
 ```
 
-```{r fig-plate-terms, fig.show = "hold", out.width = "80%", fig.asp = 0.5, fig.alt = "Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (A to D, top to bottom). Each point is one well, coloured by plate, and in B to D the mean readings of each plate are joined by a line. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
+```{r fig-plate-terms, fig.show = "hold", out.width = "65%", fig.asp = 0.5, fig.alt = "Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 6.** The zinc readings at 15 minutes fitted with each plate structure (A to D, top to bottom). Each point is one well, coloured by plate, and in B to D the mean readings of each plate are joined by a line. The dashed black line is the median of the model-averaged curve and the grey band its 95% credible interval, in B to D for the population curve, with each plate's deviation at zero. The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
 plate_titles <- c("(A) No plate term", "(B) ogl(plate)", "(C) pgl(plate)",
-                  "(D) pgl(plate) and dilution term")
+                  "(D) pgl(plate) + hgl(conc_group)")
 for (i in seq_along(plate_fits)) {
   print(autoplot(plate_fits[[i]], group = "plate", group_aes = "colour",
                  nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
@@ -918,8 +922,9 @@ cv_horizontal <- kfold_groups(fit_cv, group = "conc_group", K = 10,
 ```{r cv-results, include = FALSE}
 cv <- readRDS(file.path(Sys.getenv("BAYESNEC_FIT_STORE"),
                         "dilution-term-kfold.rds"))
-cv_terms <- c(none = "No term", vertical = "Vertical",
-              horizontal = "Horizontal", both = "Both")
+cv_terms <- c(none = "None", vertical = "`ogl(conc_group)`",
+              horizontal = "`hgl(conc_group)`",
+              both = "`ogl(conc_group) + hgl(conc_group)`")
 # One column of held-out scores per term, one row per dilution.
 cv_pointwise <- lapply(cv$criteria, function(by_term) {
   lev <- rownames(by_term$horizontal$pointwise)
@@ -1032,13 +1037,14 @@ nsec_place_text <- if (identical(nsec_place[["Cu"]], nsec_place[["Zn"]])) {
   paste(nsec_place[["Cu"]], "the median EC10 for copper and",
         nsec_place[["Zn"]], "it for zinc")
 }
+metal_name <- c(Cu = "Copper", Zn = "Zinc")
 metal_span <- vapply(c(Cu = "Cu", Zn = "Zn"), function(l) {
   r <- level_ec10[level_ec10$level == l, ]
   r$Q97.5 / r$Q2.5
 }, numeric(1))
 knitr::kable(
   data.frame(
-    level = fits_tox$levels,
+    level = metal_name[fits_tox$levels],
     retained = paste(vapply(level_weights, length, integer(1)), "of",
                      n_candidates_plate),
     weights = vapply(level_weights, function(w) {
@@ -1238,7 +1244,6 @@ level_sd <- function(level, g, p) {
   r <- sd_tox[sd_tox$level == level & sd_tox$group == g & sd_tox$parameter == p, ]
   if (nrow(r) == 0) "not fitted" else ci(r[1, c("Estimate", "Q2.5", "Q97.5")])
 }
-metal_name <- c(Cu = "Copper", Zn = "Zinc")
 knitr::kable(
   data.frame(
     group = eq(sd_joint$group), parameter = eq(sd_joint$parameter),
@@ -1628,7 +1633,7 @@ R.version.string
 ```
 
 ```{r adapt-delta, include = FALSE}
-grouped_sets <- list(fit_ogl, fit_plate, fit_pgl)
+grouped_sets <- list(fit_ogl, fit_ogl_plate, fit_pgl)
 raised <- unique(unlist(lapply(grouped_sets, function(x) {
   Filter(function(m) {
     isTRUE(x$mod_fits[[m]]$fit$fit@stan_args[[1]]$control$adapt_delta == 0.99)
@@ -1654,8 +1659,9 @@ The comparison of dilution terms in *Grouping across the concentration series*
 was not run when this article was precompiled, because its 40 refits, each of
 4000 iterations with 2000 of warmup, take several hours. It
 was run on a computing cluster with the same version of `bayesnec`, by the
-scripts `analysis/cellcv_template.R`, `analysis/cellcv_fold.R` and
-`analysis/cellcv_combine.R` of the `grouping-structures` repository, which also
+scripts `analysis/dilution_kfold_templates.R`,
+`analysis/dilution_kfold_folds.R` and `analysis/dilution_kfold_combine.R` of
+the `grouping-structures` repository, which also
 fits this article's models, and the article reads its stored result. The
 four fits that it refitted are those of `ecxll5` at `bnec()`'s defaults with
 `adapt_delta = 0.99`.

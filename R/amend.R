@@ -114,9 +114,11 @@
 #' amended fit of each level.
 #'
 #' @examples
+#' \donttest{
 #' library(bayesnec)
 #' data(manec_example)
 #' exmp <- amend(manec_example, drop = "nec4param")
+#' }
 #'
 #' @export
 amend <- function(object, drop, add, loo_controls, x_range = NULL,
