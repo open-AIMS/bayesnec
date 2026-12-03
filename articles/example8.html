@@ -468,12 +468,14 @@ slightly different concentration in each batch.</p>
 <span>                  colour <span class="op">=</span> <span class="va">toxicant</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.3</span>, size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/stat_summary.html" class="external-link">stat_summary</a></span><span class="op">(</span>fun <span class="op">=</span> <span class="va">mean</span>, geom <span class="op">=</span> <span class="st">"line"</span>, linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">toxicant</span> <span class="op">+</span> <span class="va">minutes</span>, scales <span class="op">=</span> <span class="st">"free"</span>, labeller <span class="op">=</span> <span class="va">label_both</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="co"># Name each panel as autoplot() names a level of a bnec_group() fit.</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">toxicant</span> <span class="op">+</span> <span class="va">minutes</span>, scales <span class="op">=</span> <span class="st">"free"</span>,</span>
+<span>             labeller <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labellers.html" class="external-link">label_both</a></span><span class="op">(</span><span class="va">x</span>, sep <span class="op">=</span> <span class="st">" = "</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="va">log_x</span> <span class="op">+</span></span>
 <span>  <span class="co"># The facet strip names the toxicant, so a legend would repeat it.</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_hue.html" class="external-link">scale_colour_hue</a></span><span class="op">(</span>guide <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Dissolved metal (mg/L)"</span>, y <span class="op">=</span> <span class="st">"Relative light units"</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="va">rlu_axes</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-fig-lum31-raw-1.png" alt="Luminescence against dissolved metal on a log axis, in four panels for copper and zinc at 15 and 30 minutes, with one line per plate." width="95%"><p class="caption">
 <strong>Figure 2.</strong> The <code>lum31</code> readings, in one panel
@@ -509,7 +511,8 @@ the suffix of <code>conc_group</code>):</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">1</span>, linetype <span class="op">=</span> <span class="fl">2</span>, colour <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">toxicant</span>, scales <span class="op">=</span> <span class="st">"free_x"</span>, labeller <span class="op">=</span> <span class="va">label_both</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">toxicant</span>, scales <span class="op">=</span> <span class="st">"free_x"</span>,</span>
+<span>             labeller <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labellers.html" class="external-link">label_both</a></span><span class="op">(</span><span class="va">x</span>, sep <span class="op">=</span> <span class="st">" = "</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="va">log_x</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Dissolved metal (mg/L)"</span>,</span>
@@ -576,7 +579,7 @@ a log axis:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Dilution mean (relative light units)"</span>,</span>
 <span>       y <span class="op">=</span> <span class="st">"Coefficient of variation within the dilution"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-cell-cv-1.png" alt="The coefficient of variation within each zinc dilution at 15 minutes against the dilution mean on a log axis, with a line joining the medians at each dilution step; the coefficient of variation rises as the mean falls." width="70%"><p class="caption">
+<img src="vignette-fig-fig-dilution-cv-1.png" alt="The coefficient of variation within each zinc dilution at 15 minutes against the dilution mean on a log axis, with a line joining the medians at each dilution step; the coefficient of variation rises as the mean falls." width="70%"><p class="caption">
 <strong>Figure 4.</strong> The coefficient of variation of the four
 wells of each dilution of the zinc arm at 15 minutes, against the
 dilution mean. Each grey point is one of the 187 dilutions, drawn with
@@ -643,10 +646,10 @@ horizontal term needs <code>adapt_delta = 0.99</code> (see
 <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">?brms::brm</a></code>), because at Stan’s default of 0.8 the
 single-plate fit gave divergent transitions.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_plain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>                    <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
-<span>                  data <span class="op">=</span> <span class="va">one_plate</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                  seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>                   <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
+<span>                 data <span class="op">=</span> <span class="va">one_plate</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
+<span>                 seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                  <span class="fu">ogl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
@@ -654,10 +657,10 @@ single-plate fit gave divergent transitions.</p>
 <span>                seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>                    <span class="fu">hgl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
-<span>                  data <span class="op">=</span> <span class="va">one_plate</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                  seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>                  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span>                  <span class="fu">hgl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
+<span>                data <span class="op">=</span> <span class="va">one_plate</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
+<span>                seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>                control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/screen_models.html">screen_models()</a></code> tests each equation of a set against
 R-hat, the effective sample size and the number of divergent
 transitions, drops those that fail, and recomputes the model weights
@@ -665,7 +668,7 @@ over the rest (section 3 of <a href="example9.html">A complete analysis
 workflow</a> gives the cut-offs). We take all estimates from the
 screened sets.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_plain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_plain</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_none</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Dropping 6 of 15 candidate models that failed the sampler screen:</span></span>
 <span><span class="co">#&gt;   -  nec3param: Rhat 1.014, ESS 282.6</span></span>
 <span><span class="co">#&gt;   -  nec4param: Rhat 1.013, ESS 271.2</span></span>
@@ -692,7 +695,7 @@ screened sets.</p>
 Because the four wells of a dilution share its deviations,
 <code><a href="../reference/bnec.html">bnec()</a></code> computes the weights of the fits with a dilution
 term by leaving out each dilution whole, whereas the weights of
-<code>fit_plain</code> leave out one observation at a time, so weights
+<code>fit_none</code> leave out one observation at a time, so weights
 are compared within a fit and not between these fits. The message about
 Pareto <em>k</em> means that, in the equations it names, the left-out
 scores of 1 to 5 of the 11 dilutions are approximate, and so are the
@@ -720,16 +723,16 @@ its own curve and says little about the model average.</p>
 <span><span class="co">#&gt; 9     ecxwb2p3 0.06780609 conc_group         ec50 0.4288216 0.2313033 1.0224850</span></span>
 <span><span class="co">#&gt; 11      ecxll3 0.29965591 conc_group         ec50 0.3087422 0.1613429 0.7178315</span></span>
 <span><span class="co">#&gt; 12 ecxhormebc4 0.34143947 conc_group         ec50 0.3140790 0.1618445 0.7962952</span></span>
-<span><span class="va">ec10_plain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_plain</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">ec10_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_none</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">ec10_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_ogl</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">ec10_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_hgl</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="va">nsec_plain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_plain</span><span class="op">)</span></span>
+<span><span class="va">nsec_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_none</span><span class="op">)</span></span>
 <span><span class="va">nsec_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_ogl</span><span class="op">)</span></span>
 <span><span class="va">nsec_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_hgl</span><span class="op">)</span></span></code></pre></div>
 <p>For each fit, we show the model-averaged EC10 and NSEC, together with
 the weight, EC10 and NSEC of each equation given at least 0.05 of the
 model weight (Table 3).</p>
-<table class="table">
+<table style="width:100%;" class="table">
 <caption>
 <strong>Table 3.</strong> The EC10 and NSEC of the zinc plate
 Zn 23Apr24 Rep6B at 15 minutes, fitted with no dilution term, with the
@@ -738,11 +741,11 @@ vertical term <code>ogl(conc_group)</code> and with the horizontal term
 and one for each equation given at least 0.05 of its model weight. Each
 estimate is the median and its 95% credible interval.</caption>
 <colgroup>
-<col width="19%">
-<col width="19%">
+<col width="23%">
+<col width="18%">
 <col width="9%">
+<col width="23%">
 <col width="25%">
-<col width="26%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Dilution term</th>
@@ -753,7 +756,7 @@ estimate is the median and its 95% credible interval.</caption>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">No term</td>
+<td align="left">None</td>
 <td align="left">model average</td>
 <td align="left"></td>
 <td align="left">0.27 (0.20–0.36)</td>
@@ -767,7 +770,7 @@ estimate is the median and its 95% credible interval.</caption>
 <td align="left">0.15 (0.040–0.24)</td>
 </tr>
 <tr class="odd">
-<td align="left">Vertical</td>
+<td align="left"><code>ogl(conc_group)</code></td>
 <td align="left">model average</td>
 <td align="left"></td>
 <td align="left">0.27 (0.17–0.87)</td>
@@ -781,7 +784,7 @@ estimate is the median and its 95% credible interval.</caption>
 <td align="left">0.30 (0.10–0.47)</td>
 </tr>
 <tr class="odd">
-<td align="left">Horizontal</td>
+<td align="left"><code>hgl(conc_group)</code></td>
 <td align="left">model average</td>
 <td align="left"></td>
 <td align="left">0.45 (0.20–0.85)</td>
@@ -836,9 +839,9 @@ and NSEC of Table 3 where <code>ecx = TRUE</code> and
 <span>    <span class="va">log_x</span> <span class="op">+</span> <span class="va">rlu_axes</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">title</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="fu">plot_one_plate</span><span class="op">(</span><span class="va">fit_plain</span>, <span class="st">"No term"</span><span class="op">)</span></span>
-<span><span class="fu">plot_one_plate</span><span class="op">(</span><span class="va">fit_ogl</span>, <span class="st">"Vertical"</span><span class="op">)</span></span>
-<span><span class="fu">plot_one_plate</span><span class="op">(</span><span class="va">fit_hgl</span>, <span class="st">"Horizontal"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">plot_one_plate</span><span class="op">(</span><span class="va">fit_none</span>, <span class="st">"No dilution term"</span><span class="op">)</span></span>
+<span><span class="fu">plot_one_plate</span><span class="op">(</span><span class="va">fit_ogl</span>, <span class="st">"ogl(conc_group)"</span><span class="op">)</span></span>
+<span><span class="fu">plot_one_plate</span><span class="op">(</span><span class="va">fit_hgl</span>, <span class="st">"hgl(conc_group)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-fig-conc-group-1.png" alt="Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC." width="80%"><img src="vignette-fig-fig-conc-group-2.png" alt="Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC." width="80%"><img src="vignette-fig-fig-conc-group-3.png" alt="Three plots, one above the other, of the zinc plate Zn 23Apr24 Rep6B at 15 minutes fitted with no dilution term, the vertical term and the horizontal term, each with its model-averaged curve, credible band, EC10 and NSEC." width="80%"><p class="caption">
 <strong>Figure 5.</strong> The zinc plate Zn 23Apr24 Rep6B at 15
@@ -930,31 +933,31 @@ set to zero in these predictions, as on the single plate, because each
 dilution is observed at one concentration, so the curve with no shift is
 the response at the stated concentration.</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>                     <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
-<span>                   data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                   seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit_no_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>                       <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
+<span>                     data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
+<span>                     seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>                    <span class="fu">ogl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
-<span>                  data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                  seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">fit_ogl_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>                        <span class="fu">ogl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
+<span>                      data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
+<span>                      seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_pgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                  <span class="fu">pgl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
 <span>                data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
 <span>                seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_pgl_cell</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>                       <span class="fu">pgl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">hgl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
-<span>                     data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                     seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>                     control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">fit_pgl_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>                      <span class="fu">pgl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">hgl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
+<span>                    data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
+<span>                    seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>                    control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_pooled</span><span class="op">)</span></span>
-<span><span class="va">fit_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_plate</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit_no_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_no_plate</span><span class="op">)</span></span>
+<span><span class="va">fit_ogl_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_ogl_plate</span><span class="op">)</span></span>
 <span><span class="va">fit_pgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_pgl</span><span class="op">)</span></span>
-<span><span class="va">fit_pgl_cell</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_pgl_cell</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">fit_pgl_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_pgl_hgl</span><span class="op">)</span></span></code></pre></div>
 <p>Table 4 gives the number of equations each structure retained, the
 weights, and the EC10 and NSEC of each model average, and Figure 6 shows
 each fit.</p>
@@ -1012,8 +1015,7 @@ interval. The panels are those of Figure 6.</caption>
 </tr>
 <tr class="even">
 <td align="left">D</td>
-<td align="left">
-<code>pgl(plate)</code> and dilution term</td>
+<td align="left"><code>pgl(plate) + hgl(conc_group)</code></td>
 <td align="left">9 of 15</td>
 <td align="left">
 <code>ecxll5</code> 0.53, <code>ecxhormebc4</code>
@@ -1025,7 +1027,7 @@ interval. The panels are those of Figure 6.</caption>
 </table>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plate_titles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"(A) No plate term"</span>, <span class="st">"(B) ogl(plate)"</span>, <span class="st">"(C) pgl(plate)"</span>,</span>
-<span>                  <span class="st">"(D) pgl(plate) and dilution term"</span><span class="op">)</span></span>
+<span>                  <span class="st">"(D) pgl(plate) + hgl(conc_group)"</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">plate_fits</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/print.html">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">plate_fits</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, group <span class="op">=</span> <span class="st">"plate"</span>, group_aes <span class="op">=</span> <span class="st">"colour"</span>,</span>
 <span>                 nec <span class="op">=</span> <span class="cn">FALSE</span>, ecx <span class="op">=</span> <span class="cn">TRUE</span>, nsec <span class="op">=</span> <span class="cn">TRUE</span>, ecx_val <span class="op">=</span> <span class="fl">10</span>,</span>
@@ -1034,7 +1036,7 @@ interval. The panels are those of Figure 6.</caption>
 <span>          <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">plate_titles</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-fig-plate-terms-1.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%"><img src="vignette-fig-fig-plate-terms-2.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%"><img src="vignette-fig-fig-plate-terms-3.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%"><img src="vignette-fig-fig-plate-terms-4.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="80%"><p class="caption">
+<img src="vignette-fig-fig-plate-terms-1.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%"><img src="vignette-fig-fig-plate-terms-2.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%"><img src="vignette-fig-fig-plate-terms-3.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%"><img src="vignette-fig-fig-plate-terms-4.png" alt="Four plots, A to D, one above the other, of the zinc readings at 15 minutes fitted with each plate structure, each with the population curve, its credible band, the EC10 and the NSEC." width="65%"><p class="caption">
 <strong>Figure 6.</strong> The zinc readings at 15 minutes fitted with
 each plate structure (A to D, top to bottom). Each point is one well,
 coloured by plate, and in B to D the mean readings of each plate are
@@ -1123,22 +1125,22 @@ standard error over plates. Each fit used <code>ecxll5</code> and
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">No term</td>
+<td align="left">None</td>
 <td align="left">-135.2</td>
 <td align="left">46.7</td>
 </tr>
 <tr class="even">
-<td align="left">Vertical</td>
+<td align="left"><code>ogl(conc_group)</code></td>
 <td align="left">-46.2</td>
 <td align="left">28.8</td>
 </tr>
 <tr class="odd">
-<td align="left">Horizontal</td>
+<td align="left"><code>hgl(conc_group)</code></td>
 <td align="left">0.0</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Both</td>
+<td align="left"><code>ogl(conc_group) + hgl(conc_group)</code></td>
 <td align="left">-8.1</td>
 <td align="left">7.1</td>
 </tr>
@@ -1209,7 +1211,7 @@ median and its 95% credible interval.</caption>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">Cu</td>
+<td align="left">Copper</td>
 <td align="left">10 of 15</td>
 <td align="left">
 <code>ecxll5</code> 0.81, <code>ecxwb1</code> 0.18</td>
@@ -1217,7 +1219,7 @@ median and its 95% credible interval.</caption>
 <td align="left">0.023 (0.0093–0.061)</td>
 </tr>
 <tr class="even">
-<td align="left">Zn</td>
+<td align="left">Zinc</td>
 <td align="left">13 of 15</td>
 <td align="left">
 <code>ecxll5</code> 0.57, <code>ecxhormebc4</code>
@@ -1779,9 +1781,9 @@ concentration series</em> was not run when this article was precompiled,
 because its 40 refits, each of 4000 iterations with 2000 of warmup, take
 several hours. It was run on a computing cluster with the same version
 of <code>bayesnec</code>, by the scripts
-<code>analysis/cellcv_template.R</code>,
-<code>analysis/cellcv_fold.R</code> and
-<code>analysis/cellcv_combine.R</code> of the
+<code>analysis/dilution_kfold_templates.R</code>,
+<code>analysis/dilution_kfold_folds.R</code> and
+<code>analysis/dilution_kfold_combine.R</code> of the
 <code>grouping-structures</code> repository, which also fits this
 article’s models, and the article reads its stored result. The four fits
 that it refitted are those of <code>ecxll5</code> at
