@@ -145,11 +145,11 @@ ggplot(zn, aes(x = conc, y = rlu_cens)) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-zinc-data-1.png" alt="plot of chunk exmp9-zinc-data" width="80%" />
-<p class="caption">plot of chunk exmp9-zinc-data</p>
+<img src="vignette-fig-exmp9-zinc-data-1.png" alt="Relative light units of each well against zinc concentration on a log axis." width="80%" />
+<p class="caption">**Figure 1.** Luminescence of the zinc plate `Zn 23Apr24 Rep6B` read at 15 minutes, against zinc concentration on a log axis. Each point is one well.</p>
 </div>
 
-Each point is one well. The mean response rises above its control value at low
+Each point in Figure 1 is one well. The mean response rises above its control value at low
 concentrations, to 1.08 times the control at
 0.067 mg/L, remains above 90 per cent of the
 control up to
@@ -757,7 +757,7 @@ weights are read only after screening.
 ## Chain mixing
 
 The screen summarises each chain in a few numbers, whereas the traces show the
-draws themselves. Here we inspect the traces for the highest-weighted equation:
+draws themselves. Here we inspect the traces for the highest-weighted equation (Figure 2):
 
 
 ``` r
@@ -766,8 +766,8 @@ check_chains(best_default)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-chains-1.png" alt="plot of chunk exmp9-chains" width="90%" />
-<p class="caption">plot of chunk exmp9-chains</p>
+<img src="vignette-fig-exmp9-chains-1.png" alt="Autocorrelation plots and trace plots of the four chains for each parameter of the highest-weighted equation." width="90%" />
+<p class="caption">**Figure 2.** The draws of the highest-weighted equation of the screened set under the default priors, named above the panels, from `check_chains()`. Each row is one parameter, with the autocorrelation of its draws against lag (left) and its trace in each of the four chains (right).</p>
 </div>
 
 
@@ -776,7 +776,7 @@ For `ecxwb1` the maximum Rhat is
 1.002 and the minimum ESS
 1795, and the autocorrelation between draws
 five iterations apart is at most 0.06 for its
-population-level parameters (averaged over the chains). The trace panels show
+population-level parameters (averaged over the chains). The trace panels of Figure 2 show
 whether the four chains share one stable range, which a satisfactory Rhat
 summarises but does not replace, and before reporting a model average we would
 inspect the traces of each retained equation.
@@ -1285,7 +1285,7 @@ number of concentrations flagged for spread (`n_flag`). The control ratio is
 2 of them have more than one flagged
 concentration.
 
-`plot()` draws each statistic against the spread that the fit simulates for it,
+`plot()` draws each statistic against the spread that the fit simulates for it (Figure 3),
 and takes both fits at once where a `model` column distinguishes the panels.
 Because the response falls from about
 504,000
@@ -1306,13 +1306,13 @@ plot(both) +
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-disp-checkfit-1.png" alt="plot of chunk exmp9-disp-checkfit" width="92%" />
-<p class="caption">plot of chunk exmp9-disp-checkfit</p>
+<img src="vignette-fig-exmp9-disp-checkfit-1.png" alt="Four panels of the observed mean and standard deviation at each zinc concentration against their simulated spans, for a fit with constant dispersion and a fit with a power dispersion function, on a log scale." width="92%" />
+<p class="caption">**Figure 3.** The observed mean (left) and standard deviation (right) of the wells at each concentration (points, with the control as a red triangle), each against the 95% span simulated from the fit (bars). The upper row is the highest-weighted equation of the final set refitted with a constant `shape`, and the lower row the same equation with `disp("power")`. The response axis is on a log scale.</p>
 </div>
 
 
 
-Each bar is the 95% span of the statistic simulated from the fit, and each point
+In Figure 3, each bar is the 95% span of the statistic simulated from the fit, and each point
 is the observed value. Of the 11 concentrations, the observed
 mean falls inside its bar at 11 with the sub-model
 and at 11 with a constant `shape`. This says little
@@ -1393,7 +1393,7 @@ presented as precision supplied solely by the experiment.
 ## The final model-averaged fit
 
 We report the estimates of the screened set fitted under the regularising
-priors (step 4), shown here with its credible band.
+priors (step 4), shown in Figure 4 with its credible band.
 
 
 ``` r
@@ -1401,8 +1401,8 @@ autoplot(screened_final) + zinc_axis
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp9-autoplot-1.png" alt="plot of chunk exmp9-autoplot" width="80%" />
-<p class="caption">plot of chunk exmp9-autoplot</p>
+<img src="vignette-fig-exmp9-autoplot-1.png" alt="Relative light units against zinc concentration on a log axis, with the model-averaged curve, its credible band and the N(S)EC with its interval." width="80%" />
+<p class="caption">**Figure 4.** The model-averaged fit of the final screened set to the zinc plate. Points are the wells, the dashed line and grey band are the posterior median and 95% credible interval of the model-averaged curve, and the solid and dashed vertical lines are the median *N(S)EC* and its 95% credible interval. The concentration axis is on a log scale.</p>
 </div>
 
 The curve is the model-averaged prediction over the retained equations, and the
