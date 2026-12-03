@@ -364,7 +364,7 @@ round(c(linear = spacing_cv(conc),
 #>       1.72       0.58       0.44
 ```
 
-With the offset, the coefficient of variation of the gaps is 0.44, against 0.58 for `log(raw_x)`. An offset of one is chosen for convenience and not on any principle, although it is reasonable here because the concentrations span several orders of magnitude and the value one is within their range. Because the offset is written inside `crf()`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. The `xform` passed below is this inverse written out explicitly, and gives an identical figure. The concentration axis is drawn with `scale_x_continuous(transform = "log1p")`, which is the scale on which the model was fitted.
+With the offset, the coefficient of variation of the gaps is 0.44, against 0.58 for `log(raw_x)`. An offset of one is chosen for convenience and not on any principle, although it is reasonable here because the concentrations span several orders of magnitude and the value one is within their range. Because the offset is written inside `crf()`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. The `xform` passed below for Figure 3 is this inverse written out explicitly, and gives an identical figure. The concentration axis is drawn with `scale_x_continuous(transform = "log1p")`, which is the scale on which the model was fitted.
 
 
 ``` r
