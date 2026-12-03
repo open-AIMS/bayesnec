@@ -115,10 +115,11 @@ autoplot(exp_5, model = exp_5$success_models, average = FALSE)
 
 Figure 3 shows that some of these models represent very bad fits, and accordingly have extremely low model weights, such as the **ecxlin** and **neclin** models in this example. There is no harm in leaving in poor models with low weight, precisely because they have such a low model weight and therefore will not influence posterior predictions. However, it is important to assess the adequacy of model fits of all models, because a poor fit may be more to do with a model that has not converged.
  
-We can assess the chains of each model to make sure they show good convergence, as for **ecxwb1** in Figure 4. It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
+We can assess the chains of the model with the highest weight to make sure they show good convergence (Figure 4). It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
 
-```{r exmp2-goodmod, fig.width = 7, fig.asp = 1.2, fig.alt = "Histograms and trace plots of the posterior draws of each parameter of ecxwb1, with four chains.", fig.cap = "**Figure 4.** The posterior draws of the parameters of `ecxwb1` in `exp_5`, as a histogram for each parameter (left) and the trace of each of the four chains (right)."}
-plot(pull_brmsfit(exp_5, "ecxwb1"))
+```{r exmp2-goodmod, fig.width = 7, fig.asp = 1.2, fig.alt = paste0("Histograms and trace plots of the posterior draws of each parameter of ", top_model, ", the equation with the highest model weight, with four chains."), fig.cap = paste0("**Figure 4.** The posterior draws of the parameters of `", top_model, "`, the equation with the highest model weight in `exp_5`, as a histogram for each parameter (left) and the trace of each of the four chains (right).")}
+top_model <- exp_5$mod_stats$model[which.max(exp_5$mod_stats$wi)]
+plot(pull_brmsfit(exp_5, top_model), nvariables = 6)
 ```
 
 Assessing chains for all the models in `bayesmanecfit` does not work as well using the default `brms` plotting method. Instead use `check_chains` and make sure to pass a `filename` argument, which means plots are automatically saved to pdf with a message.

@@ -51,7 +51,7 @@ negative responses are present. These practices distort the data-generating
 process and can produce toxicity estimates that become more confidently wrong as
 data quality improves.
 
-# 1 Negative growth rates
+# Negative growth rates
 
 Some ecotoxicological responses can legitimately take negative values. Specific
 growth rate is the most common example: as a rate of change, it is negative for
@@ -73,20 +73,22 @@ that hold them, by replacing them with zero before fitting, by declaring them
 censored at zero, or by fitting a response distribution that has no support
 below zero (e.g. a Beta or a Gamma). In a minority of cases the negative
 values are kept and the model is fitted to the data as recorded, which is the
-`measured` convention of Section 5.
+`measured` convention of the *Simulation study*.
 
 Here we examine how each of these conventions affects the toxicity estimate that
 is subsequently reported. We first define the estimates and explain why their
-definition is important when the response can cross zero (Section 2), and then
-set out what replacing a negative value commits the analyst to, which is more
-than an edit to the data (Section 3). We also list the equations `bayesnec` fits
-under a Gaussian family, and the ECx that `ecx()` returns for them (Section 4).
-The conventions are then evaluated in a simulation study in which the true
-values are known, so that each convention can be scored against the truth and
-not merely compared with the others (Section 5), and the comparison is repeated
-on four real algal growth tests (Section 6). The recommendations and the
-limitations are given in Sections 7 and 8, and the provenance of each figure
-quoted is recorded in Section 9.
+definition is important when the response can cross zero (*Toxicity estimates
+and their reference*), and then set out what replacing a negative value commits
+the analyst to, which is more than an edit to the data (*Flooring and the
+response distribution*). We also list the equations `bayesnec` fits under a
+Gaussian family, and the ECx that `ecx()` returns for them (*Zero-asymptote
+equations under a Gaussian family*). The conventions are then evaluated in a
+simulation study in which the true values are known, so that each convention
+can be scored against the truth and not merely compared with the others, and
+the comparison is repeated on four real algal growth tests (*Worked case
+studies*). The recommendations and the limitations are given in sections of
+their own, and the provenance of each figure quoted is recorded in *Provenance
+of the reported results*.
 
 To run this article we will need the following packages.
 
@@ -99,9 +101,9 @@ library(dplyr)
 library(tidyr)
 ```
 
-# 2 Toxicity estimates and their reference
+# Toxicity estimates and their reference
 
-## 2.1 Growth rate and the ErCx notation
+## Growth rate and the ErCx notation
 
 In OECD terminology the *endpoint* is the measured biological response, and OECD
 Test Guideline 201 [@oecd2026tg201] defines two endpoints from one set of cell
@@ -119,7 +121,7 @@ an endpoint. This distinction is important here because it is the growth-rate
 endpoint, and not the toxicity estimate, that can take negative values.
 Everything below concerns ErCx.
 
-## 2.2 The ECx reference
+## The ECx reference
 
 `bayesnec` measures each ECx from the control, which is the predicted mean at
 the lowest concentration in the supplied predictor, taken per posterior draw.
@@ -153,7 +155,7 @@ absolute ECx already expresses the effect relative to the fitted control
 response, so dividing the data by the control mean beforehand would apply the
 same correction twice, and would also distort the error structure [@Ritz2026].
 
-## 2.3 The NSEC
+## The NSEC
 
 The NSEC is the no-significant-effect-concentration of @fisherfox2023, i.e. the
 highest concentration at which the modelled mean response is still
@@ -183,7 +185,7 @@ such an equation the NSEC converges on `nec` itself as the residual error
 falls. The true `nec` is therefore the limiting value of the NSEC, and not its
 expected value at any finite level of noise.
 
-# 3 Flooring and the response distribution
+# Flooring and the response distribution
 
 Replacing a negative growth rate with zero is more than an edit to the data,
 because it asserts that the response cannot be negative. This is a statement
@@ -223,7 +225,7 @@ which the hurdle and zero-inflated families are designed (see the [Hurdle and
 zero-inflated concentration-response models][e6] article). However, these
 families are not a remedy for a substituted negative.
 
-# 4 Zero-asymptote equations under a Gaussian family
+# Zero-asymptote equations under a Gaussian family
 
 The interval within which a response distribution allows the mean to fall is a
 property of the distribution, and not of the link function. The mean of a
@@ -258,14 +260,14 @@ model specification. The decision to replace the measurements is a separate one,
 made before any equation is fitted, and it is this decision that we examine in
 the remaining sections.
 
-# 5 Simulation study
+# Simulation study
 
 Real datasets can show that the conventions disagree, but not which of them is
 correct, because the true toxicity of a real substance is unknown. We therefore
 make the comparison on simulated data, for which the true ErC10, ErC50 and `nec`
 are known by construction, so that each convention can be scored against them.
 
-## 5.1 The conventions compared
+## The conventions compared
 
 We compare six conventions, which differ only in what is done to the data before
 fitting and in the response distribution that is then used (Table 1).
@@ -370,23 +372,25 @@ bnec(y ~ crf(x, "decline"), data = dat_floored,
 ```
 
 Under the `beta` and `gamma` conventions the zeros created by flooring are
-shifted off the boundary by `check_data()` (Section 3), and this shift is part
-of the convention under test, not something the study pre-empts. Dividing by
-the maximum does not affect the reported toxicity estimates, because
-`ecx(type = "absolute")` solves `f(x) = control * (1 - x/100)`. A positive
-scaling of the response therefore applies to both sides of this equation, and
-the concentration at which the curve meets the target is unchanged. The choice
-of family changes the fitted curve, but not the definition of the estimate.
+shifted off the boundary by `check_data()` (see *Flooring and the response
+distribution*), and this shift is part of the convention under test, not
+something the study pre-empts. Dividing by the maximum does not affect the
+reported toxicity estimates, because `ecx(type = "absolute")` solves `f(x) =
+control * (1 - x/100)`. A positive scaling of the response therefore applies to
+both sides of this equation, and the concentration at which the curve meets the
+target is unchanged. The choice of family changes the fitted curve, but not the
+definition of the estimate.
 
 The candidate set differs between families, because the declining set is
 filtered according to what the support of each family allows. Under a Gaussian
-family the study used the fourteen equations listed in Section 4 other than
-`ecxflat` (which was added to the set after the study was run), whereas under a
-Beta and under a Gamma it used twelve.
+family the study used the fourteen equations listed under *Zero-asymptote
+equations under a Gaussian family* other than `ecxflat` (which was added to the
+set after the study was run), whereas under a Beta and under a Gamma it used
+twelve.
 
 
 
-## 5.2 Design
+## Design
 
 The data are generated from `nec4param`, which is in the candidate set of each
 Gaussian convention, so that the generating shape is available to be recovered
@@ -607,7 +611,7 @@ ggplot(subset(point_data, x > 0), aes(x = x, y = y)) +
 
 
 
-## 5.3 One dataset under each convention
+## One dataset under each convention
 
 
 
@@ -669,7 +673,8 @@ the biases reported below: the substitution is made at the top of the
 concentration series, but the resulting curve is displaced over a range that
 includes the concentrations from which the estimates are read. The displacement
 is small at the ErC50 and large at the low-concentration end of the curve, where
-the NSEC is read, and this ordering is measured in Sections 5.4 and 5.6.
+the NSEC is read, and this ordering is measured in *ErC10 and ErC50* and *NSEC
+estimates*.
 
 The `deleted` panel shows a different consequence. In this dataset, removing
 all rows with a negative value removed the highest concentrations entirely, so
@@ -680,9 +685,9 @@ The `gamma` panel shows a failure of the variance and not of the mean. Its
 credible band is widest at the control (on the left of the panel), where the
 generated residual spread is no wider than at any other concentration, because
 an identity-link Gamma ties the spread to the fitted mean. We quantify this
-with a posterior predictive check in Section 5.4.
+with a posterior predictive check in *ErC10 and ErC50*.
 
-## 5.4 ErC10 and ErC50
+## ErC10 and ErC50
 
 Relative bias is the mean of the estimated value minus the true value over the
 100 realisations of a cell, expressed as a percentage of the true value. The
@@ -738,7 +743,8 @@ In contrast, flooring does not converge. The magnitude of the ErC50 bias of
 substance appear more toxic than it is. This residual bias is smaller than the 8
 to 15% reported for these conventions under a fixed `nec4param`, because the
 candidate set contains the zero-asymptote shapes that floored data resemble
-(Section 4), and averaging over these shapes absorbs part of the distortion.
+(see *Zero-asymptote equations under a Gaussian family*), and averaging over
+these shapes absorbs part of the distortion.
 However, it does not absorb all of it.
 
 The Gamma converges on the true ErC50, but is the least accurate of the six
@@ -786,7 +792,8 @@ Gaussian family the floored data are described by a correctly specified
 variance model, with a control ratio for `floored` of
 0.91 to 1.12 and a gradient of
 1.04, both within the reference. What the
-substitution changes is the mean structure (examined in Section 5.7), whereas
+substitution changes is the mean structure (examined in *The equations the data
+are made to resemble*), whereas
 under a Gamma the failures of the mean and of the variance compound.
 
 The Beta is a third case. Its control ratio of 1.09 to
@@ -847,7 +854,7 @@ observations. Where essentially none of the observations are at or below zero
 growth, the choice of convention is therefore unlikely to change the reported
 value.
 
-## 5.5 Credible interval coverage
+## Credible interval coverage
 
 Coverage is the proportion of the 100 realisations whose 95% credible interval
 contains the true value. We report it together with the mean interval width,
@@ -911,12 +918,12 @@ realisations, whereas `gamma` has an interval
 times as wide and contains the truth at the nominal rate. Neither coverage nor
 width should therefore be reported without the other.
 
-## 5.6 The NSEC
+## NSEC estimates
 
 ErC10 and the NSEC are both commonly used as a no-effect value, but the
 conventions affect them differently. Because the true `nec`
 is the limiting value of the NSEC as the residual error goes to zero, and not
-its expected value at any finite level of noise (Section 2.3), an approach is
+its expected value at any finite level of noise (see *The NSEC*), an approach is
 identified by the precision sweep and not by any single cell. A correctly
 specified approach remains on the truth as the experiment becomes more precise,
 whereas a misspecified one departs further from it the more precise the
@@ -972,13 +979,13 @@ for `measured` at a control coefficient of variation of 6.7%), but the
 departures do not grow as the experiment becomes more precise, and this is what
 distinguishes estimation error from misspecification.
 
-Section 2.3 gives the reason to expect an overestimate at finite noise. Under
-the priors used here, however, this overshoot is small enough to be lost in the
-Monte Carlo error of 100 realisations, and does not appear as a trend. It was
-visible under the superseded prior, where these three conventions ranged from
-about +14% down to +4%. A correctly specified approach is therefore identified
-here by remaining on the truth as the residual error falls, and not by the
-direction from which it approaches.
+The reason to expect an overestimate at finite noise is given in *The NSEC*.
+Under the priors used here, however, this overshoot is small enough to be lost
+in the Monte Carlo error of 100 realisations, and does not appear as a trend. It
+was visible under the superseded prior, where these three conventions ranged
+from about +14% down to +4%. A correctly specified approach is therefore
+identified here by remaining on the truth as the residual error falls, and not
+by the direction from which it approaches.
 
 In contrast, the conventions that replace the measurement diverge downward. The
 NSEC bias of `floored` ranges from -11.9% to
@@ -1006,7 +1013,7 @@ either.
 `measured` is the only convention whose NSEC coverage falls without its bias
 diverging, from 0.99 to
 0.88. This is the property of the
-metric described in Section 2.3, and not a failure of the convention. The NSEC
+metric described in *The NSEC*, and not a failure of the convention. The NSEC
 overshoots the true `nec` slightly at finite noise, and by `p4` the interval has
 narrowed faster than the remaining bias of
 3.2% has closed, so that an interval
@@ -1017,7 +1024,7 @@ and
 2.10
 times as wide.
 
-## 5.7 The equations the data are made to resemble
+## The equations the data are made to resemble
 
 Each convention is model-averaged over the declining set for its family, and
 the data were generated from `nec4param`, so the weight each convention gives
@@ -1087,7 +1094,7 @@ free lower asymptote is bounded below in any case. The weight on these six
 equations is therefore a diagnostic for flooring under an unbounded family, and
 not for the zero boundary in general.
 
-# 6 Worked case studies
+# Worked case studies
 
 The simulation establishes which conventions recover the truth, but it cannot
 show how large the difference is on a real dataset, where the truth is unknown
@@ -1135,7 +1142,7 @@ datasets <- alga |>
 
 
 
-Table: **Table 4.** The four case-study datasets, computed from the `alga` data that ship with the package. `Below limit` counts the rows whose population fell below the counting limit, for which the source substituted a zero. All four have a substantial proportion of observations at or below zero growth, so all four are in the regime where Section 5 applies.
+Table: **Table 4.** The four case-study datasets, computed from the `alga` data that ship with the package. `Below limit` counts the rows whose population fell below the counting limit, for which the source substituted a zero. All four have a substantial proportion of observations at or below zero growth, so all four are in the regime to which the simulation study applies.
 
 |                       |c_proliferum |c_proliferum2 |r_salina |r_salina2 |
 |:----------------------|:------------|:-------------|:--------|:---------|
@@ -1151,7 +1158,7 @@ Table: **Table 4.** The four case-study datasets, computed from the `alga` data 
 
 
 
-## 6.1 Undefined growth rates in the *Rhodomonas* tests
+## Undefined growth rates in the *Rhodomonas* tests
 
 At the highest concentrations in both *Rhodomonas* tests the population fell
 below the counting limit of 10 cells per mL, so the density is recorded as zero
@@ -1175,11 +1182,11 @@ rate that was measured and was negative, but the counting limit itself for a row
 that fell below it. The latter is a stronger statement than "below zero", and is
 the one thing the test does establish about that row.
 
-## 6.2 Estimates from each convention
+## Estimates from each convention
 
-Each dataset is prepared by each convention exactly as in Section 5.1, and
-passed to `bnec()` with package defaults, so the conventions and candidate sets
-in the case studies match those in the simulation.
+Each dataset is prepared by each convention exactly as in *The conventions
+compared*, and passed to `bnec()` with package defaults, so the conventions and
+candidate sets in the case studies match those in the simulation.
 
 
 ``` r
@@ -1212,10 +1219,10 @@ fit_case <- function(d, convention) {
 }
 ```
 
-These 24 fits are not run when this article is built. Instead, they are run
-in the compendium used for the simulation, against the pinned version of
-`bayesnec` used there, and their results are transcribed here (Section 9 gives
-the time they take and what this means for reading them).
+These 24 fits are not run when this article is built. Instead, they are run in
+the compendium used for the simulation, against the pinned version of `bayesnec`
+used there, and their results are transcribed here (the time they take, and what
+this means for reading them, is given in *Provenance of the reported results*).
 
 
 
@@ -1324,8 +1331,9 @@ weight, and the largest figure for any one cell and convention is 5.2% (under
 `gamma` in the `ctl` cell), so no figure reported from the simulation depends on
 an equation that did not converge.
 
-Third, the weight on the zero-asymptote equations, which Section 5.7 identifies
-as a diagnostic for flooring under an unbounded family, can be computed here
+Third, the weight on the zero-asymptote equations, identified in *The equations
+the data are made to resemble* as a diagnostic for flooring under an unbounded
+family, can be computed here
 because it needs no truth (Table 5). Averaged over the four datasets `floored`
 places 61% of its weight
 on these equations, against
@@ -1343,7 +1351,7 @@ an artefact of one convention. The case studies therefore establish that the
 choice of convention changes the reported value, but they do not confirm the
 mechanism, and without a known truth they cannot.
 
-# 7 Recommendations
+# Recommendations
 
 We recommend analysing the growth rates as measured, and letting the model set
 determine the shape of the curve, because nothing in a Gaussian
@@ -1425,7 +1433,7 @@ confidence that increases as the experiment becomes more precise. A weight is
 evidence about which shape fits the data supplied to the model, and not about
 which process produced the measurements.
 
-# 8 Limitations
+# Limitations
 
 The data are generated from a single equation (`nec4param`), which is in the
 candidate set of each Gaussian convention, so the study measures how well each
@@ -1437,7 +1445,7 @@ The residual scale is constant along the curve, and each fit is homoscedastic
 to match. This is a deliberate simplification, made so that no convention is
 misspecified in its variance, but it means that none of the conventions
 reported here estimates a dispersion that varies along the curve. One of the
-four `alga` datasets does show a residual gradient (Section 5.2), so the
+four `alga` datasets does show a residual gradient (see *Design*), so the
 homoscedastic case is not the only one that arises.
 
 We also ran the precision sweep with a dispersion sub-model, on the cells and
@@ -1478,14 +1486,15 @@ series, or, beyond the single `ctl` cell, on a series that does not reach the
 zero crossing at all.
 
 The case studies compare the conventions on four datasets whose truth is
-unknown. They show that the choice of convention changes the reported value,
-and the results that they do not reproduce from the simulation are described in
-Section 6.2. However, they are not recommendations for how those particular
-tests should be analysed, and the *Rhodomonas* comparison is weaker than the
-*Cladocopium* comparison, because no convention there is a true analysis of the
-measurements (Section 6.1).
+unknown. They show that the choice of convention changes the reported value, and
+the results that they do not reproduce from the simulation are described in
+*Estimates from each convention*. However, they are not recommendations for how
+those particular tests should be analysed, and the *Rhodomonas* comparison is
+weaker than the *Cladocopium* comparison, because no convention there is a true
+analysis of the measurements (see the section on undefined growth rates in the
+*Rhodomonas* tests).
 
-# 9 Provenance of the reported results
+# Provenance of the reported results
 
 Neither the simulation nor the case studies are run when this article is built.
 Together they comprise 4,224 model-averaged fits, which is far more machine time
@@ -1499,10 +1508,11 @@ the result tables from which all figures here are transcribed.
 All figures quoted are transcribed from the output of the compendium at the
 commit named in its bibliography entry, i.e. `results/metrics.csv` for the
 simulation, `results/weights.csv` for the model weights of Table 3, and
-`results/case_estimates.csv` for Section 6. The fits were run against `bayesnec`
-at commit `9269bf6d`, as recorded in the compendium's `hpc/bayesnec.lock`,
-inside the container identified by the compendium's `hpc/image.lock`, which
-provides the toolchain and installs the package from that pinned source.
+`results/case_estimates.csv` for the case studies. The fits were run against
+`bayesnec` at commit `9269bf6d`, as recorded in the compendium's
+`hpc/bayesnec.lock`, inside the container identified by the compendium's
+`hpc/image.lock`, which provides the toolchain and installs the package from
+that pinned source.
 
 This commit is a development version of `bayesnec`, and not a release. The
 version is more important here than usual, because this article measures the
@@ -1514,13 +1524,13 @@ of the searched grid. The NSEC search was revised after that commit in ways that
 may change NSEC estimates and their intervals (see `NEWS.md`), so an analysis
 run under a later version of `bayesnec` may not reproduce these numbers exactly.
 
-The posterior predictive figures quoted in Section 5.4 are transcribed from
-`results/ppc_spread.csv`, which summarises 100 realisations of each cell and
-convention, and cover only the four precision cells. The study also keeps one
-fitted object per cell and convention, and all 24 case fits, chosen by a seed
-fixed on the cell and convention names before any result was seen. These fits
-are not in the compendium's repository (66 model-averaged fits is too much to
-track), and are instead fetched from the cluster with `hpc/fetch-fits.sh`.
+The posterior predictive figures quoted in *ErC10 and ErC50* are transcribed
+from `results/ppc_spread.csv`, which summarises 100 realisations of each cell
+and convention, and cover only the four precision cells. The study also keeps
+one fitted object per cell and convention, and all 24 case fits, chosen by a
+seed fixed on the cell and convention names before any result was seen. These
+fits are not in the compendium's repository (66 model-averaged fits is too much
+to track), and are instead fetched from the cluster with `hpc/fetch-fits.sh`.
 
 The case studies are also fitted in the compendium. Four datasets by six
 conventions, each an average over thirteen or fourteen equations, take about
@@ -1531,4 +1541,4 @@ However, Table 4, which describes the four datasets themselves, is computed at
 build time from the `alga` data that ship with the package, and therefore does
 reflect your installation.
 
-# 10 References
+# References
