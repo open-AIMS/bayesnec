@@ -1781,7 +1781,7 @@ ggbnec <- function(x, nec = TRUE, ecx = FALSE, nsec = FALSE, group = FALSE,
                  linetype = ltys, colour = "dodgerblue4",
                  lwd = lwds) +
       geom_text(data = x |> filter(!is.na(.data$ecx_labs)),
-                mapping = aes(label = paste0("EC[", .data$ecx_int, "]", ": ",
+                mapping = aes(label = paste0("EC", .data$ecx_int, ": ",
                                              .data$ecx_labs, " (",
                                              .data$ecx_labs_l, "-",
                                              .data$ecx_labs_u, ")")),
