@@ -153,8 +153,10 @@ arguments applied to the fit of each level. Each message, warning and error
 raised for a level names that level, and an error stops the call.
 }
 \examples{
+\donttest{
 library(bayesnec)
 data(manec_example)
 exmp <- amend(manec_example, drop = "nec4param")
+}
 
 }
