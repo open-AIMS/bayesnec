@@ -135,7 +135,12 @@ Where the predictor includes negative values, **ecxsigm**, **necsigm**, **nechor
 
 ## *EC~x~* models
 
-<img src="vignette-fig-exmp2b-theoretical_ecx_curves.png" alt="Representative shapes of the currently implemented ECx models." width="100%"/>
+Figure 1 shows the shape of each equation in this section.
+
+<div class="figure" style="text-align: center">
+<img src="vignette-fig-exmp2b-theoretical_ecx_curves.png" alt="A grid of panels, one for each ECx equation, each showing the shape of its curve against concentration." width="100%" />
+<p class="caption">**Figure 1.** The shape of each equation whose name begins with `ecx`, drawn from chosen parameter values without fitting, in one panel for each equation. The axes have no scale.</p>
+</div>
 
 #### ecxlin
 
@@ -358,7 +363,12 @@ The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` 
 
 ## *NEC* models
 
-<img src="vignette-fig-exmp2b-theoretical_nec_curves.png" alt="Representative shapes of the currently implemented NEC models." width="100%"/>
+Figure 2 shows the shape of each equation in this section.
+
+<div class="figure" style="text-align: center">
+<img src="vignette-fig-exmp2b-theoretical_nec_curves.png" alt="A grid of panels, one for each NEC equation, each showing the shape of its curve against concentration." width="100%" />
+<p class="caption">**Figure 2.** The shape of each equation whose name begins with `nec`, drawn from chosen parameter values without fitting, in one panel for each equation. The threshold is at the same concentration in every panel, and the axes have no scale.</p>
+</div>
 
 #### neclin
 
@@ -538,7 +548,9 @@ parameter values that included thresholds below and above that range, and the
 two were identical in every case.
 
 `drc`'s three functions are wrappers around a single generator that differ only
-in which parameters they hold fixed:
+in which parameters they hold fixed (Table 1).
+
+Table: **Table 1.** The three NEC functions of `drc`, the parameters each holds fixed, and the equivalent equation in `bayesnec`.
 
 | `drc`      | fixes                     | `bayesnec`                          |
 |------------|---------------------------|-------------------------------------|
@@ -570,7 +582,7 @@ The model given in `?drc::NEC` differs from the model `drc` fits. The help
 page includes an additional log-logistic term,
 $d_2 / (1 + e^{b_2(\log(x) - \log(e_2))})$, reproducing the general model of
 @Pires2002, but the function `drc` fits does not include that term. The
-equivalences in the table above are therefore with the *fitted* model, not the
+equivalences in Table 1 are therefore with the *fitted* model, not the
 documented one.
 
 ## The absence of an equivalent of `NEC.2()`
