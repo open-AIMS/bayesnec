@@ -210,7 +210,7 @@ exp_1b <- bnec(suc | trials(tot) ~ crf(log(raw_x), model = "nec4param"),
                seed = 333)
 ```
 
-Fitting this data with the `beta_binomial` yields a much more realistic fit in terms of the confidence bounds (Figure 2) and the spread in the data. Note that a dispersion estimate is not provided here, as overdispersion is only relevant for Poisson and Binomial data.
+Fitting these data with the `beta_binomial` yields a much more realistic fit in terms of the credible bands (Figure 2) and the spread in the data. Note that a dispersion estimate is not provided here, as overdispersion is only relevant for Poisson and Binomial data.
 
 
 ```{r exmp1-bbinom, fig.width = 5, message = FALSE, fig.alt = "Proportion of successes against concentration on a log axis, with the beta-binomial nec4param curve, its credible band and the NEC with its interval.", fig.cap = "**Figure 2.** `nec4param` fitted to `binom_data` with the beta-binomial family. Points are the observed proportions of successes, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NEC and its 95% credible interval. The concentration axis is on a log scale."}
@@ -410,7 +410,7 @@ autoplot(exp_4)
 summary(exp_4)
 ```
 
-Figure 8 shows the fitted curve. In this case our model has converged really well.
+In Figure 8 the fitted curve follows the observations on both sides of the threshold, with a *NEC* of 1.50 (95% credible interval 1.46 to 1.54). In this case our model has converged really well.
 
 # Preparing the response
 

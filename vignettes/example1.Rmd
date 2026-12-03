@@ -256,7 +256,7 @@ exp_1b <- bnec(suc | trials(tot) ~ crf(log(raw_x), model = "nec4param"),
                seed = 333)
 ```
 
-Fitting this data with the `beta_binomial` yields a much more realistic fit in terms of the confidence bounds (Figure 2) and the spread in the data. Note that a dispersion estimate is not provided here, as overdispersion is only relevant for Poisson and Binomial data.
+Fitting these data with the `beta_binomial` yields a much more realistic fit in terms of the credible bands (Figure 2) and the spread in the data. Note that a dispersion estimate is not provided here, as overdispersion is only relevant for Poisson and Binomial data.
 
 
 
@@ -642,7 +642,7 @@ summary(exp_4)
 #> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.
 ```
 
-Figure 8 shows the fitted curve. In this case our model has converged really well.
+In Figure 8 the fitted curve follows the observations on both sides of the threshold, with a *NEC* of 1.50 (95% credible interval 1.46 to 1.54). In this case our model has converged really well.
 
 # Preparing the response
 

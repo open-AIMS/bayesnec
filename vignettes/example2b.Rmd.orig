@@ -122,7 +122,7 @@ Where the predictor includes negative values, **ecxsigm**, **necsigm**, **nechor
 
 ## *EC~x~* models
 
-Figure 1 shows the shape of each equation in this section.
+Figure 1 shows the shape of each equation whose name begins with `ecx`.
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp2b-theoretical_ecx_curves.png" alt="A grid of panels, one for each ECx equation, each showing the shape of its curve against concentration." width="100%" />
@@ -289,7 +289,7 @@ The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` 
 
 ## *NEC* models
 
-Figure 2 shows the shape of each equation in this section.
+Figure 2 shows the shape of each equation whose name begins with `nec`.
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp2b-theoretical_nec_curves.png" alt="A grid of panels, one for each NEC equation, each showing the shape of its curve against concentration." width="100%" />
@@ -426,7 +426,7 @@ two were identical in every case.
 `drc`'s three functions are wrappers around a single generator that differ only
 in which parameters they hold fixed (Table 1).
 
-Table: **Table 1.** The three NEC functions of `drc`, the parameters each holds fixed, and the equivalent equation in `bayesnec`.
+Table: **Table 1.** The three NEC functions of `drc`, the parameters each fixes, and the equivalent equation in `bayesnec`.
 
 | `drc`      | fixes                     | `bayesnec`                          |
 |------------|---------------------------|-------------------------------------|

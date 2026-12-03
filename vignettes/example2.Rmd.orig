@@ -84,7 +84,7 @@ We have created some plotting method functions for both the `bayesnecfit` and `b
 autoplot(exp_5)
 ```
 
-The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
+The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
 
 The fitted `bayesmanecfit` object contains different elements to the `bayesnecfit`. In particular, `mod_stats` contains the table of model fit statistics for all the fitted models. This includes the model name, the WAIC (as returned from `brms`), wi (the model weight, currently defaulting to `"pseudobma"` using Bayesian bootstrap from `loo`), and the dispersion estimates (only reported if response is modelled with a Poisson or Binomial distribution, otherwise NA).
 

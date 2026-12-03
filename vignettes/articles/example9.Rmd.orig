@@ -1159,7 +1159,7 @@ number of concentrations flagged for spread (`n_flag`). The control ratio is
 `r sum(scale_summary$n_flag > 1)` of them have more than one flagged
 concentration.
 
-`plot()` draws each statistic against the spread that the fit simulates for it (Figure 3),
+`plot()` draws each statistic against its spread across datasets simulated from the fit (Figure 3),
 and takes both fits at once where a `model` column distinguishes the panels.
 Because the response falls from about
 `r format(signif(max(conc_means), 3), big.mark = ",", scientific = FALSE)`
