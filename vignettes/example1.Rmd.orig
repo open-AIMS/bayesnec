@@ -410,7 +410,7 @@ autoplot(exp_4)
 summary(exp_4)
 ```
 
-In Figure 8 the fitted curve follows the observations on both sides of the threshold, with a *NEC* of 1.50 (95% credible interval 1.46 to 1.54). In this case our model has converged really well.
+In Figure 8 the fitted curve follows the observations on both sides of the threshold, with a *NEC* of `r sprintf("%.2f", nec(exp_4)[["Q50"]])` (95% credible interval `r sprintf("%.2f", nec(exp_4)[["Q2.5"]])` to `r sprintf("%.2f", nec(exp_4)[["Q97.5"]])`). In this case our model has converged really well.
 
 # Preparing the response
 
