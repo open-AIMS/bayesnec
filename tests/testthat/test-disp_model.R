@@ -1089,7 +1089,7 @@ test_that("the regularizing centre falls back without replicates (#472)", {
                               d$x, prior_type = "regularizing",
                               rate_response = TRUE)
   expect_equal(as.numeric(ii$b_c1),
-               bayesnec:::truncated_normal_mean(0, 2, 0, 4))
+               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
   # The growth component of bnec_hurdle() keeps only positive counts and uses
   # a zero-truncated likelihood. Its sample variance is not the ordinary
   # negative binomial variance used by the replicate statistic.
@@ -1106,7 +1106,7 @@ test_that("the regularizing centre falls back without replicates (#472)", {
                               prior_type = "regularizing",
                               truncated_response = TRUE)
   expect_equal(as.numeric(ii$b_c1),
-               bayesnec:::truncated_normal_mean(0, 2, 0, 4))
+               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
   # beta has no statistic and no bound, so its slope is not centred
   expect_true(is.na(bayesnec:::disp_replicate_slope("beta", disp_dat$x,
                                                     disp_dat$prop)))
@@ -1196,6 +1196,24 @@ test_that("initial values for c1 lie inside its bounds (#472)", {
   ii <- bayesnec:::disp_inits(spec, validate_family("hurdle_gamma"), d$y, d$x,
                               prior_type = "regularizing")
   expect_true(inside(as.numeric(ii$b_c1), 0, 4))
+})
+
+test_that("a wider c1 bound does not move the start of c1", {
+  spec <- list(route = "B", value = "power")
+  d <- slope_sim("Gamma", 0.5)
+  ii <- bayesnec:::disp_inits(spec, disp_fam("Gamma"), d$y, d$x)
+  # The start of the 0-to-2 range, about 0.92, not the 1.45 of 0 to 4.
+  expect_equal(as.numeric(ii$b_c1),
+               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
+  expect_equal(bayesnec:::slope_start(0, 2, 0, 4),
+               bayesnec:::slope_start(0, 2, 0, 2))
+  # the symmetric gaussian range starts at the centre
+  expect_equal(bayesnec:::slope_start(0, 2, -1, 1), 0)
+  # an unbounded slope starts at the centre
+  expect_equal(bayesnec:::slope_start(0.3, 2, NA, NA), 0.3)
+  # bounds outside the window: the start is inside the bounds
+  v <- bayesnec:::slope_start(0, 2, 3, 4)
+  expect_true(v > 3 && v < 4)
 })
 
 test_that("add_brm_defaults starts c1 inside the bounds in force (#472)", {
@@ -1830,7 +1848,7 @@ test_that("a joint count hurdle centres c1 as a truncated count (#410)", {
   ii <- bayesnec:::disp_inits(spec, validate_family("hurdle_negbinomial"),
                               d$y, d$x, prior_type = "regularizing")
   expect_equal(as.numeric(ii$b_c1),
-               bayesnec:::truncated_normal_mean(0, 2, 0, 4))
+               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
   expect_equal(as.numeric(ii$b_c0), 2)
 })
 
