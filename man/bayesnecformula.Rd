@@ -294,25 +294,32 @@ where the default prior on \code{c1} is centred.
 
 Under \code{"power"} that prior is \code{normal(0, 2)} restricted to a range
 of \code{c1} that depends on the family. The range is derived from a
-variance proportional to \code{mu^b} with \code{b} between 0 and 2, which
-runs from a constant variance to a constant coefficient of variation:
+variance proportional to \code{mu^b} with \code{b} between -2 and 2, which
+runs from a standard deviation inversely proportional to the mean to a
+constant coefficient of variation:
 
 \tabular{lll}{
 \bold{family} \tab \bold{range of c1} \tab \bold{at the two ends} \cr
-\code{Gamma} \tab 0 to 2 \tab constant CV; constant variance \cr
-\code{gaussian} \tab 0 to 1 \tab constant variance; constant CV \cr
-\code{negbinomial} \tab 0 to 1 \tab
-overdispersion proportional to \code{mu^2}; to \code{mu} \cr
+\code{Gamma} \tab 0 to 4 \tab constant CV; variance proportional to
+\code{mu^-2} \cr
+\code{gaussian} \tab -1 to 1 \tab variance proportional to \code{mu^-2};
+constant CV \cr
+\code{negbinomial} \tab 0 to 4 \tab
+overdispersion proportional to \code{mu^2}; to \code{mu^-2} \cr
 \code{Beta}, \code{beta_binomial} \tab unbounded \tab \code{--}
 }
 
-Outside the range for a Gamma or gaussian response, the variance function
-describes a variance that rises as the mean falls, or a coefficient of
-variation that falls as the mean falls. For a negative binomial response
-above 1, the overdispersion term would grow more slowly than the Poisson
-part of the variance. The beta families are not bounded, because their
-variance already falls towards both ends of the unit interval through
-\code{mu * (1 - mu)}, and their precision can plausibly rise in either
+Below the range for a Gamma or negative binomial response, or above it for
+a gaussian response, the coefficient of variation would rise with the mean.
+In concentration-response data the posterior often has a second mode on
+that side, in which the curve lies far from the observations and a small
+dispersion gives the low observations a high density. For a Gamma or
+negative binomial response that end of the range is \code{c1 = 0}, the
+constant-dispersion model, under which the variance function does not enter
+the estimate of the curve. At the other end the variance would rise faster
+than \code{mu^-2} as the mean falls. The beta families are not bounded,
+because their variance already falls towards both ends of the unit interval
+through \code{mu * (1 - mu)}, and their precision can plausibly rise in either
 direction, which is what \code{"twosided"} models. Neither slope of
 \code{"twosided"} is bounded, nor is the slope of \code{"loglinear"}, which
 is in units of one over the response. A two-block family takes the range of

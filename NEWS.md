@@ -725,7 +725,7 @@ the same call returns.
   term whose values are not finite. On `hurdle_gamma`, `zero_inflated_beta`
   and `hurdle_negbinomial` it models the positive block. See `?bnec` and
   the article [A complete analysis workflow](https://open-aims.github.io/bayesnec/articles/example9.html)
-  (#191, #397, #410, #443, #468, #472).
+  (#191, #397, #410, #443, #468, #472, #627).
 
 - `dispersion()` accepts a model set, returning a named list of draws, or
   with `summary = TRUE` one row per equation, and a `bayesnechurdlefit`, for

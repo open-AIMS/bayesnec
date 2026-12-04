@@ -495,23 +495,27 @@ truncated_normal_mean <- function(mean, sd, lb, ub) {
 #' tag.
 #'
 #' @details The bounds on \code{c1} of the scale-free forms, by family. Each
-#' allows a variance proportional to \code{mean^b} with \code{b} from 0 to 2,
-#' from a constant variance to a constant coefficient of variation, which is
-#' the span of Taylor's power law. The dispersion parameter is proportional to
+#' allows a variance proportional to \code{mean^b} with \code{b} from -2 to 2,
+#' from a standard deviation inversely proportional to the mean to a constant
+#' coefficient of variation. The dispersion parameter is proportional to
 #' \code{mu^c1}, and each family maps that onto the variance through its own
 #' mean-variance relationship:
 #'
 #' \itemize{
 #'   \item \code{Gamma}: the variance is \code{mu^2 / shape}, proportional to
-#'     \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 2.
+#'     \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 4.
 #'   \item \code{gaussian}: the variance is \code{sigma^2}, proportional to
-#'     \code{mu^(2 c1)}, so \code{c1} runs from 0 to 1.
+#'     \code{mu^(2 c1)}, so \code{c1} runs from -1 to 1.
 #'   \item \code{negbinomial}: the overdispersion term is \code{mu^2 / shape},
-#'     proportional to \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 1.
-#'     Above 1 that term would grow more slowly than the Poisson part.
+#'     proportional to \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 4.
 #'   \item \code{beta} and \code{beta_binomial}: unbounded, because the
 #'     variance already falls at both ends through \code{mu (1 - mu)}.
 #' }
+#'
+#' Keep the end at \code{b = 2}. Beyond it the coefficient of variation rises
+#' with the mean, and the posterior often has a second mode there, with the
+#' curve far from the data and a dispersion small enough to fit low
+#' observations.
 #'
 #' \code{"loglinear"} is unbounded, because its slope is in units of
 #' 1 / response. A two-block family takes the range of its positive block's
@@ -532,9 +536,9 @@ disp_slope_bounds <- function(spec, family) {
     return(unbounded)
   }
   switch(disp_family_tag(family),
-         Gamma = c(lb = 0, ub = 2),
-         gaussian = c(lb = 0, ub = 1),
-         negbinomial = c(lb = 0, ub = 1),
+         Gamma = c(lb = 0, ub = 4),
+         gaussian = c(lb = -1, ub = 1),
+         negbinomial = c(lb = 0, ub = 4),
          unbounded)
 }
 
