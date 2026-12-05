@@ -190,11 +190,9 @@ test_that("disp_inits starts every slope at the middle of its own prior", {
   y <- c(0.5, 1, 2, 4)
   ii <- bayesnec:::disp_inits(list(route = "B", value = "power"), gaussian(), y)
   expect_named(ii, c("b_c0", "b_c1"))
-  # Give every chain the same slope initial value. A Gaussian c1 lies in
-  # [0, 1], so the zero null is invalid for Stan; start at the mean of
-  # normal(0, 2) truncated to that interval.
-  expect_equal(as.numeric(ii$b_c1),
-               2 * (dnorm(0) - dnorm(0.5)) / (pnorm(0.5) - pnorm(0)))
+  # Give every chain the same slope initial value: the mean of normal(0, 2)
+  # truncated to the bounds, which is 0 on the symmetric gaussian range.
+  expect_equal(as.numeric(ii$b_c1), 0)
   expect_equal(as.numeric(ii$b_c0), log(sd(y)))
   # an unbounded slope keeps the null
   ll <- bayesnec:::disp_inits(list(route = "B", value = "loglinear"),
@@ -958,7 +956,7 @@ c1_row <- function(pr) {
 
 test_that("c1 of power is bounded by family (#472)", {
   spec <- list(route = "B", value = "power")
-  ranges <- list(Gamma = c(0, 2), gaussian = c(0, 1), negbinomial = c(0, 1),
+  ranges <- list(Gamma = c(0, 4), gaussian = c(-1, 1), negbinomial = c(0, 1),
                  beta = c(NA_real_, NA_real_),
                  beta_binomial = c(NA_real_, NA_real_))
   for (tag in names(ranges)) {
@@ -978,7 +976,7 @@ test_that("c1 of power is bounded by family (#472)", {
   }
   # a two-block family takes its positive block's range
   expect_equal(bayesnec:::disp_slope_bounds(spec, "hurdle_gamma"),
-               c(lb = 0, ub = 2))
+               c(lb = 0, ub = 4))
   expect_true(all(is.na(
     bayesnec:::disp_slope_bounds(spec, "zero_inflated_beta")
   )))
@@ -1035,20 +1033,22 @@ test_that("the regularizing centre recovers a known exponent (#472)", {
 
 test_that("the regularizing centre is clamped into the bounds (#472)", {
   spec <- list(route = "B", value = "power")
-  # a Gamma shape rising as mu^3 is a variance falling as the response rises
-  d <- slope_sim("Gamma", 3)
-  expect_gt(bayesnec:::disp_replicate_slope("Gamma", d$x, d$y), 2)
-  row <- c1_row(bayesnec:::define_prior("ecx4param", disp_fam("Gamma"), d$x,
-                                        d$y, prior_type = "regularizing",
-                                        disp_spec = spec))
-  expect_identical(row$prior, "normal(2, 2)")
-  # a gaussian sigma falling as the response rises
-  d <- slope_sim("gaussian", -0.5)
-  expect_lt(bayesnec:::disp_replicate_slope("gaussian", d$x, d$y), 0)
+  # a gaussian sigma falling faster than 1 / mu as the response rises
+  d <- slope_sim("gaussian", -1.5)
+  expect_lt(bayesnec:::disp_replicate_slope("gaussian", d$x, d$y), -1)
   row <- c1_row(bayesnec:::define_prior("ecx4param", disp_fam("gaussian"),
                                         d$x, d$y, prior_type = "regularizing",
                                         disp_spec = spec))
-  expect_identical(row$prior, "normal(0, 2)")
+  expect_identical(row$prior, "normal(-1, 2)")
+  # Mock the Gamma statistic: a simulated shape rising as mu^5 underflows at
+  # the lowest means, so the replicates cannot show a slope above 4.
+  local_mocked_bindings(disp_replicate_slope = function(...) 5,
+                        .package = "bayesnec")
+  d <- slope_sim("Gamma", 0.8)
+  row <- c1_row(bayesnec:::define_prior("ecx4param", disp_fam("Gamma"), d$x,
+                                        d$y, prior_type = "regularizing",
+                                        disp_spec = spec))
+  expect_identical(row$prior, "normal(4, 2)")
 })
 
 test_that("the regularizing centre falls back without replicates (#472)", {
@@ -1144,8 +1144,8 @@ test_that("a two-block family centres c1 on its survivors (#472)", {
 
 test_that("make_stancode declares the bounds on c1 (#472)", {
   f <- bnf(y ~ crf(x, "ecx4param") + disp("power"))
-  decl <- c(Gamma = "vector<lower=0,upper=2>[K_c1] b_c1;",
-            gaussian = "vector<lower=0,upper=1>[K_c1] b_c1;")
+  decl <- c(Gamma = "vector<lower=0,upper=4>[K_c1] b_c1;",
+            gaussian = "vector<lower=-1,upper=1>[K_c1] b_c1;")
   for (tag in names(decl)) {
     fam <- disp_fam(tag)
     bf <- make_brmsformula(f, disp_dat, fam)[[1]]
@@ -1153,7 +1153,7 @@ test_that("make_stancode declares the bounds on c1 (#472)", {
     sc <- brms::make_stancode(bf, data = disp_dat, family = fam, prior = pr)
     expect_true(grepl(decl[[tag]], sc, fixed = TRUE), label = tag)
     # the density is normalised over the interval, not over the real line
-    ub <- if (tag == "Gamma") 2 else 1
+    ub <- if (tag == "Gamma") 4 else 1
     expect_true(grepl(paste0("normal_lcdf(", ub, " | 0, 2)"), sc, fixed = TRUE),
                 label = tag)
   }
@@ -1181,15 +1181,39 @@ test_that("initial values for c1 lie inside its bounds (#472)", {
     }
   }
   # a centre clamped onto a bound still starts the chains inside it
-  d <- slope_sim("Gamma", 3)
+  d <- slope_sim("gaussian", -1.5)
+  ii <- bayesnec:::disp_inits(spec, disp_fam("gaussian"), d$y, d$x,
+                              prior_type = "regularizing")
+  expect_true(inside(as.numeric(ii$b_c1), -1, 1))
+  local_mocked_bindings(disp_replicate_slope = function(...) 5,
+                        .package = "bayesnec")
+  d <- slope_sim("Gamma", 0.8)
   ii <- bayesnec:::disp_inits(spec, disp_fam("Gamma"), d$y, d$x,
                               prior_type = "regularizing")
-  expect_true(inside(as.numeric(ii$b_c1), 0, 2))
+  expect_true(inside(as.numeric(ii$b_c1), 0, 4))
   # a two-block family, whose slope prior is built from the survivors
   d$y[d$x == 30] <- 0
   ii <- bayesnec:::disp_inits(spec, validate_family("hurdle_gamma"), d$y, d$x,
                               prior_type = "regularizing")
-  expect_true(inside(as.numeric(ii$b_c1), 0, 2))
+  expect_true(inside(as.numeric(ii$b_c1), 0, 4))
+})
+
+test_that("a wider c1 bound does not move the start of c1", {
+  spec <- list(route = "B", value = "power")
+  d <- slope_sim("Gamma", 0.5)
+  ii <- bayesnec:::disp_inits(spec, disp_fam("Gamma"), d$y, d$x)
+  # The start of the 0-to-2 range, about 0.92, not the 1.45 of 0 to 4.
+  expect_equal(as.numeric(ii$b_c1),
+               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
+  expect_equal(bayesnec:::slope_start(0, 2, 0, 4),
+               bayesnec:::slope_start(0, 2, 0, 2))
+  # the symmetric gaussian range starts at the centre
+  expect_equal(bayesnec:::slope_start(0, 2, -1, 1), 0)
+  # an unbounded slope starts at the centre
+  expect_equal(bayesnec:::slope_start(0.3, 2, NA, NA), 0.3)
+  # bounds outside the window: the start is inside the bounds
+  v <- bayesnec:::slope_start(0, 2, 3, 4)
+  expect_true(v > 3 && v < 4)
 })
 
 test_that("add_brm_defaults starts c1 inside the bounds in force (#472)", {
@@ -1214,9 +1238,9 @@ test_that("add_brm_defaults starts c1 inside the bounds in force (#472)", {
   }
   out <- run(list())
   c1 <- c1_row(out$prior)
-  expect_equal(as.numeric(c(c1$lb, c1$ub)), c(0, 2))
+  expect_equal(as.numeric(c(c1$lb, c1$ub)), c(0, 4))
   starts <- vapply(out$init, function(ch) as.numeric(ch$b_c1), numeric(1))
-  expect_true(all(starts > 0 & starts < 2))
+  expect_true(all(starts > 0 & starts < 4))
   # A user prior on c1 replaces the default row whole, bounds included, and the
   # chains start inside the bounds it declares.
   defaults <- bayesnec:::define_prior("ecx4param", fam, d$x, d$y,
@@ -1446,7 +1470,7 @@ test_that("the disp() readers take a stored Gamma family as Gamma (#436)", {
   expect_true(bayesnec:::has_disp_par(stored))
   expect_identical(bayesnec:::disp_dpar(stored), "shape")
   expect_identical(bayesnec:::disp_slope_bounds(power, stored),
-                   c(lb = 0, ub = 2))
+                   c(lb = 0, ub = 4))
   expect_identical(bayesnec:::disp_intercept_centre(stored, disp_dat$y), 2)
   expect_null(bayesnec:::check_disp_spec(power, stored, response = disp_dat$y))
   expect_identical(

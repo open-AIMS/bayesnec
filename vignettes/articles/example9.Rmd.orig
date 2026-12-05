@@ -1057,7 +1057,7 @@ brms::fixef(pull_brmsfit(best_final))[c("c0_Intercept", "c1_Intercept"), ]
 ```
 
 `c1` is the exponent, and a value of zero corresponds to the constant-dispersion
-model. The default prior bounds `c1` to the range 0 to 2 for a `Gamma` response,
+model. The default prior bounds `c1` to the range 0 to 4 for a `Gamma` response,
 so an interval well inside that range reflects the data and not the bound. The
 coefficients of variation computed in step 1 provide an estimate of this
 exponent that involves no fit, because a power law makes `log(cv)` linear in

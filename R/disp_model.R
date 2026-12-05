@@ -359,7 +359,8 @@ disp_centre <- function(spec, response) {
 #' for appending to a chain's init list, or an empty list for route (A).
 #'
 #' @details Every slope starts at the mean of its own default prior, truncated
-#' to the bounds of the prior in force. For an unbounded slope that is the
+#' to the bounds of the prior in force and to one prior scale either side of
+#' the prior's centre (\code{slope_start()}). For an unbounded slope that is the
 #' centre of the prior: zero, the constant-dispersion model, or the replicate
 #' slope under the \code{"regularizing"} set. Do not leave these to Stan's
 #' default draw. The sign of a slope is tied to the direction of the mean
@@ -414,10 +415,42 @@ disp_inits <- function(spec, family, response, predictor = NULL,
     }
     s <- slopes[[p]]
     bounds <- prior_in_force_bounds(priors, p, c(s$lb, s$ub))
-    as.array(truncated_normal_mean(s$centre, s$scale, bounds[1], bounds[2]))
+    as.array(slope_start(s$centre, s$scale, bounds[1], bounds[2]))
   })
   names(out) <- paste0("b_", pars)
   out
+}
+
+#' The initial value of one dispersion slope
+#'
+#' @param centre,scale The location and scale of the slope's normal prior.
+#' @param lb,ub The bounds of the prior in force, \code{NA} where absent.
+#'
+#' @details The mean of the prior truncated to its bounds and to one
+#' \code{scale} either side of \code{centre}, so that widening a bound does not
+#' move the start: \code{c1} of a \code{Gamma} fit starts at 0.92 whether its
+#' upper bound is 2 or 4. A start further from the centre can put a chain where
+#' the probability of a left-censored observation underflows to zero, and Stan
+#' then refuses the start. Where the window and the bounds do not overlap, the
+#' bounds alone apply.
+#'
+#' @return A \code{\link[base]{numeric}} of length 1, strictly inside the
+#' bounds.
+#'
+#' @noRd
+slope_start <- function(centre, scale, lb, ub) {
+  lb <- if (is.na(lb)) -Inf else lb
+  ub <- if (is.na(ub)) Inf else ub
+  if (!is.finite(lb) && !is.finite(ub)) {
+    return(centre)
+  }
+  lo <- max(lb, centre - scale)
+  hi <- min(ub, centre + scale)
+  if (!(lo < hi)) {
+    lo <- lb
+    hi <- ub
+  }
+  truncated_normal_mean(centre, scale, lo, hi)
 }
 
 #' The bounds a prior declares on one non-linear parameter
@@ -495,23 +528,31 @@ truncated_normal_mean <- function(mean, sd, lb, ub) {
 #' tag.
 #'
 #' @details The bounds on \code{c1} of the scale-free forms, by family. Each
-#' allows a variance proportional to \code{mean^b} with \code{b} from 0 to 2,
-#' from a constant variance to a constant coefficient of variation, which is
-#' the span of Taylor's power law. The dispersion parameter is proportional to
+#' allows a variance proportional to \code{mean^b} with \code{b} from -2 to 2,
+#' from a standard deviation inversely proportional to the mean to a constant
+#' coefficient of variation, except \code{negbinomial}, whose \code{b} runs
+#' from 1 to 2. The dispersion parameter is proportional to
 #' \code{mu^c1}, and each family maps that onto the variance through its own
 #' mean-variance relationship:
 #'
 #' \itemize{
 #'   \item \code{Gamma}: the variance is \code{mu^2 / shape}, proportional to
-#'     \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 2.
+#'     \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 4.
 #'   \item \code{gaussian}: the variance is \code{sigma^2}, proportional to
-#'     \code{mu^(2 c1)}, so \code{c1} runs from 0 to 1.
+#'     \code{mu^(2 c1)}, so \code{c1} runs from -1 to 1.
 #'   \item \code{negbinomial}: the overdispersion term is \code{mu^2 / shape},
 #'     proportional to \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 1.
-#'     Above 1 that term would grow more slowly than the Poisson part.
+#'     Above 1 that term would grow more slowly than the Poisson part, and the
+#'     curve can then leave the counts with the overdispersion absorbing the
+#'     misfit.
 #'   \item \code{beta} and \code{beta_binomial}: unbounded, because the
 #'     variance already falls at both ends through \code{mu (1 - mu)}.
 #' }
+#'
+#' Keep the end at \code{b = 2}. Beyond it the coefficient of variation rises
+#' with the mean, and the posterior often has a second mode there, with the
+#' curve far from the data and a dispersion small enough to fit low
+#' observations.
 #'
 #' \code{"loglinear"} is unbounded, because its slope is in units of
 #' 1 / response. A two-block family takes the range of its positive block's
@@ -532,8 +573,8 @@ disp_slope_bounds <- function(spec, family) {
     return(unbounded)
   }
   switch(disp_family_tag(family),
-         Gamma = c(lb = 0, ub = 2),
-         gaussian = c(lb = 0, ub = 1),
+         Gamma = c(lb = 0, ub = 4),
+         gaussian = c(lb = -1, ub = 1),
          negbinomial = c(lb = 0, ub = 1),
          unbounded)
 }

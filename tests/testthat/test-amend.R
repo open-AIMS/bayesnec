@@ -402,7 +402,7 @@ test_that("amend(add = ) passes the disp() term to the added prior (#436)", {
     expect_same_fit_inputs(amended, fitted, paste("gaussian", pt))
     c1 <- as.data.frame(amended$calls[[1]]$prior)
     c1 <- c1[c1$nlpar == "c1", ]
-    expect_equal(as.numeric(c(c1$lb, c1$ub)), c(0, 1))
+    expect_equal(as.numeric(c(c1$lb, c1$ub)), c(-1, 1))
   }
 })
 
