@@ -344,18 +344,29 @@ taking <code>"power"</code> for concreteness:</p>
 where the default prior on <code>c1</code> is centred.</p>
 <p>Under <code>"power"</code> that prior is <code>normal(0, 2)</code> restricted to a range
 of <code>c1</code> that depends on the family. The range is derived from a
-variance proportional to <code>mu^b</code> with <code>b</code> between 0 and 2, which
-runs from a constant variance to a constant coefficient of variation:</p>
-<table class="table table"><tr><td><b>family</b></td><td><b>range of c1</b></td><td><b>at the two ends</b></td></tr><tr><td><code>Gamma</code></td><td>0 to 2</td><td>constant CV; constant variance</td></tr><tr><td><code>gaussian</code></td><td>0 to 1</td><td>constant variance; constant CV</td></tr><tr><td><code>negbinomial</code></td><td>0 to 1</td><td>overdispersion proportional to <code>mu^2</code>; to <code>mu</code></td></tr><tr><td><code>Beta</code>, <code>beta_binomial</code></td><td>unbounded</td><td><code>--</code></td></tr></table><p>Outside the range for a Gamma or gaussian response, the variance function
-describes a variance that rises as the mean falls, or a coefficient of
-variation that falls as the mean falls. For a negative binomial response
-above 1, the overdispersion term would grow more slowly than the Poisson
-part of the variance. The beta families are not bounded, because their
-variance already falls towards both ends of the unit interval through
-<code>mu * (1 - mu)</code>, and their precision can plausibly rise in either
-direction, which is what <code>"twosided"</code> models. Neither slope of
-<code>"twosided"</code> is bounded, nor is the slope of <code>"loglinear"</code>, which
-is in units of one over the response. A two-block family takes the range of
+variance proportional to <code>mu^b</code> with <code>b</code> between -2 and 2, which
+runs from a standard deviation inversely proportional to the mean to a
+constant coefficient of variation. For a negative binomial response
+<code>b</code> runs from 1 to 2:</p>
+<table class="table table"><tr><td><b>family</b></td><td><b>range of c1</b></td><td><b>at the two ends</b></td></tr><tr><td><code>Gamma</code></td><td>0 to 4</td><td>constant CV; variance proportional to
+<code>mu^-2</code></td></tr><tr><td><code>gaussian</code></td><td>-1 to 1</td><td>variance proportional to <code>mu^-2</code>;
+constant CV</td></tr><tr><td><code>negbinomial</code></td><td>0 to 1</td><td>overdispersion proportional to <code>mu^2</code>; to <code>mu</code></td></tr><tr><td><code>Beta</code>, <code>beta_binomial</code></td><td>unbounded</td><td><code>--</code></td></tr></table><p>Below the range for a Gamma or negative binomial response, or above it for
+a gaussian response, the coefficient of variation would rise with the mean.
+In concentration-response data the posterior often has a second mode on
+that side, in which the curve lies far from the observations and a small
+dispersion gives the low observations a high density. For a Gamma or
+negative binomial response that end of the range is <code>c1 = 0</code>, the
+constant-dispersion model, under which the variance function does not enter
+the estimate of the curve. At the other end of the Gamma and gaussian
+ranges the variance would rise faster than <code>mu^-2</code> as the mean falls.
+For a negative binomial response above 1, the overdispersion term would grow
+more slowly than the Poisson part of the variance, and the curve can then
+leave the counts while the overdispersion absorbs the misfit. The beta
+families are not bounded, because their variance already falls towards both
+ends of the unit interval through <code>mu * (1 - mu)</code>, and their precision
+can plausibly rise in either direction, which is what <code>"twosided"</code>
+models. Neither slope of <code>"twosided"</code> is bounded, nor is the slope of
+<code>"loglinear"</code>, which is in units of one over the response. A two-block family takes the range of
 its positive block's family.</p>
 <p>The range is a hard bound on the parameter, as the support of the response
 is for <code>top</code> and <code>bot</code>. A posterior for <code>c1</code> concentrated
@@ -481,34 +492,34 @@ formula.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">bayesnecformula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a6fcb7b32d0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5c93cec0f3f0&gt;</span>
 <span class="r-in"><span><span class="co"># or use shot alias bnf</span></span></span>
 <span class="r-in"><span><span class="fu">bayesnecformula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(sqrt(x), "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a6fcb7b32d0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5c93cec0f3f0&gt;</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(x, "nec3param") + ogl(group_1) + pgl(group_2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a6fcb7b32d0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5c93cec0f3f0&gt;</span>
 <span class="r-in"><span><span class="co"># dispersion as a function of the predictor</span></span></span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="op">~</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param") + disp(~x)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a6fcb7b32d0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5c93cec0f3f0&gt;</span>
 <span class="r-in"><span><span class="co"># dispersion as a function of the fitted mean</span></span></span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param") + disp("power")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a6fcb7b32d0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5c93cec0f3f0&gt;</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">nec</span> <span class="op">+</span> <span class="va">top</span> <span class="op">|</span> <span class="va">group_1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(x, "nec3param") + (nec + top | group_1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a6fcb7b32d0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5c93cec0f3f0&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># The predictor expression is passed to Stan by brms. Precompute a</span></span></span>
 <span class="r-in"><span><span class="co"># transformation unless its function is also defined for Stan.</span></span></span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">x</span>, scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(scale(x, scale = TRUE), "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a6fcb7b32d0&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5c93cec0f3f0&gt;</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
