@@ -487,13 +487,16 @@ deviation on `nec` or `ec50`, whichever the equation includes, and `bnec()`
 excludes the equations that include neither (see *Group-level term syntax*). A
 fit with the
 horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`), because at Stan's
-default of 0.8 the single-plate fit gave divergent transitions.
+default of 0.8 the single-plate fit gave divergent transitions. The fit without a
+term is run at 0.9, because at 0.8 `ecxll5` gave enough divergent transitions for
+`screen_models()` to drop it.
 
 ```{r fit-conc-group, results = "hide"}
 fit_none <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                    disp("power"),
                  data = one_plate, family = gfam,
-                 seed = 228, refresh = 0)
+                 seed = 228, refresh = 0,
+                 control = list(adapt_delta = 0.9))
 
 fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   ogl(conc_group) + disp("power"),
@@ -723,11 +726,18 @@ these predictions, as on the single plate, because each dilution is observed at
 one concentration, so the curve with no shift is the response at the stated
 concentration.
 
+We fit A at `adapt_delta = 0.9` and C at 0.99. At Stan's default of 0.8,
+`ecxll5`, the equation given the most weight in both, gave a number of divergent
+transitions that decided, from one run to the next, whether `screen_models()`
+kept it. C takes 0.99 because a lower value would also lower the equations that
+`bnec()` raises to 0.99 under a group-level term (see *Provenance*).
+
 ```{r fit-plate, results = "hide"}
 fit_no_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                        disp("power"),
                      data = zn15, family = gfam,
-                     seed = 228, refresh = 0)
+                     seed = 228, refresh = 0,
+                     control = list(adapt_delta = 0.9))
 
 fit_ogl_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                         ogl(plate) + disp("power"),
@@ -739,7 +749,8 @@ fit_ogl_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
 fit_pgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   pgl(plate) + disp("power"),
                 data = zn15, family = gfam,
-                seed = 228, refresh = 0)
+                seed = 228, refresh = 0,
+                control = list(adapt_delta = 0.99))
 ```
 
 ```{r fit-pgl-hgl, results = "hide"}
@@ -1633,7 +1644,7 @@ R.version.string
 ```
 
 ```{r adapt-delta, include = FALSE}
-grouped_sets <- list(fit_ogl, fit_ogl_plate, fit_pgl)
+grouped_sets <- list(fit_ogl, fit_ogl_plate)
 raised <- unique(unlist(lapply(grouped_sets, function(x) {
   Filter(function(m) {
     isTRUE(x$mod_fits[[m]]$fit$fit@stan_args[[1]]$control$adapt_delta == 0.99)
@@ -1641,16 +1652,18 @@ raised <- unique(unlist(lapply(grouped_sets, function(x) {
 })))
 ```
 
-The fits with the horizontal dilution term set `adapt_delta = 0.99`. The fit of
-copper and zinc runs its chains for twice the default length, which keeps the
-chains of `ecxll5` for copper, the equation given most of copper's weight,
-within the R-hat limit of `screen_models()`. The other fits take `bnec()`'s defaults, four chains of
-10000 iterations with 8000 of warmup, and every fit is run under `seed = 228`.
-`bnec()`
-also raises `adapt_delta` from Stan's 0.8 to 0.99 for an equation whose mean a
-group-level term could place outside the family's support. Of the equations
-retained in the other fits with a group-level term, that applied to
-`r eqs(raised)`, and the others sampled at 0.8. @luter2025 sampled their analysis of these data
+The fits with the horizontal dilution term, and plate structure C, set
+`adapt_delta = 0.99`, and the two fits without a group-level term set 0.9. The
+fit of copper and zinc runs its chains for twice the default length, which keeps
+the chains of `ecxll5` for copper, the equation given most of copper's weight,
+within the R-hat limit of `screen_models()`. The other fits take `bnec()`'s
+default of four chains of 10000 iterations with 8000 of warmup, and every fit is
+run under `seed = 228`. Where a call does not set `adapt_delta`, `bnec()` raises
+it from Stan's 0.8 to 0.99 for an equation whose mean a group-level term could
+place outside the family's support. In the two fits with a group-level term that
+set no `adapt_delta`, the vertical dilution term on one plate and plate
+structure B, that applied to the retained equations `r eqs(raised)`, and the
+others sampled at 0.8. @luter2025 sampled their analysis of these data
 for longer, at 20000 iterations with 19000 of warmup and `adapt_delta = 0.99`.
 The behaviour of nested `future` plans described under *Fitting the levels in
 parallel* was measured on R 4.6.1 with `future` 1.70.0.
