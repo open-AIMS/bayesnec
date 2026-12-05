@@ -296,7 +296,8 @@ Under \code{"power"} that prior is \code{normal(0, 2)} restricted to a range
 of \code{c1} that depends on the family. The range is derived from a
 variance proportional to \code{mu^b} with \code{b} between -2 and 2, which
 runs from a standard deviation inversely proportional to the mean to a
-constant coefficient of variation:
+constant coefficient of variation. For a negative binomial response
+\code{b} runs from 1 to 2:
 
 \tabular{lll}{
 \bold{family} \tab \bold{range of c1} \tab \bold{at the two ends} \cr
@@ -304,8 +305,8 @@ constant coefficient of variation:
 \code{mu^-2} \cr
 \code{gaussian} \tab -1 to 1 \tab variance proportional to \code{mu^-2};
 constant CV \cr
-\code{negbinomial} \tab 0 to 4 \tab
-overdispersion proportional to \code{mu^2}; to \code{mu^-2} \cr
+\code{negbinomial} \tab 0 to 1 \tab
+overdispersion proportional to \code{mu^2}; to \code{mu} \cr
 \code{Beta}, \code{beta_binomial} \tab unbounded \tab \code{--}
 }
 
@@ -316,13 +317,16 @@ that side, in which the curve lies far from the observations and a small
 dispersion gives the low observations a high density. For a Gamma or
 negative binomial response that end of the range is \code{c1 = 0}, the
 constant-dispersion model, under which the variance function does not enter
-the estimate of the curve. At the other end the variance would rise faster
-than \code{mu^-2} as the mean falls. The beta families are not bounded,
-because their variance already falls towards both ends of the unit interval
-through \code{mu * (1 - mu)}, and their precision can plausibly rise in either
-direction, which is what \code{"twosided"} models. Neither slope of
-\code{"twosided"} is bounded, nor is the slope of \code{"loglinear"}, which
-is in units of one over the response. A two-block family takes the range of
+the estimate of the curve. At the other end of the Gamma and gaussian
+ranges the variance would rise faster than \code{mu^-2} as the mean falls.
+For a negative binomial response above 1, the overdispersion term would grow
+more slowly than the Poisson part of the variance, and the curve can then
+leave the counts while the overdispersion absorbs the misfit. The beta
+families are not bounded, because their variance already falls towards both
+ends of the unit interval through \code{mu * (1 - mu)}, and their precision
+can plausibly rise in either direction, which is what \code{"twosided"}
+models. Neither slope of \code{"twosided"} is bounded, nor is the slope of
+\code{"loglinear"}, which is in units of one over the response. A two-block family takes the range of
 its positive block's family.
 
 The range is a hard bound on the parameter, as the support of the response

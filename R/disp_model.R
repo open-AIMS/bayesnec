@@ -530,7 +530,8 @@ truncated_normal_mean <- function(mean, sd, lb, ub) {
 #' @details The bounds on \code{c1} of the scale-free forms, by family. Each
 #' allows a variance proportional to \code{mean^b} with \code{b} from -2 to 2,
 #' from a standard deviation inversely proportional to the mean to a constant
-#' coefficient of variation. The dispersion parameter is proportional to
+#' coefficient of variation, except \code{negbinomial}, whose \code{b} runs
+#' from 1 to 2. The dispersion parameter is proportional to
 #' \code{mu^c1}, and each family maps that onto the variance through its own
 #' mean-variance relationship:
 #'
@@ -540,7 +541,10 @@ truncated_normal_mean <- function(mean, sd, lb, ub) {
 #'   \item \code{gaussian}: the variance is \code{sigma^2}, proportional to
 #'     \code{mu^(2 c1)}, so \code{c1} runs from -1 to 1.
 #'   \item \code{negbinomial}: the overdispersion term is \code{mu^2 / shape},
-#'     proportional to \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 4.
+#'     proportional to \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 1.
+#'     Above 1 that term would grow more slowly than the Poisson part, and the
+#'     curve can then leave the counts with the overdispersion absorbing the
+#'     misfit.
 #'   \item \code{beta} and \code{beta_binomial}: unbounded, because the
 #'     variance already falls at both ends through \code{mu (1 - mu)}.
 #' }
@@ -571,7 +575,7 @@ disp_slope_bounds <- function(spec, family) {
   switch(disp_family_tag(family),
          Gamma = c(lb = 0, ub = 4),
          gaussian = c(lb = -1, ub = 1),
-         negbinomial = c(lb = 0, ub = 4),
+         negbinomial = c(lb = 0, ub = 1),
          unbounded)
 }
 

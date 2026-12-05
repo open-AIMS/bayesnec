@@ -956,7 +956,7 @@ c1_row <- function(pr) {
 
 test_that("c1 of power is bounded by family (#472)", {
   spec <- list(route = "B", value = "power")
-  ranges <- list(Gamma = c(0, 4), gaussian = c(-1, 1), negbinomial = c(0, 4),
+  ranges <- list(Gamma = c(0, 4), gaussian = c(-1, 1), negbinomial = c(0, 1),
                  beta = c(NA_real_, NA_real_),
                  beta_binomial = c(NA_real_, NA_real_))
   for (tag in names(ranges)) {
@@ -1089,7 +1089,7 @@ test_that("the regularizing centre falls back without replicates (#472)", {
                               d$x, prior_type = "regularizing",
                               rate_response = TRUE)
   expect_equal(as.numeric(ii$b_c1),
-               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
+               bayesnec:::truncated_normal_mean(0, 2, 0, 1))
   # The growth component of bnec_hurdle() keeps only positive counts and uses
   # a zero-truncated likelihood. Its sample variance is not the ordinary
   # negative binomial variance used by the replicate statistic.
@@ -1106,7 +1106,7 @@ test_that("the regularizing centre falls back without replicates (#472)", {
                               prior_type = "regularizing",
                               truncated_response = TRUE)
   expect_equal(as.numeric(ii$b_c1),
-               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
+               bayesnec:::truncated_normal_mean(0, 2, 0, 1))
   # beta has no statistic and no bound, so its slope is not centred
   expect_true(is.na(bayesnec:::disp_replicate_slope("beta", disp_dat$x,
                                                     disp_dat$prop)))
@@ -1838,17 +1838,17 @@ test_that("a joint count hurdle centres c1 as a truncated count (#410)", {
       prior_type = pt, disp_spec = spec
     ))
     expect_identical(row$prior, "normal(0, 2)", label = pt)
-    expect_equal(as.numeric(c(row$lb, row$ub)), c(0, 4), label = pt)
+    expect_equal(as.numeric(c(row$lb, row$ub)), c(0, 1), label = pt)
   }
   pr <- suppressMessages(get_priors(y ~ crf(x, "nec4param") + disp("power"),
                                     data = d, family = "hurdle_negbinomial",
                                     prior_type = "regularizing"))
   expect_identical(c1_row(pr)$prior, "normal(0, 2)")
-  expect_equal(as.numeric(c(c1_row(pr)$lb, c1_row(pr)$ub)), c(0, 4))
+  expect_equal(as.numeric(c(c1_row(pr)$lb, c1_row(pr)$ub)), c(0, 1))
   ii <- bayesnec:::disp_inits(spec, validate_family("hurdle_negbinomial"),
                               d$y, d$x, prior_type = "regularizing")
   expect_equal(as.numeric(ii$b_c1),
-               bayesnec:::truncated_normal_mean(0, 2, 0, 2))
+               bayesnec:::truncated_normal_mean(0, 2, 0, 1))
   expect_equal(as.numeric(ii$b_c0), 2)
 })
 
