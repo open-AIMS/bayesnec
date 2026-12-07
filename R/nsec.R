@@ -3,8 +3,9 @@
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
-#' @param sig_val Probability value to use as the lower quantile to test
-#' significance of the predicted posterior values.
+#' @param sig_val Probability value for the control posterior quantile used as
+#' the NSEC reference. Unless supplied, it is taken from the fitted object;
+#' the default is 0.01 where the object records none.
 #' @param resolution The number of unique x values over which to find NSEC.
 #' The crossing is located by linear interpolation between the two grid values
 #' that bracket it, so precision saturates well below the grid spacing.
@@ -264,7 +265,7 @@
 #'
 #' @export
 # posterior and dpar follow `...` to match the methods and appear in \usage.
-nsec <- function(object, sig_val = 0.01, resolution = 500,
+nsec <- function(object, sig_val = NULL, resolution = 500,
                  x_range = NA,
                  xform = NULL,
                  x_scale = c("recorded", "fitted"), prob_vals = c(0.5, 0.025, 0.975),
@@ -291,7 +292,7 @@ nsec <- function(object, sig_val = 0.01, resolution = 500,
 #' @noRd
 #'
 #' @export
-nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
+nsec.bayesnecfit <- function(object, sig_val = NULL, resolution = 500,
                              x_range = NA,
                              xform = NULL,
                              x_scale = c("recorded", "fitted"),
@@ -303,6 +304,7 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
   check_removed_args(list(...))
   check_nsec_no_type(list(...))
   check_unused_dots(list(...), "nsec")
+  sig_val <- recorded_expand_args(list(object), sig_val = sig_val)$sig_val
   check_sig_val(sig_val)
   check_resolution(resolution)
   chk_flag(posterior)
@@ -457,7 +459,7 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 500,
 #' @noRd
 #'
 #' @export
-nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 500,
+nsec.bayesmanecfit <- function(object, sig_val = NULL, resolution = 500,
                                x_range = NA,
                                xform = NULL,
                                x_scale = c("recorded", "fitted"),
@@ -469,6 +471,7 @@ nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 500,
   check_removed_args(list(...))
   check_nsec_no_type(list(...))
   check_unused_dots(list(...), "nsec")
+  sig_val <- recorded_expand_args(list(object), sig_val = sig_val)$sig_val
   check_sig_val(sig_val)
   check_resolution(resolution)
   chk_flag(posterior)

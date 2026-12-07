@@ -37,6 +37,10 @@
 #' \code{\link{nsec}}, and to 50 for \code{comparison = "fitted"}.
 #' @inheritParams ecx
 #' @inheritParams nsec
+#' @param sig_val The control posterior quantile used for NSEC comparisons.
+#' Unless supplied, an agreed recorded value is used. If the fits record
+#' different values, 0.01 is used and a message is given. A single joint
+#' refit uses its own record.
 #'
 #' @details \code{type} is passed to \code{\link{ecx}} and takes the same four
 #' values, all measured from the control --- the predicted mean at the lowest
@@ -111,7 +115,7 @@ compare_posterior <- function(x, ...) {
 #' @export
 compare_posterior.default <- function(x, comparison = "n(s)ec", ecx_val = 10,
                                       type = "absolute",
-                                      sig_val = 0.01, resolution,
+                                      sig_val = NULL, resolution,
                                       x_range = NA, make_newdata = TRUE,
                                       seed = 10, ...) {
   check_comparison_list(x)
@@ -217,7 +221,7 @@ compare_posterior.bayesnecgroupfit <- function(x, ...) {
 compare_posterior.bayesnecjointfit <- function(x, comparison = "n(s)ec",
                                                ecx_val = 10,
                                                type = "absolute",
-                                               sig_val = 0.01, resolution,
+                                               sig_val = NULL, resolution,
                                                x_range = NA,
                                                make_newdata = TRUE,
                                                seed = 10, ...) {
@@ -237,7 +241,7 @@ compare_posterior.bayesnecjointfit <- function(x, comparison = "n(s)ec",
   }
   refuse_estimate_dots(...)
   chk_numeric(ecx_val)
-  chk_numeric(sig_val)
+  sig_val <- comparison_sig_val(list(x), sig_val)
   chk_numeric(resolution)
   type <- validate_ecx_type(type, match.call())
   if (identical(comparison, "nec")) {
@@ -286,7 +290,7 @@ compare_posterior.bayesnecjointfit <- function(x, comparison = "n(s)ec",
 #' @return The estimate comparison output of \code{compare_posterior()}.
 #' @noRd
 compare_joint_hurdle <- function(x, comparison = "n(s)ec", ecx_val = 10,
-                                 type = "absolute", sig_val = 0.01,
+                                 type = "absolute", sig_val = NULL,
                                  resolution = 500, x_range = NA,
                                  make_newdata = TRUE, seed = 10, ...) {
   check_comparison_choice(comparison,
@@ -300,7 +304,9 @@ compare_joint_hurdle <- function(x, comparison = "n(s)ec", ecx_val = 10,
   refuse_estimate_dots(...)
   chk_number(seed)
   chk_numeric(ecx_val)
-  chk_numeric(sig_val)
+  if (comparison != "ecx") {
+    sig_val <- comparison_sig_val(list(x), sig_val)
+  }
   chk_numeric(resolution)
   type <- validate_ecx_type(type, match.call())
   hu_dpar <- hurdle_dpar(x$fit$family)

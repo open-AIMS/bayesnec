@@ -6,7 +6,7 @@
 \usage{
 \method{nsec}{bayesnechurdlefit}(
   object,
-  sig_val = 0.01,
+  sig_val = NULL,
   resolution = 500,
   x_range = NA,
   xform = NULL,
@@ -23,8 +23,9 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values.}
+\item{sig_val}{Probability value for the control posterior quantile used as
+the NSEC reference. Unless supplied, it is taken from the fitted object;
+the default is 0.01 where the object records none.}
 
 \item{resolution}{The number of unique x values over which to find NSEC.
 The crossing is located by linear interpolation between the two grid values

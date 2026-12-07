@@ -295,7 +295,7 @@ hurdle_disp_placeholders <- function(newdata, object) {
 #' @method nsec bayesnechurdlefit
 #'
 #' @export
-nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 500,
+nsec.bayesnechurdlefit <- function(object, sig_val = NULL, resolution = 500,
                                    x_range = NA,
                                    xform = NULL, x_scale = c("recorded", "fitted"),
                                    prob_vals = c(0.5, 0.025, 0.975),
@@ -306,6 +306,8 @@ nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 500,
   check_removed_args(list(...))
   check_nsec_no_type(list(...))
   check_unused_dots(list(...), "nsec")
+  sig_val <- recorded_expand_args(list(object$growth, object$survival),
+                                  sig_val = sig_val)$sig_val
   check_sig_val(sig_val)
   check_resolution(resolution)
   chk_flag(posterior)
@@ -1571,13 +1573,15 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
 #' @export
 ecnsec.bayesnechurdlefit <- function(object, ..., resolution = 500,
                                      x_range = NA,
-                                     type = "absolute", sig_val = 0.01,
+                                     type = "absolute", sig_val = NULL,
                                      prob_vals = c(0.5, 0.025, 0.975),
                                      posterior = FALSE, which = "combined",
                                      pool = NULL, x_control = "own",
                                      extrapolate = FALSE) {
   which <- hurdle_check_which(which)
   check_ecnsec_dots(list(...))
+  sig_val <- recorded_expand_args(list(object$growth, object$survival),
+                                  sig_val = sig_val)$sig_val
   check_sig_val(sig_val)
   check_resolution(resolution)
   chk_flag(posterior)

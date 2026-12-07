@@ -68,7 +68,10 @@
   where 2.1.3.1 reset them to the defaults. An equation added by `amend()`
   takes the set's `prior`, `prior_type`, `asymptote_observed`,
   `predictor_scale`, `control` and `seed`. A set fitted by 2.1.3.1 records none
-  of these settings, so the defaults still apply to it (#489, #522).
+  of these settings, so the defaults still apply to it. `nsec()`, `ecnsec()`,
+  `compare_estimates()` and `compare_posterior()` also use the recorded `sig_val`
+  when none is supplied. A comparison of fits recording different values uses
+  0.01 and gives a message (#489, #522, #633).
 
 ### Changed estimates for the same call
 

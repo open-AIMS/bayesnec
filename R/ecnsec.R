@@ -13,7 +13,8 @@
 #' "absolute" (the default), "relative" or "range". See Details.
 #' @param x_range A range of x values over which to predict the curve.
 #' @param sig_val The control posterior quantile used as the NSEC reference.
-#' The default is 0.01, as in \code{\link{nsec}}.
+#' Unless supplied, it is taken from the fitted object; the default is 0.01
+#' where the object records none, as in \code{\link{nsec}}.
 #' @param extrapolate \code{FALSE}, the default, uses the prediction range.
 #' A single finite number extends the upper end; two finite numbers may
 #' extend both ends. The original grid points are retained. Limits are on
@@ -80,7 +81,7 @@
 #'
 #' @export
 ecnsec <- function(object, ..., resolution = 500, x_range = NA,
-                   type = "absolute", sig_val = 0.01,
+                   type = "absolute", sig_val = NULL,
                    prob_vals = c(0.5, 0.025, 0.975),
                    posterior = FALSE, pool = NULL, x_control = "own",
                    extrapolate = FALSE) {
@@ -105,12 +106,13 @@ ecnsec <- function(object, ..., resolution = 500, x_range = NA,
 #'
 #' @export
 ecnsec.bnecfit <- function(object, ..., resolution = 500, x_range = NA,
-                             type = "absolute", sig_val = 0.01,
+                             type = "absolute", sig_val = NULL,
                              prob_vals = c(0.5, 0.025, 0.975),
                              posterior = FALSE, pool = NULL,
                              x_control = "own", extrapolate = FALSE) {
   chk_flag(posterior)
   check_ecnsec_dots(list(...))
+  sig_val <- recorded_expand_args(list(object), sig_val = sig_val)$sig_val
   check_sig_val(sig_val)
   check_resolution(resolution)
   if (!is.null(pool)) validate_pool(pool, "ecnsec")
