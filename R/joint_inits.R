@@ -115,7 +115,7 @@ joint_start_values <- function(init, source, formula, data, family, priors,
       for (j in seq_len(n_by)) {
         for (m in seq_len(n_terms)) {
           labels <- joint_group_sources(source, fits, meta$by_labels[[j]],
-                                        meta$parameters[[m]])
+                                        meta$parameters[[m]], meta$by_var)
           p <- joint_source_parameter(source, meta$parameters[[m]])
           candidates <- vapply(labels, function(label) {
             joint_group_sd(fits[[label]], draws[[label]], meta$group, p)
@@ -143,7 +143,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
         if (is.na(by_index)) next
         effects <- vapply(seq_len(n_terms), function(m) {
           source_labels <- joint_group_sources(source, fits, by,
-                                               meta$parameters[[m]])
+                                               meta$parameters[[m]],
+                                               meta$by_var)
           p <- joint_source_parameter(source, meta$parameters[[m]])
           candidates <- vapply(source_labels, function(src) {
             joint_group_effect(fits[[src]], draws[[src]], meta$group,
@@ -313,7 +314,8 @@ joint_stan_groups <- function(formula, family, sdata, data) {
       vapply(seq_along(labels), function(i) {
         unique(as.character(data[[by_var]][j == i]))[[1]]
       }, character(1))
-    out[[as.character(k)]] <- list(group = group, by_labels = by_labels,
+    out[[as.character(k)]] <- list(group = group, by_var = by_var,
+                                   by_labels = by_labels,
                                    group_by = group_by, labels = labels,
                                    parameters = pars[order(positions)])
   }
@@ -321,13 +323,14 @@ joint_stan_groups <- function(formula, family, sdata, data) {
 }
 
 #' @noRd
-joint_group_sources <- function(source, fits, by, parameter = "") {
+joint_group_sources <- function(source, fits, by, parameter = "",
+                                by_var = NULL) {
   labels <- names(fits)[!vapply(fits, is.null, logical(1))]
   if (identical(source$route, "hurdle")) {
     label <- if (startsWith(parameter, "hu")) "survival" else "growth"
     return(intersect(labels, label))
   }
-  if (by %in% source$levels) intersect(labels, by) else labels
+  if (identical(by_var, source$group_var)) intersect(labels, by) else labels
 }
 
 #' @noRd
