@@ -922,7 +922,8 @@ test_that("composed curves keep their own bounds and supplied source priors", {
     expect_equal(as.numeric(actual$lb), as.numeric(expected$lb))
     expect_equal(as.numeric(actual$ub), as.numeric(expected$ub))
   }
-  user <- brms::prior(normal(44, 1), nlpar = paste0("top", spec$tags$a))
+  user <- brms::prior_string("normal(44, 1)",
+                             nlpar = paste0("top", spec$tags$a))
   supplied <- suppressWarnings(fill_missing_priors(user, fixture$pooled,
                                                     "ecxll5"))
   chosen <- suppressWarnings(add_level_defaults(
