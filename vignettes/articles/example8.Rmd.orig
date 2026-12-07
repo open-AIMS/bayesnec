@@ -1530,9 +1530,34 @@ zn_above_text <- if (is.na(pd$prob)) {
 } else {
   pct(zn_above[1])
 }
-n_ratio_low <- sum(zn_cu_ratio == 0, na.rm = TRUE)
-n_ratio_high <- sum(is.infinite(zn_cu_ratio) & zn_cu_ratio > 0, na.rm = TRUE)
-ratio_draws_text <- if (sum(ratio_indeterminate) + n_ratio_low + n_ratio_high == 0) {
+# Count from the bounds, not from zn_cu_ratio: a copper EC10 censored below
+# gives a ratio of -0 there, although the ratio is then bounded only below.
+ratio_open_both <- ratio_low == 0 & is.infinite(ratio_high)
+n_ratio_both <- sum(ratio_open_both)
+n_ratio_upper_only <- sum(ratio_low == 0 & !ratio_open_both)
+n_ratio_lower_only <- sum(is.infinite(ratio_high) & !ratio_open_both)
+n_ratio_open <- n_ratio_both + n_ratio_upper_only + n_ratio_lower_only
+draws_word <- function(n) paste(n, if (n == 1) "draw" else "draws")
+open_parts <- c(
+  if (n_ratio_upper_only > 0) {
+    paste("an upper bound only at", draws_word(n_ratio_upper_only))
+  },
+  if (n_ratio_lower_only > 0) {
+    paste("a lower bound only at", draws_word(n_ratio_lower_only))
+  },
+  if (n_ratio_both > 0) {
+    paste0("no bound at ", draws_word(n_ratio_both), " (",
+           fmt(100 * n_ratio_both / length(zn_cu_ratio), 3), " per cent), ",
+           "where both EC10s are beyond their prediction ranges")
+  }
+)
+open_text <- if (length(open_parts) > 1) {
+  paste(paste(open_parts[-length(open_parts)], collapse = ", "), "and",
+        open_parts[length(open_parts)])
+} else {
+  open_parts
+}
+ratio_draws_text <- if (n_ratio_open == 0) {
   paste0("from all ", length(zn_cu_ratio), " paired draws. Where an EC10 ",
          "draw is beyond its prediction range, `ecx()` marks it as censored, ",
          "and the code above gives the ratio at that draw a lower and an ",
@@ -1540,13 +1565,12 @@ ratio_draws_text <- if (sum(ratio_indeterminate) + n_ratio_low + n_ratio_high ==
          "each ratio is finite and the density shows all of them.")
 } else {
   paste0("with each quantile bounded using all ", length(zn_cu_ratio),
-         " paired draws. At ", sum(ratio_indeterminate), " draws (",
-         fmt(100 * mean(ratio_indeterminate), 3), " per cent), both EC10s are ",
-         "beyond their prediction ranges and their ratio is indeterminate; ",
-         "those draws enter each lower bound as zero and each upper bound as ",
-         "infinity. The density shows finite positive ratios only: ",
-         n_ratio_low, " draws are at its lower end and ", n_ratio_high,
-         " at its upper end, in addition to the indeterminate draws.")
+         " paired draws. Where an EC10 draw is beyond its prediction range, ",
+         "`ecx()` marks it as censored, and the code above gives the ratio at ",
+         "that draw a lower and an upper bound in place of a value. The ratio ",
+         "has ", open_text, ". The density shows the ",
+         length(zn_cu_ratio) - n_ratio_open,
+         " draws at which the ratio has a value.")
 }
 ```
 
