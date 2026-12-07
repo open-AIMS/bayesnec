@@ -169,7 +169,9 @@ fitted row.
 because each level is fitted a single equation.
 \item \code{formula()} returns a named list of one
 \code{\link{bayesnecformula}} per level, naming the equation fitted
-there, and \code{model.frame()} a named list of each level's fitted rows.
+there. \code{model.frame()} returns the fitted rows in one data frame
+with a leading \code{level} column, as for a
+\code{\link{bayesnecgroupfit}}.
 The \pkg{brms} formula and data of the whole fit are those of the
 \code{\link[brms]{brmsfit}} that \code{\link{pull_brmsfit}} returns.
 \item \code{\link{get_priors}} returns the priors the fit used.

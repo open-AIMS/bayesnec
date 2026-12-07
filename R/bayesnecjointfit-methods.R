@@ -1315,7 +1315,7 @@ model.frame.bayesnecjointfit <- function(formula, ...) {
   refuse_joint_level("model.frame", ...)
   d <- model.frame(formula$fit)
   rows <- joint_level_rows(formula)
-  lapply(rows, function(r) d[r, , drop = FALSE])
+  group_method_table(lapply(rows, function(r) d[r, , drop = FALSE]))
 }
 
 #' @noRd
