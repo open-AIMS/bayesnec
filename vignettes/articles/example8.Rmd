@@ -427,17 +427,19 @@ the family and predictor. We do not use `decline`, because it includes no
 equation whose curve can rise above the control, and most zinc plates do
 (Figure 3). The horizontal term is written `hgl(conc_group)`, which places the
 deviation on `nec` or `ec50`, whichever the equation includes, and `bnec()`
-excludes the equations that include neither (see *Group-level term syntax*). A
-fit with the
-horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`), because at Stan's
-default of 0.8 the single-plate fit gave divergent transitions.
+excludes the equations that include neither (see *Group-level term syntax*). The
+fit without a term and the fit with the horizontal term are run at
+`adapt_delta = 0.99` (see `?brms::brm`). At Stan's default of 0.8 both gave
+divergent transitions, and in the fit without a term they were enough for
+`screen_models()` to drop `ecxll5`.
 
 
 ``` r
 fit_none <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                    disp("power"),
                  data = one_plate, family = gfam,
-                 seed = 228, refresh = 0)
+                 seed = 228, refresh = 0,
+                 control = list(adapt_delta = 0.99))
 
 fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   ogl(conc_group) + disp("power"),
@@ -461,28 +463,24 @@ workflow][e9] gives the cut-offs). We take all estimates from the screened sets.
 
 ``` r
 fit_none <- screen_models(fit_none)
-#> Dropping 6 of 15 candidate models that failed the sampler screen:
-#>   -  nec3param: Rhat 1.014, ESS 282.6
-#>   -  nec4param: Rhat 1.013, ESS 271.2
-#>   -  nechorme: Rhat 1.014, 109 divergent transitions (1.4% of 8000 draws)
-#>   -  nechorme4: ESS 254, 51 divergent transitions (0.64% of 8000 draws)
-#>   -  ecxll5: 253 divergent transitions (3.2% of 8000 draws)
-#>   -  ecxhormebc4: 46 divergent transitions (0.57% of 8000 draws)
-#> Fitted models are: ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat
+#> Dropping 1 of 15 candidate models that failed the sampler screen:
+#>   -  nec3param: Rhat 1.531, ESS 7.1
+#> Fitted models are: nec4param nechorme nechorme4 ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxhormebc4 ecxflat
 #> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.
+#> The leave-one-observation-out score has Pareto k at or above 0.7 for 1 of 44 observations in ecxwb1 (weight 0.77); 1 of 44 observations in ecxll5 (weight 0.21). The affected scores are approximate.
 fit_ogl <- screen_models(fit_ogl)
 #> Dropping 3 of 15 candidate models that failed the sampler screen:
-#>   -  nechorme4: Rhat 1.07, ESS 45.4
-#>   -  ecxexp: 133 divergent transitions (1.7% of 8000 draws)
-#>   -  ecxll5: Rhat 1.016, ESS 73.4, 308 divergent transitions (3.8% of 8000 draws)
-#> Fitted models are: nec3param nec4param nechorme ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat
+#>   -  nec4param: ESS 361.3, 27 divergent transitions (0.34% of 8000 draws)
+#>   -  ecxexp: 83 divergent transitions (1% of 8000 draws)
+#>   -  ecxll5: ESS 224.6, 191 divergent transitions (2.4% of 8000 draws)
+#> Fitted models are: nec3param nechorme nechorme4 ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat
 #> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.
-#> The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxwb1 (weight 0.94); 3 of 11 levels of conc_group in ecxll3 (weight 0.032); 3 of 11 levels of conc_group in ecxhormebc4 (weight 0.02). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
+#> The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxwb1 (weight 0.94); 4 of 11 levels of conc_group in ecxhormebc4 (weight 0.03); 4 of 11 levels of conc_group in ecxll3 (weight 0.027). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
 fit_hgl <- screen_models(fit_hgl)
 #> Dropping 1 of 13 candidate models that failed the sampler screen:
-#>   -  ecxll5: 49 divergent transitions (0.61% of 8000 draws)
+#>   -  ecxll5: 12 divergent transitions (0.15% of 8000 draws)
 #> Fitted models are: nec3param nec4param nechorme nechorme4 ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4
-#> The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxhormebc4 (weight 0.34); 1 of 11 levels of conc_group in ecxll3 (weight 0.3); 2 of 11 levels of conc_group in ecxwb1 (weight 0.13); 2 of 11 levels of conc_group in ecxwb2p3 (weight 0.068); 2 of 11 levels of conc_group in ecxwb1p3 (weight 0.059); 2 of 11 levels of conc_group in ecx4param (weight 0.034); 2 of 11 levels of conc_group in ecxll4 (weight 0.02); 2 of 11 levels of conc_group in nec3param (weight 0.017); 2 of 11 levels of conc_group in nechorme (weight 0.014). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
+#> The leave-one-group-out score has Pareto k at or above 0.7 for 1 of 11 levels of conc_group in ecxhormebc4 (weight 0.36); 1 of 11 levels of conc_group in ecxll3 (weight 0.29); 3 of 11 levels of conc_group in ecxwb1 (weight 0.13); 2 of 11 levels of conc_group in ecxwb1p3 (weight 0.068); 2 of 11 levels of conc_group in ecxwb2p3 (weight 0.062); 3 of 11 levels of conc_group in ecx4param (weight 0.03); 1 of 11 levels of conc_group in ecxll4 (weight 0.029); 2 of 11 levels of conc_group in nechorme (weight 0.014); 2 of 11 levels of conc_group in nec3param (weight 0.011). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
 ```
 
 
@@ -509,16 +507,16 @@ describes its own curve and says little about the model average.
 ``` r
 sd_ogl <- group_level_sd(fit_ogl)
 sd_ogl[sd_ogl$wi >= 0.05, ]
-#>    model       wi      group by parameter   Estimate       Q2.5     Q97.5
-#> 5 ecxwb1 0.940903 conc_group          ogl 0.08219069 0.03470957 0.1743023
+#>    model        wi      group by parameter   Estimate       Q2.5     Q97.5
+#> 5 ecxwb1 0.9372159 conc_group          ogl 0.08362095 0.03412626 0.1804865
 sd_hgl <- group_level_sd(fit_hgl)
 sd_hgl[sd_hgl$wi >= 0.05, ]
-#>          model         wi      group by parameter  Estimate      Q2.5     Q97.5
-#> 6       ecxwb1 0.13450487 conc_group         ec50 0.2155366 0.0648188 0.6512893
-#> 8     ecxwb1p3 0.05876371 conc_group         ec50 0.2776110 0.1206323 0.7573452
-#> 9     ecxwb2p3 0.06780609 conc_group         ec50 0.4288216 0.2313033 1.0224850
-#> 11      ecxll3 0.29965591 conc_group         ec50 0.3087422 0.1613429 0.7178315
-#> 12 ecxhormebc4 0.34143947 conc_group         ec50 0.3140790 0.1618445 0.7962952
+#>          model         wi      group by parameter  Estimate       Q2.5     Q97.5
+#> 6       ecxwb1 0.12861927 conc_group         ec50 0.2181325 0.06574303 0.7057410
+#> 8     ecxwb1p3 0.06786612 conc_group         ec50 0.2738724 0.12058940 0.7669222
+#> 9     ecxwb2p3 0.06239047 conc_group         ec50 0.4333542 0.23076487 1.0160315
+#> 11      ecxll3 0.28668306 conc_group         ec50 0.3144200 0.16379496 0.8037986
+#> 12 ecxhormebc4 0.35681263 conc_group         ec50 0.3129996 0.16109132 0.7871947
 ec10_none <- ecx(fit_none, ecx_val = 10)
 ec10_ogl <- ecx(fit_ogl, ecx_val = 10)
 ec10_hgl <- ecx(fit_hgl, ecx_val = 10)
@@ -537,16 +535,17 @@ Table: **Table 3.** The EC10 and NSEC of the zinc plate Zn 23Apr24 Rep6B at 15 m
 
 |Dilution term     |Equation      |Weight |EC10, mg/L        |NSEC, mg/L         |
 |:-----------------|:-------------|:------|:-----------------|:------------------|
-|None              |model average |       |0.27 (0.20--0.36) |0.15 (0.041--0.24) |
-|                  |`ecxwb1`      |0.99   |0.27 (0.21--0.35) |0.15 (0.040--0.24) |
-|`ogl(conc_group)` |model average |       |0.27 (0.17--0.87) |0.31 (0.10--1.0)   |
-|                  |`ecxwb1`      |0.94   |0.27 (0.17--0.40) |0.30 (0.10--0.47)  |
-|`hgl(conc_group)` |model average |       |0.45 (0.20--0.85) |0.30 (0.079--0.72) |
-|                  |`ecxhormebc4` |0.34   |0.47 (0.29--0.77) |0.33 (0.18--0.58)  |
-|                  |`ecxll3`      |0.30   |0.47 (0.28--0.76) |0.29 (0.11--0.51)  |
-|                  |`ecxwb1`      |0.13   |0.29 (0.18--0.58) |0.15 (0.040--0.28) |
-|                  |`ecxwb2p3`    |0.07   |0.58 (0.30--1.0)  |0.48 (0.21--0.87)  |
-|                  |`ecxwb1p3`    |0.06   |0.25 (0.15--0.54) |0.12 (0.034--0.26) |
+|None              |model average |       |0.28 (0.21--0.41) |0.16 (0.046--0.29) |
+|                  |`ecxwb1`      |0.77   |0.27 (0.20--0.35) |0.15 (0.044--0.24) |
+|                  |`ecxll5`      |0.21   |0.33 (0.25--0.44) |0.20 (0.070--0.30) |
+|`ogl(conc_group)` |model average |       |0.28 (0.17--0.88) |0.32 (0.11--1.1)   |
+|                  |`ecxwb1`      |0.94   |0.27 (0.17--0.42) |0.32 (0.12--0.48)  |
+|`hgl(conc_group)` |model average |       |0.45 (0.20--0.86) |0.30 (0.080--0.71) |
+|                  |`ecxhormebc4` |0.36   |0.47 (0.29--0.77) |0.35 (0.19--0.59)  |
+|                  |`ecxll3`      |0.29   |0.46 (0.28--0.77) |0.29 (0.12--0.52)  |
+|                  |`ecxwb1`      |0.13   |0.29 (0.18--0.59) |0.15 (0.047--0.31) |
+|                  |`ecxwb1p3`    |0.07   |0.25 (0.14--0.52) |0.13 (0.034--0.25) |
+|                  |`ecxwb2p3`    |0.06   |0.58 (0.30--1.0)  |0.47 (0.21--0.86)  |
 
 
 
@@ -575,9 +574,9 @@ plot_one_plate(fit_hgl, "hgl(conc_group)")
 
 
 
-The median EC10 is 0.27 mg/L without a term,
-0.27 with the vertical term and 0.45 with
-the horizontal term, and the upper bound of its interval is 2.4 times that without a term, with either term
+The median EC10 is 0.28 mg/L without a term,
+0.28 with the vertical term and 0.45 with
+the horizontal term, and the upper bound of its interval is 2.1 times that without a term, with either term
 (Table 3). With either term, the four wells of a dilution share
 a deviation, so the curve is informed by eleven dilution means, each with its own
 departure, and not by 44 wells treated as independent. On one plate there is
@@ -595,9 +594,9 @@ control as at every other dilution, so the control is represented by one
 dilution with its own departure, and its band at the lowest concentration
 (Figure 5) spans a factor of 1.26, against 1.10
 without a term. The horizontal term has no effect where the curve is flat, so
-the control band spans 1.09. The median NSEC is
-0.15 mg/L without a term (below
-the EC10), 0.31 mg/L with the vertical term
+the control band spans 1.08. The median NSEC is
+0.16 mg/L without a term (below
+the EC10), 0.32 mg/L with the vertical term
 (above the EC10) and 0.30 mg/L with
 the horizontal term (below the EC10). The vertical
 term therefore widens the posterior of the control, and places the NSEC above
@@ -646,12 +645,19 @@ these predictions, as on the single plate, because each dilution is observed at
 one concentration, so the curve with no shift is the response at the stated
 concentration.
 
+We fit A at `adapt_delta = 0.9` and C at 0.99. At Stan's default of 0.8,
+`ecxll5`, the equation given the most weight in both, gave a number of divergent
+transitions that decided, from one run to the next, whether `screen_models()`
+kept it. C takes 0.99 because a lower value would also lower the equations that
+`bnec()` raises to 0.99 under a group-level term (see *Provenance*).
+
 
 ``` r
 fit_no_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                        disp("power"),
                      data = zn15, family = gfam,
-                     seed = 228, refresh = 0)
+                     seed = 228, refresh = 0,
+                     control = list(adapt_delta = 0.9))
 
 fit_ogl_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                         ogl(plate) + disp("power"),
@@ -664,7 +670,8 @@ fit_ogl_plate <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
 fit_pgl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   pgl(plate) + disp("power"),
                 data = zn15, family = gfam,
-                seed = 228, refresh = 0)
+                seed = 228, refresh = 0,
+                control = list(adapt_delta = 0.99))
 ```
 
 
@@ -695,10 +702,10 @@ Table: **Table 4.** The zinc readings at 15 minutes fitted with each plate struc
 
 |Panel |Plate structure                |Equations retained |Weight of 0.05 or more                           |EC10, mg/L        |NSEC, mg/L         |
 |:-----|:------------------------------|:------------------|:------------------------------------------------|:-----------------|:------------------|
-|A     |None                           |14 of 15           |`ecxll5` 0.57, `ecxwb1` 0.34, `ecxll3` 0.06      |0.32 (0.22--0.70) |0.19 (0.044--0.51) |
-|B     |`ogl(plate)`                   |13 of 15           |`ecxll5` 0.67, `ecxwb1` 0.33                     |0.35 (0.32--0.38) |0.14 (0.035--0.24) |
-|C     |`pgl(plate)`                   |11 of 15           |`ecxll5` 1.00                                    |0.38 (0.25--0.53) |0.17 (0.044--0.35) |
-|D     |`pgl(plate) + hgl(conc_group)` |9 of 15            |`ecxll5` 0.53, `ecxhormebc4` 0.37, `ecxll3` 0.08 |0.50 (0.35--0.81) |0.27 (0.097--0.64) |
+|A     |None                           |14 of 15           |`ecxll5` 0.55, `ecxwb1` 0.35, `ecxll3` 0.07      |0.32 (0.22--0.71) |0.20 (0.058--0.52) |
+|B     |`ogl(plate)`                   |9 of 15            |`ecxll5` 0.67, `ecxwb1` 0.33                     |0.35 (0.31--0.38) |0.15 (0.035--0.24) |
+|C     |`pgl(plate)`                   |10 of 15           |`ecxll5` 0.96                                    |0.37 (0.25--0.53) |0.17 (0.046--0.34) |
+|D     |`pgl(plate) + hgl(conc_group)` |5 of 15            |`ecxll5` 0.55, `ecxhormebc4` 0.39, `ecxll3` 0.05 |0.50 (0.35--0.81) |0.27 (0.094--0.64) |
 
 
 
@@ -728,7 +735,7 @@ fitted curve, its band, and the EC10 and NSEC.
 Without a plate term (panel A), the differences in gain between plates are
 counted as residual variation, and one curve is fitted to the wells of all
 17 plates as though they came from one plate. Its band
-is therefore narrow, with an upper bound 1.12 times its
+is therefore narrow, with an upper bound 1.13 times its
 lower bound at the lowest concentration. With a plate term (panels B to D), the
 upper bound is 1.5 to 1.6 times
 the lower bound, because the population curve then describes a typical plate, and its height is estimated from plates that differ in gain.
@@ -744,12 +751,12 @@ bound. Under `pgl(plate)` (C and D), the plates' curves also differ in position
 and slope, so the interval includes the differences between the plates' EC10s,
 and the ratio is 2.1 and 2.3,
 respectively. Without a plate term (A), the ratio is
-3.2, the widest of the four, probably because the differences between plates are then counted as residual variation.
+3.3, the widest of the four, probably because the differences between plates are then counted as residual variation.
 
 The four structures also give the curve different positions. Across the panels
 the median EC10 ranges from 0.32 to 0.50
 mg/L (a factor of 1.5) and the median NSEC from
-0.14 to 0.27 (a factor of
+0.15 to 0.27 (a factor of
 1.9), so the EC10 and the NSEC changed by similar factors. In each panel the median NSEC is below the median EC10 (Figure 6). Under a plate term, each plate's NSEC is measured against that plate's own control, which all of the plate's wells determine, so the 0.01 quantile of its posterior is close to the fitted control, and the curve crosses it before it has fallen by 10 per cent. On the single plate, by contrast, the vertical term fitted a factor for each dilution, which left the control less precise and placed the NSEC above the EC10. Because the estimates
 differ between structures, a report should state the structure as well as the
 estimate.
@@ -852,10 +859,10 @@ fits_tox <- screen_models(fits_tox, group_action = "per_level")
 
 Table: **Table 6.** The separate fits of copper and zinc at 15 minutes by `bnec_group()`: the number of equations each metal retained after the screen, the model weight of each equation given at least 0.01, and each metal's model-averaged EC10 and NSEC, each the median and its 95% credible interval.
 
-|Toxicant |Equations retained |Weight of 0.01 or more                           |EC10, mg/L           |NSEC, mg/L            |
-|:--------|:------------------|:------------------------------------------------|:--------------------|:---------------------|
-|Copper   |10 of 15           |`ecxll5` 0.81, `ecxwb1` 0.18                     |0.034 (0.021--0.072) |0.023 (0.0093--0.061) |
-|Zinc     |13 of 15           |`ecxll5` 0.57, `ecxhormebc4` 0.32, `ecxll3` 0.08 |0.50 (0.34--0.80)    |0.26 (0.093--0.63)    |
+|Toxicant |Equations retained |Weight of 0.01 or more                                             |EC10, mg/L           |NSEC, mg/L            |
+|:--------|:------------------|:------------------------------------------------------------------|:--------------------|:---------------------|
+|Copper   |9 of 15            |`ecxll5` 0.76, `ecxwb1` 0.23                                       |0.034 (0.020--0.072) |0.023 (0.0083--0.060) |
+|Zinc     |5 of 15            |`ecxll5` 0.55, `ecxhormebc4` 0.35, `ecxll3` 0.09, `ecx4param` 0.01 |0.50 (0.35--0.81)    |0.27 (0.095--0.65)    |
 
 
 
@@ -874,13 +881,13 @@ autoplot(fits_tox, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
 <p class="caption">**Figure 7.** The copper and zinc readings at 15 minutes, with the model-averaged curve of each metal's separate fit (dashed line, the population curve, with each plate's deviation at zero) and its 95% credible interval (grey band). The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds.</p>
 </div>
 
-The screen retained 10 equations for copper and
-13 for zinc, and the equation given the most
+The screen retained 9 equations for copper and
+5 for zinc, and the equation given the most
 weight was `ecxll5` at both levels
-(Table 6). The EC10 is 0.034 (0.021--0.072) mg/L for copper
-and 0.50 (0.34--0.80) mg/L for zinc, so copper is the more potent
-metal, as @luter2025 report. The NSEC is 0.023 (0.0093--0.061) mg/L
-for copper and 0.26 (0.093--0.63) mg/L for zinc, so its median is
+(Table 6). The EC10 is 0.034 (0.020--0.072) mg/L for copper
+and 0.50 (0.35--0.81) mg/L for zinc, so copper is the more potent
+metal, as @luter2025 report. The NSEC is 0.023 (0.0083--0.060) mg/L
+for copper and 0.27 (0.095--0.65) mg/L for zinc, so its median is
 below the median EC10 for both metals (Figure 7). The upper bound of
 copper's EC10 interval is 3.5 times its lower bound,
 against 2.3 for zinc, most likely because the mixture over copper's plates includes the two 1Oct24 plates, whose curves fall at higher concentrations than those of the other copper plates (Figure 3).
@@ -906,8 +913,8 @@ crossed$best_combination
 #>       Cu       Zn 
 #> "ecxll5" "ecxll5"
 round(crossed$diagonal[crossed$diagonal >= 0.001], 3)
-#> ecxll5 ecxwb1 
-#>  0.996  0.004
+#> ecxll5 
+#>      1
 ```
 
 Table 7 gives the crossed weight of each combination of the equations given at
@@ -918,21 +925,21 @@ parentheses.
 
 Table: **Table 7.** The crossed model weight of each combination of a copper equation (rows) and a zinc equation (columns), for the equations given at least 0.01 of the weight at each level, with each equation's weight at its own level in parentheses.
 
-|Copper equation (weight) |Zinc `ecxll5` (0.57) |Zinc `ecxhormebc4` (0.32) |Zinc `ecxll3` (0.08) |
-|:------------------------|:--------------------|:-------------------------|:--------------------|
-|`ecxll5` (0.81)          |0.458                |0.259                     |0.067                |
-|`ecxwb1` (0.18)          |0.104                |0.059                     |0.015                |
+|Copper equation (weight) |Zinc `ecxll5` (0.55) |Zinc `ecxhormebc4` (0.35) |Zinc `ecxll3` (0.09) |Zinc `ecx4param` (0.01) |
+|:------------------------|:--------------------|:-------------------------|:--------------------|:-----------------------|
+|`ecxll5` (0.76)          |0.419                |0.264                     |0.071                |0.008                   |
+|`ecxwb1` (0.23)          |0.125                |0.078                     |0.021                |0.002                   |
 
 
 
 The combination given the most crossed weight,
-0.46, fits `ecxll5` to both metals. Most of the
+0.42, fits `ecxll5` to both metals. Most of the
 remaining weight is given to combinations of copper's
 `ecxll5` with another zinc equation,
 because zinc's weight is divided among more equations than
 copper's. On the diagonal, `ecxll5` is given
-0.996 of the weight over the
-10 equations retained for both metals. The crossed
+1.000 of the weight over the
+4 equations retained for both metals. The crossed
 weights do not change either metal's model average, which is formed over that
 metal's own equations. They show instead which combination of equations the
 weights of copper and zinc favour together. That combination may pair a
@@ -957,10 +964,10 @@ where one equation is fitted to each level, because levels fitted with
 different equations share no parameter on which the term could be written, so
 the `crf()` of the formula below names one equation for both metals. We use
 `ecxll5`, the equation given the most weight at both levels
-(0.81 for copper and
-0.57 for zinc) and on the
+(0.76 for copper and
+0.55 for zinc) and on the
 diagonal of the crossed weights
-(0.996). The formula adds
+(1.000). The formula adds
 `(ec50 | batch)` to the structure of `fits_tox` and writes its plate term as
 `pgl(gr(plate, by = toxicant))`. `gr()` is the `brms` function that declares a
 grouping, and with `by = toxicant` a separate SD is fitted for each metal (see
@@ -991,8 +998,8 @@ fits_tox_joint
 #>   levels            : Cu, Zn 
 #>   family            : Gamma (link = identity) 
 #>   dispersion        : shared 
-#>   summed weight     : 0.69 of the available weight across levels
-#>   weight at level   : Cu 0.812, Zn 0.568 
+#>   summed weight     : 0.668 of the available weight across levels
+#>   weight at level   : Cu 0.77, Zn 0.566 
 #>   fitted by         : bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1 
 #> 
 #> Every curve parameter takes a value per level in one posterior;
@@ -1004,7 +1011,7 @@ fits_tox_joint
 
 
 The print gives the equation fitted at each level and the weight it was given
-there. 
+there. Those weights were computed when the refit was made, and differ slightly from the ones given above for the same fits, because pseudo-BMA weights are computed by a Bayesian bootstrap over the leave-out scores.
 The `brms` formula of the refit shows which terms the metals share:
 
 
@@ -1039,33 +1046,33 @@ Table: **Table 8.** The SD of each group-level term of the joint refit of copper
 
 |Grouping     |Parameter |Toxicant |Separate fit          |Joint refit           |
 |:------------|:---------|:--------|:---------------------|:---------------------|
-|`plate`      |`beta`    |Copper   |0.037 (0.0016--0.12)  |0.035 (0.0018--0.12)  |
-|`plate`      |`beta`    |Zinc     |0.028 (0.0014--0.091) |0.024 (0.0013--0.086) |
-|`plate`      |`ec50`    |Copper   |0.28 (0.057--0.47)    |0.069 (0.0034--0.21)  |
-|`plate`      |`ec50`    |Zinc     |0.14 (0.012--0.29)    |0.092 (0.0050--0.23)  |
-|`plate`      |`f`       |Copper   |0.13 (0.0057--0.45)   |0.084 (0.0046--0.26)  |
-|`plate`      |`f`       |Zinc     |0.13 (0.011--0.27)    |0.10 (0.0054--0.22)   |
-|`plate`      |`botgl`   |Copper   |0.63 (0.36--1.0)      |0.66 (0.38--1.1)      |
-|`plate`      |`botgl`   |Zinc     |0.30 (0.013--1.2)     |0.28 (0.017--1.0)     |
+|`plate`      |`beta`    |Copper   |0.037 (0.0018--0.13)  |0.036 (0.0016--0.12)  |
+|`plate`      |`beta`    |Zinc     |0.027 (0.0014--0.091) |0.024 (0.0011--0.085) |
+|`plate`      |`ec50`    |Copper   |0.28 (0.036--0.47)    |0.070 (0.0039--0.21)  |
+|`plate`      |`ec50`    |Zinc     |0.14 (0.012--0.30)    |0.090 (0.0049--0.23)  |
+|`plate`      |`f`       |Copper   |0.13 (0.0058--0.44)   |0.088 (0.0046--0.25)  |
+|`plate`      |`f`       |Zinc     |0.13 (0.0096--0.27)   |0.11 (0.0080--0.23)   |
+|`plate`      |`botgl`   |Copper   |0.63 (0.35--1.1)      |0.65 (0.39--1.1)      |
+|`plate`      |`botgl`   |Zinc     |0.31 (0.013--1.3)     |0.27 (0.013--1.1)     |
 |`plate`      |`topgl`   |Copper   |0.44 (0.32--0.65)     |0.45 (0.33--0.66)     |
-|`plate`      |`topgl`   |Zinc     |0.45 (0.33--0.65)     |0.46 (0.34--0.68)     |
-|`batch`      |`ec50`    |Both     |not fitted            |0.33 (0.15--0.88)     |
+|`plate`      |`topgl`   |Zinc     |0.45 (0.33--0.65)     |0.45 (0.33--0.65)     |
+|`batch`      |`ec50`    |Both     |not fitted            |0.33 (0.15--0.89)     |
 |`conc_group` |`ec50`    |Both     |not fitted            |0.21 (0.17--0.25)     |
 
 
 
 The separate fits estimate different plate SDs for the two metals on some
-parameters. For example, on `ec50` the SD is 0.28 (0.057--0.47)
-for copper and 0.14 (0.012--0.29) for zinc, and on
-`botgl` it is 0.63 (0.36--1.0) and
-0.30 (0.013--1.2). One SD
+parameters. For example, on `ec50` the SD is 0.28 (0.036--0.47)
+for copper and 0.14 (0.012--0.30) for zinc, and on
+`botgl` it is 0.63 (0.35--1.1) and
+0.31 (0.013--1.3). One SD
 per parameter for both metals would assume that the plates of one metal vary as
 much as those of the other, which these pairs of estimates suggest may not hold
 for these data. In the joint refit the plate SD on `ec50` is
-0.069 (0.0034--0.21) for copper and
-0.092 (0.0050--0.23) for zinc, and on `botgl`
-it is 0.66 (0.38--1.1) and
-0.28 (0.017--1.0).
+0.070 (0.0039--0.21) for copper and
+0.090 (0.0049--0.23) for zinc, and on `botgl`
+it is 0.65 (0.39--1.1) and
+0.27 (0.013--1.1).
 
 The metals keep separate curve parameters, and the batch deviation describes a condition of the date on which both were
 tested: the plates of both metals in a batch were dosed and read on one date,
@@ -1073,7 +1080,7 @@ with cells reactivated that day from the single batch of lyophilised cells used
 for every test [@luter2025]. A
 condition of that date (e.g. the state of the reactivated cells) would be
 expected to displace both metals' curves together. The
-batch SD on `ec50` is 0.33 (0.15--0.88), and five batches leave it poorly
+batch SD on `ec50` is 0.33 (0.15--0.89), and five batches leave it poorly
 determined (its interval spans a factor of
 6 from end to end). The median of copper's plate SD on `ec50` in the joint refit is 0.25 times that of its separate fit, so part of the difference in position that the copper fit attributed to plates appears to be attributed to batches here.
 
@@ -1086,17 +1093,17 @@ Table: **Table 9.** The EC10 and NSEC of copper and zinc at 15 minutes, in mg/L,
 
 |Toxicant |EC10, joint refit    |EC10, separate fits  |NSEC, joint refit     |NSEC, separate fits   |
 |:--------|:--------------------|:--------------------|:---------------------|:---------------------|
-|Copper   |0.033 (0.022--0.068) |0.034 (0.021--0.072) |0.020 (0.0086--0.055) |0.023 (0.0093--0.061) |
-|Zinc     |0.44 (0.32--0.77)    |0.50 (0.34--0.80)    |0.22 (0.073--0.51)    |0.26 (0.093--0.63)    |
+|Copper   |0.033 (0.022--0.068) |0.034 (0.020--0.072) |0.021 (0.0082--0.055) |0.023 (0.0083--0.060) |
+|Zinc     |0.44 (0.32--0.76)    |0.50 (0.35--0.81)    |0.21 (0.075--0.50)    |0.27 (0.095--0.65)    |
 
 
 
 The median EC10 of the joint refit is 0.033 mg/L for
 copper and 0.44 mg/L for zinc, against
 0.034 and 0.50 mg/L from the separate
-fits, and its median NSEC is 0.020 and
-0.22 mg/L, against 0.023 and
-0.26 mg/L (Table 9). The intervals of the joint refit are
+fits, and its median NSEC is 0.021 and
+0.21 mg/L, against 0.023 and
+0.27 mg/L (Table 9). The intervals of the joint refit are
 similar in width to those of the separate fits. Both sets of estimates are
 mixtures over each metal's observed plates, so their intervals include the
 differences between plates as well as the uncertainty in each plate's curve.
@@ -1154,9 +1161,9 @@ ratio_probs <- c(0.5, 0.025, 0.975)
 ratio_q <- rbind(lower = quantile(ratio_low, ratio_probs, type = ratio_type),
                  upper = quantile(ratio_high, ratio_probs, type = ratio_type))
 ratio_q
-#>           50%    2.5%    97.5%
-#> lower 13.4475 8.54042 20.43786
-#> upper 13.4475 8.54042 20.43786
+#>            50%     2.5%    97.5%
+#> lower 13.33639 8.482435 20.42329
+#> upper 13.33639 8.482435 20.42329
 ```
 
 
@@ -1182,7 +1189,7 @@ probability that
 zinc's EC10 exceeds copper's, one minus the `prob` of `prob_diff`, is
 more than 99.9 per cent. Both metals' EC10s are estimated in the same batch at
 95 per cent of the draws. Across all paired draws, their
-EC10s have a Spearman rank correlation of 0.59.
+EC10s have a Spearman rank correlation of 0.60.
 The ratio interval spans a factor of 2.4 between its bounds, narrower than the EC10 interval of copper and as wide as that of zinc, which span a factor of 3.2 for copper and 2.4 for zinc. The separate fits of `fits_tox` share no parameter, so a ratio
 formed from their draws could include no dependence between the metals.
 
@@ -1267,16 +1274,19 @@ R.version.string
 
 
 
-The fits with the horizontal dilution term set `adapt_delta = 0.99`. The fit of
-copper and zinc runs its chains for twice the default length, which keeps the
-chains of `ecxll5` for copper, the equation given most of copper's weight,
-within the R-hat limit of `screen_models()`. The other fits take `bnec()`'s defaults, four chains of
-10000 iterations with 8000 of warmup, and every fit is run under `seed = 228`.
-`bnec()`
-also raises `adapt_delta` from Stan's 0.8 to 0.99 for an equation whose mean a
-group-level term could place outside the family's support. Of the equations
-retained in the other fits with a group-level term, that applied to
-`nechorme`, `ecxhormebc4` and `nechorme4`, and the others sampled at 0.8. @luter2025 sampled their analysis of these data
+The single-plate fit without a group-level term, the fits with the horizontal
+dilution term, and plate structure C set `adapt_delta = 0.99`, and plate
+structure A sets 0.9. The
+fit of copper and zinc runs its chains for twice the default length, which keeps
+the chains of `ecxll5` for copper, the equation given most of copper's weight,
+within the R-hat limit of `screen_models()`. The other fits take `bnec()`'s
+default of four chains of 10000 iterations with 8000 of warmup, and every fit is
+run under `seed = 228`. Where a call does not set `adapt_delta`, `bnec()` raises
+it from Stan's 0.8 to 0.99 for an equation whose mean a group-level term could
+place outside the family's support. In the two fits with a group-level term that
+set no `adapt_delta`, the vertical dilution term on one plate and plate
+structure B, that applied to the retained equations `nechorme`, `nechorme4` and `ecxhormebc4`, and the
+others sampled at 0.8. @luter2025 sampled their analysis of these data
 for longer, at 20000 iterations with 19000 of warmup and `adapt_delta = 0.99`.
 The behaviour of nested `future` plans described under *Fitting the levels in
 parallel* was measured on R 4.6.1 with `future` 1.70.0.
