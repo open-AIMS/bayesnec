@@ -272,6 +272,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   check_syntactic_names(formula)
   # Refuse a supplied crf(x - 1) here too, before the refit is announced.
   check_crf_formula_operator(formula)
+  if (supplied_formula) check_joint_scale(formula, object$formula)
   weights <- crossed_weights(object)
   growth_set <- if (supplied_formula) get_model_from_formula(formula) else rownames(weights)
   survival_set <- if (supplied_formula) get_survival_from_formula(formula) else NULL
@@ -371,6 +372,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   # does: a supplied formula has not passed bnec_group()'s check.
   check_syntactic_names(formula)
   check_crf_formula_operator(formula)
+  if (supplied_formula) check_joint_scale(formula, object$formula)
   requested <- if (supplied_formula) get_model_from_formula(formula) else names(eq_weights)
   if (length(requested) == 1L) {
     models <- stats::setNames(rep(requested, n_lev), object$levels)
@@ -551,6 +553,38 @@ refuse_joint_removed_args <- function(dots) {
     stop("Name the equation in crf() in `formula` instead of passing `",
          paste(removed, collapse = "` or `"), "` to bnec_joint().",
          call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+#' Refuse a joint formula on a different response or predictor scale
+#'
+#' @param formula The supplied formula.
+#' @param original The factorised fit's formula.
+#' @return Invisibly code{TRUE}, or an error.
+#' @noRd
+check_joint_scale <- function(formula, original) {
+  expression_parts <- function(x) {
+    response <- hurdle_lhs_parts(formula.tools::lhs(x))$response
+    terms <- rhs_term_calls(formula.tools::rhs(x))
+    crf_terms <- Filter(function(term) is.call(term) &&
+                          identical(term[[1]], quote(crf)), terms)
+    if (length(crf_terms) != 1L) {
+      stop("A supplied `formula` for bnec_joint() must contain one crf()",
+           " term naming the equation to fit.", call. = FALSE)
+    }
+    predictor <- match.call(crf, crf_terms[[1]])$x
+    list(response = response, predictor = predictor)
+  }
+  old <- expression_parts(original)
+  new <- expression_parts(formula)
+  for (part in c("response", "predictor")) {
+    if (!identical(old[[part]], new[[part]])) {
+      stop("The supplied formula changes the ", part, " from `",
+           deparse1(old[[part]]), "` to `", deparse1(new[[part]]),
+           "`. Fit the grouped or hurdle model again on the new scale",
+           " before calling bnec_joint().", call. = FALSE)
+    }
   }
   invisible(TRUE)
 }

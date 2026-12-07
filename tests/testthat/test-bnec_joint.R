@@ -314,6 +314,33 @@ mock_group_fit <- function(weights) {
   )
 }
 
+test_that("a joint formula keeps the fitted response and predictor", {
+  grouped <- mock_group_fit(list(a = c(nec3param = 1),
+                                 b = c(nec3param = 1)))
+  hurdle <- mock_crossed()
+  for (object in list(grouped, hurdle)) {
+    messages <- character(0)
+    for (formula in list(y ~ crf(log(x), "nec3param"),
+                         other_y ~ crf(x, "nec3param"))) {
+      err <- withCallingHandlers(
+        tryCatch(bnec_joint(object, formula = formula),
+                 error = conditionMessage),
+        message = function(m) {
+          messages <<- c(messages, conditionMessage(m))
+          invokeRestart("muffleMessage")
+        }
+      )
+      expect_match(err, "Fit the grouped or hurdle model again on the new scale",
+                   fixed = TRUE)
+    }
+    expect_length(messages, 0L)
+  }
+  expect_error(bnec_joint(grouped, formula = y ~ 1),
+               "must contain one crf() term", fixed = TRUE)
+  expect_error(bnec_joint(hurdle, formula = y ~ 1),
+               "must contain one crf() term", fixed = TRUE)
+})
+
 # nec4param sums to 0.8 of the 2 available and nec3param to 0.7, so nothing
 # holds half, and the two levels favour different equations.
 spread_group_fit <- function() {
