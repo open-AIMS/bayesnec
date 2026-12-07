@@ -1,12 +1,4 @@
-#' Curve priors built on the data of each grouped level
-#'
-#' @param level_spec The grouped joint model specification.
-#' @param family The response family.
-#' @param predictor,response The checked model-frame values.
-#' @param prior_type,asymptote_observed,predictor_scale,x_control,
-#'   x_control_fitted Arguments used to build the original priors.
-#' @return A named list of prior sets, one per level.
-#' @noRd
+# Rebuild each level so an equation removed by screening still has a prior.
 joint_level_priors <- function(level_spec, family, predictor, response,
                                prior_type, asymptote_observed,
                                predictor_scale, x_control,
@@ -32,11 +24,7 @@ joint_level_priors <- function(level_spec, family, predictor, response,
   out
 }
 
-#' Effective prior row for one curve parameter in a separate fit
-#' @param priors The level's applied or reconstructed priors.
-#' @param nlpar The curve parameter name.
-#' @return A one-row data frame.
-#' @noRd
+# A supplied Intercept prior overrides the nlpar-wide row.
 joint_curve_prior_row <- function(priors, nlpar) {
   p <- blank_bounds_to_na(as.data.frame(priors))
   p <- p[p$class == "b" & p$nlpar == nlpar & !nzchar(p$dpar) &
@@ -49,10 +37,7 @@ joint_curve_prior_row <- function(priors, nlpar) {
   p[if (length(intercept)) intercept[[1]] else 1L, , drop = FALSE]
 }
 
-#' The bounds of one vector containing all levels' coefficients
-#' @param rows One effective prior row per level.
-#' @return A named numeric vector; NA means no bound on that side.
-#' @noRd
+# brms bounds the whole vector, so use the union of the level bounds.
 joint_union_bounds <- function(rows) {
   bounds <- vapply(c("lb", "ub"), function(side) {
     values <- vapply(rows, function(row) {
@@ -64,18 +49,12 @@ joint_union_bounds <- function(rows) {
   bounds
 }
 
-#' Add one brms prior row, preserving its prior class
-#' @param priors An existing brmsprior or NULL.
-#' @param value A prior distribution string.
-#' @param ... Arguments to brms::prior_string().
-#' @return A brmsprior.
-#' @noRd
+
 joint_add_prior <- function(priors, value, ...) {
   row <- brms::prior_string(value, ...)
   if (is.null(priors) || nrow(priors) == 0L) row else priors + row
 }
 
-#' @noRd
 joint_recorded_prior <- function(object, model) {
   fit <- if (is_bayesmanecfit(object)) {
     if (model %in% names(object$mod_fits)) object$mod_fits[[model]]
@@ -84,7 +63,6 @@ joint_recorded_prior <- function(object, model) {
   fit$call_args$prior
 }
 
-#' @noRd
 joint_recorded_disp_prior <- function(object, model, family) {
   fit <- if (is_bayesmanecfit(object)) {
     selected <- if (model %in% names(object$mod_fits)) model else
@@ -98,7 +76,7 @@ joint_recorded_disp_prior <- function(object, model, family) {
   p[1L, , drop = FALSE]
 }
 
-#' @noRd
+# The growth prior can differ when only survivors inform its distribution.
 joint_hurdle_priors <- function(priors, source, family, predictor, response,
                                 prior_type, asymptote_observed,
                                 predictor_scale, x_control,
@@ -167,7 +145,7 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
   priors
 }
 
-#' @noRd
+# A group-specific row preserves an old term beside a new one.
 joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
                                       formula, data, family, user_df = NULL) {
   if (is.null(source_fit$formula) || is.null(source_fit$data)) return(priors)
