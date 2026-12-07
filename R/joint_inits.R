@@ -201,7 +201,6 @@ joint_start_values <- function(init, source, formula, data, family, priors,
                                   chains = records))
 }
 
-#' @noRd
 joint_random_starts <- function(declarations) {
   out <- list()
   for (name in names(declarations)) {
@@ -224,10 +223,8 @@ joint_random_starts <- function(declarations) {
   out
 }
 
-#' @noRd
 joint_start_key <- function(name, index) paste0(name, "[", index, "]")
 
-#' @noRd
 joint_draw_value <- function(fit, draw, parameter) {
   if (is.null(fit)) return(NA_real_)
   names <- c(paste0("b_", parameter, "_Intercept"),
@@ -237,7 +234,6 @@ joint_draw_value <- function(fit, draw, parameter) {
   as.numeric(fit$draws[[found[[1]]]][[draw]])
 }
 
-#' @noRd
 joint_source_parameter <- function(source, parameter) {
   if (identical(source$route, "hurdle") && startsWith(parameter, "hu")) {
     substring(parameter, 3)
@@ -246,7 +242,6 @@ joint_source_parameter <- function(source, parameter) {
   }
 }
 
-#' @noRd
 joint_fixed_sources <- function(source, parameter, index, n, fits, draws) {
   if (identical(source$route, "hurdle")) {
     label <- if (startsWith(parameter, "hu")) "survival" else "growth"
@@ -278,7 +273,6 @@ joint_fixed_sources <- function(source, parameter, index, n, fits, draws) {
   values[is.finite(values)]
 }
 
-#' @noRd
 joint_stan_parameters <- function(code, data) {
   lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
   first <- which(trimws(lines) == "parameters {")[[1]]
@@ -321,7 +315,6 @@ joint_stan_parameters <- function(code, data) {
   out
 }
 
-#' @noRd
 joint_stan_groups <- function(formula, family, sdata, data) {
   formula$family <- brms::brmsfamily(tolower(family$family),
                                      link = family$link)
@@ -364,7 +357,6 @@ joint_stan_groups <- function(formula, family, sdata, data) {
   out
 }
 
-#' @noRd
 joint_group_sources <- function(source, fits, by, parameter = "",
                                 by_var = NULL) {
   labels <- names(fits)[!vapply(fits, is.null, logical(1))]
@@ -375,7 +367,6 @@ joint_group_sources <- function(source, fits, by, parameter = "",
   if (identical(by_var, source$group_var)) intersect(labels, by) else labels
 }
 
-#' @noRd
 joint_group_sd <- function(fit, draw, group, parameter) {
   if (is.null(fit) || is.null(fit$variation[[group]]$sd)) return(NA_real_)
   sd <- fit$variation[[group]]$sd
@@ -384,7 +375,6 @@ joint_group_sd <- function(fit, draw, group, parameter) {
   as.numeric(sd[draw, column])
 }
 
-#' @noRd
 joint_group_effect <- function(fit, draw, group, label, parameter) {
   if (is.null(fit) || is.null(fit$effects[[group]])) return(NA_real_)
   effect <- fit$effects[[group]]
@@ -394,7 +384,6 @@ joint_group_effect <- function(fit, draw, group, label, parameter) {
   as.numeric(effect[draw, level, column])
 }
 
-#' @noRd
 joint_group_cholesky <- function(source, fits, draws, meta, n_terms) {
   for (label in joint_group_sources(source, fits, "")) {
     cor <- fits[[label]]$variation[[meta$group]]$cor
