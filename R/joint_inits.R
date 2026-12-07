@@ -341,14 +341,15 @@ joint_stan_groups <- function(formula, family, sdata, data) {
     labels <- vapply(seq_len(sdata[[paste0("N_", k)]]), function(i) {
       unique(as.character(data[[group]][j == i]))[[1]]
     }, character(1))
+    # Jby_k has one entry per group level, while J_k has one per observation.
     jby <- sdata[[paste0("Jby_", k)]]
-    by_labels <- if (is.null(jby)) "" else vapply(
-      seq_len(sdata[[paste0("Nby_", k)]]), function(i) {
-        unique(as.character(data[[by_var]][jby == i]))[[1]]
-      }, character(1))
     group_by <- if (is.null(jby)) rep("", length(labels)) else
       vapply(seq_along(labels), function(i) {
         unique(as.character(data[[by_var]][j == i]))[[1]]
+      }, character(1))
+    by_labels <- if (is.null(jby)) "" else vapply(
+      seq_len(sdata[[paste0("Nby_", k)]]), function(i) {
+        group_by[jby == i][[1]]
       }, character(1))
     out[[as.character(k)]] <- list(group = group, by_var = by_var,
                                    by_labels = by_labels,

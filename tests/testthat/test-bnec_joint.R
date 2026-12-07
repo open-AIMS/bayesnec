@@ -1301,6 +1301,22 @@ test_that("a grouped joint refit starts each level at its own posterior draw", {
   }
 })
 
+test_that("a split group term reads its by levels from data sorted by level", {
+  d <- data.frame(
+    site = factor(rep(c("a", "b"), c(12, 18))),
+    plate = factor(c(rep(paste0("a", 1:3), each = 4),
+                     rep(paste0("b", 1:3), each = 6))),
+    y = 1)
+  formula <- brms::bf(y ~ top, top ~ 0 + site + (1 | gr(plate, by = site)),
+                      nl = TRUE)
+  sdata <- brms::make_standata(formula, d, family = gaussian())
+  groups <- joint_stan_groups(formula, gaussian(), sdata, d)
+  expect_length(groups, 1L)
+  expect_identical(groups[[1]]$by_labels, c("a", "b"))
+  expect_identical(groups[[1]]$group_by, rep(c("a", "b"), each = 3))
+  expect_identical(groups[[1]]$labels, c(paste0("a", 1:3), paste0("b", 1:3)))
+})
+
 test_that("a missing level posterior leaves its current starts in place", {
   skip_on_cran()
   f <- joint_gate_fixture()
