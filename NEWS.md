@@ -107,13 +107,12 @@
   includes an `ogl()` intercept or observed-level deviation and the
   non-zero probability of a zero-inflated count fit. The function warns that
   its meaning has changed. For a declining equation without `bot` it measures
-  towards 0; the constant `ecxflat` curve ends at `top`. The
-  quantity 2.1.3.1 reported,
-  from the top of the fitted curve to its lowest point, is now `type =
-  "range"`, measured from the control. `type = "relative"` is an error for an
-  declining equation without `bot` on a family unbounded below, such as `nec3param` on a
-  gaussian response. The same applies to `compare_estimates()` and
-  `compare_posterior()` (#195, #578, #628, #629).
+  towards 0; the constant `ecxflat` curve ends at `top`. The quantity 2.1.3.1
+  reported, from the top of the fitted curve to its lowest point, is now
+  `type = "range"`, measured from the control. `type = "relative"` is an error
+  for a declining equation without `bot` on a family unbounded below, such as
+  `nec3param` on a gaussian response. The same applies to
+  `compare_estimates()` and `compare_posterior()` (#195, #578, #628, #629).
 
 - The `ecnsec_relativeP` attribute of `nsec()` is the percent effect at each
   draw's own NSEC measured from the control, and equals `ecnsec()` under

@@ -613,9 +613,8 @@ ecx_asymptote <- function(object, type, dpar = NULL) {
     if (fitted_par %in% pforms) limit_draws <- read_par(fitted_par)
     if ("ogl" %in% pforms) offset <- read_par("ogl")
   } else {
-  # A joint refit level names its coefficient b_bot_<group_var><level>, which
-  # the b_bot_Intercept read below does not find. Without this branch such a
-  # level would be measured towards 0 instead of bot, without an error.
+    # A joint refit level names bot by its group and level, not Intercept.
+    # Reading the population coefficient would miss that level's limit.
     if (inherits(object, "bayesnecjointlevel")) {
       limit_draws <- joint_level_draws(object, limit_par)
     } else {
