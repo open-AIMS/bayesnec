@@ -529,9 +529,13 @@ the same call returns.
   control recorded at fitting or given as `bnec_joint(x_control = )`, or else
   from its lowest concentration. `prior_type`, `asymptote_observed` and
   `predictor_scale` are taken from the fit unless supplied, and an argument
-  that applies only to the other kind of fit is refused. See `?bnec_joint`
+  that applies only to the other kind of fit is refused. Each chain starts
+  shared parameters from a different posterior draw of the earlier fit;
+  parameters without a counterpart retain their usual starts. A supplied
+  formula must retain the response variable and the `crf()` predictor
+  expression of that fit. See `?bnec_joint`
   and the article [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#382, #388, #448, #500, #516, #557, #578).
+  (#382, #388, #448, #500, #516, #557, #578, #632).
 
 - A `bayesnecjointfit` has explicit methods for its shared posterior, and a
   method that returns one result per fit returns one per level. Its internal

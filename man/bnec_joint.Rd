@@ -46,7 +46,10 @@ fit cannot include, for example a group-level term. A single equation in
 \code{crf(..., survival = )} names the survival equation. A set or group
 selects the highest-weighted equation among those fitted in \code{object}.
 Without \code{formula}, the highest-weighted equation is chosen for each
-block or level from the full set in \code{object}.}
+block or level from the full set in \code{object}. A supplied formula must
+contain \code{crf()} and keep the response variable and predictor expression
+used in \code{object}. It may change other terms, including leaving out
+\code{cens()}.}
 
 \item{prior_type, asymptote_observed, predictor_scale}{The arguments of
 \code{\link{bnec}} that build the default priors. Each defaults to the value
@@ -116,6 +119,15 @@ For either class, the default priors are built with the
 fit made with \code{asymptote_observed = FALSE} is therefore refitted under
 the same declaration. The recorded control concentration is carried over;
 priors and brms control arguments are defaults again unless supplied.
+Each chain starts from a different posterior draw of the earlier fit for
+every parameter shared with the joint model. A parameter without a fitted
+counterpart keeps its usual initial value. Where a draw falls outside a
+bound of the joint model, that element also keeps its usual initial value.
+A supplied \code{init} takes precedence; it is refused where the grouped
+levels favour different equations, as those parameters are renamed.
+The returned object's \code{init_source} records the source draw at each
+level or hurdle block, the mapped and retained elements, and any values
+excluded by a joint bound.
 
 A \code{disp()} term in the formula held in \code{object} is kept, and in
 the joint model it applies to the dispersion parameter of the positive

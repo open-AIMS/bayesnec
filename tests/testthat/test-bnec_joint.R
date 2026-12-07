@@ -134,6 +134,47 @@ test_that("bnec_joint() keeps hgl() in a hurdle refit", {
   expect_match(deparse1(joint$pforms$nec), "(1 | tank)", fixed = TRUE)
 })
 
+hurdle_start_fixture <- local({
+  cached <- NULL
+  function() {
+    if (!is.null(cached)) return(cached)
+    set.seed(632)
+    x <- rep(seq(0.1, 3, length.out = 10), each = 4)
+    alive <- stats::rbinom(length(x), 1, 1 / (1 + exp(-3 + 1.2 * x)))
+    mean_y <- 2 / (1 + exp(1.3 * (x - 1.5))) + 0.2
+    y <- ifelse(alive, stats::rgamma(length(x), shape = 10,
+                                    rate = 10 / mean_y), 0)
+    data <- data.frame(x = x, y = y)
+    earlier <- suppressWarnings(suppressMessages(
+      bnec_hurdle(y ~ crf(x, "nec3param", survival = "ecxexp"),
+                  data = data, family_growth = "Gamma",
+                  iter = 400, warmup = 200, chains = 2, seed = 632,
+                  refresh = 0)
+    ))
+    joint <- suppressWarnings(suppressMessages(
+      bnec_joint(earlier, iter = 400, warmup = 200, chains = 2,
+                 seed = 633, refresh = 0)
+    ))
+    cached <<- list(earlier = earlier, joint = joint)
+    cached
+  }
+})
+
+test_that("hurdle starts map growth and survival separately", {
+  skip_on_cran()
+  f <- hurdle_start_fixture()
+  expect_identical(f$joint$init_source$route, "hurdle")
+  for (i in seq_along(f$joint$init)) {
+    draw <- f$joint$init_source$chains[[i]]$draws
+    growth <- brms::as_draws_df(f$earlier$growth$fit)
+    survival <- brms::as_draws_df(f$earlier$survival$fit)
+    expect_equal(as.numeric(f$joint$init[[i]]$b_top),
+                 growth$b_top_Intercept[[draw[["growth"]]]])
+    expect_equal(as.numeric(f$joint$init[[i]]$b_hutop),
+                 survival$b_top_Intercept[[draw[["survival"]]]])
+  }
+})
+
 test_that("a factorised censored survivor is marked for a joint likelihood", {
   o <- mock_disp_crossed(
     'y | cens(censor) ~ crf(x, c("nec3param", "ecx4param"))', "Gamma"
@@ -955,6 +996,76 @@ joint_gate_fixture <- local({
   }
 })
 
+test_that("a grouped joint refit starts each level at its own posterior draw", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  record <- f$joint$init_source
+  expect_identical(record$origin, "posterior")
+  expect_identical(record$route, "grouped")
+  expect_equal(length(record$chains), 2L)
+  expect_false(identical(record$chains[[1]]$draws,
+                         record$chains[[2]]$draws))
+  for (chain in seq_along(f$joint$init)) {
+    for (i in seq_along(f$joint$levels)) {
+      level <- f$joint$levels[[i]]
+      selected <- record$chains[[chain]]$draws[[level]]
+      old <- brms::as_draws_df(f$grouped$fits[[level]]$fit)
+      for (p in c("top", "beta", "nec")) {
+        expected <- old[[paste0("b_", p, "_Intercept")]][[selected]]
+        expect_equal(as.numeric(f$joint$init[[chain]][[paste0("b_", p)]][i]),
+                     expected)
+      }
+      expect_equal(as.numeric(f$joint$init[[chain]]$b_phi[i]),
+                   log(old$phi[[selected]]))
+    }
+    expect_setequal(record$chains[[chain]]$mapped,
+                    c(paste0("b_top[", 1:2, "]"),
+                      paste0("b_beta[", 1:2, "]"),
+                      paste0("b_nec[", 1:2, "]"),
+                      paste0("b_phi[", 1:2, "]")))
+  }
+})
+
+test_that("a missing level posterior leaves its current starts in place", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  source <- list(route = "grouped", fits = list(a = f$grouped$fits$a$fit,
+                                                b = NULL),
+                 levels = f$joint$levels, tags = NULL, group_var = "site")
+  current <- f$joint$init
+  out <- joint_start_values(current, source, f$joint$fit$formula,
+                            f$joint$fit$data, f$joint$fit$family,
+                            f$joint$fit$prior, seed = 17)
+  expect_identical(out$init[[1]]$b_top[2], current[[1]]$b_top[2])
+  expect_true("b_top[2]" %in% out$record$chains[[1]]$kept)
+  expect_true("b_top[1]" %in% out$record$chains[[1]]$mapped)
+  user <- list(list(b_top = as.array(c(0.8, 0.7))))
+  chosen <- joint_start_values(user, source, f$joint$fit$formula,
+                               f$joint$fit$data, f$joint$fit$family,
+                               f$joint$fit$prior, supplied = TRUE)
+  expect_identical(chosen$init, user)
+  expect_identical(chosen$record$origin, "user")
+})
+
+test_that("a posterior value outside a joint bound keeps the current start", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  source <- list(route = "grouped",
+                 fits = lapply(f$grouped$fits, `[[`, "fit"),
+                 levels = f$joint$levels, tags = NULL, group_var = "site")
+  current <- f$joint$init
+  current[[1]]$b_top[] <- 0.0005
+  prior <- brms::set_prior("normal(0, 1)", nlpar = "top", ub = 0.001)
+  out <- joint_start_values(current, source, f$joint$fit$formula,
+                            f$joint$fit$data, f$joint$fit$family,
+                            prior, seed = 19)
+  expect_equal(as.numeric(out$init[[1]]$b_top), c(0.0005, 0.0005))
+  expect_setequal(out$record$chains[[1]]$outside_bounds,
+                  c("b_top[1]", "b_top[2]"))
+  expect_true(all(c("b_top[1]", "b_top[2]") %in%
+                    out$record$chains[[1]]$kept))
+})
+
 test_that("the joint refit carries a coefficient per level", {
   skip_on_cran()
   f <- joint_gate_fixture()
@@ -1261,6 +1372,27 @@ composed_gate_fixture <- local({
     )
     cached <<- list(data = d, joint = joint, singles = singles)
     cached
+  }
+})
+
+test_that("composed level names map back to their fitted equations", {
+  skip_on_cran()
+  f <- composed_gate_fixture()
+  source <- list(route = "grouped",
+                 fits = lapply(f$singles, `[[`, "fit"),
+                 levels = f$joint$levels,
+                 tags = f$joint$level_spec$tags,
+                 group_var = "site")
+  mapped <- joint_start_values(f$joint$init, source,
+                               f$joint$fit$formula, f$joint$fit$data,
+                               f$joint$fit$family, f$joint$fit$prior,
+                               seed = 11)
+  for (level in f$joint$levels) {
+    draw <- mapped$record$chains[[1]]$draws[[level]]
+    old <- brms::as_draws_df(f$singles[[level]]$fit)
+    tag <- f$joint$level_spec$tags[[level]]
+    expect_equal(as.numeric(mapped$init[[1]][[paste0("b_top", tag)]]),
+                 old$b_top_Intercept[[draw]])
   }
 })
 
