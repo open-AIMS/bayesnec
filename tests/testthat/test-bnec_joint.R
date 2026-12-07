@@ -1041,6 +1041,23 @@ test_that("level dispersion keeps the source prior on its original scale", {
   expect_false(grepl("shape = exp(shape)", code, fixed = TRUE))
 })
 
+test_that("level dispersion retains a grouped hurdle family's survival link", {
+  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
+  g$data$y <- c(2, 1, 0, 0)
+  g$family <- validate_family("hurdle_gamma")
+  captured <- new.env()
+  local_mocked_bindings(
+    fit_bayesnec = function(formula, data, model, brm_args, ...) {
+      captured$family <- brm_args$family
+      stop("fit reached")
+    },
+    .package = "bayesnec"
+  )
+  expect_error(suppressMessages(bnec_joint(g)), "fit reached")
+  expect_identical(captured$family$link_shape, "identity")
+  expect_identical(captured$family$link_hu, "identity")
+})
+
 test_that("the composed grid carries an indicator column per level", {
   cs <- composed_spec()
   fake <- list(data = cs$data, family = cs$family)

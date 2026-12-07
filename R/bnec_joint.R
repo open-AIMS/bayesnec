@@ -449,6 +449,10 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   family <- unmark_family(validate_family(object$family))
   if (isTRUE(disp_by_level) && has_disp_par(family)) {
     links <- list(family = canonical_fam_tag(family), link = family$link)
+    for (name in grep("^link_", names(formals(brms::brmsfamily)),
+                      value = TRUE)) {
+      if (!is.null(family[[name]])) links[[name]] <- family[[name]]
+    }
     links[[paste0("link_", disp_dpar(family))]] <- "identity"
     family <- do.call(brms::brmsfamily, links)
   }
