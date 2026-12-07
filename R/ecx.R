@@ -653,8 +653,8 @@ ecx_asymptote <- function(object, type, dpar = NULL) {
                       (1 - limit_draws + limit_draws * exp(offset)),
                     none = mean_scale(object, limit_draws + offset))
   }
-  if (object$fit$family$family %in%
-      c("zero_inflated_poisson", "zero_inflated_negbinomial")) {
+  if (any(object$fit$family$family %in%
+          c("zero_inflated_poisson", "zero_inflated_negbinomial"))) {
     # zi is one constant per draw; the ECx curve is (1 - zi) times mu.
     zi <- as.numeric(as_draws_df(object$fit)[["zi"]])
     floor <- (1 - zi) * floor
