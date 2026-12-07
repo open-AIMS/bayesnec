@@ -531,7 +531,8 @@ the same call returns.
   `predictor_scale` are taken from the fit unless supplied, and an argument
   that applies only to the other kind of fit is refused. Each level's or
   hurdle block's curve prior is rebuilt on its own data, including a user
-  prior supplied to the earlier fit. Shared and new terms keep pooled
+  prior supplied to the earlier fit. A dispersion fitted per level keeps
+  that level's prior on its original scale. Shared and new terms keep pooled
   defaults; a prior supplied to `bnec_joint()` takes precedence. For one
   equation across levels, brms uses the union of their bounds. Each chain starts
   shared parameters from a different posterior draw of the earlier fit;

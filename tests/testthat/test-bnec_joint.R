@@ -976,6 +976,33 @@ test_that("hurdle growth and survival use their component priors", {
                          joint_curve_prior_row(result, "nec")$prior))
 })
 
+test_that("level dispersion keeps the source prior on its original scale", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  spec$disp <- TRUE
+  spec$source_disp_priors <- list(
+    a = as.data.frame(brms::prior(gamma(2, 3), class = "shape", lb = 0)),
+    b = as.data.frame(brms::prior(gamma(4, 5), class = "shape", lb = 0)))
+  family <- brms::brmsfamily("Gamma", link = "identity",
+                              link_shape = "identity")
+  out <- add_level_defaults(list(prior = fixture$pooled, init = "random"),
+                            spec, family, d$y, predictor = d$x)
+  pr <- as.data.frame(out$prior)
+  shape <- pr[pr$class == "b" & pr$dpar == "shape", ]
+  expect_identical(shape$prior[shape$coef == "sitea"], "gamma(2, 3)")
+  expect_identical(shape$prior[shape$coef == "siteb"], "gamma(4, 5)")
+  expect_equal(as.numeric(shape$lb[!nzchar(shape$coef)]), 0)
+  f <- bnf(y ~ crf(x, "ecxll5"))
+  bf <- wrangle_model_formula("ecxll5", f, model.frame(f, d), family,
+                              level_spec = spec)
+  code <- brms::make_stancode(bf, d, family = family, prior = out$prior)
+  expect_match(code, "vector<lower=0>[K_shape] b_shape", fixed = TRUE)
+  expect_match(code, "gamma_lpdf(b_shape[1] | 2, 3)", fixed = TRUE)
+  expect_match(code, "gamma_lpdf(b_shape[2] | 4, 5)", fixed = TRUE)
+  expect_false(grepl("shape = exp(shape)", code, fixed = TRUE))
+})
+
 test_that("the composed grid carries an indicator column per level", {
   cs <- composed_spec()
   fake <- list(data = cs$data, family = cs$family)

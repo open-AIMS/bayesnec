@@ -127,6 +127,8 @@ best_crossed <- function(object) {
 #' the same declaration. The recorded control concentration is carried over.
 #' Each separate curve parameter takes the prior built on its component or
 #' level's observations, including a prior supplied for that earlier fit.
+#' A dispersion given a value per level takes that level's dispersion prior
+#' on its original scale.
 #' Shared parameters and new terms take defaults built on the pooled data.
 #' A \code{prior} supplied here takes precedence. The composed grouped route
 #' accepts its tagged parameter names, such as \code{topCuLv1}; its
