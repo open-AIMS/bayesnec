@@ -95,6 +95,7 @@ capture_joint_call <- function(env = parent.frame()) {
       captured$formula <- formula
       captured$data <- data
       captured$family <- family
+      captured$dots <- list(...)
       invisible(NULL)
     },
     .package = "bayesnec", .env = env
@@ -132,6 +133,47 @@ test_that("bnec_joint() keeps hgl() in a hurdle refit", {
   joint <- make_brmsformula(captured$formula, captured$data,
                             family = validate_family(captured$family))[[1]]
   expect_match(deparse1(joint$pforms$nec), "(1 | tank)", fixed = TRUE)
+})
+
+test_that("hurdle starts map growth and survival separately", {
+  growth <- manec_example$mod_fits[["nec4param"]]$fit
+  survival <- manec_example$mod_fits[["ecx4param"]]$fit
+  growth$family <- validate_family("Gamma")
+  old <- mock_crossed()
+  old$growth <- structure(list(model = "nec4param", fit = growth),
+                          class = c("bayesnecfit", "bnecfit"))
+  old$survival <- structure(list(model = "ecx4param", fit = survival),
+                            class = c("bayesnecfit", "bnecfit"))
+  old$formula <- bnf(y ~ crf(x, "nec4param", survival = "ecx4param"))
+  old$data <- nec_data[, c("x", "y")]
+  old$data$y[old$data$x > 2.5] <- 0
+  captured <- capture_joint_call()
+  suppressMessages(bnec_joint(old))
+  source <- captured$dots$.bayesnec_joint_source
+  expect_identical(source$route, "hurdle")
+  expect_identical(source$fits$growth, growth)
+  expect_identical(source$fits$survival, survival)
+  formula <- make_brmsformula(captured$formula, captured$data,
+                              family = validate_family("hurdle_gamma"))[[1]]
+  init <- rep(list(list(b_top = as.array(1), b_hutop = as.array(1))), 2)
+  mapped <- joint_start_values(init, source, formula, captured$data,
+                               validate_family("hurdle_gamma"), NULL,
+                               seed = 632)
+  for (i in seq_along(mapped$init)) {
+    draw <- mapped$record$chains[[i]]$draws
+    expect_equal(as.numeric(mapped$init[[i]]$b_top),
+                 brms::as_draws_df(growth)$b_top_Intercept[[draw[["growth"]]]])
+    expect_equal(as.numeric(mapped$init[[i]]$b_hutop),
+                 brms::as_draws_df(survival)$b_top_Intercept[[draw[["survival"]]]])
+  }
+})
+
+test_that("an inherited hurdle control still uses recorded priors", {
+  o <- mock_disp_crossed(y ~ crf(x, "nec3param"), "Gamma")
+  o$growth$mod_fits[[1]]$call_args <- list(x_control = 1)
+  captured <- capture_joint_call()
+  suppressMessages(bnec_joint(o))
+  expect_true(captured$dots$.bayesnec_joint_source$reuse_applied_prior)
 })
 
 test_that("a factorised censored survivor is marked for a joint likelihood", {
@@ -314,6 +356,38 @@ mock_group_fit <- function(weights) {
   )
 }
 
+test_that("a joint formula keeps the fitted response and predictor", {
+  grouped <- mock_group_fit(list(a = c(nec3param = 1),
+                                 b = c(nec3param = 1)))
+  hurdle <- mock_crossed()
+  for (object in list(grouped, hurdle)) {
+    messages <- character(0)
+    for (formula in list(y ~ crf(log(x), "nec3param"),
+                         other_y ~ crf(x, "nec3param"))) {
+      err <- withCallingHandlers(
+        tryCatch(bnec_joint(object, formula = formula),
+                 error = conditionMessage),
+        message = function(m) {
+          messages <<- c(messages, conditionMessage(m))
+          invokeRestart("muffleMessage")
+        }
+      )
+      expect_match(err, "Fit the grouped or hurdle model again on the new scale",
+                   fixed = TRUE)
+      if (identical(formula[[2]], quote(other_y))) {
+        expect_match(err, "response from `y` to `other_y`", fixed = TRUE)
+      } else {
+        expect_match(err, "predictor from `x` to `log(x)`", fixed = TRUE)
+      }
+    }
+    expect_length(messages, 0L)
+  }
+  expect_error(bnec_joint(grouped, formula = y ~ 1),
+               "must contain one crf() term", fixed = TRUE)
+  expect_error(bnec_joint(hurdle, formula = y ~ 1),
+               "must contain one crf() term", fixed = TRUE)
+})
+
 # nec4param sums to 0.8 of the 2 available and nec3param to 0.7, so nothing
 # holds half, and the two levels favour different equations.
 spread_group_fit <- function() {
@@ -386,15 +460,23 @@ test_that("a group-level term is refused where the equations differ", {
                        collapse = "")))
 })
 
-test_that("prior and init are refused where the equations differ", {
-  # Composed fits use internal per-level parameter names. Priors and initial
-  # values written for ordinary curve parameters do not name those coefficients.
+test_that("a composed refit accepts tagged priors but refuses init", {
   g <- spread_group_fit()
-  expect_error(bnec_joint(g, prior = brms::prior(normal(0, 1), nlpar = "top")),
-               "cannot be supplied where the levels favour different")
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  captured <- new.env()
+  local_mocked_bindings(
+    fit_bayesnec = function(formula, data, model, brm_args, ...) {
+      captured$brm_args <- brm_args
+      stop("fit reached")
+    },
+    .package = "bayesnec"
+  )
+  tagged <- brms::prior(normal(0, 1), nlpar = "topaLv1")
+  expect_error(suppressMessages(bnec_joint(g, prior = tagged)), "fit reached")
+  expect_identical(captured$brm_args$prior, tagged)
   expect_error(bnec_joint(g, init = list(list(b_top = 0.5))),
                "cannot be supplied where the levels favour different")
-  # and both are accepted again once one equation is forced everywhere
+  # A direct init can still name the coefficients of a single equation.
   expect_false(grepl("cannot be supplied", paste(capture_messages(try(
     bnec_joint(g, formula = y ~ crf(x, "nec3param"), init = list(list(b_top = 0.5))),
     silent = TRUE)), collapse = "")))
@@ -609,7 +691,8 @@ composed_spec <- function(models = list(a = "nec3param", b = "ecxll5"),
   cd <- compose_level_data(f, d, c("a", "b"), "site")
   spec <- list(group_var = "site", levels = c("a", "b"), models = models,
                composed = TRUE, disp = disp, tags = cd$tags, inds = cd$inds,
-               x_ref = cd$x_ref)
+               x_ref = cd$x_ref, groups = cd$data$site,
+               source_priors = list(a = NULL, b = NULL))
   list(data = cd$data, formula = f, spec = spec,
        family = validate_family("beta"))
 }
@@ -653,7 +736,8 @@ test_that("three levels with colliding stems compose to a valid model", {
                models = stats::setNames(
                  list("nec3param", "ecxll5", "nechormepwr01"), levs),
                composed = TRUE, disp = TRUE, tags = cd$tags, inds = cd$inds,
-               x_ref = cd$x_ref)
+               x_ref = cd$x_ref, groups = cd$data$site,
+               source_priors = stats::setNames(vector("list", 3), levs))
   fam <- validate_family("beta")
   bff <- wrangle_model_formula("nec3param", f, model.frame(f, data = cd$data),
                                fam, level_spec = spec)
@@ -721,6 +805,7 @@ test_that("an indicator column that would overwrite the data is refused", {
 
 test_that("a composed level takes its own equation's priors and inits", {
   cs <- composed_spec()
+  cs$data$y[cs$data$site == "b"] <- cs$data$y[cs$data$site == "b"] / 2
   brm_args <- list(chains = 2, seed = 1)
   out <- suppressMessages(
     add_level_defaults(brm_args, cs$spec, cs$family, cs$data$y,
@@ -732,10 +817,6 @@ test_that("a composed level takes its own equation's priors and inits", {
   expect_setequal(pr$nlpar[nzchar(pr$nlpar)],
                   c("topaLv1", "betaaLv1", "necaLv1",
                     "botbLv2", "topbLv2", "betabLv2", "ec50bLv2", "fbLv2"))
-  # Derived once per equation over the whole response, so the two levels' top
-  # rows state the same prior: the levels are exchangeable a priori.
-  expect_equal(pr$prior[pr$nlpar == "topaLv1"],
-               pr$prior[pr$nlpar == "topbLv2"])
   # And the bounds are the equation's own.
   expect_equal(pr$lb[pr$nlpar == "topaLv1"], "0")
   expect_equal(length(out$init), 2L)
@@ -761,6 +842,251 @@ test_that("a composed joint refit takes the declaration (#516)", {
   }
   expect_equal(as.numeric(nec_ub(TRUE)), max(cs$data$x))
   expect_true(is.na(nec_ub(FALSE)) || !nzchar(nec_ub(FALSE)))
+})
+
+joint_prior_fixture <- function() {
+  d <- expand.grid(site = c("a", "b"), x = c(0.1, 0.2, 0.5, 1, 2),
+                   replicate = 1:2)
+  d$site <- factor(d$site, levels = c("a", "b"))
+  d$x[d$site == "b"] <- 2 * d$x[d$site == "b"]
+  d$y <- ifelse(d$site == "a", 2, 20) / (1 + d$x)
+  family <- validate_family("Gamma")
+  spec <- list(group_var = "site", levels = levels(d$site),
+               models = list(a = "ecxll5", b = "ecxll5"),
+               nlpars = names(bf_ecxll5[[2]]), composed = FALSE,
+               disp = FALSE, groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
+  pooled <- define_prior("ecxll5", family, d$x, d$y)
+  list(data = d, family = family, spec = spec, pooled = pooled)
+}
+
+test_that("same-equation curves use the levels' own priors and union bounds", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  result <- add_level_defaults(
+    list(prior = fixture$pooled, init = "random"), fixture$spec,
+    fixture$family, d$y, predictor = d$x)
+  pr <- as.data.frame(result$prior)
+  for (level in fixture$spec$levels) {
+    rows <- d$site == level
+    own <- define_prior("ecxll5", fixture$family, d$x[rows], d$y[rows])
+    for (name in fixture$spec$nlpars) {
+      expected <- joint_curve_prior_row(own, name)$prior[[1]]
+      actual <- pr$prior[pr$nlpar == name &
+                           pr$coef == paste0("site", level)]
+      expect_identical(actual, expected)
+    }
+  }
+  own_a <- joint_curve_prior_row(
+    define_prior("ecxll5", fixture$family, d$x[d$site == "a"],
+                 d$y[d$site == "a"]), "ec50")
+  own_b <- joint_curve_prior_row(
+    define_prior("ecxll5", fixture$family, d$x[d$site == "b"],
+                 d$y[d$site == "b"]), "ec50")
+  bound <- pr[pr$nlpar == "ec50" & !nzchar(pr$coef), ]
+  expect_equal(as.numeric(bound$lb), min(as.numeric(own_a$lb),
+                                          as.numeric(own_b$lb)))
+  expect_equal(as.numeric(bound$ub), max(as.numeric(own_a$ub),
+                                          as.numeric(own_b$ub)))
+  formula <- brms::bf(y ~ ec50, ec50 ~ 0 + site, nl = TRUE)
+  code <- brms::make_stancode(formula, d, family = gaussian(),
+                               prior = result$prior[pr$nlpar == "ec50", ])
+  expect_match(code, "vector<lower=0.1,upper=4>[K_ec50] b_ec50",
+               fixed = TRUE)
+  expect_match(code, "lognormal_lpdf(b_ec50[1]", fixed = TRUE)
+  expect_match(code, "lognormal_lpdf(b_ec50[2]", fixed = TRUE)
+})
+
+test_that("level defaults use the earlier checked response", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  a <- d$site == "a"
+  fixture$spec$source_values <- list(
+    a = list(predictor = d$x[a], response = d$y[a] / 3),
+    b = list(predictor = d$x[!a], response = d$y[!a]))
+  own <- define_prior("ecxll5", fixture$family, d$x[a], d$y[a] / 3)
+  result <- joint_level_priors(fixture$spec, fixture$family, d$x, d$y,
+                               "uninformative", TRUE, "auto", NULL, NULL)
+  expect_identical(joint_curve_prior_row(result$a, "top")$prior,
+                   joint_curve_prior_row(own, "top")$prior)
+  pooled_slice <- define_prior("ecxll5", fixture$family, d$x[a], d$y[a])
+  expect_false(identical(joint_curve_prior_row(result$a, "top")$prior,
+                         joint_curve_prior_row(pooled_slice, "top")$prior))
+})
+
+test_that("composed curves keep their own bounds and supplied source priors", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  spec$models$b <- "nec4param"
+  spec$composed <- TRUE
+  spec$tags <- as.list(level_par_tags(spec$levels))
+  spec$source_priors$a <- brms::prior(normal(9, 1), nlpar = "top")
+  result <- suppressWarnings(add_level_defaults(
+    list(prior = fixture$pooled, init = "random"), spec,
+    fixture$family, d$y, predictor = d$x, init_supplied = TRUE))
+  pr <- as.data.frame(result$prior)
+  expect_identical(pr$prior[pr$nlpar == paste0("top", spec$tags$a)],
+                   "normal(9, 1)")
+  for (level in spec$levels) {
+    rows <- d$site == level
+    model <- spec$models[[level]]
+    own <- define_prior(model, fixture$family, d$x[rows], d$y[rows])
+    name <- if (level == "a") "ec50" else "nec"
+    expected <- joint_curve_prior_row(own, name)
+    actual <- pr[pr$nlpar == paste0(name, spec$tags[[level]]), ]
+    expect_identical(actual$prior, expected$prior)
+    expect_equal(as.numeric(actual$lb), as.numeric(expected$lb))
+    expect_equal(as.numeric(actual$ub), as.numeric(expected$ub))
+  }
+  user <- brms::prior_string("normal(44, 1)",
+                             nlpar = paste0("top", spec$tags$a))
+  supplied <- suppressWarnings(fill_missing_priors(user, fixture$pooled,
+                                                    "ecxll5"))
+  chosen <- suppressWarnings(add_level_defaults(
+    list(prior = supplied, init = "random"), spec, fixture$family, d$y,
+    predictor = d$x, init_supplied = TRUE, prior_supplied = TRUE,
+    user_prior = user))
+  selected <- as.data.frame(chosen$prior)
+  expect_identical(selected$prior[selected$nlpar ==
+                                     paste0("top", spec$tags$a)],
+                   "normal(44, 1)")
+  expect_true(nzchar(selected$prior[selected$nlpar ==
+                                            paste0("top", spec$tags$b)]))
+})
+
+test_that("shared priors stay pooled and a joint prior takes precedence", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  f <- bnf(y ~ crf(x, "ecxll5") + disp("power"))
+  pooled <- define_prior("ecxll5", fixture$family, d$x, d$y,
+                         disp_spec = parse_disp_term(f))
+  user <- brms::prior(normal(100, 2), nlpar = "top")
+  filled <- suppressWarnings(fill_missing_priors(user, pooled, "ecxll5"))
+  result <- add_level_defaults(
+    list(prior = filled, init = "random"), fixture$spec,
+    fixture$family, d$y, predictor = d$x, user_prior = user,
+    prior_supplied = TRUE)
+  pr <- as.data.frame(result$prior)
+  pp <- as.data.frame(pooled)
+  expect_identical(pr$prior[pr$nlpar == "top"], "normal(100, 2)")
+  expect_equal(sum(pr$nlpar == "bot" & nzchar(pr$coef)), 2L)
+  for (name in c("c0", "c1")) {
+    expect_identical(pr$prior[pr$nlpar == name],
+                     pp$prior[pp$nlpar == name])
+  }
+  one_level <- brms::prior(normal(99, 3), nlpar = "bot",
+                            coef = "sitea")
+  filled_one <- suppressWarnings(fill_missing_priors(
+    one_level, pooled, "ecxll5"))
+  changed <- add_level_defaults(
+    list(prior = filled_one, init = "random"), fixture$spec,
+    fixture$family, d$y, predictor = d$x, user_prior = one_level,
+    prior_supplied = TRUE)
+  rows <- as.data.frame(changed$prior)
+  expect_identical(rows$prior[rows$nlpar == "bot" &
+                                rows$coef == "sitea"], "normal(99, 3)")
+  expect_true(nzchar(rows$prior[rows$nlpar == "bot" &
+                                     rows$coef == "siteb"]))
+})
+
+test_that("hurdle growth and survival use their component priors", {
+  x <- rep(as.numeric(1:4), each = 5)
+  y <- c(rep(c(2, 4, 3, 5, 4), 3), rep(0, 5))
+  family <- validate_family("hurdle_gamma")
+  growth <- define_prior("nec3param", validate_family("Gamma"),
+                         x[y > 0], y[y > 0], tested_range = range(x))
+  survival <- define_prior("ecx4param",
+                           brms::bernoulli(link = "identity"), x,
+                           as.numeric(y > 0))
+  pooled <- define_prior("nec3param", family, x, y,
+                         model_survival = "ecx4param",
+                         tested_range = range(x))
+  source <- list(models = c(growth = "nec3param", survival = "ecx4param"),
+                 fits = list(growth = list(prior = growth),
+                             survival = list(prior = survival)),
+                 reuse_applied_prior = TRUE)
+  result <- joint_hurdle_priors(pooled, source, family, x, y,
+                                "uninformative", TRUE, "auto", NULL, NULL,
+                                range(x))
+  for (name in names(bf_nec3param[[2]])) {
+    expect_identical(joint_curve_prior_row(result, name)$prior,
+                     joint_curve_prior_row(growth, name)$prior)
+  }
+  for (name in names(bf_ecx4param[[2]])) {
+    expect_identical(joint_curve_prior_row(result, paste0("hu", name))$prior,
+                     joint_curve_prior_row(survival, name)$prior)
+  }
+  expect_false(identical(joint_curve_prior_row(pooled, "nec")$prior,
+                         joint_curve_prior_row(result, "nec")$prior))
+})
+
+test_that("a hurdle group term keeps its source prior beside a new term", {
+  d <- data.frame(y = rep(c(2, 3, 4, 5), 4),
+                  tank = factor(rep(c("a", "b"), each = 8)),
+                  batch = factor(rep(c("x", "y"), 8)))
+  source_formula <- brms::bf(y ~ top, top ~ 1 + (1 | tank), nl = TRUE)
+  joint_formula <- brms::bf(y ~ top,
+                            top ~ 1 + (1 | tank) + (1 | batch), nl = TRUE)
+  source_fit <- list(formula = source_formula, data = d,
+                     family = gaussian())
+  growth <- brms::prior(student_t(3, 0, 1), class = "sd", nlpar = "top")
+  pooled <- brms::prior(student_t(3, 0, 2), class = "sd", nlpar = "top")
+  out <- joint_hurdle_group_priors(pooled, growth, source_fit,
+                                   joint_formula, d, gaussian())
+  pr <- as.data.frame(out)
+  expect_identical(pr$prior[pr$group == "tank"], "student_t(3, 0, 1)")
+  expect_identical(pr$prior[!nzchar(pr$group)], "student_t(3, 0, 2)")
+  expect_false("batch" %in% pr$group)
+  code <- brms::make_stancode(
+    joint_formula, d, family = gaussian(),
+    prior = out + brms::prior(normal(3, 2), nlpar = "top"))
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 2)", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
+})
+
+test_that("level dispersion keeps the source prior on its original scale", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  spec$disp <- TRUE
+  spec$source_disp_priors <- list(
+    a = as.data.frame(brms::prior(gamma(2, 3), class = "shape", lb = 0)),
+    b = as.data.frame(brms::prior(gamma(4, 5), class = "shape", lb = 0)))
+  family <- brms::brmsfamily("Gamma", link = "identity",
+                              link_shape = "identity")
+  out <- add_level_defaults(list(prior = fixture$pooled, init = "random"),
+                            spec, family, d$y, predictor = d$x)
+  pr <- as.data.frame(out$prior)
+  shape <- pr[pr$class == "b" & pr$dpar == "shape", ]
+  expect_identical(shape$prior[shape$coef == "sitea"], "gamma(2, 3)")
+  expect_identical(shape$prior[shape$coef == "siteb"], "gamma(4, 5)")
+  expect_equal(as.numeric(shape$lb[!nzchar(shape$coef)]), 0)
+  f <- bnf(y ~ crf(x, "ecxll5"))
+  bf <- wrangle_model_formula("ecxll5", f, model.frame(f, d), family,
+                              level_spec = spec)
+  code <- brms::make_stancode(bf, d, family = family, prior = out$prior)
+  expect_match(code, "vector<lower=0>[K_shape] b_shape", fixed = TRUE)
+  expect_match(code, "gamma_lpdf(b_shape[1] | 2, 3)", fixed = TRUE)
+  expect_match(code, "gamma_lpdf(b_shape[2] | 4, 5)", fixed = TRUE)
+  expect_false(grepl("shape = exp(shape)", code, fixed = TRUE))
+})
+
+test_that("level dispersion retains a grouped hurdle family's survival link", {
+  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
+  g$data$y <- c(2, 1, 0, 0)
+  g$family <- validate_family("hurdle_gamma")
+  captured <- new.env()
+  local_mocked_bindings(
+    fit_bayesnec = function(formula, data, model, brm_args, ...) {
+      captured$family <- brm_args$family
+      stop("fit reached")
+    },
+    .package = "bayesnec"
+  )
+  expect_error(suppressMessages(bnec_joint(g)), "fit reached")
+  expect_identical(captured$family$link_shape, "identity")
+  expect_identical(captured$family$link_hu, "identity")
 })
 
 test_that("the composed grid carries an indicator column per level", {
@@ -791,7 +1117,10 @@ level_term_formulas <- function() {
   fam <- validate_family("beta")
   plain <- wrangle_model_formula("nec3param", f, bdat, fam)
   spec <- list(group_var = "site", levels = c("a", "b"),
-               nlpars = names(plain[[2]]), disp = TRUE)
+               nlpars = names(plain[[2]]), disp = TRUE,
+               models = list(a = "nec3param", b = "nec3param"),
+               groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
   shared_spec <- spec
   shared_spec$disp <- FALSE
   list(data = d, family = fam, plain = plain,
@@ -842,20 +1171,23 @@ test_that("the level coefficients take the priors and inits of one pass", {
                      b_nec = as.array(1)))
   )
   spec <- list(group_var = "site", levels = c("a", "b"),
-               nlpars = c("top", "beta", "nec"), disp = TRUE)
-  out <- add_level_defaults(brm_args, spec, fs$family, d$y)
+               nlpars = c("top", "beta", "nec"), disp = TRUE,
+               models = list(a = "nec3param", b = "nec3param"),
+               groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
+  out <- add_level_defaults(brm_args, spec, fs$family, d$y,
+                            predictor = d$x)
   # One value per level for each curve parameter, and every level starts from
   # the value the search found for the model with no level term.
   expect_equal(unname(vapply(out$init[[1]][c("b_top", "b_beta", "b_nec")],
                              length, integer(1))), c(2L, 2L, 2L))
   expect_equal(as.numeric(out$init[[1]]$b_top), c(0.9, 0.9))
-  # The curve priors are untouched: brms applies one class "b" row with an
-  # nlpar to every coefficient of that parameter.
   pr <- as.data.frame(out$prior)
-  expect_equal(nrow(pr[nzchar(pr$nlpar), ]), nrow(as.data.frame(priors)))
+  expect_equal(pr$coef[pr$nlpar == "top" & nzchar(pr$prior)],
+               c("sitea", "siteb"))
   disp_row <- pr[pr$class == "b" & pr$dpar == "phi", ]
-  expect_equal(nrow(disp_row), 1L)
-  expect_equal(disp_row$prior, "normal(4, 3)")
+  expect_equal(nrow(disp_row), 2L)
+  expect_equal(disp_row$prior, rep("normal(4, 3)", 2))
   expect_equal(as.numeric(out$init[[1]]$b_phi), c(4, 4))
 })
 
@@ -865,8 +1197,12 @@ test_that("no dispersion prior is added where disp_by_level is FALSE", {
   brm_args <- list(prior = define_prior("nec3param", fs$family, d$x, d$y),
                    init = list(list(b_top = as.array(0.9))))
   spec <- list(group_var = "site", levels = c("a", "b"),
-               nlpars = c("top", "beta", "nec"), disp = FALSE)
-  out <- add_level_defaults(brm_args, spec, fs$family, d$y)
+               nlpars = c("top", "beta", "nec"), disp = FALSE,
+               models = list(a = "nec3param", b = "nec3param"),
+               groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
+  out <- add_level_defaults(brm_args, spec, fs$family, d$y,
+                            predictor = d$x)
   pr <- as.data.frame(out$prior)
   expect_equal(nrow(pr[pr$class == "b" & pr$dpar == "phi", ]), 0L)
   expect_null(out$init[[1]]$b_phi)
@@ -885,11 +1221,15 @@ test_that("a two-block family's dispersion prior and init name one family", {
     fam <- unmark_family(validate_family(f))
     brm_args <- list(prior = brms::empty_prior(),
                      init = list(list(b_top = 1), list(b_top = 1)))
-    out <- add_level_disp_defaults(brm_args, list(disp = TRUE), fam, y, 2L)
+    out <- add_level_disp_defaults(
+      brm_args, list(disp = TRUE, levels = c("a", "b"),
+                     group_var = "site",
+                     groups = factor(rep(c("a", "b"), each = 3))),
+      fam, y, 2L)
     pr <- as.data.frame(out$prior)
-    expect_equal(pr$class, "b")
-    expect_equal(pr$dpar, ex$dpar)
-    expect_equal(pr$prior, ex$prior)
+    expect_equal(pr$class, rep("b", 2))
+    expect_equal(pr$dpar, rep(ex$dpar, 2))
+    expect_equal(pr$prior, rep(ex$prior, 2))
     # Every chain starts each level's coefficient at the location of that
     # same prior.
     for (chain in out$init) {
@@ -897,7 +1237,7 @@ test_that("a two-block family's dispersion prior and init name one family", {
                    rep(ex$init, 2))
     }
     expect_equal(as.numeric(sub("^normal\\(([^,]+),.*$", "\\1", pr$prior)),
-                 ex$init)
+                 rep(ex$init, 2))
   }
 })
 
@@ -926,6 +1266,123 @@ joint_gate_fixture <- local({
     cached <<- list(data = d, grouped = grouped, joint = joint)
     cached
   }
+})
+
+test_that("a grouped joint refit starts each level at its own posterior draw", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  record <- f$joint$init_source
+  expect_identical(record$origin, "posterior")
+  expect_identical(record$route, "grouped")
+  expect_identical(record$equations, f$joint$models)
+  expect_equal(length(record$chains), 2L)
+  for (level in f$joint$levels) {
+    expect_false(identical(record$chains[[1]]$draws[[level]],
+                           record$chains[[2]]$draws[[level]]))
+  }
+  for (chain in seq_along(f$joint$init)) {
+    for (i in seq_along(f$joint$levels)) {
+      level <- f$joint$levels[[i]]
+      selected <- record$chains[[chain]]$draws[[level]]
+      old <- brms::as_draws_df(f$grouped$fits[[level]]$fit)
+      for (p in c("top", "beta", "nec")) {
+        expected <- old[[paste0("b_", p, "_Intercept")]][[selected]]
+        expect_equal(as.numeric(f$joint$init[[chain]][[paste0("b_", p)]][i]),
+                     expected)
+      }
+      expect_equal(as.numeric(f$joint$init[[chain]]$b_phi[i]),
+                   old$phi[[selected]])
+    }
+    expect_setequal(record$chains[[chain]]$mapped,
+                    c(paste0("b_top[", 1:2, "]"),
+                      paste0("b_beta[", 1:2, "]"),
+                      paste0("b_nec[", 1:2, "]"),
+                      paste0("b_phi[", 1:2, "]")))
+  }
+})
+
+test_that("a split group term reads its by levels from data sorted by level", {
+  d <- data.frame(
+    site = factor(rep(c("a", "b"), c(12, 18))),
+    plate = factor(c(rep(paste0("a", 1:3), each = 4),
+                     rep(paste0("b", 1:3), each = 6))),
+    y = 1)
+  formula <- brms::bf(y ~ top, top ~ 0 + site + (1 | gr(plate, by = site)),
+                      nl = TRUE)
+  sdata <- brms::make_standata(formula, d, family = gaussian())
+  groups <- joint_stan_groups(formula, gaussian(), sdata, d)
+  expect_length(groups, 1L)
+  expect_identical(groups[[1]]$by_labels, c("a", "b"))
+  expect_identical(groups[[1]]$group_by, rep(c("a", "b"), each = 3))
+  expect_identical(groups[[1]]$labels, c(paste0("a", 1:3), paste0("b", 1:3)))
+})
+
+test_that("a shared variance-function intercept starts on the joint centre", {
+  fam <- brms::brmsfamily("gamma", link = "identity")
+  centred <- function(ref) {
+    brms::bf(y ~ top, top ~ 1, nl = TRUE) +
+      brms::nlf(stats::as.formula(paste0("shape ~ c0 + c1 * (log((top)) - ",
+                                         ref, ")"))) +
+      brms::lf(c0 + c1 ~ 1)
+  }
+  expect_equal(joint_disp_centre(centred(3), fam), c(LOGREF = 3))
+  expect_null(joint_disp_centre(brms::bf(y ~ top, top ~ 1, nl = TRUE), fam))
+  fit <- list(draws = data.frame(b_c0_Intercept = c(1, 4),
+                                 b_c1_Intercept = c(0.5, 0.8)))
+  expect_equal(joint_disp_value(fit, 2, "c0", c(LOGREF = 3), c(LOGREF = 2)),
+               4 + 0.8 * (3 - 2))
+  expect_equal(joint_disp_value(fit, 2, "c1", c(LOGREF = 3), c(LOGREF = 2)),
+               0.8)
+  expect_true(is.na(joint_disp_value(fit, 2, "c0", c(LOGREF = 3),
+                                     c(REF = 2))))
+  expect_equal(joint_disp_value(fit, 2, "c0", NULL, NULL), 4)
+})
+
+test_that("a missing level posterior leaves its current starts in place", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  source <- list(route = "grouped", fits = list(a = f$grouped$fits$a$fit,
+                                                b = NULL),
+                 levels = f$joint$levels, tags = NULL, group_var = "site")
+  current <- f$joint$init
+  out <- joint_start_values(current, source, f$joint$fit$formula,
+                            f$joint$fit$data, f$joint$fit$family,
+                            f$joint$fit$prior, seed = 17)
+  expect_identical(out$init[[1]]$b_top[2], current[[1]]$b_top[2])
+  expect_true("b_top[2]" %in% out$record$chains[[1]]$kept)
+  expect_true("b_top[1]" %in% out$record$chains[[1]]$mapped)
+  user <- list(list(b_top = as.array(c(0.8, 0.7))))
+  chosen <- joint_start_values(user, source, f$joint$fit$formula,
+                               f$joint$fit$data, f$joint$fit$family,
+                               f$joint$fit$prior, supplied = TRUE)
+  expect_identical(chosen$init, user)
+  expect_identical(chosen$record$origin, "user")
+  random <- joint_start_values("random", source, f$joint$fit$formula,
+                               f$joint$fit$data, f$joint$fit$family,
+                               f$joint$fit$prior, seed = 17, chains = 2L)
+  expect_identical(random$record$fallback, "Stan random")
+  expect_true("b_top[1]" %in% random$record$chains[[1]]$mapped)
+  expect_true("b_top[2]" %in% random$record$chains[[1]]$kept)
+  expect_true(is.finite(random$init[[1]]$b_top[2]))
+})
+
+test_that("a posterior value outside a joint bound keeps the current start", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  source <- list(route = "grouped",
+                 fits = lapply(f$grouped$fits, `[[`, "fit"),
+                 levels = f$joint$levels, tags = NULL, group_var = "site")
+  current <- f$joint$init
+  current[[1]]$b_top[] <- 0.0005
+  prior <- brms::set_prior("normal(0, 1)", nlpar = "top", ub = 0.001)
+  out <- joint_start_values(current, source, f$joint$fit$formula,
+                            f$joint$fit$data, f$joint$fit$family,
+                            prior, seed = 19)
+  expect_equal(as.numeric(out$init[[1]]$b_top), c(0.0005, 0.0005))
+  expect_setequal(out$record$chains[[1]]$outside_bounds,
+                  c("b_top[1]", "b_top[2]"))
+  expect_true(all(c("b_top[1]", "b_top[2]") %in%
+                    out$record$chains[[1]]$kept))
 })
 
 test_that("the joint refit carries a coefficient per level", {
@@ -1234,6 +1691,27 @@ composed_gate_fixture <- local({
     )
     cached <<- list(data = d, joint = joint, singles = singles)
     cached
+  }
+})
+
+test_that("composed level names map back to their fitted equations", {
+  skip_on_cran()
+  f <- composed_gate_fixture()
+  source <- list(route = "grouped",
+                 fits = lapply(f$singles, `[[`, "fit"),
+                 levels = f$joint$levels,
+                 tags = f$joint$level_spec$tags,
+                 group_var = "site")
+  mapped <- joint_start_values(f$joint$init, source,
+                               f$joint$fit$formula, f$joint$fit$data,
+                               f$joint$fit$family, f$joint$fit$prior,
+                               seed = 11)
+  for (level in f$joint$levels) {
+    draw <- mapped$record$chains[[1]]$draws[[level]]
+    old <- brms::as_draws_df(f$singles[[level]]$fit)
+    tag <- f$joint$level_spec$tags[[level]]
+    expect_equal(as.numeric(mapped$init[[1]][[paste0("b_top", tag)]]),
+                 old$b_top_Intercept[[draw]])
   }
 })
 

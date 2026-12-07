@@ -25,7 +25,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                          asymptote_observed = TRUE,
                          timeout = Inf, model_survival = NULL,
                          predictor_scale = "auto", level_spec = NULL,
-                         x_control = NULL) {
+                         x_control = NULL, joint_source = NULL) {
+  init_supplied <- "init" %in% names(brm_args)
   formula <- single_model_formula(formula, model)
   # Read control and prior before add_brm_defaults() raises adapt_delta and
   # fills in the default priors, so that amend() decides both again for each
@@ -88,6 +89,14 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   data <- joint_cens$data
   brms_bf <- joint_cens$formula
   group_spec <- parse_group_terms(formula, model)
+  if (!is.null(level_spec)) {
+    rows <- match(rownames(bdat), rownames(data))
+    if (anyNA(rows)) {
+      stop("The joint model frame cannot be aligned with grouped levels.",
+           call. = FALSE)
+    }
+    level_spec$groups <- data[[level_spec$group_var]][rows]
+  }
   brm_args <- add_brm_defaults(brm_args, model, family, x, response,
                                skip_check, custom_name,
                                prior_type = prior_type,
@@ -104,7 +113,10 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                                truncated_response = isTRUE(attr(
                                  formula, "bayesnec_internal_truncation")),
                                tested_range = attr(formula,
-                                                   "bayesnec_tested_range"))
+                                                   "bayesnec_tested_range"),
+                               joint_source = joint_source,
+                               brms_formula = brms_bf,
+                               model_data = data)
   # A group-level term needs initial values as well as a prior: Stan's own
   # draw for a lower-bounded standard deviation ignores the prior, so the mean
   # can start outside a bounded response's support. Append them here, where
@@ -134,6 +146,16 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
         c(chain, g_init[setdiff(names(g_init), names(chain))])
       })
     }
+  }
+  init_source <- NULL
+  if (!is.null(joint_source)) {
+    starts <- joint_start_values(brm_args$init, joint_source, brms_bf,
+                                 data, family, brm_args$prior,
+                                 seed = brm_args$seed,
+                                 chains = brm_args$chains,
+                                 supplied = init_supplied)
+    brm_args$init <- starts$init
+    init_source <- starts$record
   }
   all_args <- c(list(formula = brms_bf, data = quote(data)), brm_args)
   # Re-raise any failure with the priors and initial values this attempt was
@@ -173,6 +195,7 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                  msg_tag, " distribution."))
   out <- list(fit = fit, model = model, init = all_args$init,
               bayesnecformula = formula, call_args = call_args)
+  if (!is.null(joint_source)) out$init_source <- init_source
   allot_class(out, "prebayesnecfit")
 }
 

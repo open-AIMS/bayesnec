@@ -1020,6 +1020,8 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   check_reserved_names(data)
   model <- get_model_from_formula(formula)
   brm_args <- list(...)
+  joint_source <- brm_args[[".bayesnec_joint_source"]]
+  brm_args[[".bayesnec_joint_source"]] <- NULL
   # bnec_group() passes private .bayesnec_* arguments through `...`. Remove
   # each one here, before anything reaches brms. The seed fixes a level's
   # model-averaging draw.
@@ -1254,6 +1256,7 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   } else {
     mod_fit <- fit_bayesnec(formula = formula, data = data, model = model,
                             brm_args = brm_args, prior_type = prior_type,
+                            joint_source = joint_source,
                             asymptote_observed = asymptote_observed,
                             predictor_scale = predictor_scale,
                             x_control = x_control,

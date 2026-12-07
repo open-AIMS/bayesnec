@@ -529,9 +529,19 @@ the same call returns.
   control recorded at fitting or given as `bnec_joint(x_control = )`, or else
   from its lowest concentration. `prior_type`, `asymptote_observed` and
   `predictor_scale` are taken from the fit unless supplied, and an argument
-  that applies only to the other kind of fit is refused. See `?bnec_joint`
+  that applies only to the other kind of fit is refused. A curve parameter
+  fitted separately for each level or hurdle block takes the prior that level
+  or block was fitted with, built on its own data or supplied by the user, and
+  a dispersion fitted per level takes that level's prior. A parameter shared
+  across levels, and a term new in the joint model, take the default built on
+  the pooled data, and a `prior` supplied to `bnec_joint()` takes precedence.
+  Where every level fits one equation, each curve parameter is bounded by the
+  union of the levels' bounds, because brms cannot bound one coefficient at a
+  time. Each chain starts from a different posterior draw of the earlier fit.
+  A supplied formula must keep the earlier fit's response variable and `crf()`
+  predictor. See `?bnec_joint`
   and the article [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#382, #388, #448, #500, #516, #557, #578).
+  (#382, #388, #448, #500, #516, #557, #578, #632).
 
 - A `bayesnecjointfit` has explicit methods for its shared posterior, and a
   method that returns one result per fit returns one per level. Its internal

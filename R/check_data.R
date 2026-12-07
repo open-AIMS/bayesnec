@@ -1257,7 +1257,7 @@ check_data <- function(data, family, model) {
             "of the predictor column. bnec only allows for ",
             "response values to decline with increasing values of predictor.")
   }
-  fam_tag <- family$family
+  fam_tag <- canonical_fam_tag(family)
   # A censored value is a bound the user declared, so the nudges below leave
   # it alone. NULL where the formula has no cens() term.
   cens <- retrieve_cens(data)
@@ -1331,7 +1331,7 @@ check_data <- function(data, family, model) {
 #' rule that fired, or \code{NULL} where none did.
 #' @noRd
 substitution_record <- function(y, cens, family) {
-  fam_tag <- family$family
+  fam_tag <- canonical_fam_tag(family)
   out <- list()
   to_shift <- y == 0 & !is_censored(cens)
   if (any(to_shift) && fam_tag %in% c("Gamma", "beta") &&
@@ -1425,7 +1425,7 @@ check_inline_boundary <- function(data, family) {
   if (inherits(y, "try-error")) {
     return(invisible(NULL))
   }
-  fam_tag <- if (inherits(family, "family")) family$family else family
+  fam_tag <- canonical_fam_tag(family)
   bnec_pop_vars <- attr(data, "bnec_pop")
   expr <- names(data)[which(names(bnec_pop_vars) == "y_var")]
   cens <- retrieve_cens(data)

@@ -70,7 +70,10 @@ best_crossed <- function(object) {
 #' \code{crf(..., survival = )} names the survival equation. A set or group
 #' selects the highest-weighted equation among those fitted in \code{object}.
 #' Without \code{formula}, the highest-weighted equation is chosen for each
-#' block or level from the full set in \code{object}.
+#' block or level from the full set in \code{object}. A supplied formula must
+#' contain \code{crf()} and keep the response variable and predictor expression
+#' used in \code{object}. It may change other terms, including leaving out
+#' \code{cens()}.
 #' @param disp_by_level A \code{\link[base]{logical}}. Should the family's
 #' dispersion parameter also take a separate value per level? Defaults to
 #' \code{TRUE}. Grouped fits only; refused for a hurdle fit.
@@ -102,7 +105,7 @@ best_crossed <- function(object) {
 #' shared structure. Model averaging happens in the first step, because the
 #' joint route can only average over the response block.
 #'
-#' \bold{What is carried over}
+#' \bold{Inputs from the earlier fit}
 #'
 #' The response variable, predictor and data are taken from \code{object}, and
 #' the family follows the growth component: \code{hurdle_gamma} where that was
@@ -121,8 +124,27 @@ best_crossed <- function(object) {
 #' \code{prior_type}, \code{asymptote_observed} and \code{predictor_scale}
 #' \code{object} was fitted with, unless those arguments are supplied. A grouped
 #' fit made with \code{asymptote_observed = FALSE} is therefore refitted under
-#' the same declaration. The recorded control concentration is carried over;
-#' priors and brms control arguments are defaults again unless supplied.
+#' the same declaration, and the recorded control concentration is used again.
+#' A curve parameter that takes a separate value in each level or hurdle block
+#' takes the prior that level or block was fitted with: the default built on
+#' its own observations, or the prior supplied to the earlier fit. A
+#' dispersion given a value per level likewise takes that level's prior, on
+#' the scale of the dispersion itself rather than its logarithm. A parameter
+#' shared across the levels, and a term new in the joint model, take the
+#' default built on the pooled data. A \code{prior} supplied here takes
+#' precedence over all of these; on the composed grouped route it names the
+#' tagged parameters, such as \code{topCuLv1}. brms control arguments use
+#' their defaults again unless supplied.
+#'
+#' Each chain starts from a different posterior draw of the earlier fit, for
+#' every parameter the earlier fit also estimated. A parameter with no
+#' counterpart there, such as a new group-level term, keeps its usual initial
+#' value, as does any element whose draw falls outside a bound of the joint
+#' model. A supplied \code{init} takes precedence. It is refused where the
+#' grouped levels favour different equations, because the joint model renames
+#' their parameters. The returned object's \code{init_source} records the
+#' source draw at each level or hurdle block, the elements mapped and kept,
+#' and any values excluded by a joint bound.
 #'
 #' A \code{disp()} term in the formula held in \code{object} is kept, and in
 #' the joint model it applies to the dispersion parameter of the positive
@@ -147,7 +169,12 @@ best_crossed <- function(object) {
 #' from the same posterior iteration, as \code{\link{compare_posterior}} takes
 #' it. Under the defaults the levels share no parameter,
 #' so their posteriors are independent, as they are in a
-#' \code{\link{bnec_group}} fit.
+#' \code{\link{bnec_group}} fit. With no shared term and the default
+#' arguments, the joint model has the likelihood and priors of the separate
+#' fits, so its estimates differ from theirs by Monte Carlo error alone, with
+#' one exception. Where every level fits the same equation, brms cannot bound
+#' one coefficient at a time, so each curve parameter is bounded by the union
+#' of the levels' bounds rather than by each level's own.
 #'
 #' Each level is fitted the equation its own model weights favour, which is the
 #' \code{\link{bayesnecgroupfit}} analogue of what \code{\link{best_crossed}}
@@ -249,6 +276,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   # `prior_type` by partial matching.
   prior_args <- recorded_prior_args(object$growth, prior_type,
                                     asymptote_observed, predictor_scale)
+  control_supplied <- !is.null(x_control)
   if (is.null(x_control)) {
     controls <- lapply(list(object$growth, object$survival),
                        recorded_x_control)
@@ -272,6 +300,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   check_syntactic_names(formula)
   # Refuse a supplied crf(x - 1) here too, before the refit is announced.
   check_crf_formula_operator(formula)
+  if (supplied_formula) check_joint_scale(formula, object$formula)
   weights <- crossed_weights(object)
   growth_set <- if (supplied_formula) get_model_from_formula(formula) else rownames(weights)
   survival_set <- if (supplied_formula) get_survival_from_formula(formula) else NULL
@@ -324,6 +353,19 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   }
   formula <- swap_crf_survival(swap_crf_model(formula, growth), survival)
   formula <- mark_joint_survivor_cens(formula, object$data, joint_fam)
+  joint_source <- list(route = "hurdle",
+                       models = c(growth = growth, survival = survival),
+                       reuse_applied_prior = is.null(prior_type) &&
+                         is.null(asymptote_observed) &&
+                         is.null(predictor_scale) && !control_supplied,
+                       source_priors = list(
+                         growth = joint_recorded_prior(object$growth, growth),
+                         survival = joint_recorded_prior(object$survival,
+                                                         survival)),
+                       fits = list(growth = joint_posterior_fit(object$growth,
+                                                                growth),
+                                   survival = joint_posterior_fit(object$survival,
+                                                                  survival)))
   message("Refitting jointly as a ", joint_fam, " with a ", growth,
           " response block and a ", survival, " survival block",
           " (crossed weight ", signif(crossed_weight, 3), ").")
@@ -331,7 +373,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
        prior_type = prior_args$prior_type,
        asymptote_observed = prior_args$asymptote_observed,
        predictor_scale = prior_args$predictor_scale,
-       x_control = x_control, ...)
+       x_control = x_control, .bayesnec_joint_source = joint_source, ...)
 }
 
 #' @rdname bnec_joint
@@ -371,6 +413,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   # does: a supplied formula has not passed bnec_group()'s check.
   check_syntactic_names(formula)
   check_crf_formula_operator(formula)
+  if (supplied_formula) check_joint_scale(formula, object$formula)
   requested <- if (supplied_formula) get_model_from_formula(formula) else names(eq_weights)
   if (length(requested) == 1L) {
     models <- stats::setNames(rep(requested, n_lev), object$levels)
@@ -408,6 +451,15 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
          " grouped model again with bnec_group().", call. = FALSE)
   }
   family <- unmark_family(validate_family(object$family))
+  if (isTRUE(disp_by_level) && has_disp_par(family)) {
+    links <- list(family = canonical_fam_tag(family), link = family$link)
+    for (name in grep("^link_", names(formals(brms::brmsfamily)),
+                      value = TRUE)) {
+      if (!is.null(family[[name]])) links[[name]] <- family[[name]]
+    }
+    links[[paste0("link_", disp_dpar(family))]] <- "identity"
+    family <- do.call(brms::brmsfamily, links)
+  }
   if (isTRUE(disp_by_level) && !is.null(parse_disp_term(formula))) {
     stop("The formula already has a disp() term, which models the",
          " dispersion parameter, so it cannot also be given a value per",
@@ -429,15 +481,21 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   level_spec <- list(group_var = group_var, levels = object$levels,
                      models = as.list(models), composed = composed,
                      nlpars = names(get(paste0("bf_", rep_model))[[2]]),
-                     disp = isTRUE(disp_by_level))
-  # Refuse `prior` and `init` on the composed branch, whose parameters use
-  # internal per-level names such as topaLv1. Values written for the ordinary
-  # curve parameters do not name the coefficients fitted here.
+                     disp = isTRUE(disp_by_level),
+                     source_disp_priors = lapply(object$levels, function(l) {
+                       joint_recorded_disp_prior(object$fits[[l]],
+                                                 models[[l]], family)
+                     }),
+                     source_priors = lapply(object$levels, function(l) {
+                       joint_recorded_prior(object$fits[[l]], models[[l]])
+                     }))
+  names(level_spec$source_priors) <- object$levels
+  names(level_spec$source_disp_priors) <- object$levels
+  # A supplied init for ordinary curve names cannot initialise the tagged
+  # parameters of a composed model.
   dot_names <- names(list(...))
-  if (composed && any(c("prior", "init") %in% dot_names)) {
-    stop("`", paste0(intersect(c("prior", "init"), dot_names),
-                     collapse = "` and `"),
-         "` cannot be supplied where the levels favour different equations (",
+  if (composed && "init" %in% dot_names) {
+    stop("`init` cannot be supplied where the levels favour different equations (",
          paste0("\"", object$levels, "\": ", unname(models), collapse = "; "),
          "), because each level's parameters are renamed for the composed",
          " model. Name one equation in crf() to fit it at every level, which keeps",
@@ -497,8 +555,23 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
                               prior_args$prior_type, x_control, formula)
     }
   }
+  prior_spec <- level_spec
+  prior_spec$source_values <- stats::setNames(lapply(object$levels,
+    function(level) joint_prior_values(object$fits[[level]], models[[level]],
+                                       object$formula, family)),
+    object$levels)
   refit <- fit_bayesnec(formula = formula, data = data, model = rep_model,
-                         brm_args = brm_args, level_spec = level_spec,
+                         brm_args = brm_args, level_spec = prior_spec,
+                         joint_source = list(route = "grouped",
+                           models = models,
+                           disp_identity = isTRUE(disp_by_level),
+                           fits = stats::setNames(lapply(object$levels,
+                             function(level) joint_posterior_fit(
+                               object$fits[[level]], models[[level]])),
+                             object$levels),
+                           tags = level_spec$tags,
+                           levels = object$levels,
+                           group_var = group_var),
                          prior_type = prior_args$prior_type,
                          asymptote_observed = prior_args$asymptote_observed,
                          predictor_scale = prior_args$predictor_scale,
@@ -507,6 +580,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
               model = if (composed) NA_character_ else rep_model,
               models = models, level_spec = level_spec,
               bayesnecformula = refit$bayesnecformula, init = refit$init,
+              init_source = refit$init_source,
               group_var = group_var, levels = object$levels,
               disp_by_level = isTRUE(disp_by_level), data = data,
               family = family, model_weights = eq_weights,
@@ -551,6 +625,38 @@ refuse_joint_removed_args <- function(dots) {
     stop("Name the equation in crf() in `formula` instead of passing `",
          paste(removed, collapse = "` or `"), "` to bnec_joint().",
          call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+#' Refuse a joint formula on a different response or predictor scale
+#'
+#' @param formula The supplied formula.
+#' @param original The factorised fit's formula.
+#' @return Invisibly \code{TRUE}, or an error.
+#' @noRd
+check_joint_scale <- function(formula, original) {
+  expression_parts <- function(x) {
+    response <- hurdle_lhs_parts(formula.tools::lhs(x))$response
+    terms <- rhs_term_calls(formula.tools::rhs(x))
+    crf_terms <- Filter(function(term) is.call(term) &&
+                          identical(term[[1]], quote(crf)), terms)
+    if (length(crf_terms) != 1L) {
+      stop("A supplied `formula` for bnec_joint() must contain one crf()",
+           " term naming the equation to fit.", call. = FALSE)
+    }
+    predictor <- match.call(crf, crf_terms[[1]])$x
+    list(response = response, predictor = predictor)
+  }
+  old <- expression_parts(original)
+  new <- expression_parts(formula)
+  for (part in c("response", "predictor")) {
+    if (!identical(old[[part]], new[[part]])) {
+      stop("The supplied formula changes the ", part, " from `",
+           deparse1(old[[part]]), "` to `", deparse1(new[[part]]),
+           "`. Fit the grouped or hurdle model again on the new scale",
+           " before calling bnec_joint().", call. = FALSE)
+    }
   }
   invisible(TRUE)
 }

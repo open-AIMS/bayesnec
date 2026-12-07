@@ -46,7 +46,10 @@ fit cannot include, for example a group-level term. A single equation in
 \code{crf(..., survival = )} names the survival equation. A set or group
 selects the highest-weighted equation among those fitted in \code{object}.
 Without \code{formula}, the highest-weighted equation is chosen for each
-block or level from the full set in \code{object}.}
+block or level from the full set in \code{object}. A supplied formula must
+contain \code{crf()} and keep the response variable and predictor expression
+used in \code{object}. It may change other terms, including leaving out
+\code{cens()}.}
 
 \item{prior_type, asymptote_observed, predictor_scale}{The arguments of
 \code{\link{bnec}} that build the default priors. Each defaults to the value
@@ -95,7 +98,7 @@ combinations can be compared from two fits; choose a combination from
 shared structure. Model averaging happens in the first step, because the
 joint route can only average over the response block.
 
-\bold{What is carried over}
+\bold{Inputs from the earlier fit}
 
 The response variable, predictor and data are taken from \code{object}, and
 the family follows the growth component: \code{hurdle_gamma} where that was
@@ -114,8 +117,27 @@ For either class, the default priors are built with the
 \code{prior_type}, \code{asymptote_observed} and \code{predictor_scale}
 \code{object} was fitted with, unless those arguments are supplied. A grouped
 fit made with \code{asymptote_observed = FALSE} is therefore refitted under
-the same declaration. The recorded control concentration is carried over;
-priors and brms control arguments are defaults again unless supplied.
+the same declaration, and the recorded control concentration is used again.
+A curve parameter that takes a separate value in each level or hurdle block
+takes the prior that level or block was fitted with: the default built on
+its own observations, or the prior supplied to the earlier fit. A
+dispersion given a value per level likewise takes that level's prior, on
+the scale of the dispersion itself rather than its logarithm. A parameter
+shared across the levels, and a term new in the joint model, take the
+default built on the pooled data. A \code{prior} supplied here takes
+precedence over all of these; on the composed grouped route it names the
+tagged parameters, such as \code{topCuLv1}. brms control arguments use
+their defaults again unless supplied.
+
+Each chain starts from a different posterior draw of the earlier fit, for
+every parameter the earlier fit also estimated. A parameter with no
+counterpart there, such as a new group-level term, keeps its usual initial
+value, as does any element whose draw falls outside a bound of the joint
+model. A supplied \code{init} takes precedence. It is refused where the
+grouped levels favour different equations, because the joint model renames
+their parameters. The returned object's \code{init_source} records the
+source draw at each level or hurdle block, the elements mapped and kept,
+and any values excluded by a joint bound.
 
 A \code{disp()} term in the formula held in \code{object} is kept, and in
 the joint model it applies to the dispersion parameter of the positive
@@ -140,7 +162,12 @@ dependent, and a contrast between two levels is taken between their draws
 from the same posterior iteration, as \code{\link{compare_posterior}} takes
 it. Under the defaults the levels share no parameter,
 so their posteriors are independent, as they are in a
-\code{\link{bnec_group}} fit.
+\code{\link{bnec_group}} fit. With no shared term and the default
+arguments, the joint model has the likelihood and priors of the separate
+fits, so its estimates differ from theirs by Monte Carlo error alone, with
+one exception. Where every level fits the same equation, brms cannot bound
+one coefficient at a time, so each curve parameter is bounded by the union
+of the levels' bounds rather than by each level's own.
 
 Each level is fitted the equation its own model weights favour, which is the
 \code{\link{bayesnecgroupfit}} analogue of what \code{\link{best_crossed}}
