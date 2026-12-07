@@ -1043,6 +1043,13 @@ test_that("a missing level posterior leaves its current starts in place", {
                                f$joint$fit$prior, supplied = TRUE)
   expect_identical(chosen$init, user)
   expect_identical(chosen$record$origin, "user")
+  random <- joint_start_values("random", source, f$joint$fit$formula,
+                               f$joint$fit$data, f$joint$fit$family,
+                               f$joint$fit$prior, seed = 17, chains = 2L)
+  expect_identical(random$record$fallback, "Stan random")
+  expect_true("b_top[1]" %in% random$record$chains[[1]]$mapped)
+  expect_true("b_top[2]" %in% random$record$chains[[1]]$kept)
+  expect_true(is.finite(random$init[[1]]$b_top[2]))
 })
 
 test_that("a posterior value outside a joint bound keeps the current start", {

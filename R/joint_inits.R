@@ -22,17 +22,15 @@ joint_posterior_fit <- function(object, model) {
 #' @param family The joint model family.
 #' @param priors The joint model priors.
 #' @param seed The optional fitting seed.
+#' @param chains The number of chains, used when the existing start is random.
 #' @param supplied Whether the caller supplied init.
 #' @return A list with init and its provenance record.
 #' @noRd
 joint_start_values <- function(init, source, formula, data, family, priors,
-                               seed = NULL, supplied = FALSE) {
+                               seed = NULL, chains = NULL,
+                               supplied = FALSE) {
   if (supplied) {
     return(list(init = init, record = list(origin = "user")))
-  }
-  if (!is.list(init)) {
-    return(list(init = init,
-                record = list(origin = "current", reason = "random init")))
   }
   code <- brms::make_stancode(formula, data = data, family = family,
                               prior = priors)
@@ -40,6 +38,16 @@ joint_start_values <- function(init, source, formula, data, family, priors,
                                prior = priors)
   declarations <- joint_stan_parameters(code, sdata)
   groups <- joint_stan_groups(formula, family, sdata, data)
+  random_baseline <- !is.list(init)
+  if (random_baseline) {
+    if (!identical(init, "random") || is.null(chains)) {
+      stop("The joint initial values could not be mapped to chains.",
+           call. = FALSE)
+    }
+    if (!is.null(seed)) set.seed(seed)
+    init <- replicate(chains, joint_random_starts(declarations),
+                      simplify = FALSE)
+  }
   fits <- lapply(source$fits, function(fit) {
     if (is.null(fit) || !inherits(fit, "brmsfit")) return(NULL)
     list(draws = brms::as_draws_df(fit),
@@ -50,7 +58,7 @@ joint_start_values <- function(init, source, formula, data, family, priors,
   })
   available <- names(fits)[!vapply(fits, is.null, logical(1))]
   if (!length(available)) {
-    return(list(init = init,
+    return(list(init = if (random_baseline) "random" else init,
                 record = list(origin = "current", reason = "no matching fit")))
   }
   if (!is.null(seed)) set.seed(seed)
@@ -179,7 +187,32 @@ joint_start_values <- function(init, source, formula, data, family, priors,
                              outside_bounds = unique(outside))
   }
   list(init = init, record = list(origin = "posterior", route = source$route,
+                                  fallback = if (random_baseline)
+                                    "Stan random" else "generated",
                                   chains = records))
+}
+
+#' @noRd
+joint_random_starts <- function(declarations) {
+  out <- list()
+  for (name in names(declarations)) {
+    if (!grepl("^(b_|sd_|z_|sigma$|shape$|phi$)", name)) next
+    decl <- declarations[[name]]
+    n <- prod(decl$dim)
+    if (!n) next
+    value <- stats::runif(n, -2, 2)
+    if (is.finite(decl$lower) && is.finite(decl$upper)) {
+      value <- decl$lower + (decl$upper - decl$lower) *
+        stats::plogis(value)
+    } else if (is.finite(decl$lower)) {
+      value <- decl$lower + exp(value)
+    } else if (is.finite(decl$upper)) {
+      value <- decl$upper - exp(value)
+    }
+    out[[name]] <- if (length(decl$dim)) array(value, dim = decl$dim) else
+      value[[1]]
+  }
+  out
 }
 
 #' @noRd

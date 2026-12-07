@@ -141,6 +141,7 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
     starts <- joint_start_values(brm_args$init, joint_source, brms_bf,
                                  data, family, brm_args$prior,
                                  seed = brm_args$seed,
+                                 chains = brm_args$chains,
                                  supplied = init_supplied)
     brm_args$init <- starts$init
     init_source <- starts$record
