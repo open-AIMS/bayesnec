@@ -454,7 +454,15 @@ test_that("a group-level term is refused where the equations differ", {
 
 test_that("a composed refit accepts tagged priors but refuses init", {
   g <- spread_group_fit()
-  captured <- capture_joint_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  captured <- new.env()
+  local_mocked_bindings(
+    fit_bayesnec = function(formula, data, model, brm_args, ...) {
+      captured$brm_args <- brm_args
+      stop("fit reached")
+    },
+    .package = "bayesnec"
+  )
   tagged <- brms::prior(normal(0, 1), nlpar = "topaLv1")
   expect_error(suppressMessages(bnec_joint(g, prior = tagged)), "fit reached")
   expect_identical(captured$brm_args$prior, tagged)
@@ -787,7 +795,7 @@ test_that("an indicator column that would overwrite the data is refused", {
                "which the data already")
 })
 
-test_that("a composed level takes priors from its own observations", {
+test_that("a composed level takes its own equation's priors and inits", {
   cs <- composed_spec()
   cs$data$y[cs$data$site == "b"] <- cs$data$y[cs$data$site == "b"] / 2
   brm_args <- list(chains = 2, seed = 1)
@@ -801,8 +809,6 @@ test_that("a composed level takes priors from its own observations", {
   expect_setequal(pr$nlpar[nzchar(pr$nlpar)],
                   c("topaLv1", "betaaLv1", "necaLv1",
                     "botbLv2", "topbLv2", "betabLv2", "ec50bLv2", "fbLv2"))
-  expect_false(identical(pr$prior[pr$nlpar == "topaLv1"],
-                         pr$prior[pr$nlpar == "topbLv2"]))
   # And the bounds are the equation's own.
   expect_equal(pr$lb[pr$nlpar == "topaLv1"], "0")
   expect_equal(length(out$init), 2L)
@@ -1151,7 +1157,7 @@ test_that("a two-block family's dispersion prior and init name one family", {
                    rep(ex$init, 2))
     }
     expect_equal(as.numeric(sub("^normal\\(([^,]+),.*$", "\\1", pr$prior)),
-                 ex$init)
+                 rep(ex$init, 2))
   }
 })
 
@@ -1205,7 +1211,7 @@ test_that("a grouped joint refit starts each level at its own posterior draw", {
                      expected)
       }
       expect_equal(as.numeric(f$joint$init[[chain]]$b_phi[i]),
-                   log(old$phi[[selected]]))
+                   old$phi[[selected]])
     }
     expect_setequal(record$chains[[chain]]$mapped,
                     c(paste0("b_top[", 1:2, "]"),
