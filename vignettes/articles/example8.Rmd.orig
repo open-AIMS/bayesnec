@@ -484,19 +484,18 @@ the family and predictor. We do not use `decline`, because it includes no
 equation whose curve can rise above the control, and most zinc plates do
 (Figure 3). The horizontal term is written `hgl(conc_group)`, which places the
 deviation on `nec` or `ec50`, whichever the equation includes, and `bnec()`
-excludes the equations that include neither (see *Group-level term syntax*). A
-fit with the
-horizontal term needs `adapt_delta = 0.99` (see `?brms::brm`), because at Stan's
-default of 0.8 the single-plate fit gave divergent transitions. The fit without a
-term is run at 0.9, because at 0.8 `ecxll5` gave enough divergent transitions for
-`screen_models()` to drop it.
+excludes the equations that include neither (see *Group-level term syntax*). The
+fit without a term and the fit with the horizontal term are run at
+`adapt_delta = 0.99` (see `?brms::brm`). At Stan's default of 0.8 both gave
+divergent transitions, and in the fit without a term they were enough for
+`screen_models()` to drop `ecxll5`.
 
 ```{r fit-conc-group, results = "hide"}
 fit_none <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                    disp("power"),
                  data = one_plate, family = gfam,
                  seed = 228, refresh = 0,
-                 control = list(adapt_delta = 0.9))
+                 control = list(adapt_delta = 0.99))
 
 fit_ogl <- bnec(rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
                   ogl(conc_group) + disp("power"),
@@ -1676,8 +1675,9 @@ raised <- unique(unlist(lapply(grouped_sets, function(x) {
 })))
 ```
 
-The fits with the horizontal dilution term, and plate structure C, set
-`adapt_delta = 0.99`, and the two fits without a group-level term set 0.9. The
+The single-plate fit without a group-level term, the fits with the horizontal
+dilution term, and plate structure C set `adapt_delta = 0.99`, and plate
+structure A sets 0.9. The
 fit of copper and zinc runs its chains for twice the default length, which keeps
 the chains of `ecxll5` for copper, the equation given most of copper's weight,
 within the R-hat limit of `screen_models()`. The other fits take `bnec()`'s
