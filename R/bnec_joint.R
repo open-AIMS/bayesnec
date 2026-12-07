@@ -273,6 +273,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   # `prior_type` by partial matching.
   prior_args <- recorded_prior_args(object$growth, prior_type,
                                     asymptote_observed, predictor_scale)
+  control_supplied <- !is.null(x_control)
   if (is.null(x_control)) {
     controls <- lapply(list(object$growth, object$survival),
                        recorded_x_control)
@@ -353,7 +354,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
                        models = c(growth = growth, survival = survival),
                        reuse_applied_prior = is.null(prior_type) &&
                          is.null(asymptote_observed) &&
-                         is.null(predictor_scale) && is.null(x_control),
+                         is.null(predictor_scale) && !control_supplied,
                        source_priors = list(
                          growth = joint_recorded_prior(object$growth, growth),
                          survival = joint_recorded_prior(object$survival,

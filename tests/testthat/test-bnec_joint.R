@@ -168,6 +168,14 @@ test_that("hurdle starts map growth and survival separately", {
   }
 })
 
+test_that("an inherited hurdle control still uses recorded priors", {
+  o <- mock_disp_crossed(y ~ crf(x, "nec3param"), "Gamma")
+  o$growth$mod_fits[[1]]$call_args <- list(x_control = 1)
+  captured <- capture_joint_call()
+  suppressMessages(bnec_joint(o))
+  expect_true(captured$dots$.bayesnec_joint_source$reuse_applied_prior)
+})
+
 test_that("a factorised censored survivor is marked for a joint likelihood", {
   o <- mock_disp_crossed(
     'y | cens(censor) ~ crf(x, c("nec3param", "ecx4param"))', "Gamma"
