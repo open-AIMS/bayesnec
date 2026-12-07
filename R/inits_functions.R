@@ -1101,8 +1101,10 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
   }
   user_df <- if (is.null(user_prior)) NULL else as.data.frame(user_prior)
   for (p in level_spec$nlpars) {
-    if (!is.null(user_df) && any(user_df$class == "b" &
-                                 user_df$nlpar == p & !nzchar(user_df$dpar))) {
+    supplied <- if (is.null(user_df)) NULL else user_df[
+      user_df$class == "b" & user_df$nlpar == p &
+        !nzchar(user_df$dpar), , drop = FALSE]
+    if (!is.null(supplied) && any(!nzchar(supplied$coef))) {
       next
     }
     rows <- lapply(level_spec$levels, function(level) {
@@ -1110,6 +1112,10 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
     })
     old <- as.data.frame(brm_args$prior)
     keep <- !(old$class == "b" & old$nlpar == p & !nzchar(old$dpar))
+    if (!is.null(supplied) && nrow(supplied)) {
+      keep <- keep | (old$class == "b" & old$nlpar == p &
+                        old$coef %in% supplied$coef)
+    }
     brm_args$prior <- brm_args$prior[keep, ]
     bounds <- joint_union_bounds(rows)
     if (any(!is.na(bounds))) {
@@ -1118,9 +1124,11 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
         ub = bounds[["ub"]])
     }
     for (i in seq_along(rows)) {
+      coef <- paste0(level_spec$group_var, level_spec$levels[[i]])
+      if (!is.null(supplied) && coef %in% supplied$coef) next
       brm_args$prior <- joint_add_prior(
         brm_args$prior, rows[[i]]$prior[[1]], nlpar = p,
-        coef = paste0(level_spec$group_var, level_spec$levels[[i]]))
+        coef = coef)
     }
   }
   # A character init is the "random" fallback: Stan initialises everything.

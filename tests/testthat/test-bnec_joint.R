@@ -930,6 +930,19 @@ test_that("shared priors stay pooled and a joint prior takes precedence", {
     expect_identical(pr$prior[pr$nlpar == name],
                      pp$prior[pp$nlpar == name])
   }
+  one_level <- brms::prior(normal(99, 3), nlpar = "bot",
+                            coef = "sitea")
+  filled_one <- suppressWarnings(fill_missing_priors(
+    one_level, pooled, "ecxll5"))
+  changed <- add_level_defaults(
+    list(prior = filled_one, init = "random"), fixture$spec,
+    fixture$family, d$y, predictor = d$x, user_prior = one_level,
+    prior_supplied = TRUE)
+  rows <- as.data.frame(changed$prior)
+  expect_identical(rows$prior[rows$nlpar == "bot" &
+                                rows$coef == "sitea"], "normal(99, 3)")
+  expect_true(nzchar(rows$prior[rows$nlpar == "bot" &
+                                     rows$coef == "siteb"]))
 })
 
 test_that("hurdle growth and survival use their component priors", {
