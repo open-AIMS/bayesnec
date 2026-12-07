@@ -134,9 +134,11 @@ percentage is measured \emph{towards}:
 
 \itemize{
 \item \code{"absolute"} (the default) --- control to 0.
-\item \code{"relative"} --- control to the equation's theoretical
-asymptote, the \code{bot} parameter where the equation has one and 0
-otherwise. Refused where the equation has no \code{bot} and the family
+\item \code{"relative"} --- control to the limit of the expected response
+curve, on the response scale for each posterior draw. This includes
+any \code{ogl()} intercept or observed-level deviation and, for
+zero-inflated counts, the factor \code{1 - zi}. Refused where the
+declining equation has no \code{bot} and the family
 is unbounded below, because there is then no finite denominator. On the
 positive counts of a negative binomial count hurdle the asymptote is
 their zero-truncated mean at \code{mu = bot}, which needs the shape

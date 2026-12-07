@@ -577,15 +577,16 @@ test_that("joint-level paths use their own bot and the shared curve terms", {
     fit <- asymptote_fixture(name)
     level <- fit
     class(level) <- c("bayesnecjointlevel", class(fit))
+    level$level <- "a"
+    level$level_spec <- list(tags = list(a = ""))
     bot <- as.numeric(brms::as_draws_df(fit$fit)[["b_bot_Intercept"]])
-    local_mocked_bindings(
-      joint_level_draws = function(object, par, ...) {
-        if (identical(par, "bot")) bot else NULL
-      },
-      .package = "bayesnec"
-    )
+    expect_equal(bayesnec:::joint_level_draws(level, "bot"), bot)
+    far <- fit$fit$data[1, , drop = FALSE]
+    far$x <- 1e4
+    curve_limit <- as.numeric(brms::posterior_epred(
+      fit$fit, newdata = far, re_formula = NA)[, 1])
     expect_equal(bayesnec:::ecx_asymptote(level, "relative"),
-                 bayesnec:::ecx_asymptote(fit, "relative"), info = name)
+                 curve_limit, tolerance = 1e-10, info = name)
   }
 })
 
@@ -630,13 +631,15 @@ test_that("a no-bot additive ogl offset remains at an identity-link limit", {
   fit <- asymptote_fixture("bayesnec_ogl_identity")
   spec <- bayesnec:::observed_level_spec(fit)
   level <- bayesnec:::observed_level_fit(fit, spec, 1)
-  nd <- bayesnec:::newdata_eval(level, resolution = 2,
-                                x_range = NA)$newdata[1, , drop = FALSE]
-  offset <- as.numeric(brms::posterior_linpred(
-    fit$fit, newdata = nd, nlpar = "ogl",
-    re_formula = level$re_formula, transform = TRUE)[, 1])
+  offset <- c(0.1, 0.2)
   level$model <- "nechorme"
   level$fit$formula$pforms$bot <- NULL
+  local_mocked_bindings(
+    posterior_linpred = function(object, newdata, nlpar, ...) {
+      matrix(offset, ncol = 1)
+    },
+    .package = "brms"
+  )
   expect_identical(bayesnec:::ogl_transform_kind("nechorme",
                                                  level$fit$family), "none")
   expect_equal(bayesnec:::ecx_asymptote(level, "relative"), offset)
