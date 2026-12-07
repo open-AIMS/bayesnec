@@ -1091,6 +1091,7 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
     brm_args <- compose_level_defaults(brm_args, level_spec, family, predictor,
                                        response, prior_type, predictor_scale,
                                        init_supplied, prior_supplied,
+                                       user_prior = user_prior,
                                        asymptote_observed = asymptote_observed,
                                        x_control = x_control,
                                        x_control_fitted = x_control_fitted,
@@ -1217,6 +1218,7 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
 compose_level_defaults <- function(brm_args, level_spec, family, predictor,
                                    response, prior_type, predictor_scale,
                                    init_supplied, prior_supplied,
+                                   user_prior = NULL,
                                    asymptote_observed = TRUE,
                                    x_control = NULL,
                                    x_control_fitted = NULL,
@@ -1227,24 +1229,26 @@ compose_level_defaults <- function(brm_args, level_spec, family, predictor,
                                     predictor_scale, x_control,
                                     x_control_fitted)
   }
-  if (!prior_supplied) {
-    old <- as.data.frame(brm_args$prior)
-    curve <- unique(unlist(lapply(level_spec$models, function(m) {
-      names(get(paste0("bf_", m))[[2]])
-    })))
-    out <- brm_args$prior[!(old$class == "b" & old$nlpar %in% curve &
-                              !nzchar(old$dpar)), ]
-    for (l in level_spec$levels) {
-      curve_names <- names(get(paste0("bf_", level_spec$models[[l]]))[[2]])
-      for (name in curve_names) {
-        p <- joint_curve_prior_row(per_level[[l]], name)
-        out <- joint_add_prior(out, p$prior[[1]],
-                               nlpar = paste0(name, level_spec$tags[[l]]),
-                               lb = p$lb[[1]], ub = p$ub[[1]])
-      }
+  old <- as.data.frame(brm_args$prior)
+  user_df <- if (is.null(user_prior)) NULL else as.data.frame(user_prior)
+  curve <- unique(unlist(lapply(level_spec$models, function(m) {
+    names(get(paste0("bf_", m))[[2]])
+  })))
+  out <- brm_args$prior[!(old$class == "b" & old$nlpar %in% curve &
+                            !nzchar(old$dpar)), ]
+  for (l in level_spec$levels) {
+    curve_names <- names(get(paste0("bf_", level_spec$models[[l]]))[[2]])
+    for (name in curve_names) {
+      target <- paste0(name, level_spec$tags[[l]])
+      if (!is.null(user_df) && any(user_df$class == "b" &
+                                   user_df$nlpar == target &
+                                   !nzchar(user_df$dpar))) next
+      p <- joint_curve_prior_row(per_level[[l]], name)
+      out <- joint_add_prior(out, p$prior[[1]], nlpar = target,
+                             lb = p$lb[[1]], ub = p$ub[[1]])
     }
-    brm_args$prior <- out
   }
+  brm_args$prior <- out
   if (init_supplied) {
     return(brm_args)
   }

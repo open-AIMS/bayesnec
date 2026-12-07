@@ -1419,7 +1419,8 @@ add_brm_defaults <- function(
   level_spec = NULL,
   rate_response = FALSE,
   truncated_response = FALSE,
-  tested_range = NULL
+  tested_range = NULL,
+  joint_source = NULL
 ) {
   # Recorded before anything below fills them in. A composed joint refit
   # rebuilds both from the per-level equations, and it must not overwrite a set
@@ -1493,10 +1494,16 @@ add_brm_defaults <- function(
       fill_missing_priors(priors, default_priors, model)
     }
   }
+  if (!is.null(joint_source) && identical(joint_source$route, "hurdle")) {
+    brm_args$prior <- joint_hurdle_priors(
+      brm_args$prior, joint_source, family, predictor, response,
+      prior_type, asymptote_observed, predictor_scale, x_control,
+      x_control_fitted, tested_range, priors)
+  }
   check_transformed_par_bounds(brm_args$prior, group_spec, family)
   # Search only where no `init` was supplied, whatever skip_check says: the
   # search result would overwrite the caller's values.
-  if (!("init" %in% names(brm_args))) {
+  if (!("init" %in% names(brm_args)) && !isTRUE(level_spec$composed)) {
     # amend() passes the family stored in the fit, which records Gamma as gamma.
     msg_tag <- canonical_fam_tag(family)
     model_tag <- if (is.null(model_survival) || identical(model_survival,

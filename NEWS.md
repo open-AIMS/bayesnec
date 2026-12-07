@@ -529,7 +529,11 @@ the same call returns.
   control recorded at fitting or given as `bnec_joint(x_control = )`, or else
   from its lowest concentration. `prior_type`, `asymptote_observed` and
   `predictor_scale` are taken from the fit unless supplied, and an argument
-  that applies only to the other kind of fit is refused. Each chain starts
+  that applies only to the other kind of fit is refused. Each level's or
+  hurdle block's curve prior is rebuilt on its own data, including a user
+  prior supplied to the earlier fit. Shared and new terms keep pooled
+  defaults; a prior supplied to `bnec_joint()` takes precedence. For one
+  equation across levels, brms uses the union of their bounds. Each chain starts
   shared parameters from a different posterior draw of the earlier fit;
   parameters without a counterpart retain their usual starts. A supplied
   formula must retain the response variable and the `crf()` predictor

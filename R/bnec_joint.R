@@ -124,8 +124,14 @@ best_crossed <- function(object) {
 #' \code{prior_type}, \code{asymptote_observed} and \code{predictor_scale}
 #' \code{object} was fitted with, unless those arguments are supplied. A grouped
 #' fit made with \code{asymptote_observed = FALSE} is therefore refitted under
-#' the same declaration. The recorded control concentration is carried over;
-#' priors and brms control arguments are defaults again unless supplied.
+#' the same declaration. The recorded control concentration is carried over.
+#' Each separate curve parameter takes the prior built on its component or
+#' level's observations, including a prior supplied for that earlier fit.
+#' Shared parameters and new terms take defaults built on the pooled data.
+#' A \code{prior} supplied here takes precedence. The composed grouped route
+#' accepts its tagged parameter names, such as \code{topCuLv1}; its
+#' \code{init} argument is still refused. brms control arguments use their
+#' defaults again unless supplied.
 #' Each chain starts from a different posterior draw of the earlier fit for
 #' every parameter shared with the joint model. A parameter without a fitted
 #' counterpart keeps its usual initial value. Where a draw falls outside a
@@ -159,7 +165,11 @@ best_crossed <- function(object) {
 #' from the same posterior iteration, as \code{\link{compare_posterior}} takes
 #' it. Under the defaults the levels share no parameter,
 #' so their posteriors are independent, as they are in a
-#' \code{\link{bnec_group}} fit.
+#' \code{\link{bnec_group}} fit. With no shared term and the default
+#' arguments, the joint refit reproduces the separate fits apart from Monte
+#' Carlo error and the same-equation bound limitation: brms applies the union
+#' of the levels' bounds to a coefficient vector, rather than each level's
+#' own bound.
 #'
 #' Each level is fitted the equation its own model weights favour, which is the
 #' \code{\link{bayesnecgroupfit}} analogue of what \code{\link{best_crossed}}
@@ -339,6 +349,13 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   formula <- mark_joint_survivor_cens(formula, object$data, joint_fam)
   joint_source <- list(route = "hurdle",
                        models = c(growth = growth, survival = survival),
+                       reuse_applied_prior = is.null(prior_type) &&
+                         is.null(asymptote_observed) &&
+                         is.null(predictor_scale) && is.null(x_control),
+                       source_priors = list(
+                         growth = joint_recorded_prior(object$growth, growth),
+                         survival = joint_recorded_prior(object$survival,
+                                                         survival)),
                        fits = list(growth = joint_posterior_fit(object$growth,
                                                                 growth),
                                    survival = joint_posterior_fit(object$survival,
@@ -450,20 +467,15 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
                      models = as.list(models), composed = composed,
                      nlpars = names(get(paste0("bf_", rep_model))[[2]]),
                      disp = isTRUE(disp_by_level),
-                     source_priors = lapply(object$fits, function(fit) {
-                       first <- if (is_bayesmanecfit(fit)) {
-                         fit$mod_fits[[1]]
-                       } else fit
-                       first$call_args$prior
+                     source_priors = lapply(object$levels, function(l) {
+                       joint_recorded_prior(object$fits[[l]], models[[l]])
                      }))
-  # Refuse `prior` and `init` on the composed branch, whose parameters use
-  # internal per-level names such as topaLv1. Values written for the ordinary
-  # curve parameters do not name the coefficients fitted here.
+  names(level_spec$source_priors) <- object$levels
+  # A supplied init for ordinary curve names cannot initialise the tagged
+  # parameters of a composed model.
   dot_names <- names(list(...))
-  if (composed && any(c("prior", "init") %in% dot_names)) {
-    stop("`", paste0(intersect(c("prior", "init"), dot_names),
-                     collapse = "` and `"),
-         "` cannot be supplied where the levels favour different equations (",
+  if (composed && "init" %in% dot_names) {
+    stop("`init` cannot be supplied where the levels favour different equations (",
          paste0("\"", object$levels, "\": ", unname(models), collapse = "; "),
          "), because each level's parameters are renamed for the composed",
          " model. Name one equation in crf() to fit it at every level, which keeps",

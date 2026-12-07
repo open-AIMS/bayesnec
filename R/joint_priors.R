@@ -74,3 +74,74 @@ joint_add_prior <- function(priors, value, ...) {
   row <- brms::prior_string(value, ...)
   if (is.null(priors) || nrow(priors) == 0L) row else priors + row
 }
+
+#' @noRd
+joint_recorded_prior <- function(object, model) {
+  fit <- if (is_bayesmanecfit(object)) {
+    if (model %in% names(object$mod_fits)) object$mod_fits[[model]]
+    else object$mod_fits[[1]]
+  } else object
+  fit$call_args$prior
+}
+
+#' @noRd
+joint_hurdle_priors <- function(priors, source, family, predictor, response,
+                                prior_type, asymptote_observed,
+                                predictor_scale, x_control,
+                                x_control_fitted, tested_range,
+                                user_prior = NULL) {
+  parts <- split_hurdle_response(predictor, response)
+  dpar <- hurdle_dpar(family)
+  if (is.null(tested_range)) {
+    tested_range <- range(predictor[is.finite(predictor)])
+  }
+  models <- source$models
+  per_block <- list(
+    growth = define_prior(
+      models[["growth"]], hurdle_mu_family(family), parts$mu$x,
+      parts$mu$y, prior_type = prior_type,
+      asymptote_observed = asymptote_observed,
+      predictor_scale = predictor_scale, x_control = x_control,
+      x_control_fitted = x_control_fitted, tested_range = tested_range),
+    survival = define_prior(
+      models[["survival"]], brms::bernoulli(link = "identity"),
+      parts$hu$x, parts$hu$y, prior_type = prior_type,
+      asymptote_observed = asymptote_observed,
+      predictor_scale = predictor_scale, x_control = x_control,
+      x_control_fitted = x_control_fitted)
+  )
+  user_df <- if (is.null(user_prior)) NULL else as.data.frame(user_prior)
+  for (block in names(per_block)) {
+    model <- models[[block]]
+    applied <- source$fits[[block]]$prior
+    if (isTRUE(source$reuse_applied_prior) && !is.null(applied)) {
+      per_block[[block]] <- applied
+    } else {
+      supplied <- validate_priors(source$source_priors[[block]], model)
+      if (!is.null(supplied)) {
+        per_block[[block]] <- fill_missing_priors(
+          supplied, per_block[[block]], model)
+      }
+    }
+    for (name in names(get(paste0("bf_", model))[[2]])) {
+      target <- if (block == "growth") name else paste0(dpar, name)
+      if (!is.null(user_df) && any(user_df$class == "b" &
+                                   user_df$nlpar == target &
+                                   !nzchar(user_df$dpar))) next
+      row <- joint_curve_prior_row(per_block[[block]], name)
+      old <- as.data.frame(priors)
+      current <- old[old$class == "b" & old$nlpar == target &
+                       !nzchar(old$dpar) & nzchar(old$prior), , drop = FALSE]
+      if (nrow(current) && identical(current$prior[[1]], row$prior[[1]]) &&
+          identical(as.character(current$lb[[1]]),
+                    as.character(row$lb[[1]])) &&
+          identical(as.character(current$ub[[1]]),
+                    as.character(row$ub[[1]]))) next
+      priors <- priors[!(old$class == "b" & old$nlpar == target &
+                           !nzchar(old$dpar)), ]
+      priors <- joint_add_prior(priors, row$prior[[1]], nlpar = target,
+                                lb = row$lb[[1]], ub = row$ub[[1]])
+    }
+  }
+  priors
+}

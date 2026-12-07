@@ -117,8 +117,14 @@ For either class, the default priors are built with the
 \code{prior_type}, \code{asymptote_observed} and \code{predictor_scale}
 \code{object} was fitted with, unless those arguments are supplied. A grouped
 fit made with \code{asymptote_observed = FALSE} is therefore refitted under
-the same declaration. The recorded control concentration is carried over;
-priors and brms control arguments are defaults again unless supplied.
+the same declaration. The recorded control concentration is carried over.
+Each separate curve parameter takes the prior built on its component or
+level's observations, including a prior supplied for that earlier fit.
+Shared parameters and new terms take defaults built on the pooled data.
+A \code{prior} supplied here takes precedence. The composed grouped route
+accepts its tagged parameter names, such as \code{topCuLv1}; its
+\code{init} argument is still refused. brms control arguments use their
+defaults again unless supplied.
 Each chain starts from a different posterior draw of the earlier fit for
 every parameter shared with the joint model. A parameter without a fitted
 counterpart keeps its usual initial value. Where a draw falls outside a
@@ -152,7 +158,11 @@ dependent, and a contrast between two levels is taken between their draws
 from the same posterior iteration, as \code{\link{compare_posterior}} takes
 it. Under the defaults the levels share no parameter,
 so their posteriors are independent, as they are in a
-\code{\link{bnec_group}} fit.
+\code{\link{bnec_group}} fit. With no shared term and the default
+arguments, the joint refit reproduces the separate fits apart from Monte
+Carlo error and the same-equation bound limitation: brms applies the union
+of the levels' bounds to a coefficient vector, rather than each level's
+own bound.
 
 Each level is fitted the equation its own model weights favour, which is the
 \code{\link{bayesnecgroupfit}} analogue of what \code{\link{best_crossed}}
