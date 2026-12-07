@@ -1173,10 +1173,34 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
   response_link <- response_link_scale(response, family)
   prior_df <- as.data.frame(brm_args$prior)
   supplied <- nrow(prior_df) > 0 &&
-    any(prior_df$class == "b" & prior_df$dpar == dpar)
-  if (!supplied) {
-    # Keyed through disp_family_tag(), as disp_intercept_centre() is below,
-    # so that the prior and the initial value name the same family.
+    any(prior_df$class == "b" & prior_df$dpar == dpar &
+          !nzchar(prior_df$coef))
+  identity_link <- identical(family[[paste0("link_", dpar)]], "identity")
+  if (!supplied && identity_link) {
+    rows <- lapply(level_spec$levels, function(level) {
+      row <- level_spec$source_disp_priors[[level]]
+      if (!is.null(row)) return(row)
+      y <- response[level_spec$groups == level]
+      default <- brms::get_prior(brms::bf(y ~ 1),
+                                 data = data.frame(y = y), family = family)
+      p <- blank_bounds_to_na(as.data.frame(default))
+      p[p$class == dpar & nzchar(p$prior), , drop = FALSE][1L, , drop = FALSE]
+    })
+    bounds <- joint_union_bounds(rows)
+    if (any(!is.na(bounds))) {
+      brm_args$prior <- joint_add_prior(brm_args$prior, "", class = "b",
+                                        dpar = dpar, lb = bounds[["lb"]],
+                                        ub = bounds[["ub"]])
+    }
+    for (i in seq_along(rows)) {
+      coef <- paste0(level_spec$group_var, level_spec$levels[[i]])
+      if (any(prior_df$class == "b" & prior_df$dpar == dpar &
+              prior_df$coef == coef)) next
+      brm_args$prior <- joint_add_prior(brm_args$prior,
+                                        rows[[i]]$prior[[1]], class = "b",
+                                        dpar = dpar, coef = coef)
+    }
+  } else if (!supplied) {
     for (i in seq_along(level_spec$levels)) {
       level_response <- response_link[level_spec$groups ==
                                         level_spec$levels[[i]]]
@@ -1188,6 +1212,7 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
   }
   if (is.list(brm_args$init)) {
     c0 <- disp_intercept_centre(family, response_link)
+    if (identity_link) c0 <- exp(c0)
     brm_args$init <- lapply(brm_args$init, function(chain) {
       name <- paste0("b_", dpar)
       if (is.null(chain[[name]])) {

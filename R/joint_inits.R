@@ -264,6 +264,7 @@ joint_fixed_sources <- function(source, parameter, index, n, fits, draws) {
   values <- vapply(labels, function(label) {
     value <- joint_draw_value(fits[[label]], draws[[label]], p)
     if (p %in% c("shape", "sigma", "phi") && is.finite(value)) {
+      if (isTRUE(source$disp_identity)) return(value)
       if (paste0("b_", p, "_Intercept") %in% colnames(fits[[label]]$draws))
         return(value)
       return(log(value))

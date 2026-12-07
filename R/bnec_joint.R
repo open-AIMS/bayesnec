@@ -445,6 +445,11 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
          " grouped model again with bnec_group().", call. = FALSE)
   }
   family <- unmark_family(validate_family(object$family))
+  if (isTRUE(disp_by_level) && has_disp_par(family)) {
+    links <- list(family = canonical_fam_tag(family), link = family$link)
+    links[[paste0("link_", disp_dpar(family))]] <- "identity"
+    family <- do.call(brms::brmsfamily, links)
+  }
   if (isTRUE(disp_by_level) && !is.null(parse_disp_term(formula))) {
     stop("The formula already has a disp() term, which models the",
          " dispersion parameter, so it cannot also be given a value per",
@@ -467,10 +472,15 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
                      models = as.list(models), composed = composed,
                      nlpars = names(get(paste0("bf_", rep_model))[[2]]),
                      disp = isTRUE(disp_by_level),
+                     source_disp_priors = lapply(object$levels, function(l) {
+                       joint_recorded_disp_prior(object$fits[[l]],
+                                                 models[[l]], family)
+                     }),
                      source_priors = lapply(object$levels, function(l) {
                        joint_recorded_prior(object$fits[[l]], models[[l]])
                      }))
   names(level_spec$source_priors) <- object$levels
+  names(level_spec$source_disp_priors) <- object$levels
   # A supplied init for ordinary curve names cannot initialise the tagged
   # parameters of a composed model.
   dot_names <- names(list(...))
@@ -539,6 +549,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
                          brm_args = brm_args, level_spec = level_spec,
                          joint_source = list(route = "grouped",
                            models = models,
+                           disp_identity = isTRUE(disp_by_level),
                            fits = stats::setNames(lapply(object$levels,
                              function(level) joint_posterior_fit(
                                object$fits[[level]], models[[level]])),

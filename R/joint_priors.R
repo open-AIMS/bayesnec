@@ -85,6 +85,20 @@ joint_recorded_prior <- function(object, model) {
 }
 
 #' @noRd
+joint_recorded_disp_prior <- function(object, model, family) {
+  fit <- if (is_bayesmanecfit(object)) {
+    selected <- if (model %in% names(object$mod_fits)) model else
+      names(object$mod_fits)[[1]]
+    object$mod_fits[[selected]]$fit
+  } else pull_brmsfit(object)
+  if (is.null(fit$prior)) return(NULL)
+  p <- blank_bounds_to_na(as.data.frame(fit$prior))
+  p <- p[p$class == disp_dpar(family) & nzchar(p$prior), , drop = FALSE]
+  if (!nrow(p)) return(NULL)
+  p[1L, , drop = FALSE]
+}
+
+#' @noRd
 joint_hurdle_priors <- function(priors, source, family, predictor, response,
                                 prior_type, asymptote_observed,
                                 predictor_scale, x_control,
