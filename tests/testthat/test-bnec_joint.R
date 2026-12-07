@@ -830,6 +830,139 @@ test_that("a composed joint refit takes the declaration (#516)", {
   expect_true(is.na(nec_ub(FALSE)) || !nzchar(nec_ub(FALSE)))
 })
 
+joint_prior_fixture <- function() {
+  d <- expand.grid(site = c("a", "b"), x = c(0.1, 0.2, 0.5, 1, 2),
+                   replicate = 1:2)
+  d$site <- factor(d$site, levels = c("a", "b"))
+  d$x[d$site == "b"] <- 2 * d$x[d$site == "b"]
+  d$y <- ifelse(d$site == "a", 2, 20) / (1 + d$x)
+  family <- validate_family("Gamma")
+  spec <- list(group_var = "site", levels = levels(d$site),
+               models = list(a = "ecxll5", b = "ecxll5"),
+               nlpars = names(bf_ecxll5[[2]]), composed = FALSE,
+               disp = FALSE, groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
+  pooled <- define_prior("ecxll5", family, d$x, d$y)
+  list(data = d, family = family, spec = spec, pooled = pooled)
+}
+
+test_that("same-equation curves use the levels' own priors and union bounds", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  result <- add_level_defaults(
+    list(prior = fixture$pooled, init = "random"), fixture$spec,
+    fixture$family, d$y, predictor = d$x)
+  pr <- as.data.frame(result$prior)
+  for (level in fixture$spec$levels) {
+    rows <- d$site == level
+    own <- define_prior("ecxll5", fixture$family, d$x[rows], d$y[rows])
+    for (name in fixture$spec$nlpars) {
+      expected <- joint_curve_prior_row(own, name)$prior[[1]]
+      actual <- pr$prior[pr$nlpar == name &
+                           pr$coef == paste0("site", level)]
+      expect_identical(actual, expected)
+    }
+  }
+  own_a <- joint_curve_prior_row(
+    define_prior("ecxll5", fixture$family, d$x[d$site == "a"],
+                 d$y[d$site == "a"]), "ec50")
+  own_b <- joint_curve_prior_row(
+    define_prior("ecxll5", fixture$family, d$x[d$site == "b"],
+                 d$y[d$site == "b"]), "ec50")
+  bound <- pr[pr$nlpar == "ec50" & !nzchar(pr$coef), ]
+  expect_equal(as.numeric(bound$lb), min(as.numeric(own_a$lb),
+                                          as.numeric(own_b$lb)))
+  expect_equal(as.numeric(bound$ub), max(as.numeric(own_a$ub),
+                                          as.numeric(own_b$ub)))
+  formula <- brms::bf(y ~ ec50, ec50 ~ 0 + site, nl = TRUE)
+  code <- brms::make_stancode(formula, d, family = gaussian(),
+                               prior = result$prior[pr$nlpar == "ec50", ])
+  expect_match(code, "vector<lower=0.1,upper=4>[K_ec50] b_ec50",
+               fixed = TRUE)
+  expect_match(code, "lognormal_lpdf(b_ec50[1]", fixed = TRUE)
+  expect_match(code, "lognormal_lpdf(b_ec50[2]", fixed = TRUE)
+})
+
+test_that("composed curves keep their own bounds and supplied source priors", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  spec$models$b <- "nec4param"
+  spec$composed <- TRUE
+  spec$tags <- as.list(level_par_tags(spec$levels))
+  spec$source_priors$a <- brms::prior(normal(9, 1), nlpar = "top")
+  result <- suppressWarnings(add_level_defaults(
+    list(prior = fixture$pooled, init = "random"), spec,
+    fixture$family, d$y, predictor = d$x, init_supplied = TRUE))
+  pr <- as.data.frame(result$prior)
+  expect_identical(pr$prior[pr$nlpar == paste0("top", spec$tags$a)],
+                   "normal(9, 1)")
+  for (level in spec$levels) {
+    rows <- d$site == level
+    model <- spec$models[[level]]
+    own <- define_prior(model, fixture$family, d$x[rows], d$y[rows])
+    name <- if (level == "a") "ec50" else "nec"
+    expected <- joint_curve_prior_row(own, name)
+    actual <- pr[pr$nlpar == paste0(name, spec$tags[[level]]), ]
+    expect_identical(actual$prior, expected$prior)
+    expect_equal(as.numeric(actual$lb), as.numeric(expected$lb))
+    expect_equal(as.numeric(actual$ub), as.numeric(expected$ub))
+  }
+})
+
+test_that("shared priors stay pooled and a joint prior takes precedence", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  f <- bnf(y ~ crf(x, "ecxll5") + disp("power"))
+  pooled <- define_prior("ecxll5", fixture$family, d$x, d$y,
+                         disp_spec = parse_disp_term(f))
+  user <- brms::prior(normal(100, 2), nlpar = "top")
+  filled <- suppressWarnings(fill_missing_priors(user, pooled, "ecxll5"))
+  result <- add_level_defaults(
+    list(prior = filled, init = "random"), fixture$spec,
+    fixture$family, d$y, predictor = d$x, user_prior = user,
+    prior_supplied = TRUE)
+  pr <- as.data.frame(result$prior)
+  pp <- as.data.frame(pooled)
+  expect_identical(pr$prior[pr$nlpar == "top"], "normal(100, 2)")
+  expect_equal(sum(pr$nlpar == "bot" & nzchar(pr$coef)), 2L)
+  for (name in c("c0", "c1")) {
+    expect_identical(pr$prior[pr$nlpar == name],
+                     pp$prior[pp$nlpar == name])
+  }
+})
+
+test_that("hurdle growth and survival use their component priors", {
+  x <- rep(as.numeric(1:4), each = 5)
+  y <- c(rep(c(2, 4, 3, 5, 4), 3), rep(0, 5))
+  family <- validate_family("hurdle_gamma")
+  growth <- define_prior("nec3param", validate_family("Gamma"),
+                         x[y > 0], y[y > 0], tested_range = range(x))
+  survival <- define_prior("ecx4param",
+                           brms::bernoulli(link = "identity"), x,
+                           as.numeric(y > 0))
+  pooled <- define_prior("nec3param", family, x, y,
+                         model_survival = "ecx4param",
+                         tested_range = range(x))
+  source <- list(models = c(growth = "nec3param", survival = "ecx4param"),
+                 fits = list(growth = list(prior = growth),
+                             survival = list(prior = survival)),
+                 reuse_applied_prior = TRUE)
+  result <- joint_hurdle_priors(pooled, source, family, x, y,
+                                "uninformative", TRUE, "auto", NULL, NULL,
+                                range(x))
+  for (name in names(bf_nec3param[[2]])) {
+    expect_identical(joint_curve_prior_row(result, name)$prior,
+                     joint_curve_prior_row(growth, name)$prior)
+  }
+  for (name in names(bf_ecx4param[[2]])) {
+    expect_identical(joint_curve_prior_row(result, paste0("hu", name))$prior,
+                     joint_curve_prior_row(survival, name)$prior)
+  }
+  expect_false(identical(joint_curve_prior_row(pooled, "nec")$prior,
+                         joint_curve_prior_row(result, "nec")$prior))
+})
+
 test_that("the composed grid carries an indicator column per level", {
   cs <- composed_spec()
   fake <- list(data = cs$data, family = cs$family)
