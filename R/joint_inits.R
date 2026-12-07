@@ -1,0 +1,362 @@
+#' Select the earlier fit of one equation for joint initial values
+#'
+#' @param object A single or model-averaged bayesnec fit.
+#' @param model The equation selected for the joint fit.
+#' @return A brms fit, or \code{NULL} when the equation was not fitted.
+#' @noRd
+joint_posterior_fit <- function(object, model) {
+  if (inherits(object, "bayesmanecfit")) {
+    if (!model %in% names(object$mod_fits)) return(NULL)
+    return(object$mod_fits[[model]]$fit)
+  }
+  if (!identical(object$model, model)) return(NULL)
+  pull_brmsfit(object)
+}
+
+#' Replace joint initial values with draws from the earlier fits
+#'
+#' @param init The initial values built for the joint model.
+#' @param source The selected earlier fits and their level mapping.
+#' @param formula The joint brms formula.
+#' @param data The joint model data.
+#' @param family The joint model family.
+#' @param priors The joint model priors.
+#' @param seed The optional fitting seed.
+#' @param supplied Whether the caller supplied init.
+#' @return A list with init and its provenance record.
+#' @noRd
+joint_start_values <- function(init, source, formula, data, family, priors,
+                               seed = NULL, supplied = FALSE) {
+  if (supplied) {
+    return(list(init = init, record = list(origin = "user")))
+  }
+  if (!is.list(init)) {
+    return(list(init = init,
+                record = list(origin = "current", reason = "random init")))
+  }
+  code <- brms::make_stancode(formula, data = data, family = family,
+                              prior = priors)
+  sdata <- brms::make_standata(formula, data = data, family = family,
+                               prior = priors)
+  declarations <- joint_stan_parameters(code, sdata)
+  groups <- joint_stan_groups(formula, family, sdata, data)
+  fits <- lapply(source$fits, function(fit) {
+    if (is.null(fit) || !inherits(fit, "brmsfit")) return(NULL)
+    list(draws = brms::as_draws_df(fit),
+         effects = tryCatch(brms::ranef(fit, summary = FALSE),
+                            error = function(e) list()),
+         variation = tryCatch(brms::VarCorr(fit, summary = FALSE),
+                              error = function(e) list()))
+  })
+  available <- names(fits)[!vapply(fits, is.null, logical(1))]
+  if (!length(available)) {
+    return(list(init = init,
+                record = list(origin = "current", reason = "no matching fit")))
+  }
+  if (!is.null(seed)) set.seed(seed)
+  selected <- lapply(fits[available], function(x) {
+    sample.int(nrow(x$draws), length(init),
+               replace = nrow(x$draws) < length(init))
+  })
+  records <- vector("list", length(init))
+  for (chain in seq_along(init)) {
+    draws <- lapply(selected, `[[`, chain)
+    values <- init[[chain]]
+    mapped <- character(0)
+    outside <- character(0)
+    put <- function(name, index, value) {
+      key <- joint_start_key(name, index)
+      decl <- declarations[[name]]
+      if (is.null(decl) || !is.finite(value)) return(invisible(FALSE))
+      if (value <= decl$lower || value >= decl$upper) {
+        outside <<- c(outside, key)
+        return(invisible(FALSE))
+      }
+      if (is.null(values[[name]])) {
+        values[[name]] <<- array(0, dim = decl$dim)
+      }
+      item <- values[[name]]
+      item[index] <- value
+      values[[name]] <<- item
+      mapped <<- c(mapped, key)
+      invisible(TRUE)
+    }
+    fixed <- names(declarations)[grepl("^b_", names(declarations))]
+    for (name in fixed) {
+      p <- substring(name, 3)
+      n <- prod(declarations[[name]]$dim)
+      if (!n) next
+      for (i in seq_len(n)) {
+        candidates <- joint_fixed_sources(source, p, i, n, fits, draws)
+        if (length(candidates)) put(name, i, mean(candidates))
+      }
+    }
+    for (name in intersect(c("sigma", "shape", "phi"), names(declarations))) {
+      candidates <- vapply(names(draws), function(label) {
+        if (identical(source$route, "hurdle") && label != "growth")
+          return(NA_real_)
+        joint_draw_value(fits[[label]], draws[[label]], name)
+      }, numeric(1))
+      candidates <- candidates[is.finite(candidates)]
+      if (length(candidates)) put(name, 1L, mean(candidates))
+    }
+    for (k in names(groups)) {
+      meta <- groups[[k]]
+      sd_name <- paste0("sd_", k)
+      z_name <- paste0("z_", k)
+      if (!all(c(sd_name, z_name) %in% names(declarations))) next
+      n_terms <- sdata[[paste0("M_", k)]]
+      n_levels <- sdata[[paste0("N_", k)]]
+      n_by <- if (is.null(sdata[[paste0("Nby_", k)]])) 1L else
+        sdata[[paste0("Nby_", k)]]
+      sd_values <- matrix(NA_real_, n_terms, n_by)
+      for (j in seq_len(n_by)) {
+        for (m in seq_len(n_terms)) {
+          labels <- joint_group_sources(source, fits, meta$by_labels[[j]],
+                                        meta$parameters[[m]])
+          p <- joint_source_parameter(source, meta$parameters[[m]])
+          candidates <- vapply(labels, function(label) {
+            joint_group_sd(fits[[label]], draws[[label]], meta$group, p)
+          }, numeric(1))
+          candidates <- candidates[is.finite(candidates) & candidates > 0]
+          if (length(candidates)) {
+            # One joint SD represents the typical variance of the level SDs.
+            sd_values[m, j] <- sqrt(mean(candidates^2))
+            put(sd_name, m + (j - 1L) * n_terms, sd_values[m, j])
+          }
+        }
+      }
+      if (is.null(values[[sd_name]])) next
+      l_name <- paste0("L_", k)
+      corr <- diag(n_terms)
+      if (l_name %in% names(declarations)) {
+        corr <- joint_group_cholesky(source, fits, draws, meta, n_terms)
+        if (is.null(corr)) next
+        for (index in seq_along(corr)) put(l_name, index, corr[[index]])
+      }
+      for (j in seq_len(n_levels)) {
+        label <- meta$labels[[j]]
+        by <- meta$group_by[[j]]
+        by_index <- match(by, meta$by_labels)
+        if (is.na(by_index)) next
+        effects <- vapply(seq_len(n_terms), function(m) {
+          source_labels <- joint_group_sources(source, fits, by,
+                                               meta$parameters[[m]])
+          p <- joint_source_parameter(source, meta$parameters[[m]])
+          candidates <- vapply(source_labels, function(src) {
+            joint_group_effect(fits[[src]], draws[[src]], meta$group,
+                               label, p)
+          }, numeric(1))
+          candidates <- candidates[is.finite(candidates)]
+          if (length(candidates)) mean(candidates) else NA_real_
+        }, numeric(1))
+        sd_here <- as.numeric(values[[sd_name]])[
+          seq_len(n_terms) + (by_index - 1L) * n_terms]
+        ok <- is.finite(effects) & is.finite(sd_here) & sd_here > 0
+        if (!any(ok)) next
+        z_current <- if (is.null(values[[z_name]])) rep(0, n_terms) else
+          as.numeric(values[[z_name]])[seq_len(n_terms) +
+                                           (j - 1L) * n_terms]
+        scaled <- corr %*% z_current
+        scaled[ok] <- effects[ok] / sd_here[ok]
+        z <- as.vector(solve(corr, scaled))
+        for (m in which(ok)) {
+          put(z_name, m + (j - 1L) * n_terms, z[[m]])
+        }
+      }
+    }
+    all_keys <- unlist(lapply(names(declarations), function(name) {
+      n <- prod(declarations[[name]]$dim)
+      if (!n) return(character(0))
+      vapply(seq_len(n), function(i) joint_start_key(name, i), character(1))
+    }), use.names = FALSE)
+    init[[chain]] <- values
+    records[[chain]] <- list(draws = unlist(draws), mapped = unique(mapped),
+                             kept = setdiff(all_keys, mapped),
+                             outside_bounds = unique(outside))
+  }
+  list(init = init, record = list(origin = "posterior", route = source$route,
+                                  chains = records))
+}
+
+#' @noRd
+joint_start_key <- function(name, index) paste0(name, "[", index, "]")
+
+#' @noRd
+joint_draw_value <- function(fit, draw, parameter) {
+  if (is.null(fit)) return(NA_real_)
+  names <- c(paste0("b_", parameter, "_Intercept"),
+             paste0("b_", parameter), parameter)
+  found <- intersect(names, colnames(fit$draws))
+  if (!length(found)) return(NA_real_)
+  as.numeric(fit$draws[[found[[1]]]][[draw]])
+}
+
+#' @noRd
+joint_source_parameter <- function(source, parameter) {
+  if (identical(source$route, "hurdle") && startsWith(parameter, "hu")) {
+    substring(parameter, 3)
+  } else {
+    parameter
+  }
+}
+
+#' @noRd
+joint_fixed_sources <- function(source, parameter, index, n, fits, draws) {
+  if (identical(source$route, "hurdle")) {
+    label <- if (startsWith(parameter, "hu")) "survival" else "growth"
+    p <- joint_source_parameter(source, parameter)
+    value <- joint_draw_value(fits[[label]], draws[[label]], p)
+    return(if (is.finite(value)) value else numeric(0))
+  }
+  tag <- if (length(source$tags)) {
+    hits <- names(source$tags)[vapply(source$tags, function(x) {
+      endsWith(parameter, x)
+    }, logical(1))]
+    if (length(hits)) hits[[1]] else NULL
+  } else NULL
+  labels <- if (!is.null(tag)) tag else if (n == length(source$levels))
+    source$levels[[index]] else source$levels
+  p <- if (!is.null(tag)) {
+    substring(parameter, 1L,
+              nchar(parameter) - nchar(source$tags[[tag]]))
+  } else parameter
+  values <- vapply(labels, function(label) {
+    value <- joint_draw_value(fits[[label]], draws[[label]], p)
+    if (p %in% c("shape", "sigma", "phi") && is.finite(value)) {
+      if (paste0("b_", p, "_Intercept") %in% colnames(fits[[label]]$draws))
+        return(value)
+      return(log(value))
+    }
+    value
+  }, numeric(1))
+  values[is.finite(values)]
+}
+
+#' @noRd
+joint_stan_parameters <- function(code, data) {
+  lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
+  first <- which(trimws(lines) == "parameters {")[[1]]
+  last <- first + which(trimws(lines[(first + 1L):length(lines)]) == "}")[[1]]
+  lines <- lines[(first + 1L):(last - 1L)]
+  out <- list()
+  for (line in lines) {
+    match <- regmatches(line, regexec(" ([A-Za-z][A-Za-z0-9_]*)\\s*;", line))[[1]]
+    if (length(match) < 2L) next
+    name <- match[[2]]
+    dim <- if (startsWith(name, "b_")) {
+      data[[paste0("K_", substring(name, 3))]]
+    } else if (grepl("^(sd|z|L)_[0-9]+$", name)) {
+      k <- sub("^[A-Za-z]+_", "", name)
+      m <- data[[paste0("M_", k)]]
+      if (startsWith(name, "sd_")) {
+        by <- data[[paste0("Nby_", k)]]
+        if (is.null(by)) m else c(m, by)
+      } else if (startsWith(name, "z_")) c(m, data[[paste0("N_", k)]]) else
+        c(m, m)
+    } else 1L
+    if (is.null(dim)) next
+    bounds <- regmatches(line, regexec("<([^>]*)>", line))[[1]]
+    bounds <- if (length(bounds) > 1L) bounds[[2]] else ""
+    read_bound <- function(which, fallback) {
+      part <- regmatches(bounds, regexec(paste0(which, "=([^,]+)"),
+                                       bounds))[[1]]
+      if (length(part) < 2L) return(fallback)
+      value <- try(eval(parse(text = part[[2]]), envir = data), silent = TRUE)
+      if (inherits(value, "try-error") || length(value) != 1L) fallback else
+        as.numeric(value)
+    }
+    out[[name]] <- list(dim = dim, lower = read_bound("lower", -Inf),
+                        upper = read_bound("upper", Inf))
+  }
+  out
+}
+
+#' @noRd
+joint_stan_groups <- function(formula, family, sdata, data) {
+  formula$family <- brms::brmsfamily(tolower(family$family),
+                                     link = family$link)
+  terms <- brms::brmsterms(formula)
+  z_names <- grep("^Z_[0-9]+_", names(sdata), value = TRUE)
+  indices <- as.integer(sub("^Z_([0-9]+)_.*", "\\1", z_names))
+  all_parameters <- sub("^Z_[0-9]+_(.*)_[0-9]+$", "\\1", z_names)
+  out <- list()
+  for (k in sort(unique(indices))) {
+    keys <- z_names[indices == k]
+    pars <- sub("^Z_[0-9]+_(.*)_[0-9]+$", "\\1", keys)
+    positions <- as.integer(sub("^.*_([0-9]+)$", "\\1", keys))
+    parameter <- pars[[1]]
+    group_keys <- sort(unique(indices[all_parameters == parameter]))
+    ordinal <- match(k, group_keys)
+    part <- terms$nlpars[[parameter]]
+    if (is.null(part)) part <- terms$dpars[[parameter]]
+    re <- part$re
+    if (!is.data.frame(re) || nrow(re) < ordinal) next
+    group <- re$group[[ordinal]]
+    by_var <- re$gcall[[ordinal]]$by
+    j <- sdata[[paste0("J_", k)]]
+    labels <- vapply(seq_len(sdata[[paste0("N_", k)]]), function(i) {
+      unique(as.character(data[[group]][j == i]))[[1]]
+    }, character(1))
+    jby <- sdata[[paste0("Jby_", k)]]
+    by_labels <- if (is.null(jby)) "" else vapply(
+      seq_len(sdata[[paste0("Nby_", k)]]), function(i) {
+        unique(as.character(data[[by_var]][jby == i]))[[1]]
+      }, character(1))
+    group_by <- if (is.null(jby)) rep("", length(labels)) else
+      vapply(seq_along(labels), function(i) {
+        unique(as.character(data[[by_var]][j == i]))[[1]]
+      }, character(1))
+    out[[as.character(k)]] <- list(group = group, by_labels = by_labels,
+                                   group_by = group_by, labels = labels,
+                                   parameters = pars[order(positions)])
+  }
+  out
+}
+
+#' @noRd
+joint_group_sources <- function(source, fits, by, parameter = "") {
+  labels <- names(fits)[!vapply(fits, is.null, logical(1))]
+  if (identical(source$route, "hurdle")) {
+    label <- if (startsWith(parameter, "hu")) "survival" else "growth"
+    return(intersect(labels, label))
+  }
+  if (by %in% source$levels) intersect(labels, by) else labels
+}
+
+#' @noRd
+joint_group_sd <- function(fit, draw, group, parameter) {
+  if (is.null(fit) || is.null(fit$variation[[group]]$sd)) return(NA_real_)
+  sd <- fit$variation[[group]]$sd
+  column <- match(paste0(parameter, "_Intercept"), colnames(sd))
+  if (is.na(column)) return(NA_real_)
+  as.numeric(sd[draw, column])
+}
+
+#' @noRd
+joint_group_effect <- function(fit, draw, group, label, parameter) {
+  if (is.null(fit) || is.null(fit$effects[[group]])) return(NA_real_)
+  effect <- fit$effects[[group]]
+  level <- match(label, dimnames(effect)[[2]])
+  column <- match(paste0(parameter, "_Intercept"), dimnames(effect)[[3]])
+  if (is.na(level) || is.na(column)) return(NA_real_)
+  as.numeric(effect[draw, level, column])
+}
+
+#' @noRd
+joint_group_cholesky <- function(source, fits, draws, meta, n_terms) {
+  for (label in joint_group_sources(source, fits, "")) {
+    cor <- fits[[label]]$variation[[meta$group]]$cor
+    if (is.null(cor)) next
+    pars <- vapply(meta$parameters, function(p) {
+      joint_source_parameter(source, p)
+    }, character(1))
+    terms <- paste0(pars, "_Intercept")
+    if (!all(terms %in% dimnames(cor)[[2]])) next
+    index <- match(terms, dimnames(cor)[[2]])
+    correlations <- cor[draws[[label]], index, index, drop = TRUE]
+    if (n_terms == 1L) return(matrix(1, 1, 1))
+    return(t(chol(correlations)))
+  }
+  NULL
+}

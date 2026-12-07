@@ -25,7 +25,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                          asymptote_observed = TRUE,
                          timeout = Inf, model_survival = NULL,
                          predictor_scale = "auto", level_spec = NULL,
-                         x_control = NULL) {
+                         x_control = NULL, joint_source = NULL) {
+  init_supplied <- "init" %in% names(brm_args)
   formula <- single_model_formula(formula, model)
   # Read control and prior before add_brm_defaults() raises adapt_delta and
   # fills in the default priors, so that amend() decides both again for each
@@ -135,6 +136,15 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
       })
     }
   }
+  init_source <- NULL
+  if (!is.null(joint_source)) {
+    starts <- joint_start_values(brm_args$init, joint_source, brms_bf,
+                                 data, family, brm_args$prior,
+                                 seed = brm_args$seed,
+                                 supplied = init_supplied)
+    brm_args$init <- starts$init
+    init_source <- starts$record
+  }
   all_args <- c(list(formula = brms_bf, data = quote(data)), brm_args)
   # Re-raise any failure with the priors and initial values this attempt was
   # given. They are built here, so a caller that catches the error, as bnec()
@@ -172,6 +182,7 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   message(paste0("Response variable modelled as a ", model, " model using a ",
                  msg_tag, " distribution."))
   out <- list(fit = fit, model = model, init = all_args$init,
+              init_source = init_source,
               bayesnecformula = formula, call_args = call_args)
   allot_class(out, "prebayesnecfit")
 }

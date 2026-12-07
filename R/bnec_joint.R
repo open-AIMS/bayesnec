@@ -325,6 +325,11 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   }
   formula <- swap_crf_survival(swap_crf_model(formula, growth), survival)
   formula <- mark_joint_survivor_cens(formula, object$data, joint_fam)
+  joint_source <- list(route = "hurdle",
+                       fits = list(growth = joint_posterior_fit(object$growth,
+                                                                growth),
+                                   survival = joint_posterior_fit(object$survival,
+                                                                  survival)))
   message("Refitting jointly as a ", joint_fam, " with a ", growth,
           " response block and a ", survival, " survival block",
           " (crossed weight ", signif(crossed_weight, 3), ").")
@@ -332,7 +337,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
        prior_type = prior_args$prior_type,
        asymptote_observed = prior_args$asymptote_observed,
        predictor_scale = prior_args$predictor_scale,
-       x_control = x_control, ...)
+       x_control = x_control, .bayesnec_joint_source = joint_source, ...)
 }
 
 #' @rdname bnec_joint
@@ -501,6 +506,14 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   }
   refit <- fit_bayesnec(formula = formula, data = data, model = rep_model,
                          brm_args = brm_args, level_spec = level_spec,
+                         joint_source = list(route = "grouped",
+                           fits = stats::setNames(lapply(object$levels,
+                             function(level) joint_posterior_fit(
+                               object$fits[[level]], models[[level]])),
+                             object$levels),
+                           tags = level_spec$tags,
+                           levels = object$levels,
+                           group_var = group_var),
                          prior_type = prior_args$prior_type,
                          asymptote_observed = prior_args$asymptote_observed,
                          predictor_scale = prior_args$predictor_scale,
@@ -509,6 +522,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
               model = if (composed) NA_character_ else rep_model,
               models = models, level_spec = level_spec,
               bayesnecformula = refit$bayesnecformula, init = refit$init,
+              init_source = refit$init_source,
               group_var = group_var, levels = object$levels,
               disp_by_level = isTRUE(disp_by_level), data = data,
               family = family, model_weights = eq_weights,
