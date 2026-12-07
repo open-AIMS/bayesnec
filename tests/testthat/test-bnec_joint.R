@@ -914,6 +914,19 @@ test_that("composed curves keep their own bounds and supplied source priors", {
     expect_equal(as.numeric(actual$lb), as.numeric(expected$lb))
     expect_equal(as.numeric(actual$ub), as.numeric(expected$ub))
   }
+  user <- brms::prior(normal(44, 1), nlpar = paste0("top", spec$tags$a))
+  supplied <- suppressWarnings(fill_missing_priors(user, fixture$pooled,
+                                                    "ecxll5"))
+  chosen <- suppressWarnings(add_level_defaults(
+    list(prior = supplied, init = "random"), spec, fixture$family, d$y,
+    predictor = d$x, init_supplied = TRUE, prior_supplied = TRUE,
+    user_prior = user))
+  selected <- as.data.frame(chosen$prior)
+  expect_identical(selected$prior[selected$nlpar ==
+                                     paste0("top", spec$tags$a)],
+                   "normal(44, 1)")
+  expect_true(nzchar(selected$prior[selected$nlpar ==
+                                            paste0("top", spec$tags$b)]))
 })
 
 test_that("shared priors stay pooled and a joint prior takes precedence", {
