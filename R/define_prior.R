@@ -1191,8 +1191,9 @@ define_disp_prior <- function(disp_spec, family, response, predictor = NULL,
 #' @param par_transform The output of \code{\link{par_transform_kind}} for this
 #' family, or \code{"none"}.
 #'
-#' @details Without this, a group-level standard deviation takes the
-#' \pkg{brms} default \code{student_t(3, 0, 2.5)}. An additive offset at that
+#' @details Without this, \pkg{brms} gives a group-level standard deviation
+#' a \code{student_t(3, 0, s)} prior. With an identity link, \code{s} is the
+#' larger of 2.5 and \code{round(mad(response), 1)}. An additive offset at that
 #' scale can put a bounded mean outside its support under the identity link.
 #' A smaller prior scale reduces such excursions but cannot prevent them.
 #'
