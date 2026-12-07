@@ -5,6 +5,9 @@
 #' compares these by randomly pairing their posterior draws.
 #'
 #' @inheritParams compare_posterior
+#' @param sig_val The control posterior quantile used for NSEC comparisons.
+#' Unless supplied, an agreed recorded value is used. If the fits record
+#' different values, 0.01 is used and a message is given.
 #' @param x A named \code{\link[base]{list}} of
 #' \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
 #' \code{\link{bayesnechurdlefit}} objects. A hurdle fit is compared on
@@ -146,7 +149,7 @@
 #' @export
 compare_estimates <- function(x, comparison = "n(s)ec", ecx_val = 10,
                               type = "absolute",
-                              sig_val = 0.01, resolution = 500, x_range = NA,
+                              sig_val = NULL, resolution = 500, x_range = NA,
                               seed = 10) {
   check_comparison_list(x)
   check_comparison_choice(comparison, c("nec", "n(s)ec", "ecx", "nsec"))
@@ -158,7 +161,9 @@ compare_estimates <- function(x, comparison = "n(s)ec", ecx_val = 10,
   # otherwise repeat the message.
   warned <- options(bayesnec.relative_warned = TRUE)
   on.exit(options(warned), add = TRUE)
-  chk_numeric(sig_val)
+  if (comparison == "nsec") {
+    sig_val <- comparison_sig_val(x, sig_val)
+  }
   chk_numeric(resolution)
   chk_number(seed)
   if (is.na(x_range[1])) {
@@ -207,6 +212,21 @@ compare_estimates <- function(x, comparison = "n(s)ec", ecx_val = 10,
     }, n_samples = n_samples)
   })
   compare_estimate_draws(posterior_list, r_posterior_list)
+}
+
+#' Resolve the control reference shared by compared fits
+#' @param objects Fits whose NSEC estimates are compared.
+#' @param sig_val The value supplied by the caller, or \code{NULL}.
+#' @return The supplied or recorded value, or the fitting default.
+#' @noRd
+comparison_sig_val <- function(objects, sig_val) {
+  args <- recorded_expand_args(objects, sig_val = sig_val)
+  if ("sig_val" %in% attr(args, "disagree")) {
+    message("The fits record different sig_val values; using the bnec() ",
+            "default of 0.01. Supply sig_val to choose another reference.")
+  }
+  check_sig_val(args$sig_val)
+  args$sig_val
 }
 
 #' Compare posterior estimates after their draws have been paired

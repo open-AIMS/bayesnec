@@ -11,7 +11,7 @@
   resolution = 500,
   x_range = NA,
   type = "absolute",
-  sig_val = 0.01,
+  sig_val = NULL,
   prob_vals = c(0.5, 0.025, 0.975),
   posterior = FALSE,
   which = "combined",
@@ -39,7 +39,8 @@ NSEC is returned through the inverse before its effect is reported.}
 "absolute" (the default), "relative" or "range". See Details.}
 
 \item{sig_val}{The control posterior quantile used as the NSEC reference.
-The default is 0.01, as in \code{\link{nsec}}.}
+Unless supplied, it is taken from the fitted object; the default is 0.01
+where the object records none, as in \code{\link{nsec}}.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated ECNSEC value. Defaults to 0.5 (median) and 0.025 and

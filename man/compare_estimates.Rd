@@ -9,7 +9,7 @@ compare_estimates(
   comparison = "n(s)ec",
   ecx_val = 10,
   type = "absolute",
-  sig_val = 0.01,
+  sig_val = NULL,
   resolution = 500,
   x_range = NA,
   seed = 10
@@ -33,8 +33,9 @@ Details.}
 \item{type}{A \code{\link[base]{character}} vector, taking values of
 "absolute" (the default), "relative", "range" or "direct". See Details.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values.}
+\item{sig_val}{The control posterior quantile used for NSEC comparisons.
+Unless supplied, an agreed recorded value is used. If the fits record
+different values, 0.01 is used and a message is given.}
 
 \item{resolution}{The number of grid points each curve is read over.
 Defaults to 500, as in \code{\link{ecx}} and \code{\link{nsec}}.}

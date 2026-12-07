@@ -18,6 +18,7 @@ joint_level_fit <- function(object, level) {
               level_x = joint_level_x(object, level),
               x_control = recorded_x_control(object))
   out <- allot_class(out, "bayesnecjointlevel")
+  attr(out, "bnec_expand_args") <- attr(object, "bnec_expand_args")
   # Keep the sampled breakpoint only where it is also the no-effect estimate.
   if (sampled_nec_is_no_effect(model)) {
     out$ne_posterior <- joint_level_draws(object, "nec", level)
