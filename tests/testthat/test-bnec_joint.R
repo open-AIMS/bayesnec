@@ -95,6 +95,7 @@ capture_joint_call <- function(env = parent.frame()) {
       captured$formula <- formula
       captured$data <- data
       captured$family <- family
+      captured$dots <- list(...)
       invisible(NULL)
     },
     .package = "bayesnec", .env = env
@@ -134,44 +135,36 @@ test_that("bnec_joint() keeps hgl() in a hurdle refit", {
   expect_match(deparse1(joint$pforms$nec), "(1 | tank)", fixed = TRUE)
 })
 
-hurdle_start_fixture <- local({
-  cached <- NULL
-  function() {
-    if (!is.null(cached)) return(cached)
-    set.seed(632)
-    x <- rep(seq(0.1, 3, length.out = 10), each = 4)
-    alive <- stats::rbinom(length(x), 1, 1 / (1 + exp(-3 + 1.2 * x)))
-    mean_y <- 2 / (1 + exp(1.3 * (x - 1.5))) + 0.2
-    y <- ifelse(alive, stats::rgamma(length(x), shape = 10,
-                                    rate = 10 / mean_y), 0)
-    data <- data.frame(x = x, y = y)
-    earlier <- suppressWarnings(suppressMessages(
-      bnec_hurdle(y ~ crf(x, "nec3param", survival = "ecxexp"),
-                  data = data, family_growth = "Gamma",
-                  iter = 400, warmup = 200, chains = 2, seed = 632,
-                  refresh = 0)
-    ))
-    joint <- suppressWarnings(suppressMessages(
-      bnec_joint(earlier, iter = 400, warmup = 200, chains = 2,
-                 seed = 633, refresh = 0)
-    ))
-    cached <<- list(earlier = earlier, joint = joint)
-    cached
-  }
-})
-
 test_that("hurdle starts map growth and survival separately", {
-  skip_on_cran()
-  f <- hurdle_start_fixture()
-  expect_identical(f$joint$init_source$route, "hurdle")
-  for (i in seq_along(f$joint$init)) {
-    draw <- f$joint$init_source$chains[[i]]$draws
-    growth <- brms::as_draws_df(f$earlier$growth$fit)
-    survival <- brms::as_draws_df(f$earlier$survival$fit)
-    expect_equal(as.numeric(f$joint$init[[i]]$b_top),
-                 growth$b_top_Intercept[[draw[["growth"]]]])
-    expect_equal(as.numeric(f$joint$init[[i]]$b_hutop),
-                 survival$b_top_Intercept[[draw[["survival"]]]])
+  growth <- manec_example$mod_fits[["nec4param"]]$fit
+  survival <- manec_example$mod_fits[["ecx4param"]]$fit
+  growth$family <- validate_family("Gamma")
+  old <- mock_crossed()
+  old$growth <- structure(list(model = "nec4param", fit = growth),
+                          class = c("bayesnecfit", "bnecfit"))
+  old$survival <- structure(list(model = "ecx4param", fit = survival),
+                            class = c("bayesnecfit", "bnecfit"))
+  old$formula <- bnf(y ~ crf(x, "nec4param", survival = "ecx4param"))
+  old$data <- nec_data[, c("x", "y")]
+  old$data$y[old$data$x > 2.5] <- 0
+  captured <- capture_joint_call()
+  suppressMessages(bnec_joint(old))
+  source <- captured$dots$.bayesnec_joint_source
+  expect_identical(source$route, "hurdle")
+  expect_identical(source$fits$growth, growth)
+  expect_identical(source$fits$survival, survival)
+  formula <- make_brmsformula(captured$formula, captured$data,
+                              family = validate_family("hurdle_gamma"))[[1]]
+  init <- rep(list(list(b_top = as.array(1), b_hutop = as.array(1))), 2)
+  mapped <- joint_start_values(init, source, formula, captured$data,
+                               validate_family("hurdle_gamma"), NULL,
+                               seed = 632)
+  for (i in seq_along(mapped$init)) {
+    draw <- mapped$record$chains[[i]]$draws
+    expect_equal(as.numeric(mapped$init[[i]]$b_top),
+                 brms::as_draws_df(growth)$b_top_Intercept[[draw[["growth"]]]])
+    expect_equal(as.numeric(mapped$init[[i]]$b_hutop),
+                 brms::as_draws_df(survival)$b_top_Intercept[[draw[["survival"]]]])
   }
 })
 
@@ -373,6 +366,11 @@ test_that("a joint formula keeps the fitted response and predictor", {
       )
       expect_match(err, "Fit the grouped or hurdle model again on the new scale",
                    fixed = TRUE)
+      if (identical(formula[[2]], quote(other_y))) {
+        expect_match(err, "response from `y` to `other_y`", fixed = TRUE)
+      } else {
+        expect_match(err, "predictor from `x` to `log(x)`", fixed = TRUE)
+      }
     }
     expect_length(messages, 0L)
   }
