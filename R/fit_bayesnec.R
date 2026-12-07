@@ -89,6 +89,10 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   data <- joint_cens$data
   brms_bf <- joint_cens$formula
   group_spec <- parse_group_terms(formula, model)
+  if (!is.null(level_spec)) {
+    rows <- match(rownames(bdat), rownames(data))
+    level_spec$groups <- data[[level_spec$group_var]][rows]
+  }
   brm_args <- add_brm_defaults(brm_args, model, family, x, response,
                                skip_check, custom_name,
                                prior_type = prior_type,

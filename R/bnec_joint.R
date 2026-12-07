@@ -449,7 +449,13 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   level_spec <- list(group_var = group_var, levels = object$levels,
                      models = as.list(models), composed = composed,
                      nlpars = names(get(paste0("bf_", rep_model))[[2]]),
-                     disp = isTRUE(disp_by_level))
+                     disp = isTRUE(disp_by_level),
+                     source_priors = lapply(object$fits, function(fit) {
+                       first <- if (is_bayesmanecfit(fit)) {
+                         fit$mod_fits[[1]]
+                       } else fit
+                       first$call_args$prior
+                     }))
   # Refuse `prior` and `init` on the composed branch, whose parameters use
   # internal per-level names such as topaLv1. Values written for the ordinary
   # curve parameters do not name the coefficients fitted here.
