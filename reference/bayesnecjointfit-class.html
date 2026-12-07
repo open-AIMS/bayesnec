@@ -288,7 +288,9 @@ fitted row.</p></li>
 because each level is fitted a single equation.</p></li>
 <li><p><code><a href="formula.html">formula()</a></code> returns a named list of one
 <code><a href="bayesnecformula.html">bayesnecformula</a></code> per level, naming the equation fitted
-there, and <code><a href="model.frame.html">model.frame()</a></code> a named list of each level's fitted rows.
+there. <code><a href="model.frame.html">model.frame()</a></code> returns the fitted rows in one data frame
+with a leading <code>level</code> column, as for a
+<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>.
 The <span class="pkg">brms</span> formula and data of the whole fit are those of the
 <code><a href="https://paulbuerkner.com/brms/reference/brmsfit-class.html" class="external-link">brmsfit</a></code> that <code><a href="pull_brmsfit.html">pull_brmsfit</a></code> returns.</p></li>
 <li><p><code><a href="get_priors.html">get_priors</a></code> returns the priors the fit used.</p></li>
