@@ -451,6 +451,7 @@ test_that("mean_scale puts bot on the response scale", {
 
 test_that("a relative ECx under a log link measures towards exp(bot)", {
   skip_on_cran()
+  skip_unless_full_suite()
   skip_if_not_installed("rstan")
   # Simulated from nec4param on the log scale, so the fit mixes well.
   set.seed(578)
@@ -485,6 +486,7 @@ test_that("a relative ECx under a log link measures towards exp(bot)", {
 
 test_that("a linear equation under a log link is measured towards 0", {
   skip_on_cran()
+  skip_unless_full_suite()
   skip_if_not_installed("rstan")
   # ecxlin has no bot and is linear on the log scale, so its mean tends to 0.
   set.seed(578)
