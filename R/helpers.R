@@ -1601,6 +1601,7 @@ add_brm_defaults <- function(
                                    predictor_scale = predictor_scale,
                                    init_supplied = init_supplied,
                                    prior_supplied = prior_supplied,
+                                   user_prior = priors,
                                    asymptote_observed = asymptote_observed,
                                    x_control = x_control,
                                    x_control_fitted = x_control_fitted)

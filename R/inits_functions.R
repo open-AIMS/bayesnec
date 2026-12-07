@@ -1059,12 +1059,9 @@ sd_prior_scales <- function(priors) {
 #' parameter without a level term, replicated across the levels, so that the
 #' levels start on the same footing whatever their sizes.
 #'
-#' The curve priors need no new rows: \pkg{brms} applies a class \code{"b"}
-#' row with an \code{nlpar} and no \code{coef} to every coefficient of that
-#' parameter, bounds included. The dispersion is the exception, because
-#' \pkg{brms} models a predicted dispersion on the log scale; without a row its
-#' level coefficients would take the improper flat default. See
-#' \code{add_level_disp_defaults()}.
+#' Curve distributions come from each level's data, with a single bound on
+#' each same-equation coefficient vector because brms cannot bound one
+#' coefficient at a time. The dispersion also needs a prior on its log scale.
 #'
 #' Call this after the initial-value search. The dispersion row has a
 #' \code{dpar} and no \code{nlpar}, and \code{make_inits()} would read it as a
@@ -1081,19 +1078,49 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
                                predictor_scale = "auto",
                                init_supplied = FALSE,
                                prior_supplied = FALSE,
+                               user_prior = NULL,
                                asymptote_observed = TRUE,
                                x_control = NULL,
                                x_control_fitted = NULL) {
   n_lev <- length(level_spec$levels)
+  per_level <- joint_level_priors(level_spec, family, predictor, response,
+                                  prior_type, asymptote_observed,
+                                  predictor_scale, x_control,
+                                  x_control_fitted)
   if (isTRUE(level_spec$composed)) {
     brm_args <- compose_level_defaults(brm_args, level_spec, family, predictor,
                                        response, prior_type, predictor_scale,
                                        init_supplied, prior_supplied,
                                        asymptote_observed = asymptote_observed,
                                        x_control = x_control,
-                                       x_control_fitted = x_control_fitted)
+                                       x_control_fitted = x_control_fitted,
+                                       per_level = per_level)
     return(add_level_disp_defaults(brm_args, level_spec, family, response,
-                                   n_lev))
+                                   n_lev, prior_supplied))
+  }
+  user_df <- if (is.null(user_prior)) NULL else as.data.frame(user_prior)
+  for (p in level_spec$nlpars) {
+    if (!is.null(user_df) && any(user_df$class == "b" &
+                                 user_df$nlpar == p & !nzchar(user_df$dpar))) {
+      next
+    }
+    rows <- lapply(level_spec$levels, function(level) {
+      joint_curve_prior_row(per_level[[level]], p)
+    })
+    old <- as.data.frame(brm_args$prior)
+    keep <- !(old$class == "b" & old$nlpar == p & !nzchar(old$dpar))
+    brm_args$prior <- brm_args$prior[keep, ]
+    bounds <- joint_union_bounds(rows)
+    if (any(!is.na(bounds))) {
+      brm_args$prior <- joint_add_prior(
+        brm_args$prior, "", nlpar = p, lb = bounds[["lb"]],
+        ub = bounds[["ub"]])
+    }
+    for (i in seq_along(rows)) {
+      brm_args$prior <- joint_add_prior(
+        brm_args$prior, rows[[i]]$prior[[1]], nlpar = p,
+        coef = paste0(level_spec$group_var, level_spec$levels[[i]]))
+    }
   }
   # A character init is the "random" fallback: Stan initialises everything.
   if (is.list(brm_args$init)) {
@@ -1110,7 +1137,8 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
       chain
     })
   }
-  add_level_disp_defaults(brm_args, level_spec, family, response, n_lev)
+  add_level_disp_defaults(brm_args, level_spec, family, response, n_lev,
+                          prior_supplied)
 }
 
 #' The prior and initial value for a dispersion given a value per level
@@ -1128,7 +1156,7 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
 #'
 #' @noRd
 add_level_disp_defaults <- function(brm_args, level_spec, family, response,
-                                    n_lev) {
+                                    n_lev, prior_supplied = FALSE) {
   if (!isTRUE(level_spec$disp) || !has_disp_par(family)) {
     return(brm_args)
   }
@@ -1140,9 +1168,14 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
   if (!supplied) {
     # Keyed through disp_family_tag(), as disp_intercept_centre() is below,
     # so that the prior and the initial value name the same family.
-    entry <- disp_intercept_priors(response_link)[[disp_family_tag(family)]]
-    brm_args$prior <- brm_args$prior +
-      prior_string(entry, class = "b", dpar = dpar)
+    for (i in seq_along(level_spec$levels)) {
+      level_response <- response_link[level_spec$groups ==
+                                        level_spec$levels[[i]]]
+      entry <- disp_intercept_priors(level_response)[[disp_family_tag(family)]]
+      brm_args$prior <- joint_add_prior(
+        brm_args$prior, entry, class = "b", dpar = dpar,
+        coef = paste0(level_spec$group_var, level_spec$levels[[i]]))
+    }
   }
   if (is.list(brm_args$init)) {
     c0 <- disp_intercept_centre(family, response_link)
@@ -1169,15 +1202,12 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
 #' @param asymptote_observed Passed to \code{\link{define_prior}} and to the
 #' initial-value search.
 #'
-#' @details The composed branch of a joint refit, where each level's
-#' parameters are separate \pkg{brms} non-linear parameters and need their own
-#' prior rows. Each level takes the priors of its own equation, derived once
-#' per equation from the whole predictor and response rather than from the
-#' level's subset, so that the contrast between levels is not partly a
-#' contrast between their priors. Only the \code{nlpar} column is rewritten.
+#' @details Each level's curve priors are rebuilt on its own observations,
+#' then their \code{nlpar} names are tagged for the composed model. A pooled
+#' prior remains on a parameter the model shares across levels.
 #'
 #' Initial values follow the same rule, because Stan's default initialisation
-#' ignores the prior; see \code{\link{group_inits}}. If any equation's search
+#' ignores the prior; see \code{\link{group_inits}}. If any level's search
 #' falls back to \code{"random"}, Stan initialises everything, since
 #' \pkg{brms} cannot use a per-chain list that names only some levels.
 #'
@@ -1189,27 +1219,29 @@ compose_level_defaults <- function(brm_args, level_spec, family, predictor,
                                    init_supplied, prior_supplied,
                                    asymptote_observed = TRUE,
                                    x_control = NULL,
-                                   x_control_fitted = NULL) {
-  eqs <- unique(unlist(level_spec$models))
-  per_eq <- lapply(eqs, function(m) {
-    define_prior(m, family, predictor, response, prior_type = prior_type,
-                 asymptote_observed = asymptote_observed,
-                 predictor_scale = predictor_scale,
-                 x_control = x_control,
-                 x_control_fitted = x_control_fitted)
-  })
-  names(per_eq) <- eqs
+                                   x_control_fitted = NULL,
+                                   per_level = NULL) {
+  if (is.null(per_level)) {
+    per_level <- joint_level_priors(level_spec, family, predictor, response,
+                                    prior_type, asymptote_observed,
+                                    predictor_scale, x_control,
+                                    x_control_fitted)
+  }
   if (!prior_supplied) {
-    # A row with no nlpar is a statement about the response rather than about a
-    # curve parameter -- the family's own dispersion -- so it is taken once
-    # from the first equation rather than repeated per level.
-    ref <- per_eq[[1]]
-    out <- ref[!nzchar(ref$nlpar), ]
+    old <- as.data.frame(brm_args$prior)
+    curve <- unique(unlist(lapply(level_spec$models, function(m) {
+      names(get(paste0("bf_", m))[[2]])
+    })))
+    out <- brm_args$prior[!(old$class == "b" & old$nlpar %in% curve &
+                              !nzchar(old$dpar)), ]
     for (l in level_spec$levels) {
-      p <- per_eq[[level_spec$models[[l]]]]
-      p <- p[nzchar(p$nlpar), ]
-      p$nlpar <- paste0(p$nlpar, level_spec$tags[[l]])
-      out <- out + p
+      curve_names <- names(get(paste0("bf_", level_spec$models[[l]]))[[2]])
+      for (name in curve_names) {
+        p <- joint_curve_prior_row(per_level[[l]], name)
+        out <- joint_add_prior(out, p$prior[[1]],
+                               nlpar = paste0(name, level_spec$tags[[l]]),
+                               lb = p$lb[[1]], ub = p$ub[[1]])
+      }
     }
     brm_args$prior <- out
   }
@@ -1219,8 +1251,9 @@ compose_level_defaults <- function(brm_args, level_spec, family, predictor,
   response_link <- response_link_scale(response, family)
   chains <- if (is.null(brm_args$chains)) 4 else brm_args$chains
   seed <- if ("seed" %in% names(brm_args)) brm_args$seed else NULL
-  per_eq_init <- lapply(eqs, function(m) {
-    pr <- per_eq[[m]]
+  per_level_init <- lapply(level_spec$levels, function(l) {
+    m <- level_spec$models[[l]]
+    pr <- per_level[[l]]
     pr <- pr[pr$class != "sd", ]
     pr <- pr[!pr$nlpar %in% generated_term_names(), ]
     suppressMessages(
@@ -1229,13 +1262,13 @@ compose_level_defaults <- function(brm_args, level_spec, family, predictor,
                       asymptote_observed = asymptote_observed)
     )
   })
-  names(per_eq_init) <- eqs
-  gave_up <- vapply(per_eq_init, function(x) {
+  names(per_level_init) <- level_spec$levels
+  gave_up <- vapply(per_level_init, function(x) {
     length(x) == 1 && "random" %in% names(x)
   }, logical(1))
   if (any(gave_up)) {
     message("The initial-value search gave up for ",
-            paste0(eqs[gave_up], collapse = ", "),
+            paste0(level_spec$levels[gave_up], collapse = ", "),
             ", so Stan's own initialisation is used for every level. On a",
             " bounded response the fit may fail to initialise; see ?bnec for",
             " supplying `init` directly.")
@@ -1245,7 +1278,7 @@ compose_level_defaults <- function(brm_args, level_spec, family, predictor,
   brm_args$init <- lapply(seq_len(chains), function(i) {
     chain <- list()
     for (l in level_spec$levels) {
-      src <- per_eq_init[[level_spec$models[[l]]]][[i]]
+      src <- per_level_init[[l]][[i]]
       names(src) <- paste0(names(src), level_spec$tags[[l]])
       chain <- c(chain, src)
     }
