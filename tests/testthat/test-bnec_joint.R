@@ -897,6 +897,23 @@ test_that("same-equation curves use the levels' own priors and union bounds", {
   expect_match(code, "lognormal_lpdf(b_ec50[2]", fixed = TRUE)
 })
 
+test_that("level defaults use the earlier checked response", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  a <- d$site == "a"
+  fixture$spec$source_values <- list(
+    a = list(predictor = d$x[a], response = d$y[a] / 3),
+    b = list(predictor = d$x[!a], response = d$y[!a]))
+  own <- define_prior("ecxll5", fixture$family, d$x[a], d$y[a] / 3)
+  result <- joint_level_priors(fixture$spec, fixture$family, d$x, d$y,
+                               "uninformative", TRUE, "auto", NULL, NULL)
+  expect_identical(joint_curve_prior_row(result$a, "top")$prior,
+                   joint_curve_prior_row(own, "top")$prior)
+  pooled_slice <- define_prior("ecxll5", fixture$family, d$x[a], d$y[a])
+  expect_false(identical(joint_curve_prior_row(result$a, "top")$prior,
+                         joint_curve_prior_row(pooled_slice, "top")$prior))
+})
+
 test_that("composed curves keep their own bounds and supplied source priors", {
   fixture <- joint_prior_fixture()
   d <- fixture$data

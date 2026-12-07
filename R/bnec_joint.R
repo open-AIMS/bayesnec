@@ -552,8 +552,13 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
                               prior_args$prior_type, x_control, formula)
     }
   }
+  prior_spec <- level_spec
+  prior_spec$source_values <- stats::setNames(lapply(object$levels,
+    function(level) joint_prior_values(object$fits[[level]], models[[level]],
+                                       object$formula, family)),
+    object$levels)
   refit <- fit_bayesnec(formula = formula, data = data, model = rep_model,
-                         brm_args = brm_args, level_spec = level_spec,
+                         brm_args = brm_args, level_spec = prior_spec,
                          joint_source = list(route = "grouped",
                            models = models,
                            disp_identity = isTRUE(disp_by_level),

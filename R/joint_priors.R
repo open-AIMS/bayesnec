@@ -11,8 +11,13 @@ joint_level_priors <- function(level_spec, family, predictor, response,
   out <- lapply(level_spec$levels, function(level) {
     rows <- which(level_spec$groups == level)
     model <- level_spec$models[[level]]
+    source_values <- level_spec$source_values[[level]]
+    level_x <- if (is.null(source_values)) predictor[rows] else
+      source_values$predictor
+    level_y <- if (is.null(source_values)) response[rows] else
+      source_values$response
     defaults <- define_prior(
-      model, family, predictor[rows], response[rows],
+      model, family, level_x, level_y,
       prior_type = prior_type, asymptote_observed = asymptote_observed,
       predictor_scale = predictor_scale, x_control = x_control,
       x_control_fitted = x_control_fitted)
@@ -74,6 +79,25 @@ joint_recorded_disp_prior <- function(object, model, family) {
   p <- p[p$class == disp_dpar(family) & nzchar(p$prior), , drop = FALSE]
   if (!nrow(p)) return(NULL)
   p[1L, , drop = FALSE]
+}
+
+#' @noRd
+joint_prior_values <- function(object, model, formula, family) {
+  fit <- if (is_bayesmanecfit(object)) {
+    selected <- if (model %in% names(object$mod_fits)) model else
+      names(object$mod_fits)[[1]]
+    object$mod_fits[[selected]]$fit
+  } else pull_brmsfit(object)
+  if (is.null(fit$data)) return(NULL)
+  frame <- model.frame(formula, data = fit$data, run_par_checks = FALSE)
+  x <- retrieve_var(frame, "x_var", error = TRUE)
+  y <- retrieve_var(frame, "y_var", error = TRUE)
+  if (canonical_fam_tag(family) %in% c("binomial", "beta_binomial")) {
+    y <- y / retrieve_var(frame, "trials_var", error = TRUE)
+  }
+  denominator <- retrieve_var(frame, "rate_var")
+  if (!is.null(denominator)) y <- y / denominator
+  list(predictor = x, response = y)
 }
 
 # The growth prior can differ when only survivors inform its distribution.
