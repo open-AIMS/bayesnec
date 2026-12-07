@@ -137,7 +137,8 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
                                 lb = row$lb[[1]], ub = row$ub[[1]])
     }
   }
-  if (!is.null(brms_formula) && !is.null(model_data)) {
+  if (!is.null(group_spec) && !is.null(brms_formula) &&
+      !is.null(model_data)) {
     priors <- joint_hurdle_group_priors(
       priors, per_block$growth, source$fits$growth, brms_formula,
       model_data, family, user_df)
