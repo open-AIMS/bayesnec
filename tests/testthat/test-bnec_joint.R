@@ -1000,6 +1000,7 @@ test_that("a grouped joint refit starts each level at its own posterior draw", {
   record <- f$joint$init_source
   expect_identical(record$origin, "posterior")
   expect_identical(record$route, "grouped")
+  expect_identical(record$equations, f$joint$models)
   expect_equal(length(record$chains), 2L)
   expect_false(identical(record$chains[[1]]$draws,
                          record$chains[[2]]$draws))
