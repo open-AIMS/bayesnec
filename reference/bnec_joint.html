@@ -166,7 +166,10 @@ fit cannot include, for example a group-level term. A single equation in
 <code>crf(..., survival = )</code> names the survival equation. A set or group
 selects the highest-weighted equation among those fitted in <code>object</code>.
 Without <code>formula</code>, the highest-weighted equation is chosen for each
-block or level from the full set in <code>object</code>.</p></dd>
+block or level from the full set in <code>object</code>. A supplied formula must
+contain <code><a href="bayesnecformula.html">crf()</a></code> and keep the response variable and predictor expression
+used in <code>object</code>. It may change other terms, including leaving out
+<code>cens()</code>.</p></dd>
 
 
 <dt id="arg-prior-type-asymptote-observed-predictor-scale">prior_type, asymptote_observed, predictor_scale<a class="anchor" aria-label="anchor" href="#arg-prior-type-asymptote-observed-predictor-scale"></a></dt>
@@ -210,7 +213,7 @@ combinations can be compared from two fits; choose a combination from
 <code><a href="crossed_weights.html">crossed_weights</a></code>; then refit that one jointly here, adding the
 shared structure. Model averaging happens in the first step, because the
 joint route can only average over the response block.</p>
-<p><b>What is carried over</b></p>
+<p><b>Inputs from the earlier fit</b></p>
 <p>The response variable, predictor and data are taken from <code>object</code>, and
 the family follows the growth component: <code>hurdle_gamma</code> where that was
 fitted as a Gamma, <code>zero_inflated_beta</code> where it was a Beta, and the
@@ -228,8 +231,26 @@ For either class, the default priors are built with the
 <code>prior_type</code>, <code>asymptote_observed</code> and <code>predictor_scale</code>
 <code>object</code> was fitted with, unless those arguments are supplied. A grouped
 fit made with <code>asymptote_observed = FALSE</code> is therefore refitted under
-the same declaration. The recorded control concentration is carried over;
-priors and brms control arguments are defaults again unless supplied.</p>
+the same declaration, and the recorded control concentration is used again.
+A curve parameter that takes a separate value in each level or hurdle block
+takes the prior that level or block was fitted with: the default built on
+its own observations, or the prior supplied to the earlier fit. A
+dispersion given a value per level likewise takes that level's prior, on
+the scale of the dispersion itself rather than its logarithm. A parameter
+shared across the levels, and a term new in the joint model, take the
+default built on the pooled data. A <code>prior</code> supplied here takes
+precedence over all of these; on the composed grouped route it names the
+tagged parameters, such as <code>topCuLv1</code>. brms control arguments use
+their defaults again unless supplied.</p>
+<p>Each chain starts from a different posterior draw of the earlier fit, for
+every parameter the earlier fit also estimated. A parameter with no
+counterpart there, such as a new group-level term, keeps its usual initial
+value, as does any element whose draw falls outside a bound of the joint
+model. A supplied <code>init</code> takes precedence. It is refused where the
+grouped levels favour different equations, because the joint model renames
+their parameters. The returned object's <code>init_source</code> records the
+source draw at each level or hurdle block, the elements mapped and kept,
+and any values excluded by a joint bound.</p>
 <p>A <code>disp()</code> term in the formula held in <code>object</code> is kept, and in
 the joint model it applies to the dispersion parameter of the positive
 block. The variance function is written in the component mean <code>mu</code> of
@@ -251,7 +272,12 @@ dependent, and a contrast between two levels is taken between their draws
 from the same posterior iteration, as <code><a href="compare_posterior.html">compare_posterior</a></code> takes
 it. Under the defaults the levels share no parameter,
 so their posteriors are independent, as they are in a
-<code><a href="bnec_group.html">bnec_group</a></code> fit.</p>
+<code><a href="bnec_group.html">bnec_group</a></code> fit. With no shared term and the default
+arguments, the joint model has the likelihood and priors of the separate
+fits, so its estimates differ from theirs by Monte Carlo error alone, with
+one exception. Where every level fits the same equation, brms cannot bound
+one coefficient at a time, so each curve parameter is bounded by the union
+of the levels' bounds rather than by each level's own.</p>
 <p>Each level is fitted the equation its own model weights favour, which is the
 <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code> analogue of what <code><a href="best_crossed.html">best_crossed</a></code>
 does for a hurdle fit: that function returns the best growth equation and
