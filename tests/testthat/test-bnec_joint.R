@@ -982,6 +982,25 @@ test_that("hurdle growth and survival use their component priors", {
                          joint_curve_prior_row(result, "nec")$prior))
 })
 
+test_that("a hurdle group term keeps its source prior beside a new term", {
+  d <- data.frame(y = rep(c(2, 3, 4, 5), 4),
+                  tank = factor(rep(c("a", "b"), each = 8)),
+                  batch = factor(rep(c("x", "y"), 8)))
+  source_formula <- brms::bf(y ~ top, top ~ 1 + (1 | tank), nl = TRUE)
+  joint_formula <- brms::bf(y ~ top,
+                            top ~ 1 + (1 | tank) + (1 | batch), nl = TRUE)
+  source_fit <- list(formula = source_formula, data = d,
+                     family = gaussian())
+  growth <- brms::prior(student_t(3, 0, 1), class = "sd", nlpar = "top")
+  pooled <- brms::prior(student_t(3, 0, 2), class = "sd", nlpar = "top")
+  out <- joint_hurdle_group_priors(pooled, growth, source_fit,
+                                   joint_formula, d, gaussian())
+  pr <- as.data.frame(out)
+  expect_identical(pr$prior[pr$group == "tank"], "student_t(3, 0, 1)")
+  expect_identical(pr$prior[!nzchar(pr$group)], "student_t(3, 0, 2)")
+  expect_false("batch" %in% pr$group)
+})
+
 test_that("level dispersion keeps the source prior on its original scale", {
   fixture <- joint_prior_fixture()
   d <- fixture$data

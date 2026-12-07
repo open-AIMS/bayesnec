@@ -1420,7 +1420,9 @@ add_brm_defaults <- function(
   rate_response = FALSE,
   truncated_response = FALSE,
   tested_range = NULL,
-  joint_source = NULL
+  joint_source = NULL,
+  brms_formula = NULL,
+  model_data = NULL
 ) {
   # Recorded before anything below fills them in. A composed joint refit
   # rebuilds both from the per-level equations, and it must not overwrite a set
@@ -1498,7 +1500,8 @@ add_brm_defaults <- function(
     brm_args$prior <- joint_hurdle_priors(
       brm_args$prior, joint_source, family, predictor, response,
       prior_type, asymptote_observed, predictor_scale, x_control,
-      x_control_fitted, tested_range, priors)
+      x_control_fitted, tested_range, priors, brms_formula, model_data,
+      group_spec)
   }
   check_transformed_par_bounds(brm_args$prior, group_spec, family)
   # Search only where no `init` was supplied, whatever skip_check says: the

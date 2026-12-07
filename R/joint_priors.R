@@ -103,7 +103,8 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
                                 prior_type, asymptote_observed,
                                 predictor_scale, x_control,
                                 x_control_fitted, tested_range,
-                                user_prior = NULL) {
+                                user_prior = NULL, brms_formula = NULL,
+                                model_data = NULL, group_spec = NULL) {
   parts <- split_hurdle_response(predictor, response)
   dpar <- hurdle_dpar(family)
   if (is.null(tested_range)) {
@@ -116,7 +117,8 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
       parts$mu$y, prior_type = prior_type,
       asymptote_observed = asymptote_observed,
       predictor_scale = predictor_scale, x_control = x_control,
-      x_control_fitted = x_control_fitted, tested_range = tested_range),
+      x_control_fitted = x_control_fitted, tested_range = tested_range,
+      group_spec = group_spec),
     survival = define_prior(
       models[["survival"]], brms::bernoulli(link = "identity"),
       parts$hu$x, parts$hu$y, prior_type = prior_type,
@@ -156,6 +158,51 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
       priors <- joint_add_prior(priors, row$prior[[1]], nlpar = target,
                                 lb = row$lb[[1]], ub = row$ub[[1]])
     }
+  }
+  if (!is.null(brms_formula) && !is.null(model_data)) {
+    priors <- joint_hurdle_group_priors(
+      priors, per_block$growth, source$fits$growth, brms_formula,
+      model_data, family, user_df)
+  }
+  priors
+}
+
+#' @noRd
+joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
+                                      formula, data, family, user_df = NULL) {
+  if (is.null(source_fit$formula) || is.null(source_fit$data)) return(priors)
+  source_terms <- as.data.frame(brms::get_prior(
+    source_fit$formula, source_fit$data, family = source_fit$family))
+  target_terms <- as.data.frame(brms::get_prior(formula, data, family = family))
+  source_terms <- source_terms[source_terms$class == "sd" &
+                                 nzchar(source_terms$group), , drop = FALSE]
+  target_terms <- target_terms[target_terms$class == "sd" &
+                                 nzchar(target_terms$group), , drop = FALSE]
+  available <- paste(source_terms$nlpar, source_terms$group, sep = "\r")
+  defaults <- as.data.frame(growth_priors)
+  for (i in seq_len(nrow(target_terms))) {
+    target <- target_terms[i, , drop = FALSE]
+    if (!paste(target$nlpar, target$group, sep = "\r") %in% available) next
+    if (!is.null(user_df) && any(user_df$class == "sd" &
+                                 user_df$nlpar == target$nlpar &
+                                 user_df$group %in% c("", target$group))) next
+    own <- defaults[defaults$class == "sd" &
+                      defaults$nlpar == target$nlpar &
+                      defaults$group == target$group &
+                      nzchar(defaults$prior), , drop = FALSE]
+    if (!nrow(own)) own <- defaults[defaults$class == "sd" &
+                                   defaults$nlpar == target$nlpar &
+                                   !nzchar(defaults$group) &
+                                   nzchar(defaults$prior), , drop = FALSE]
+    if (!nrow(own)) next
+    current <- as.data.frame(priors)
+    matched <- current[current$class == "sd" &
+                         current$nlpar == target$nlpar &
+                         current$group == target$group &
+                         nzchar(current$prior), , drop = FALSE]
+    if (nrow(matched) && identical(matched$prior[[1]], own$prior[[1]])) next
+    priors <- joint_add_prior(priors, own$prior[[1]], class = "sd",
+                              nlpar = target$nlpar, group = target$group)
   }
   priors
 }
