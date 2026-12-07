@@ -91,6 +91,10 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   group_spec <- parse_group_terms(formula, model)
   if (!is.null(level_spec)) {
     rows <- match(rownames(bdat), rownames(data))
+    if (anyNA(rows)) {
+      stop("The joint model frame cannot be aligned with grouped levels.",
+           call. = FALSE)
+    }
     level_spec$groups <- data[[level_spec$group_var]][rows]
   }
   brm_args <- add_brm_defaults(brm_args, model, family, x, response,
