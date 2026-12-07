@@ -105,7 +105,7 @@ best_crossed <- function(object) {
 #' shared structure. Model averaging happens in the first step, because the
 #' joint route can only average over the response block.
 #'
-#' \bold{What is carried over}
+#' \bold{Inputs from the earlier fit}
 #'
 #' The response variable, predictor and data are taken from \code{object}, and
 #' the family follows the growth component: \code{hurdle_gamma} where that was
@@ -124,25 +124,27 @@ best_crossed <- function(object) {
 #' \code{prior_type}, \code{asymptote_observed} and \code{predictor_scale}
 #' \code{object} was fitted with, unless those arguments are supplied. A grouped
 #' fit made with \code{asymptote_observed = FALSE} is therefore refitted under
-#' the same declaration. The recorded control concentration is carried over.
-#' Each separate curve parameter takes the prior built on its component or
-#' level's observations, including a prior supplied for that earlier fit.
-#' A dispersion given a value per level takes that level's dispersion prior
-#' on its original scale.
-#' Shared parameters and new terms take defaults built on the pooled data.
-#' A \code{prior} supplied here takes precedence. The composed grouped route
-#' accepts its tagged parameter names, such as \code{topCuLv1}; its
-#' \code{init} argument is still refused. brms control arguments use their
-#' defaults again unless supplied.
-#' Each chain starts from a different posterior draw of the earlier fit for
-#' every parameter shared with the joint model. A parameter without a fitted
-#' counterpart keeps its usual initial value. Where a draw falls outside a
-#' bound of the joint model, that element also keeps its usual initial value.
-#' A supplied \code{init} takes precedence; it is refused where the grouped
-#' levels favour different equations, as those parameters are renamed.
-#' The returned object's \code{init_source} records the source draw at each
-#' level or hurdle block, the mapped and retained elements, and any values
-#' excluded by a joint bound.
+#' the same declaration, and the recorded control concentration is used again.
+#' A curve parameter that takes a separate value in each level or hurdle block
+#' takes the prior that level or block was fitted with: the default built on
+#' its own observations, or the prior supplied to the earlier fit. A
+#' dispersion given a value per level likewise takes that level's prior, on
+#' the scale of the dispersion itself rather than its logarithm. A parameter
+#' shared across the levels, and a term new in the joint model, take the
+#' default built on the pooled data. A \code{prior} supplied here takes
+#' precedence over all of these; on the composed grouped route it names the
+#' tagged parameters, such as \code{topCuLv1}. brms control arguments use
+#' their defaults again unless supplied.
+#'
+#' Each chain starts from a different posterior draw of the earlier fit, for
+#' every parameter the earlier fit also estimated. A parameter with no
+#' counterpart there, such as a new group-level term, keeps its usual initial
+#' value, as does any element whose draw falls outside a bound of the joint
+#' model. A supplied \code{init} takes precedence. It is refused where the
+#' grouped levels favour different equations, because the joint model renames
+#' their parameters. The returned object's \code{init_source} records the
+#' source draw at each level or hurdle block, the elements mapped and kept,
+#' and any values excluded by a joint bound.
 #'
 #' A \code{disp()} term in the formula held in \code{object} is kept, and in
 #' the joint model it applies to the dispersion parameter of the positive
@@ -168,10 +170,11 @@ best_crossed <- function(object) {
 #' it. Under the defaults the levels share no parameter,
 #' so their posteriors are independent, as they are in a
 #' \code{\link{bnec_group}} fit. With no shared term and the default
-#' arguments, the joint refit reproduces the separate fits apart from Monte
-#' Carlo error and the same-equation bound limitation: brms applies the union
-#' of the levels' bounds to a coefficient vector, rather than each level's
-#' own bound.
+#' arguments, the joint model has the likelihood and priors of the separate
+#' fits, so its estimates differ from theirs by Monte Carlo error alone, with
+#' one exception. Where every level fits the same equation, brms cannot bound
+#' one coefficient at a time, so each curve parameter is bounded by the union
+#' of the levels' bounds rather than by each level's own.
 #'
 #' Each level is fitted the equation its own model weights favour, which is the
 #' \code{\link{bayesnecgroupfit}} analogue of what \code{\link{best_crossed}}
@@ -630,7 +633,7 @@ refuse_joint_removed_args <- function(dots) {
 #'
 #' @param formula The supplied formula.
 #' @param original The factorised fit's formula.
-#' @return Invisibly code{TRUE}, or an error.
+#' @return Invisibly \code{TRUE}, or an error.
 #' @noRd
 check_joint_scale <- function(formula, original) {
   expression_parts <- function(x) {
