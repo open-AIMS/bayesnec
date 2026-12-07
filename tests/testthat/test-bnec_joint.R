@@ -452,15 +452,15 @@ test_that("a group-level term is refused where the equations differ", {
                        collapse = "")))
 })
 
-test_that("prior and init are refused where the equations differ", {
-  # Composed fits use internal per-level parameter names. Priors and initial
-  # values written for ordinary curve parameters do not name those coefficients.
+test_that("a composed refit accepts tagged priors but refuses init", {
   g <- spread_group_fit()
-  expect_error(bnec_joint(g, prior = brms::prior(normal(0, 1), nlpar = "top")),
-               "cannot be supplied where the levels favour different")
+  captured <- capture_joint_fit()
+  tagged <- brms::prior(normal(0, 1), nlpar = "topaLv1")
+  expect_error(suppressMessages(bnec_joint(g, prior = tagged)), "fit reached")
+  expect_identical(captured$brm_args$prior, tagged)
   expect_error(bnec_joint(g, init = list(list(b_top = 0.5))),
                "cannot be supplied where the levels favour different")
-  # and both are accepted again once one equation is forced everywhere
+  # A direct init can still name the coefficients of a single equation.
   expect_false(grepl("cannot be supplied", paste(capture_messages(try(
     bnec_joint(g, formula = y ~ crf(x, "nec3param"), init = list(list(b_top = 0.5))),
     silent = TRUE)), collapse = "")))
@@ -675,7 +675,8 @@ composed_spec <- function(models = list(a = "nec3param", b = "ecxll5"),
   cd <- compose_level_data(f, d, c("a", "b"), "site")
   spec <- list(group_var = "site", levels = c("a", "b"), models = models,
                composed = TRUE, disp = disp, tags = cd$tags, inds = cd$inds,
-               x_ref = cd$x_ref)
+               x_ref = cd$x_ref, groups = cd$data$site,
+               source_priors = list(a = NULL, b = NULL))
   list(data = cd$data, formula = f, spec = spec,
        family = validate_family("beta"))
 }
@@ -719,7 +720,8 @@ test_that("three levels with colliding stems compose to a valid model", {
                models = stats::setNames(
                  list("nec3param", "ecxll5", "nechormepwr01"), levs),
                composed = TRUE, disp = TRUE, tags = cd$tags, inds = cd$inds,
-               x_ref = cd$x_ref)
+               x_ref = cd$x_ref, groups = cd$data$site,
+               source_priors = stats::setNames(vector("list", 3), levs))
   fam <- validate_family("beta")
   bff <- wrangle_model_formula("nec3param", f, model.frame(f, data = cd$data),
                                fam, level_spec = spec)
@@ -785,8 +787,9 @@ test_that("an indicator column that would overwrite the data is refused", {
                "which the data already")
 })
 
-test_that("a composed level takes its own equation's priors and inits", {
+test_that("a composed level takes priors from its own observations", {
   cs <- composed_spec()
+  cs$data$y[cs$data$site == "b"] <- cs$data$y[cs$data$site == "b"] / 2
   brm_args <- list(chains = 2, seed = 1)
   out <- suppressMessages(
     add_level_defaults(brm_args, cs$spec, cs$family, cs$data$y,
@@ -798,10 +801,8 @@ test_that("a composed level takes its own equation's priors and inits", {
   expect_setequal(pr$nlpar[nzchar(pr$nlpar)],
                   c("topaLv1", "betaaLv1", "necaLv1",
                     "botbLv2", "topbLv2", "betabLv2", "ec50bLv2", "fbLv2"))
-  # Derived once per equation over the whole response, so the two levels' top
-  # rows state the same prior: the levels are exchangeable a priori.
-  expect_equal(pr$prior[pr$nlpar == "topaLv1"],
-               pr$prior[pr$nlpar == "topbLv2"])
+  expect_false(identical(pr$prior[pr$nlpar == "topaLv1"],
+                         pr$prior[pr$nlpar == "topbLv2"]))
   # And the bounds are the equation's own.
   expect_equal(pr$lb[pr$nlpar == "topaLv1"], "0")
   expect_equal(length(out$init), 2L)
@@ -857,7 +858,10 @@ level_term_formulas <- function() {
   fam <- validate_family("beta")
   plain <- wrangle_model_formula("nec3param", f, bdat, fam)
   spec <- list(group_var = "site", levels = c("a", "b"),
-               nlpars = names(plain[[2]]), disp = TRUE)
+               nlpars = names(plain[[2]]), disp = TRUE,
+               models = list(a = "nec3param", b = "nec3param"),
+               groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
   shared_spec <- spec
   shared_spec$disp <- FALSE
   list(data = d, family = fam, plain = plain,
@@ -908,20 +912,23 @@ test_that("the level coefficients take the priors and inits of one pass", {
                      b_nec = as.array(1)))
   )
   spec <- list(group_var = "site", levels = c("a", "b"),
-               nlpars = c("top", "beta", "nec"), disp = TRUE)
-  out <- add_level_defaults(brm_args, spec, fs$family, d$y)
+               nlpars = c("top", "beta", "nec"), disp = TRUE,
+               models = list(a = "nec3param", b = "nec3param"),
+               groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
+  out <- add_level_defaults(brm_args, spec, fs$family, d$y,
+                            predictor = d$x)
   # One value per level for each curve parameter, and every level starts from
   # the value the search found for the model with no level term.
   expect_equal(unname(vapply(out$init[[1]][c("b_top", "b_beta", "b_nec")],
                              length, integer(1))), c(2L, 2L, 2L))
   expect_equal(as.numeric(out$init[[1]]$b_top), c(0.9, 0.9))
-  # The curve priors are untouched: brms applies one class "b" row with an
-  # nlpar to every coefficient of that parameter.
   pr <- as.data.frame(out$prior)
-  expect_equal(nrow(pr[nzchar(pr$nlpar), ]), nrow(as.data.frame(priors)))
+  expect_equal(pr$coef[pr$nlpar == "top" & nzchar(pr$prior)],
+               c("sitea", "siteb"))
   disp_row <- pr[pr$class == "b" & pr$dpar == "phi", ]
-  expect_equal(nrow(disp_row), 1L)
-  expect_equal(disp_row$prior, "normal(4, 3)")
+  expect_equal(nrow(disp_row), 2L)
+  expect_equal(disp_row$prior, rep("normal(4, 3)", 2))
   expect_equal(as.numeric(out$init[[1]]$b_phi), c(4, 4))
 })
 
@@ -931,8 +938,12 @@ test_that("no dispersion prior is added where disp_by_level is FALSE", {
   brm_args <- list(prior = define_prior("nec3param", fs$family, d$x, d$y),
                    init = list(list(b_top = as.array(0.9))))
   spec <- list(group_var = "site", levels = c("a", "b"),
-               nlpars = c("top", "beta", "nec"), disp = FALSE)
-  out <- add_level_defaults(brm_args, spec, fs$family, d$y)
+               nlpars = c("top", "beta", "nec"), disp = FALSE,
+               models = list(a = "nec3param", b = "nec3param"),
+               groups = d$site,
+               source_priors = list(a = NULL, b = NULL))
+  out <- add_level_defaults(brm_args, spec, fs$family, d$y,
+                            predictor = d$x)
   pr <- as.data.frame(out$prior)
   expect_equal(nrow(pr[pr$class == "b" & pr$dpar == "phi", ]), 0L)
   expect_null(out$init[[1]]$b_phi)
@@ -951,11 +962,15 @@ test_that("a two-block family's dispersion prior and init name one family", {
     fam <- unmark_family(validate_family(f))
     brm_args <- list(prior = brms::empty_prior(),
                      init = list(list(b_top = 1), list(b_top = 1)))
-    out <- add_level_disp_defaults(brm_args, list(disp = TRUE), fam, y, 2L)
+    out <- add_level_disp_defaults(
+      brm_args, list(disp = TRUE, levels = c("a", "b"),
+                     group_var = "site",
+                     groups = factor(rep(c("a", "b"), each = 3))),
+      fam, y, 2L)
     pr <- as.data.frame(out$prior)
-    expect_equal(pr$class, "b")
-    expect_equal(pr$dpar, ex$dpar)
-    expect_equal(pr$prior, ex$prior)
+    expect_equal(pr$class, rep("b", 2))
+    expect_equal(pr$dpar, rep(ex$dpar, 2))
+    expect_equal(pr$prior, rep(ex$prior, 2))
     # Every chain starts each level's coefficient at the location of that
     # same prior.
     for (chain in out$init) {

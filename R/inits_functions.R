@@ -1229,6 +1229,7 @@ compose_level_defaults <- function(brm_args, level_spec, family, predictor,
                                     predictor_scale, x_control,
                                     x_control_fitted)
   }
+  if (is.null(brm_args$prior)) brm_args$prior <- brms::empty_prior()
   old <- as.data.frame(brm_args$prior)
   user_df <- if (is.null(user_prior)) NULL else as.data.frame(user_prior)
   curve <- unique(unlist(lapply(level_spec$models, function(m) {
