@@ -156,6 +156,17 @@ test_that("a Gamma zero is shifted by one tenth of the smallest non-zero value",
   expect_identical(sort(unique(res$mod_dat$y)), c(0.3, 3, 6, 8))
 })
 
+test_that("a brms Gamma family keeps the same zero correction", {
+  d <- cd_data_zero()
+  formula <- y ~ crf(x, model = "nec3param")
+  stats_result <- cd_run(formula, d, Gamma(link = "identity"))
+  brms_family <- brms::brmsfamily("Gamma", link = "identity",
+                                    link_shape = "identity")
+  brms_result <- cd_run(formula, d, brms_family)
+  expect_equal(brms_result$mod_dat$y, stats_result$mod_dat$y)
+  expect_equal(brms_result$substitutions, stats_result$substitutions)
+})
+
 test_that("the Gamma zero shift is reported, and names the remedy", {
   # Keep check_data() silent; entry points report substitutions once per call.
   expect_length(cd_messages(y ~ crf(x, model = "nec3param"), cd_data_zero(),
