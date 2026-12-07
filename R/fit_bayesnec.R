@@ -183,8 +183,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   message(paste0("Response variable modelled as a ", model, " model using a ",
                  msg_tag, " distribution."))
   out <- list(fit = fit, model = model, init = all_args$init,
-              init_source = init_source,
               bayesnecformula = formula, call_args = call_args)
+  if (!is.null(joint_source)) out$init_source <- init_source
   allot_class(out, "prebayesnecfit")
 }
 
