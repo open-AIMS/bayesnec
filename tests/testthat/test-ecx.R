@@ -500,3 +500,161 @@ test_that("a linear equation under a log link is measured towards 0", {
   far <- posterior_epred(fit, newdata = data.frame(x = 200), re_formula = NA)
   expect_lt(stats::median(far), 0.01)
 })
+
+# These small stored fits were made with bnec() and are also used by toxval.
+asymptote_fixture <- function(name) {
+  e <- new.env(parent = emptyenv())
+  load(test_path("fixtures-asymptote", paste0(name, ".rda")), envir = e)
+  e[[name]]
+}
+
+test_that("zero-inflated count asymptotes reach the expected curve", {
+  for (family in c("zero_inflated_poisson", "zero_inflated_negbinomial")) {
+    fit <- asymptote_fixture(paste0("bayesnec_", family, "_ecx4param"))
+    vars <- brms::variables(fit$fit)
+    expect_true("zi" %in% vars, info = family)
+    expect_false("zi" %in% names(fit$fit$formula$pforms), info = family)
+    zi <- as.numeric(brms::as_draws_df(fit$fit)[["zi"]])
+    bot <- as.numeric(brms::as_draws_df(fit$fit)[["b_bot_Intercept"]])
+    far <- fit$fit$data[1, , drop = FALSE]
+    far$x <- 1e4
+    curve_limit <- as.numeric(brms::posterior_epred(
+      fit$fit, newdata = far, re_formula = NA)[, 1])
+    asymptote <- bayesnec:::ecx_asymptote(fit, "relative")
+    expect_equal(asymptote, (1 - zi) * exp(bot), info = family)
+    expect_equal(asymptote, curve_limit, tolerance = 1e-12, info = family)
+
+    grid <- bnec_newdata(fit, resolution = 200)
+    curve <- brms::posterior_epred(fit$fit, newdata = grid, re_formula = NA)
+    old <- bayesnec:::ecx_from_posterior(
+      curve, grid$x, 10, "relative", curve[, 1], exp(bot))
+    corrected <- suppressWarnings(ecx(fit, ecx_val = 10,
+                                       type = "relative", resolution = 200,
+                                       posterior = TRUE))
+    crossed <- is.finite(old) & is.finite(corrected)
+    expect_true(any(crossed), info = family)
+    expect_true(all(as.numeric(corrected)[crossed] > old[crossed]),
+                info = family)
+  }
+})
+
+test_that("population and observed ogl limits match their curves", {
+  for (link in c("identity", "log", "logit")) {
+    fit <- asymptote_fixture(paste0("bayesnec_ogl_", link))
+    kind <- bayesnec:::ogl_transform_kind(fit$model, fit$fit$family)
+    expect_identical(kind, if (link == "identity") "logit" else "none")
+    far <- fit$fit$data[1, , drop = FALSE]
+    far$x <- 1e4
+    population <- as.numeric(brms::posterior_epred(
+      fit$fit, newdata = far, re_formula = NA)[, 1])
+    expect_equal(bayesnec:::ecx_asymptote(fit, "relative"), population,
+                 tolerance = 1e-10, info = link)
+    spec <- bayesnec:::observed_level_spec(fit)
+    expect_false(is.null(spec), info = link)
+    level <- bayesnec:::observed_level_fit(fit, spec, 1)
+    far$g <- spec$combinations$g[1]
+    observed <- as.numeric(brms::posterior_epred(
+      fit$fit, newdata = far, re_formula = spec$re_formula)[, 1])
+    expect_equal(bayesnec:::ecx_asymptote(level, "relative"), observed,
+                 tolerance = 1e-10, info = link)
+    level_population <- level
+    level_population$re_formula <- NA
+    expect_equal(bayesnec:::ecx_asymptote(level_population, "relative"),
+                 population, tolerance = 1e-10, info = link)
+    if (link == "logit") {
+      observed_ecx <- suppressWarnings(ecx(
+        fit, type = "relative", resolution = 100, pool = "none",
+        posterior = TRUE
+      ))
+      expect_length(observed_ecx, nrow(spec$combinations))
+    }
+  }
+})
+
+test_that("joint-level paths use their own bot and the shared curve terms", {
+  for (name in c("bayesnec_zero_inflated_poisson_ecx4param",
+                 "bayesnec_ogl_logit")) {
+    fit <- asymptote_fixture(name)
+    level <- fit
+    class(level) <- c("bayesnecjointlevel", class(fit))
+    bot <- as.numeric(brms::as_draws_df(fit$fit)[["b_bot_Intercept"]])
+    local_mocked_bindings(
+      joint_level_draws = function(object, par, ...) {
+        if (identical(par, "bot")) bot else NULL
+      },
+      .package = "bayesnec"
+    )
+    expect_equal(bayesnec:::ecx_asymptote(level, "relative"),
+                 bayesnec:::ecx_asymptote(fit, "relative"), info = name)
+  }
+})
+
+test_that("a model average takes each equation's curve limit", {
+  fit <- asymptote_fixture("bayesnec_ogl_manec")
+  far <- fit$mod_fits[[1]]$fit$data[1, , drop = FALSE]
+  far$x <- 1e4
+  expected <- as.numeric(brms::posterior_epred(
+    fit, newdata = far, re_formula = NA)[, 1])
+  expect_equal(bayesnec:::manec_asymptote(fit), expected,
+               tolerance = 1e-10)
+  averaged <- suppressWarnings(ecx(fit, type = "relative", resolution = 100,
+                                    posterior = TRUE))
+  expect_length(averaged, brms::ndraws(fit$mod_fits[[1]]$fit))
+})
+
+test_that("relative effects use the corrected zero-inflated denominator", {
+  fit <- asymptote_fixture("bayesnec_zero_inflated_poisson_ecx4param")
+  at_control <- fit$fit$data[1, , drop = FALSE]
+  at_control$x <- min(fit$fit$data$x)
+  control <- as.numeric(brms::posterior_epred(
+    fit$fit, newdata = at_control, re_formula = NA)[, 1])
+  at_x <- at_control
+  at_x$x <- stats::median(fit$fit$data$x)
+  response <- as.numeric(brms::posterior_epred(
+    fit$fit, newdata = at_x, re_formula = NA)[, 1])
+  floor <- bayesnec:::ecx_asymptote(fit, "relative")
+  effect <- suppressWarnings(epx(fit, x = at_x$x, type = "relative",
+                                  posterior = TRUE, resolution = 100))
+  expect_equal(as.numeric(effect),
+               (control - response) / (control - floor) * 100,
+               tolerance = 1e-10)
+  nsec_effect <- suppressWarnings(ecnsec(fit, type = "relative",
+                                         posterior = TRUE, resolution = 100))
+  reference <- as.numeric(stats::quantile(control, 0.01))
+  expected <- (control - reference) / (control - floor) * 100
+  expected[control <= reference] <- 0
+  expect_equal(as.numeric(nsec_effect), expected, tolerance = 1e-10)
+})
+
+test_that("a no-bot additive ogl offset remains at an identity-link limit", {
+  fit <- asymptote_fixture("bayesnec_ogl_identity")
+  spec <- bayesnec:::observed_level_spec(fit)
+  level <- bayesnec:::observed_level_fit(fit, spec, 1)
+  nd <- bayesnec:::newdata_eval(level, resolution = 2,
+                                x_range = NA)$newdata[1, , drop = FALSE]
+  offset <- as.numeric(brms::posterior_linpred(
+    fit$fit, newdata = nd, nlpar = "ogl",
+    re_formula = level$re_formula, transform = TRUE)[, 1])
+  level$model <- "nechorme"
+  level$fit$formula$pforms$bot <- NULL
+  expect_identical(bayesnec:::ogl_transform_kind("nechorme",
+                                                 level$fit$family), "none")
+  expect_equal(bayesnec:::ecx_asymptote(level, "relative"), offset)
+})
+
+test_that("zero-bound and constant equations retain their own limits", {
+  fit <- asymptote_fixture("bayesnec_zero_inflated_poisson_ecxlin")
+  far <- fit$fit$data[1, , drop = FALSE]
+  far$x <- 1e4
+  expect_equal(bayesnec:::ecx_asymptote(fit, "relative"),
+               rep(0, brms::ndraws(fit$fit)))
+  expect_equal(as.numeric(brms::posterior_epred(
+    fit$fit, newdata = far, re_formula = NA)[, 1]),
+    rep(0, brms::ndraws(fit$fit)), tolerance = 1e-12)
+  flat <- asymptote_fixture("bayesnec_zero_inflated_poisson_ecx4param")
+  flat$model <- "ecxflat"
+  draws <- brms::as_draws_df(flat$fit)
+  expect_equal(bayesnec:::ecx_asymptote(flat, "relative"),
+               (1 - as.numeric(draws[["zi"]])) *
+                 exp(as.numeric(draws[["b_top_Intercept"]])))
+})

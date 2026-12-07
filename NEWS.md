@@ -102,16 +102,18 @@
   range where the curve later rises above the reference (#195, #527, #586,
   #589).
 
-- `ecx(type = "relative")` measures from the control to the equation's lower
-  asymptote, `bot`, taken on the response scale under a log or logit link, and
-  warns that its meaning has changed. For an equation without `bot` it
-  measures towards 0, the value the mean declines to under each link. The
+- `ecx(type = "relative")` measures from the control to the limit of the
+  expected response curve on the response scale, per posterior draw. The limit
+  includes an `ogl()` intercept or observed-level deviation and the
+  non-zero probability of a zero-inflated count fit. The function warns that
+  its meaning has changed. For a declining equation without `bot` it measures
+  towards 0; the constant `ecxflat` curve ends at `top`. The
   quantity 2.1.3.1 reported,
   from the top of the fitted curve to its lowest point, is now `type =
   "range"`, measured from the control. `type = "relative"` is an error for an
-  equation without `bot` on a family unbounded below, such as `nec3param` on a
+  declining equation without `bot` on a family unbounded below, such as `nec3param` on a
   gaussian response. The same applies to `compare_estimates()` and
-  `compare_posterior()` (#195, #578).
+  `compare_posterior()` (#195, #578, #628, #629).
 
 - The `ecnsec_relativeP` attribute of `nsec()` is the percent effect at each
   draw's own NSEC measured from the control, and equals `ecnsec()` under
