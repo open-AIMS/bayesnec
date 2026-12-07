@@ -1317,6 +1317,27 @@ test_that("a split group term reads its by levels from data sorted by level", {
   expect_identical(groups[[1]]$labels, c(paste0("a", 1:3), paste0("b", 1:3)))
 })
 
+test_that("a shared variance-function intercept starts on the joint centre", {
+  fam <- brms::brmsfamily("gamma", link = "identity")
+  centred <- function(ref) {
+    brms::bf(y ~ top, top ~ 1, nl = TRUE) +
+      brms::nlf(stats::as.formula(paste0("shape ~ c0 + c1 * (log((top)) - ",
+                                         ref, ")"))) +
+      brms::lf(c0 + c1 ~ 1)
+  }
+  expect_equal(joint_disp_centre(centred(3), fam), c(LOGREF = 3))
+  expect_null(joint_disp_centre(brms::bf(y ~ top, top ~ 1, nl = TRUE), fam))
+  fit <- list(draws = data.frame(b_c0_Intercept = c(1, 4),
+                                 b_c1_Intercept = c(0.5, 0.8)))
+  expect_equal(joint_disp_value(fit, 2, "c0", c(LOGREF = 3), c(LOGREF = 2)),
+               4 + 0.8 * (3 - 2))
+  expect_equal(joint_disp_value(fit, 2, "c1", c(LOGREF = 3), c(LOGREF = 2)),
+               0.8)
+  expect_true(is.na(joint_disp_value(fit, 2, "c0", c(LOGREF = 3),
+                                     c(REF = 2))))
+  expect_equal(joint_disp_value(fit, 2, "c0", NULL, NULL), 4)
+})
+
 test_that("a missing level posterior leaves its current starts in place", {
   skip_on_cran()
   f <- joint_gate_fixture()

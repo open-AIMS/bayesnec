@@ -57,6 +57,12 @@ joint_start_values <- function(init, source, formula, data, family, priors,
                               error = function(e) list()))
   })
   available <- names(fits)[!vapply(fits, is.null, logical(1))]
+  centres <- list(joint = joint_disp_centre(formula, family),
+                  fits = lapply(source$fits, function(fit) {
+                    if (inherits(fit, "brmsfit")) {
+                      joint_disp_centre(fit$formula, fit$family)
+                    }
+                  }))
   if (!length(available)) {
     return(list(init = if (random_baseline) "random" else init,
                 record = list(origin = "current", reason = "no matching fit")))
@@ -105,7 +111,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
       n <- prod(declarations[[name]]$dim)
       if (!n) next
       for (i in seq_len(n)) {
-        candidates <- joint_fixed_sources(source, p, i, n, fits, draws)
+        candidates <- joint_fixed_sources(source, p, i, n, fits, draws,
+                                          centres)
         if (length(candidates)) put(name, i, mean(candidates))
       }
     }
@@ -242,11 +249,13 @@ joint_source_parameter <- function(source, parameter) {
   }
 }
 
-joint_fixed_sources <- function(source, parameter, index, n, fits, draws) {
+joint_fixed_sources <- function(source, parameter, index, n, fits, draws,
+                                centres = NULL) {
   if (identical(source$route, "hurdle")) {
     label <- if (startsWith(parameter, "hu")) "survival" else "growth"
     p <- joint_source_parameter(source, parameter)
-    value <- joint_draw_value(fits[[label]], draws[[label]], p)
+    value <- joint_disp_value(fits[[label]], draws[[label]], p,
+                              centres$joint, centres$fits[[label]])
     return(if (is.finite(value)) value else numeric(0))
   }
   tag <- if (length(source$tags)) {
@@ -262,7 +271,8 @@ joint_fixed_sources <- function(source, parameter, index, n, fits, draws) {
               nchar(parameter) - nchar(source$tags[[tag]]))
   } else parameter
   values <- vapply(labels, function(label) {
-    value <- joint_draw_value(fits[[label]], draws[[label]], p)
+    value <- joint_disp_value(fits[[label]], draws[[label]], p,
+                              centres$joint, centres$fits[[label]])
     if (p %in% c("shape", "sigma", "phi") && is.finite(value)) {
       if (isTRUE(source$disp_identity)) return(value)
       if (paste0("b_", p, "_Intercept") %in% colnames(fits[[label]]$draws))
@@ -272,6 +282,43 @@ joint_fixed_sources <- function(source, parameter, index, n, fits, draws) {
     value
   }, numeric(1))
   values[is.finite(values)]
+}
+
+# The centring constants of a disp() variance function in a brms formula, or
+# NULL where the formula has none.
+joint_disp_centre <- function(formula, family) {
+  dpar <- disp_dpar(family)
+  if (is.null(dpar) || !inherits(formula, "brmsformula")) return(NULL)
+  rhs <- formula$pforms[[dpar]][[3]]
+  for (vf in disp_functions) {
+    centre <- disp_fitted_centre(rhs, vf)
+    if (!is.null(centre)) return(centre)
+  }
+  NULL
+}
+
+# The coefficient that multiplies each centring constant in disp_functions.
+joint_centre_coefs <- c(LOGREF = "c1", REF = "c1", LOG1MREF = "c2")
+
+# A draw of a parameter, with a variance function's c0 moved to the joint
+# model's centring constants: c0 + c1 * (joint centre - source centre).
+# A variance function of another form maps none of its parameters.
+joint_disp_value <- function(fit, draw, parameter, joint_centre,
+                             source_centre) {
+  value <- joint_draw_value(fit, draw, parameter)
+  if (is.null(joint_centre) || !parameter %in% c("c0", "c1", "c2")) {
+    return(value)
+  }
+  if (!identical(sort(names(joint_centre)), sort(names(source_centre)))) {
+    return(NA_real_)
+  }
+  if (identical(parameter, "c0")) {
+    for (nm in names(joint_centre)) {
+      coef <- joint_draw_value(fit, draw, joint_centre_coefs[[nm]])
+      value <- value + coef * (joint_centre[[nm]] - source_centre[[nm]])
+    }
+  }
+  value
 }
 
 joint_stan_parameters <- function(code, data) {

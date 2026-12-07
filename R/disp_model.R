@@ -904,6 +904,40 @@ disp_form_template <- function(vf) {
   str2lang(gsub("@([A-Z0-9]+)@", ".bnec_\\1", txt))
 }
 
+#' The centring constants written into a fitted variance function
+#'
+#' @param rhs The right-hand side of a fitted dispersion formula, or
+#' \code{NULL}.
+#' @param vf An element of \code{disp_functions}.
+#'
+#' @return A named \code{\link[base]{numeric}} vector of the constants, named
+#' as in \code{vf$expr} without the \code{@} signs, or \code{NULL} where
+#' \code{rhs} does not have the form of \code{vf}.
+#'
+#' @noRd
+disp_fitted_centre <- function(rhs, vf) {
+  found <- list()
+  match_form <- function(t, e) {
+    if (is.name(t) && startsWith(as.character(t), ".bnec_")) {
+      found[[as.character(t)]] <<- e
+      return(TRUE)
+    }
+    if (!is.call(t)) {
+      return(identical(t, e))
+    }
+    is.call(e) && length(e) == length(t) &&
+      all(vapply(seq_along(t), function(i) match_form(t[[i]], e[[i]]),
+                 logical(1)))
+  }
+  if (is.null(rhs) || !match_form(disp_form_template(vf), rhs)) {
+    return(NULL)
+  }
+  consts <- setdiff(names(found), ".bnec_mu")
+  centre <- vapply(found[consts], function(e) eval(e, baseenv()), numeric(1))
+  names(centre) <- sub("^\\.bnec_", "", consts)
+  centre
+}
+
 #' The dispersion parameter a variance function gives at a stated mean
 #'
 #' @param fit A \code{\link[brms]{brmsfit}} whose formula has a route (B)
@@ -931,28 +965,13 @@ disp_at_mean <- function(fit, spec, mu) {
   vf <- disp_functions[[spec$value]]
   dpar <- disp_dpar(fit$family)
   template <- disp_form_template(vf)
-  fitted_rhs <- fit$formula$pforms[[dpar]][[3]]
-  found <- list()
-  match_form <- function(t, e) {
-    if (is.name(t) && startsWith(as.character(t), ".bnec_")) {
-      found[[as.character(t)]] <<- e
-      return(TRUE)
-    }
-    if (!is.call(t)) {
-      return(identical(t, e))
-    }
-    is.call(e) && length(e) == length(t) &&
-      all(vapply(seq_along(t), function(i) match_form(t[[i]], e[[i]]),
-                 logical(1)))
-  }
-  if (is.null(fitted_rhs) || !match_form(template, fitted_rhs)) {
+  centre <- disp_fitted_centre(fit$formula$pforms[[dpar]][[3]], vf)
+  if (is.null(centre)) {
     stop("The ", dpar, " formula of this fit does not have the form of",
          " disp(\"", spec$value, "\"), so the sub-model cannot be evaluated",
          " at a stated mean.", call. = FALSE)
   }
-  consts <- setdiff(names(found), ".bnec_mu")
-  centre <- vapply(found[consts], function(e) eval(e, baseenv()), numeric(1))
-  names(centre) <- sub("^\\.bnec_", "", consts)
+  consts <- paste0(".bnec_", names(centre))
   vars <- paste0("b_", vf$pars, "_Intercept")
   drws <- as_draws_df(fit, variable = vars)
   pars <- lapply(vars, function(v) as.numeric(drws[[v]]))
