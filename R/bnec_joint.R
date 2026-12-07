@@ -338,6 +338,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   formula <- swap_crf_survival(swap_crf_model(formula, growth), survival)
   formula <- mark_joint_survivor_cens(formula, object$data, joint_fam)
   joint_source <- list(route = "hurdle",
+                       models = c(growth = growth, survival = survival),
                        fits = list(growth = joint_posterior_fit(object$growth,
                                                                 growth),
                                    survival = joint_posterior_fit(object$survival,
@@ -519,6 +520,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   refit <- fit_bayesnec(formula = formula, data = data, model = rep_model,
                          brm_args = brm_args, level_spec = level_spec,
                          joint_source = list(route = "grouped",
+                           models = models,
                            fits = stats::setNames(lapply(object$levels,
                              function(level) joint_posterior_fit(
                                object$fits[[level]], models[[level]])),

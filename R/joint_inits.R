@@ -187,6 +187,7 @@ joint_start_values <- function(init, source, formula, data, family, priors,
                              outside_bounds = unique(outside))
   }
   list(init = init, record = list(origin = "posterior", route = source$route,
+                                  equations = source$models,
                                   fallback = if (random_baseline)
                                     "Stan random" else "generated",
                                   chains = records))
