@@ -263,8 +263,12 @@ joint_stan_parameters <- function(code, data) {
                                        bounds))[[1]]
       if (length(part) < 2L) return(fallback)
       value <- try(eval(parse(text = part[[2]]), envir = data), silent = TRUE)
-      if (inherits(value, "try-error") || length(value) != 1L) fallback else
-        as.numeric(value)
+      if (inherits(value, "try-error") || length(value) != 1L ||
+          !is.finite(as.numeric(value))) {
+        stop("Could not read the joint Stan ", which, " bound for ", name,
+             ".", call. = FALSE)
+      }
+      as.numeric(value)
     }
     out[[name]] <- list(dim = dim, lower = read_bound("lower", -Inf),
                         upper = read_bound("upper", Inf))

@@ -1,5 +1,17 @@
 skip_unless_full_suite()
 
+test_that("a user dispersion init survives level defaults", {
+  args <- list(prior = NULL,
+               init = list(list(b_phi = as.array(c(4, 5))), list()))
+  spec <- list(disp = TRUE, levels = c("a", "b"))
+  out <- bayesnec:::add_level_disp_defaults(
+    args, spec, bayesnec:::validate_family("Beta"),
+    response = c(0.2, 0.8), n_lev = 2L
+  )
+  expect_equal(as.numeric(out$init[[1]]$b_phi), c(4, 5))
+  expect_equal(length(out$init[[2]]$b_phi), 2L)
+})
+
 # Initial curves for identity-link beta-binomial fits must stay inside (0, 1).
 
 

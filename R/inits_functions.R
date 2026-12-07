@@ -1147,7 +1147,10 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
   if (is.list(brm_args$init)) {
     c0 <- disp_intercept_centre(family, response_link)
     brm_args$init <- lapply(brm_args$init, function(chain) {
-      chain[[paste0("b_", dpar)]] <- as.array(rep(c0, n_lev))
+      name <- paste0("b_", dpar)
+      if (is.null(chain[[name]])) {
+        chain[[name]] <- as.array(rep(c0, n_lev))
+      }
       chain
     })
   }
