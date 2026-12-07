@@ -111,7 +111,7 @@
 #' \code{log(0)}, the search keeps the recorded grid because no finite grid
 #' spans the fitted interval.
 #'
-#' The attached \code{ecnsec} attribute is the percent effect at the NSEC,
+#' The attribute \code{ecnsec_relativeP} is the percent effect at the NSEC,
 #' defined as \code{\link{ecx}} defines it under \code{type = "absolute"}:
 #' the decline from the control towards zero. It is the same quantity returned
 #' by \code{\link{ecnsec}} for the same options. It is zero where the NSEC is

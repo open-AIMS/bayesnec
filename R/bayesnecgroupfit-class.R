@@ -469,6 +469,18 @@ check_prob_vals <- function(prob_vals) {
   invisible(TRUE)
 }
 
+#' Name levels with the equation fitted at each
+#'
+#' @param levels,models The levels and the equation fitted at each.
+#' @return One string, as in \code{"a" (ecx4param) and "b" (nec3param)}.
+#' @noRd
+level_model_list <- function(levels, models) {
+  items <- paste0("\"", levels, "\" (", models, ")")
+  if (length(items) < 2) return(items)
+  paste(paste(items[-length(items)], collapse = ", "), "and",
+        items[length(items)])
+}
+
 #' The message that levels with no nec parameter return NA
 #'
 #' @param levels,models The affected levels and the equation fitted at each.
@@ -476,8 +488,7 @@ check_prob_vals <- function(prob_vals) {
 #' class.
 #' @noRd
 message_levels_lack_nec <- function(levels, models, no_effect = FALSE) {
-  message("No NEC is defined at ",
-          paste0("\"", levels, "\" (", models, ")", collapse = ", "),
+  message("No NEC is defined at ", level_model_list(levels, models),
           ", where the equation fitted has no nec parameter, so those ",
           "estimates are NA. ",
           if (no_effect) {
@@ -498,9 +509,11 @@ message_levels_lack_nec <- function(levels, models, no_effect = FALSE) {
 #'
 #' @noRd
 refuse_every_level_lacks_nec <- function(levels, models, no_effect = FALSE) {
-  stop("nec() is not defined at any level: the equation fitted at ",
-       paste0("\"", levels, "\" (", models, ")", collapse = ", "),
-       " has no nec parameter. Use nsec() for the no-effect estimate, read ",
+  several <- length(levels) > 1
+  stop("nec() is not defined at any level: the ",
+       if (several) "equations" else "equation", " fitted at ",
+       level_model_list(levels, models), if (several) " have" else " has",
+       " no nec parameter. Use nsec() for the no-effect estimate, read ",
        "off the fitted curve",
        if (no_effect) ", or nec(x, no_effect = TRUE) to label it by type",
        ".", call. = FALSE)
@@ -531,9 +544,9 @@ nec.bayesnecgroupfit <- function(object, ...) {
   if (any(lacking)) {
     if (!is.null(dots$pool) && !identical(dots$pool, "none")) {
       stop("Pooling NEC values needs a nec parameter at every level, and ",
-           paste0("\"", object$levels[lacking], "\" (", models[lacking], ")",
-                  collapse = ", "),
-           " has none. Use nsec() to pool the NSEC.", call. = FALSE)
+           level_model_list(object$levels[lacking], models[lacking]),
+           if (sum(lacking) > 1) " have" else " has",
+           " none. Use nsec() to pool the NSEC.", call. = FALSE)
     }
     check_prob_vals(dots$prob_vals)
     message_levels_lack_nec(object$levels[lacking], models[lacking])

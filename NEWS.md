@@ -540,9 +540,10 @@ the same call returns.
   level's no-effect estimate, labelled NEC or NSEC, its ECx values and the
   Bayesian R-squared of its rows. `plot()`, `pp_check()`, `check_chains()`
   and `check_priors()` draw one panel or page per level. `rhat()`,
-  `check_fit()`, `check_sampling()`, `curve_params()`, `dispersion()`,
-  `formula()` and `model.frame()` return one element, row or table per
-  level, and `screen_models()` passes or stops the refit as a whole.
+  `check_fit()`, `check_sampling()`, `curve_params()`, `dispersion()` and
+  `formula()` return one element, row or table per level, `model.frame()`
+  returns the fitted rows in one table with a `level` column, as for a
+  grouped fit, and `screen_models()` passes or stops the refit as a whole.
   `fitted()`, `predict()`, `posterior_epred()` and `posterior_predict()`
   predict the fitted rows of every level, or a `newdata` naming one
   level's rows. These methods, and those that return one result per level,

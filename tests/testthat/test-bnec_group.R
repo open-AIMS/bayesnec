@@ -500,12 +500,24 @@ test_that("nec() gives NA for a level with no nec parameter and says so", {
   expect_error(nec(g, no_effect = TRUE), "no_effect")
 })
 
+test_that("nec() messages list levels with their equations in number", {
+  expect_equal(level_model_list("a", "ecx4param"), "\"a\" (ecx4param)")
+  expect_equal(level_model_list(c("a", "b", "c"), c("m1", "m2", "m3")),
+               "\"a\" (m1), \"b\" (m2) and \"c\" (m3)")
+  expect_error(refuse_every_level_lacks_nec("a", "ecx4param"),
+               "the equation fitted at \"a\" \\(ecx4param\\) has no nec")
+  expect_error(refuse_every_level_lacks_nec(c("a", "b"), c("m1", "m2"),
+                                            no_effect = TRUE),
+               "the equations fitted at .* have no nec.*no_effect = TRUE")
+})
+
 test_that("nec() refuses a group in which no level has a nec parameter", {
   skip_on_cran()
   ecx4 <- suppressMessages(pull_out(manec_example, model = "ecx4param"))
   g <- fake_group_fit(list(a = ecx4, b = ecx4))
   expect_error(nec(g), "nec\\(\\) is not defined at any level")
-  expect_error(nec(g), "\"a\" \\(ecx4param\\), \"b\" \\(ecx4param\\)")
+  expect_error(nec(g), paste0("the equations fitted at \"a\" \\(ecx4param\\) ",
+                              "and \"b\" \\(ecx4param\\) have no nec parameter"))
   expect_error(nec(g), "nsec\\(\\)")
   # The estimators that exist for every equation still return a row each.
   expect_equal(suppressWarnings(suppressMessages(nsec(g)))$level, c("a", "b"))

@@ -1410,7 +1410,7 @@ test_that("a refit whose levels are all smooth refuses nec()", {
                       level_spec = list(composed = TRUE)),
                  class = c("bayesnecjointfit", "bnecfit"))
   expect_error(nec(o), "nec\\(\\) is not defined at any level")
-  expect_error(nec(o), "\"a\" \\(ecx4param\\), \"b\" \\(ecxll5\\)")
+  expect_error(nec(o), "\"a\" \\(ecx4param\\) and \"b\" \\(ecxll5\\) have")
   expect_error(nec(o), "no_effect = TRUE")
   expect_error(nec(o, prob_vals = c(0.5, 0.7)), "central, lower and upper")
 })
@@ -2077,7 +2077,7 @@ test_that("curve_params() on a joint refit gives each level's equation", {
                                b_top_siteb))
 })
 
-test_that("formula() and model.frame() on a joint refit split by level", {
+test_that("formula() splits a joint refit by level and model.frame() binds it", {
   skip_on_cran()
   f <- composed_gate_fixture()
   j <- f$joint
@@ -2086,10 +2086,12 @@ test_that("formula() and model.frame() on a joint refit split by level", {
   expect_equal(get_model_from_formula(fo$a), "nec3param")
   expect_equal(get_model_from_formula(fo$b), "ecx4param")
   mf <- model.frame(j)
-  expect_named(mf, c("a", "b"))
-  expect_equal(nrow(mf$a) + nrow(mf$b), nrow(j$fit$data))
-  expect_true(all(mf$b$bnecindbLv2 == 1))
-  expect_equal(mf$a$x, f$data$x[f$data$site == "a"])
+  expect_s3_class(mf, "data.frame")
+  expect_equal(names(mf)[1], "level")
+  expect_equal(unique(mf$level), c("a", "b"))
+  expect_equal(nrow(mf), nrow(j$fit$data))
+  expect_true(all(mf$bnecindbLv2[mf$level == "b"] == 1))
+  expect_equal(mf$x[mf$level == "a"], f$data$x[f$data$site == "a"])
 })
 
 test_that("update() refits a joint refit and keeps its levels", {
