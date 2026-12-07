@@ -118,7 +118,7 @@ plot.bayesnecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
   if (add_ec10 & family == "gaussian") {
     # "range", not "relative": a gaussian response can go negative, so the
     # annotation measures the span from the control to the minimum, not to
-    # bot. "relative" would also fail for a bot-free equation.
+    # bot. "relative" also fails for a declining equation without bot.
     ec10 <- ecx(x, type = "range", xform = est_xform,
                 x_scale = if (identical(est_xform, identity)) "fitted" else "recorded")
   }
