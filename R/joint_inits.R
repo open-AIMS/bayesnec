@@ -61,10 +61,18 @@ joint_start_values <- function(init, source, formula, data, family, priors,
     return(list(init = if (random_baseline) "random" else init,
                 record = list(origin = "current", reason = "no matching fit")))
   }
+  too_short <- available[vapply(fits[available], function(x) {
+    nrow(x$draws) < length(init)
+  }, logical(1))]
+  if (length(too_short)) {
+    stop("The earlier fit has fewer posterior draws than the joint refit's",
+         " chains for ", paste(too_short, collapse = ", "),
+         ". Fit the earlier model for more iterations or use fewer joint",
+         " chains.", call. = FALSE)
+  }
   if (!is.null(seed)) set.seed(seed)
   selected <- lapply(fits[available], function(x) {
-    sample.int(nrow(x$draws), length(init),
-               replace = nrow(x$draws) < length(init))
+    sample.int(nrow(x$draws), length(init))
   })
   records <- vector("list", length(init))
   for (chain in seq_along(init)) {
