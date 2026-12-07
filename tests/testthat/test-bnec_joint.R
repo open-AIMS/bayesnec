@@ -1021,6 +1021,11 @@ test_that("a hurdle group term keeps its source prior beside a new term", {
   expect_identical(pr$prior[pr$group == "tank"], "student_t(3, 0, 1)")
   expect_identical(pr$prior[!nzchar(pr$group)], "student_t(3, 0, 2)")
   expect_false("batch" %in% pr$group)
+  code <- brms::make_stancode(
+    joint_formula, d, family = gaussian(),
+    prior = out + brms::prior(normal(3, 2), nlpar = "top"))
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 2)", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
 })
 
 test_that("level dispersion keeps the source prior on its original scale", {
