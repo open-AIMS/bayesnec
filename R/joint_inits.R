@@ -73,7 +73,9 @@ joint_start_values <- function(init, source, formula, data, family, priors,
         return(invisible(FALSE))
       }
       if (is.null(values[[name]])) {
-        values[[name]] <<- array(0, dim = decl$dim)
+        values[[name]] <<- if (length(decl$dim)) {
+          array(0, dim = decl$dim)
+        } else 0
       }
       item <- values[[name]]
       item[index] <- value
@@ -254,7 +256,7 @@ joint_stan_parameters <- function(code, data) {
         if (is.null(by)) m else c(m, by)
       } else if (startsWith(name, "z_")) c(m, data[[paste0("N_", k)]]) else
         c(m, m)
-    } else 1L
+    } else integer(0)
     if (is.null(dim)) next
     bounds <- regmatches(line, regexec("<([^>]*)>", line))[[1]]
     bounds <- if (length(bounds) > 1L) bounds[[2]] else ""
