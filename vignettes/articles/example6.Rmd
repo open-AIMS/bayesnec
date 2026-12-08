@@ -244,8 +244,8 @@ summary_f
 #> 
 #> No-effect toxicity estimates
 #>                     Q50  Q2.5 Q97.5
-#> combined (N(S)EC)  0.03  0.01  0.09
-#> growth (NSEC)      0.03  0.01  0.09
+#> combined (N(S)EC)  0.03  0.00  0.09
+#> growth (NSEC)      0.03  0.00  0.09
 #> survival (NEC)    14.23 10.65 14.94
 #> 
 #> NSEC values come from smooth or hormesis threshold equations; N(S)EC
@@ -300,9 +300,9 @@ falls to zero with survival. The no-effect estimates are of two kinds, because
 labels the growth estimate an NSEC [@fisherfox2023], the survival estimate an
 NEC, and the combined estimate, which is the smaller of the growth and survival
 estimates in each posterior draw, an N(S)EC [@fisher2023ieam]. The combined
-estimate (0.035) is
+estimate (0.034) is
 close to the
-growth NSEC (0.035), for the reason given below.
+growth NSEC (0.034), for the reason given below.
 
 This pattern follows from the definition of the combined curve as the product of
 the growth and survival curves. Below the dose at which survival begins to fall,
@@ -495,7 +495,7 @@ autoplot(fit_ms, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose")
 
 
 
-On the growth panel, the no-effect estimate of the average is an N(S)EC of 0.035 (0.0083--0.11), close to the NSEC of `ecxll3` in the single factorised fit, 0.035 (0.0077--0.092). On the survival panel, 0.64 of the weight is given to smooth equations, whose contribution to the no-effect estimate is an NSEC, so the survival no-effect estimate of the average is an N(S)EC of 13 (7.3--15). This is below the NEC of `nec3param` in the single factorised fit, 14 (11--15), and its interval is 1.8 times as wide. The combined no-effect estimate of the average is an N(S)EC of 0.034 (0.0059--0.11), close to its growth estimate.
+On the growth panel, the no-effect estimate of the average is an N(S)EC of 0.034 (0.0042--0.11), close to the NSEC of `ecxll3` in the single factorised fit, 0.034 (0.0038--0.092). On the survival panel, 0.64 of the weight is given to smooth equations, whose contribution to the no-effect estimate is an NSEC, so the survival no-effect estimate of the average is an N(S)EC of 13 (7.3--15). This is below the NEC of `nec3param` in the single factorised fit, 14 (11--15), and its interval is 1.8 times as wide. The combined no-effect estimate of the average is an N(S)EC of 0.033 (0.0022--0.11), close to its growth estimate.
 
 # The joint route
 
@@ -639,7 +639,7 @@ signif(ec10, 2)
 
 The EC10 medians of the factorised and joint fits of the selected combination
 differ by at most 0.9% across the three endpoints
-(table above). Both routes fit the equations with identical likelihoods and
+(computed from the unrounded estimates in the table above). Both routes fit the equations with identical likelihoods and
 priors, so they estimate one posterior, and the difference is therefore likely to reflect Monte Carlo error. The joint fit produced 0 divergent transitions and passes the checks of `check_sampling()`, as both of its equations did in the factorised fit.
 These results suggest that the factorised and joint routes differ in the models they can fit, and not in the estimates they give for a model both can fit.
 
