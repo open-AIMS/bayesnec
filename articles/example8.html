@@ -641,15 +641,18 @@ can rise above the control, and most zinc plates do (Figure 3). The
 horizontal term is written <code>hgl(conc_group)</code>, which places
 the deviation on <code>nec</code> or <code>ec50</code>, whichever the
 equation includes, and <code><a href="../reference/bnec.html">bnec()</a></code> excludes the equations that
-include neither (see <em>Group-level term syntax</em>). A fit with the
-horizontal term needs <code>adapt_delta = 0.99</code> (see
-<code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">?brms::brm</a></code>), because at Stan’s default of 0.8 the
-single-plate fit gave divergent transitions.</p>
+include neither (see <em>Group-level term syntax</em>). The fit without
+a term and the fit with the horizontal term are run at
+<code>adapt_delta = 0.99</code> (see <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">?brms::brm</a></code>). At Stan’s
+default of 0.8 both gave divergent transitions, and in the fit without a
+term they were enough for <code><a href="../reference/screen_models.html">screen_models()</a></code> to drop
+<code>ecxll5</code>.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                   <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
 <span>                 data <span class="op">=</span> <span class="va">one_plate</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                 seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span>                 seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>                 control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                  <span class="fu">ogl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
@@ -669,28 +672,24 @@ workflow</a> gives the cut-offs). We take all estimates from the
 screened sets.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_none</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Dropping 6 of 15 candidate models that failed the sampler screen:</span></span>
-<span><span class="co">#&gt;   -  nec3param: Rhat 1.014, ESS 282.6</span></span>
-<span><span class="co">#&gt;   -  nec4param: Rhat 1.013, ESS 271.2</span></span>
-<span><span class="co">#&gt;   -  nechorme: Rhat 1.014, 109 divergent transitions (1.4% of 8000 draws)</span></span>
-<span><span class="co">#&gt;   -  nechorme4: ESS 254, 51 divergent transitions (0.64% of 8000 draws)</span></span>
-<span><span class="co">#&gt;   -  ecxll5: 253 divergent transitions (3.2% of 8000 draws)</span></span>
-<span><span class="co">#&gt;   -  ecxhormebc4: 46 divergent transitions (0.57% of 8000 draws)</span></span>
-<span><span class="co">#&gt; Fitted models are: ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat</span></span>
+<span><span class="co">#&gt; Dropping 1 of 15 candidate models that failed the sampler screen:</span></span>
+<span><span class="co">#&gt;   -  nec3param: Rhat 1.531, ESS 7.1</span></span>
+<span><span class="co">#&gt; Fitted models are: nec4param nechorme nechorme4 ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxhormebc4 ecxflat</span></span>
 <span><span class="co">#&gt; The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.</span></span>
+<span><span class="co">#&gt; The leave-one-observation-out score has Pareto k at or above 0.7 for 1 of 44 observations in ecxwb1 (weight 0.77); 1 of 44 observations in ecxll5 (weight 0.21). The affected scores are approximate.</span></span>
 <span><span class="va">fit_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_ogl</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Dropping 3 of 15 candidate models that failed the sampler screen:</span></span>
-<span><span class="co">#&gt;   -  nechorme4: Rhat 1.07, ESS 45.4</span></span>
-<span><span class="co">#&gt;   -  ecxexp: 133 divergent transitions (1.7% of 8000 draws)</span></span>
-<span><span class="co">#&gt;   -  ecxll5: Rhat 1.016, ESS 73.4, 308 divergent transitions (3.8% of 8000 draws)</span></span>
-<span><span class="co">#&gt; Fitted models are: nec3param nec4param nechorme ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat</span></span>
+<span><span class="co">#&gt;   -  nec4param: ESS 361.3, 27 divergent transitions (0.34% of 8000 draws)</span></span>
+<span><span class="co">#&gt;   -  ecxexp: 83 divergent transitions (1% of 8000 draws)</span></span>
+<span><span class="co">#&gt;   -  ecxll5: ESS 224.6, 191 divergent transitions (2.4% of 8000 draws)</span></span>
+<span><span class="co">#&gt; Fitted models are: nec3param nechorme nechorme4 ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat</span></span>
 <span><span class="co">#&gt; The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.</span></span>
-<span><span class="co">#&gt; The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxwb1 (weight 0.94); 3 of 11 levels of conc_group in ecxll3 (weight 0.032); 3 of 11 levels of conc_group in ecxhormebc4 (weight 0.02). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.</span></span>
+<span><span class="co">#&gt; The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxwb1 (weight 0.94); 4 of 11 levels of conc_group in ecxhormebc4 (weight 0.03); 4 of 11 levels of conc_group in ecxll3 (weight 0.027). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.</span></span>
 <span><span class="va">fit_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_hgl</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Dropping 1 of 13 candidate models that failed the sampler screen:</span></span>
-<span><span class="co">#&gt;   -  ecxll5: 49 divergent transitions (0.61% of 8000 draws)</span></span>
+<span><span class="co">#&gt;   -  ecxll5: 12 divergent transitions (0.15% of 8000 draws)</span></span>
 <span><span class="co">#&gt; Fitted models are: nec3param nec4param nechorme nechorme4 ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4</span></span>
-<span><span class="co">#&gt; The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxhormebc4 (weight 0.34); 1 of 11 levels of conc_group in ecxll3 (weight 0.3); 2 of 11 levels of conc_group in ecxwb1 (weight 0.13); 2 of 11 levels of conc_group in ecxwb2p3 (weight 0.068); 2 of 11 levels of conc_group in ecxwb1p3 (weight 0.059); 2 of 11 levels of conc_group in ecx4param (weight 0.034); 2 of 11 levels of conc_group in ecxll4 (weight 0.02); 2 of 11 levels of conc_group in nec3param (weight 0.017); 2 of 11 levels of conc_group in nechorme (weight 0.014). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.</span></span></code></pre></div>
+<span><span class="co">#&gt; The leave-one-group-out score has Pareto k at or above 0.7 for 1 of 11 levels of conc_group in ecxhormebc4 (weight 0.36); 1 of 11 levels of conc_group in ecxll3 (weight 0.29); 3 of 11 levels of conc_group in ecxwb1 (weight 0.13); 2 of 11 levels of conc_group in ecxwb1p3 (weight 0.068); 2 of 11 levels of conc_group in ecxwb2p3 (weight 0.062); 3 of 11 levels of conc_group in ecx4param (weight 0.03); 1 of 11 levels of conc_group in ecxll4 (weight 0.029); 2 of 11 levels of conc_group in nechorme (weight 0.014); 2 of 11 levels of conc_group in nec3param (weight 0.011). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.</span></span></code></pre></div>
 <p>The messages name each equation the screen dropped and the reason.
 Because the four wells of a dilution share its deviations,
 <code><a href="../reference/bnec.html">bnec()</a></code> computes the weights of the fits with a dilution
@@ -713,16 +712,16 @@ its own curve and says little about the model average.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sd_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/group_level_sd.html">group_level_sd</a></span><span class="op">(</span><span class="va">fit_ogl</span><span class="op">)</span></span>
 <span><span class="va">sd_ogl</span><span class="op">[</span><span class="va">sd_ogl</span><span class="op">$</span><span class="va">wi</span> <span class="op">&gt;=</span> <span class="fl">0.05</span>, <span class="op">]</span></span>
-<span><span class="co">#&gt;    model       wi      group by parameter   Estimate       Q2.5     Q97.5</span></span>
-<span><span class="co">#&gt; 5 ecxwb1 0.940903 conc_group          ogl 0.08219069 0.03470957 0.1743023</span></span>
+<span><span class="co">#&gt;    model        wi      group by parameter   Estimate       Q2.5     Q97.5</span></span>
+<span><span class="co">#&gt; 5 ecxwb1 0.9372159 conc_group          ogl 0.08362095 0.03412626 0.1804865</span></span>
 <span><span class="va">sd_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/group_level_sd.html">group_level_sd</a></span><span class="op">(</span><span class="va">fit_hgl</span><span class="op">)</span></span>
 <span><span class="va">sd_hgl</span><span class="op">[</span><span class="va">sd_hgl</span><span class="op">$</span><span class="va">wi</span> <span class="op">&gt;=</span> <span class="fl">0.05</span>, <span class="op">]</span></span>
-<span><span class="co">#&gt;          model         wi      group by parameter  Estimate      Q2.5     Q97.5</span></span>
-<span><span class="co">#&gt; 6       ecxwb1 0.13450487 conc_group         ec50 0.2155366 0.0648188 0.6512893</span></span>
-<span><span class="co">#&gt; 8     ecxwb1p3 0.05876371 conc_group         ec50 0.2776110 0.1206323 0.7573452</span></span>
-<span><span class="co">#&gt; 9     ecxwb2p3 0.06780609 conc_group         ec50 0.4288216 0.2313033 1.0224850</span></span>
-<span><span class="co">#&gt; 11      ecxll3 0.29965591 conc_group         ec50 0.3087422 0.1613429 0.7178315</span></span>
-<span><span class="co">#&gt; 12 ecxhormebc4 0.34143947 conc_group         ec50 0.3140790 0.1618445 0.7962952</span></span>
+<span><span class="co">#&gt;          model         wi      group by parameter  Estimate       Q2.5     Q97.5</span></span>
+<span><span class="co">#&gt; 6       ecxwb1 0.12861927 conc_group         ec50 0.2181325 0.06574303 0.7057410</span></span>
+<span><span class="co">#&gt; 8     ecxwb1p3 0.06786612 conc_group         ec50 0.2738724 0.12058940 0.7669222</span></span>
+<span><span class="co">#&gt; 9     ecxwb2p3 0.06239047 conc_group         ec50 0.4333542 0.23076487 1.0160315</span></span>
+<span><span class="co">#&gt; 11      ecxll3 0.28668306 conc_group         ec50 0.3144200 0.16379496 0.8037986</span></span>
+<span><span class="co">#&gt; 12 ecxhormebc4 0.35681263 conc_group         ec50 0.3129996 0.16109132 0.7871947</span></span>
 <span><span class="va">ec10_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_none</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">ec10_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_ogl</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">ec10_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_hgl</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
@@ -759,71 +758,78 @@ estimate is the median and its 95% credible interval.</caption>
 <td align="left">None</td>
 <td align="left">model average</td>
 <td align="left"></td>
-<td align="left">0.27 (0.20–0.36)</td>
-<td align="left">0.15 (0.041–0.24)</td>
+<td align="left">0.28 (0.21–0.41)</td>
+<td align="left">0.16 (0.046–0.29)</td>
 </tr>
 <tr class="even">
 <td align="left"></td>
 <td align="left"><code>ecxwb1</code></td>
-<td align="left">0.99</td>
-<td align="left">0.27 (0.21–0.35)</td>
-<td align="left">0.15 (0.040–0.24)</td>
+<td align="left">0.77</td>
+<td align="left">0.27 (0.20–0.35)</td>
+<td align="left">0.15 (0.044–0.24)</td>
 </tr>
 <tr class="odd">
+<td align="left"></td>
+<td align="left"><code>ecxll5</code></td>
+<td align="left">0.21</td>
+<td align="left">0.33 (0.25–0.44)</td>
+<td align="left">0.20 (0.070–0.30)</td>
+</tr>
+<tr class="even">
 <td align="left"><code>ogl(conc_group)</code></td>
 <td align="left">model average</td>
 <td align="left"></td>
-<td align="left">0.27 (0.17–0.87)</td>
-<td align="left">0.31 (0.10–1.0)</td>
+<td align="left">0.28 (0.17–0.88)</td>
+<td align="left">0.32 (0.11–1.1)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"></td>
 <td align="left"><code>ecxwb1</code></td>
 <td align="left">0.94</td>
-<td align="left">0.27 (0.17–0.40)</td>
-<td align="left">0.30 (0.10–0.47)</td>
+<td align="left">0.27 (0.17–0.42)</td>
+<td align="left">0.32 (0.12–0.48)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code>hgl(conc_group)</code></td>
 <td align="left">model average</td>
 <td align="left"></td>
-<td align="left">0.45 (0.20–0.85)</td>
-<td align="left">0.30 (0.079–0.72)</td>
-</tr>
-<tr class="even">
-<td align="left"></td>
-<td align="left"><code>ecxhormebc4</code></td>
-<td align="left">0.34</td>
-<td align="left">0.47 (0.29–0.77)</td>
-<td align="left">0.33 (0.18–0.58)</td>
+<td align="left">0.45 (0.20–0.86)</td>
+<td align="left">0.30 (0.080–0.71)</td>
 </tr>
 <tr class="odd">
 <td align="left"></td>
-<td align="left"><code>ecxll3</code></td>
-<td align="left">0.30</td>
-<td align="left">0.47 (0.28–0.76)</td>
-<td align="left">0.29 (0.11–0.51)</td>
+<td align="left"><code>ecxhormebc4</code></td>
+<td align="left">0.36</td>
+<td align="left">0.47 (0.29–0.77)</td>
+<td align="left">0.35 (0.19–0.59)</td>
 </tr>
 <tr class="even">
+<td align="left"></td>
+<td align="left"><code>ecxll3</code></td>
+<td align="left">0.29</td>
+<td align="left">0.46 (0.28–0.77)</td>
+<td align="left">0.29 (0.12–0.52)</td>
+</tr>
+<tr class="odd">
 <td align="left"></td>
 <td align="left"><code>ecxwb1</code></td>
 <td align="left">0.13</td>
-<td align="left">0.29 (0.18–0.58)</td>
-<td align="left">0.15 (0.040–0.28)</td>
-</tr>
-<tr class="odd">
-<td align="left"></td>
-<td align="left"><code>ecxwb2p3</code></td>
-<td align="left">0.07</td>
-<td align="left">0.58 (0.30–1.0)</td>
-<td align="left">0.48 (0.21–0.87)</td>
+<td align="left">0.29 (0.18–0.59)</td>
+<td align="left">0.15 (0.047–0.31)</td>
 </tr>
 <tr class="even">
 <td align="left"></td>
 <td align="left"><code>ecxwb1p3</code></td>
+<td align="left">0.07</td>
+<td align="left">0.25 (0.14–0.52)</td>
+<td align="left">0.13 (0.034–0.25)</td>
+</tr>
+<tr class="odd">
+<td align="left"></td>
+<td align="left"><code>ecxwb2p3</code></td>
 <td align="left">0.06</td>
-<td align="left">0.25 (0.15–0.54)</td>
-<td align="left">0.12 (0.034–0.26)</td>
+<td align="left">0.58 (0.30–1.0)</td>
+<td align="left">0.47 (0.21–0.86)</td>
 </tr>
 </tbody>
 </table>
@@ -855,9 +861,9 @@ the dark red lines the NSEC, solid at the median and dashed at the 95%
 bounds.
 </p>
 </div>
-<p>The median EC10 is 0.27 mg/L without a term, 0.27 with the vertical
+<p>The median EC10 is 0.28 mg/L without a term, 0.28 with the vertical
 term and 0.45 with the horizontal term, and the upper bound of its
-interval is 2.4 times that without a term, with either term (Table 3).
+interval is 2.1 times that without a term, with either term (Table 3).
 With either term, the four wells of a dilution share a deviation, so the
 curve is informed by eleven dilution means, each with its own departure,
 and not by 44 wells treated as independent. On one plate there is one
@@ -874,8 +880,8 @@ term applies the same deviation at the control as at every other
 dilution, so the control is represented by one dilution with its own
 departure, and its band at the lowest concentration (Figure 5) spans a
 factor of 1.26, against 1.10 without a term. The horizontal term has no
-effect where the curve is flat, so the control band spans 1.09. The
-median NSEC is 0.15 mg/L without a term (below the EC10), 0.31 mg/L with
+effect where the curve is flat, so the control band spans 1.08. The
+median NSEC is 0.16 mg/L without a term (below the EC10), 0.32 mg/L with
 the vertical term (above the EC10) and 0.30 mg/L with the horizontal
 term (below the EC10). The vertical term therefore widens the posterior
 of the control, and places the NSEC above the EC10 as a result. We use
@@ -932,11 +938,19 @@ control is estimated (see <code><a href="../reference/ecx.html">?ecx</a></code>)
 set to zero in these predictions, as on the single plate, because each
 dilution is observed at one concentration, so the curve with no shift is
 the response at the stated concentration.</p>
+<p>We fit A at <code>adapt_delta = 0.9</code> and C at 0.99. At Stan’s
+default of 0.8, <code>ecxll5</code>, the equation given the most weight
+in both, gave a number of divergent transitions that decided, from one
+run to the next, whether <code><a href="../reference/screen_models.html">screen_models()</a></code> kept it. C takes
+0.99 because a lower value would also lower the equations that
+<code><a href="../reference/bnec.html">bnec()</a></code> raises to 0.99 under a group-level term (see
+<em>Provenance</em>).</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_no_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                       <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
 <span>                     data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                     seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span>                     seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>                     control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_ogl_plate</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                        <span class="fu">ogl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
@@ -946,7 +960,8 @@ the response at the stated concentration.</p>
 <code class="sourceCode R"><span><span class="va">fit_pgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                  <span class="fu">pgl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
 <span>                data <span class="op">=</span> <span class="va">zn15</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
-<span>                seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
+<span>                seed <span class="op">=</span> <span class="fl">228</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>                control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_pgl_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu_cens</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censoring</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                      <span class="fu">pgl</span><span class="op">(</span><span class="va">plate</span><span class="op">)</span> <span class="op">+</span> <span class="fu">hgl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
@@ -990,38 +1005,38 @@ interval. The panels are those of Figure 6.</caption>
 <td align="left">None</td>
 <td align="left">14 of 15</td>
 <td align="left">
-<code>ecxll5</code> 0.57, <code>ecxwb1</code> 0.34,
-<code>ecxll3</code> 0.06</td>
-<td align="left">0.32 (0.22–0.70)</td>
-<td align="left">0.19 (0.044–0.51)</td>
+<code>ecxll5</code> 0.55, <code>ecxwb1</code> 0.35,
+<code>ecxll3</code> 0.07</td>
+<td align="left">0.32 (0.22–0.71)</td>
+<td align="left">0.20 (0.058–0.52)</td>
 </tr>
 <tr class="even">
 <td align="left">B</td>
 <td align="left"><code>ogl(plate)</code></td>
-<td align="left">13 of 15</td>
+<td align="left">9 of 15</td>
 <td align="left">
 <code>ecxll5</code> 0.67, <code>ecxwb1</code> 0.33</td>
-<td align="left">0.35 (0.32–0.38)</td>
-<td align="left">0.14 (0.035–0.24)</td>
+<td align="left">0.35 (0.31–0.38)</td>
+<td align="left">0.15 (0.035–0.24)</td>
 </tr>
 <tr class="odd">
 <td align="left">C</td>
 <td align="left"><code>pgl(plate)</code></td>
-<td align="left">11 of 15</td>
+<td align="left">10 of 15</td>
 <td align="left">
-<code>ecxll5</code> 1.00</td>
-<td align="left">0.38 (0.25–0.53)</td>
-<td align="left">0.17 (0.044–0.35)</td>
+<code>ecxll5</code> 0.96</td>
+<td align="left">0.37 (0.25–0.53)</td>
+<td align="left">0.17 (0.046–0.34)</td>
 </tr>
 <tr class="even">
 <td align="left">D</td>
 <td align="left"><code>pgl(plate) + hgl(conc_group)</code></td>
-<td align="left">9 of 15</td>
+<td align="left">5 of 15</td>
 <td align="left">
-<code>ecxll5</code> 0.53, <code>ecxhormebc4</code>
-0.37, <code>ecxll3</code> 0.08</td>
+<code>ecxll5</code> 0.55, <code>ecxhormebc4</code>
+0.39, <code>ecxll3</code> 0.05</td>
 <td align="left">0.50 (0.35–0.81)</td>
-<td align="left">0.27 (0.097–0.64)</td>
+<td align="left">0.27 (0.094–0.64)</td>
 </tr>
 </tbody>
 </table>
@@ -1052,7 +1067,7 @@ only in the fitted curve, its band, and the EC10 and NSEC.</p>
 <p>Without a plate term (panel A), the differences in gain between
 plates are counted as residual variation, and one curve is fitted to the
 wells of all 17 plates as though they came from one plate. Its band is
-therefore narrow, with an upper bound 1.12 times its lower bound at the
+therefore narrow, with an upper bound 1.13 times its lower bound at the
 lowest concentration. With a plate term (panels B to D), the upper bound
 is 1.5 to 1.6 times the lower bound, because the population curve then
 describes a typical plate, and its height is estimated from plates that
@@ -1067,11 +1082,11 @@ interval is 1.2 times its lower bound. Under <code>pgl(plate)</code> (C
 and D), the plates’ curves also differ in position and slope, so the
 interval includes the differences between the plates’ EC10s, and the
 ratio is 2.1 and 2.3, respectively. Without a plate term (A), the ratio
-is 3.2, the widest of the four, probably because the differences between
+is 3.3, the widest of the four, probably because the differences between
 plates are then counted as residual variation.</p>
 <p>The four structures also give the curve different positions. Across
 the panels the median EC10 ranges from 0.32 to 0.50 mg/L (a factor of
-1.5) and the median NSEC from 0.14 to 0.27 (a factor of 1.9), so the
+1.5) and the median NSEC from 0.15 to 0.27 (a factor of 1.9), so the
 EC10 and the NSEC changed by similar factors. In each panel the median
 NSEC is below the median EC10 (Figure 6). Under a plate term, each
 plate’s NSEC is measured against that plate’s own control, which all of
@@ -1196,11 +1211,11 @@ metal retained after the screen, the model weight of each equation given
 at least 0.01, and each metal’s model-averaged EC10 and NSEC, each the
 median and its 95% credible interval.</caption>
 <colgroup>
-<col width="7%">
+<col width="6%">
+<col width="13%">
+<col width="48%">
 <col width="15%">
-<col width="40%">
-<col width="17%">
-<col width="18%">
+<col width="15%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Toxicant</th>
@@ -1212,20 +1227,20 @@ median and its 95% credible interval.</caption>
 <tbody>
 <tr class="odd">
 <td align="left">Copper</td>
-<td align="left">10 of 15</td>
+<td align="left">9 of 15</td>
 <td align="left">
-<code>ecxll5</code> 0.81, <code>ecxwb1</code> 0.18</td>
-<td align="left">0.034 (0.021–0.072)</td>
-<td align="left">0.023 (0.0093–0.061)</td>
+<code>ecxll5</code> 0.76, <code>ecxwb1</code> 0.23</td>
+<td align="left">0.034 (0.020–0.072)</td>
+<td align="left">0.023 (0.0083–0.060)</td>
 </tr>
 <tr class="even">
 <td align="left">Zinc</td>
-<td align="left">13 of 15</td>
+<td align="left">5 of 15</td>
 <td align="left">
-<code>ecxll5</code> 0.57, <code>ecxhormebc4</code>
-0.32, <code>ecxll3</code> 0.08</td>
-<td align="left">0.50 (0.34–0.80)</td>
-<td align="left">0.26 (0.093–0.63)</td>
+<code>ecxll5</code> 0.55, <code>ecxhormebc4</code>
+0.35, <code>ecxll3</code> 0.09, <code>ecx4param</code> 0.01</td>
+<td align="left">0.50 (0.35–0.81)</td>
+<td align="left">0.27 (0.095–0.65)</td>
 </tr>
 </tbody>
 </table>
@@ -1245,11 +1260,11 @@ credible interval (grey band). The blue lines mark the EC10 and the dark
 red lines the NSEC, solid at the median and dashed at the 95% bounds.
 </p>
 </div>
-<p>The screen retained 10 equations for copper and 13 for zinc, and the
+<p>The screen retained 9 equations for copper and 5 for zinc, and the
 equation given the most weight was <code>ecxll5</code> at both levels
-(Table 6). The EC10 is 0.034 (0.021–0.072) mg/L for copper and 0.50
-(0.34–0.80) mg/L for zinc, so copper is the more potent metal, as <span class="citation">Luter et al. (2025)</span> report. The NSEC is 0.023
-(0.0093–0.061) mg/L for copper and 0.26 (0.093–0.63) mg/L for zinc, so
+(Table 6). The EC10 is 0.034 (0.020–0.072) mg/L for copper and 0.50
+(0.35–0.81) mg/L for zinc, so copper is the more potent metal, as <span class="citation">Luter et al. (2025)</span> report. The NSEC is 0.023
+(0.0083–0.060) mg/L for copper and 0.27 (0.095–0.65) mg/L for zinc, so
 its median is below the median EC10 for both metals (Figure 7). The
 upper bound of copper’s EC10 interval is 3.5 times its lower bound,
 against 2.3 for zinc, most likely because the mixture over copper’s
@@ -1266,20 +1281,16 @@ parameter, the model weight of a combination of one copper equation and
 one zinc equation is the product of their weights at their own levels,
 under the pseudo-BMA weights <code><a href="../reference/bnec.html">bnec()</a></code> uses by default.
 <code><a href="../reference/crossed_group_weights.html">crossed_group_weights()</a></code> returns the weights of each level
-(<code>per_level</code>), the combination given the most weight
-(<code>best_combination</code>), and the weight of each equation
-retained at both levels when that one equation is fitted to both metals
-(<code>diagonal</code>, the combinations that pair an equation with
-itself, rescaled to sum to one).</p>
+(<code>per_level</code>), the crossed weight of every combination of a
+copper and a zinc equation (<code>crossed</code>, with copper’s
+equations in rows), and the combination given the most weight
+(<code>best_combination</code>).</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">crossed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/crossed_group_weights.html">crossed_group_weights</a></span><span class="op">(</span><span class="va">fits_tox</span><span class="op">)</span></span>
 <span><span class="va">crossed</span><span class="op">$</span><span class="va">best_combination</span></span>
 <span><span class="co">#&gt;       Cu       Zn </span></span>
-<span><span class="co">#&gt; "ecxll5" "ecxll5"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">crossed</span><span class="op">$</span><span class="va">diagonal</span><span class="op">[</span><span class="va">crossed</span><span class="op">$</span><span class="va">diagonal</span> <span class="op">&gt;=</span> <span class="fl">0.001</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ecxll5 ecxwb1 </span></span>
-<span><span class="co">#&gt;  0.996  0.004</span></span></code></pre></div>
-<p>Table 7 gives the crossed weight of each combination of the equations
+<span><span class="co">#&gt; "ecxll5" "ecxll5"</span></span></code></pre></div>
+<p>Table 7 gives the part of <code>crossed</code> for the equations
 given at least 0.01 of the weight at each level, with each equation’s
 own weight in parentheses.</p>
 <table class="table">
@@ -1289,45 +1300,48 @@ combination of a copper equation (rows) and a zinc equation (columns),
 for the equations given at least 0.01 of the weight at each level, with
 each equation’s weight at its own level in parentheses.</caption>
 <colgroup>
-<col width="26%">
+<col width="21%">
+<col width="17%">
 <col width="22%">
-<col width="27%">
-<col width="22%">
+<col width="17%">
+<col width="20%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Copper equation (weight)</th>
-<th align="left">Zinc <code>ecxll5</code> (0.57)</th>
-<th align="left">Zinc <code>ecxhormebc4</code> (0.32)</th>
-<th align="left">Zinc <code>ecxll3</code> (0.08)</th>
+<th align="left">Zinc <code>ecxll5</code> (0.55)</th>
+<th align="left">Zinc <code>ecxhormebc4</code> (0.35)</th>
+<th align="left">Zinc <code>ecxll3</code> (0.09)</th>
+<th align="left">Zinc <code>ecx4param</code> (0.01)</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">
-<code>ecxll5</code> (0.81)</td>
-<td align="left">0.458</td>
-<td align="left">0.259</td>
-<td align="left">0.067</td>
+<code>ecxll5</code> (0.76)</td>
+<td align="left">0.419</td>
+<td align="left">0.264</td>
+<td align="left">0.071</td>
+<td align="left">0.008</td>
 </tr>
 <tr class="even">
 <td align="left">
-<code>ecxwb1</code> (0.18)</td>
-<td align="left">0.104</td>
-<td align="left">0.059</td>
-<td align="left">0.015</td>
+<code>ecxwb1</code> (0.23)</td>
+<td align="left">0.125</td>
+<td align="left">0.078</td>
+<td align="left">0.021</td>
+<td align="left">0.002</td>
 </tr>
 </tbody>
 </table>
-<p>The combination given the most crossed weight, 0.46, fits
+<p>The combination given the most crossed weight, 0.42, fits
 <code>ecxll5</code> to both metals. Most of the remaining weight is
 given to combinations of copper’s <code>ecxll5</code> with another zinc
 equation, because zinc’s weight is divided among more equations than
-copper’s. On the diagonal, <code>ecxll5</code> is given 0.996 of the
-weight over the 10 equations retained for both metals. The crossed
-weights do not change either metal’s model average, which is formed over
-that metal’s own equations. They show instead which combination of
-equations the weights of copper and zinc favour together. That
-combination may pair a different equation with each metal, although for
-these data it pairs <code>ecxll5</code> with itself.</p>
+copper’s. The crossed weights do not change either metal’s model
+average, which is formed over that metal’s own equations. They show
+instead which combination of equations the weights of copper and zinc
+favour together. That combination may pair a different equation with
+each metal, although for these data it pairs <code>ecxll5</code> with
+itself.</p>
 </div>
 <div class="section level2">
 <h2 id="joint-refit-of-copper-and-zinc">Joint refit of copper and zinc<a class="anchor" aria-label="anchor" href="#joint-refit-of-copper-and-zinc"></a>
@@ -1352,18 +1366,19 @@ equation is fitted to each level, because levels fitted with different
 equations share no parameter on which the term could be written, so the
 <code><a href="../reference/bayesnecformula.html">crf()</a></code> of the formula below names one equation for both
 metals. We use <code>ecxll5</code>, the equation given the most weight
-at both levels (0.81 for copper and 0.57 for zinc) and on the diagonal
-of the crossed weights (0.996). The formula adds
-<code>(ec50 | batch)</code> to the structure of <code>fits_tox</code>
-and writes its plate term as <code>pgl(gr(plate, by = toxicant))</code>.
-<code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">gr()</a></code> is the <code>brms</code> function that declares a
-grouping, and with <code>by = toxicant</code> a separate SD is fitted
-for each metal (see <code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">?brms::gr</a></code>). The dilution term
-<code>hgl(conc_group)</code> places one deviation on <code>ec50</code>
-for each dilution, with one SD for both metals, because an error in
-preparing a dilution arises from a procedure the two metals share.
-<code>disp_by_level = FALSE</code> fits one dispersion sub-model for
-both metals, where the default would fit one for each level:</p>
+at both levels (0.76 for copper and 0.55 for zinc). The combination that
+fits it to both metals is given the most crossed weight, 0.419 (Table
+7). The formula adds <code>(ec50 | batch)</code> to the structure of
+<code>fits_tox</code> and writes its plate term as
+<code>pgl(gr(plate, by = toxicant))</code>. <code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">gr()</a></code> is the
+<code>brms</code> function that declares a grouping, and with
+<code>by = toxicant</code> a separate SD is fitted for each metal (see
+<code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">?brms::gr</a></code>). The dilution term <code>hgl(conc_group)</code>
+places one deviation on <code>ec50</code> for each dilution, with one SD
+for both metals, because an error in preparing a dilution arises from a
+procedure the two metals share. <code>disp_by_level = FALSE</code> fits
+one dispersion sub-model for both metals, where the default would fit
+one for each level:</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits_tox_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_joint.html">bnec_joint</a></span><span class="op">(</span></span>
 <span>  <span class="va">fits_tox</span>,</span>
@@ -1381,8 +1396,8 @@ both metals, where the default would fit one for each level:</p>
 <span><span class="co">#&gt;   levels            : Cu, Zn </span></span>
 <span><span class="co">#&gt;   family            : Gamma (link = identity) </span></span>
 <span><span class="co">#&gt;   dispersion        : shared </span></span>
-<span><span class="co">#&gt;   summed weight     : 0.69 of the available weight across levels</span></span>
-<span><span class="co">#&gt;   weight at level   : Cu 0.812, Zn 0.568 </span></span>
+<span><span class="co">#&gt;   summed weight     : 0.668 of the available weight across levels</span></span>
+<span><span class="co">#&gt;   weight at level   : Cu 0.77, Zn 0.566 </span></span>
 <span><span class="co">#&gt;   fitted by         : bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Every curve parameter takes a value per level in one posterior;</span></span>
@@ -1390,10 +1405,13 @@ both metals, where the default would fit one for each level:</p>
 <span><span class="co">#&gt; ecx(), nsec() and nec() return one row per level, and autoplot()</span></span>
 <span><span class="co">#&gt; draws one panel per level.</span></span></code></pre></div>
 <p>The print gives the equation fitted at each level and the weight it
-was given there. The <code>brms</code> formula of the refit shows which
+was given there. Those weights were computed when the refit was made,
+and differ slightly from the ones given above for the same fits, because
+pseudo-BMA weights are computed by a Bayesian bootstrap over the
+leave-out scores. The <code>brms</code> formula of the refit shows which
 terms the metals share:</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fits_tox_joint</span><span class="op">$</span><span class="va">fit</span><span class="op">$</span><span class="va">formula</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/formula.html">formula</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">fits_tox_joint</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; rlu_cens | cens(censoring) ~ bnecbot + (bnectop - bnecbot) * exp(-exp(f) * log1p(exp(exp(beta) * (log(conc) - ec50)))) </span></span>
 <span><span class="co">#&gt; bot ~ 0 + toxicant</span></span>
 <span><span class="co">#&gt; top ~ 0 + toxicant</span></span>
@@ -1442,57 +1460,57 @@ separately.</caption>
 <td align="left"><code>plate</code></td>
 <td align="left"><code>beta</code></td>
 <td align="left">Copper</td>
-<td align="left">0.037 (0.0016–0.12)</td>
-<td align="left">0.035 (0.0018–0.12)</td>
+<td align="left">0.037 (0.0018–0.13)</td>
+<td align="left">0.036 (0.0016–0.12)</td>
 </tr>
 <tr class="even">
 <td align="left"><code>plate</code></td>
 <td align="left"><code>beta</code></td>
 <td align="left">Zinc</td>
-<td align="left">0.028 (0.0014–0.091)</td>
-<td align="left">0.024 (0.0013–0.086)</td>
+<td align="left">0.027 (0.0014–0.091)</td>
+<td align="left">0.024 (0.0011–0.085)</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>plate</code></td>
 <td align="left"><code>ec50</code></td>
 <td align="left">Copper</td>
-<td align="left">0.28 (0.057–0.47)</td>
-<td align="left">0.069 (0.0034–0.21)</td>
+<td align="left">0.28 (0.036–0.47)</td>
+<td align="left">0.070 (0.0039–0.21)</td>
 </tr>
 <tr class="even">
 <td align="left"><code>plate</code></td>
 <td align="left"><code>ec50</code></td>
 <td align="left">Zinc</td>
-<td align="left">0.14 (0.012–0.29)</td>
-<td align="left">0.092 (0.0050–0.23)</td>
+<td align="left">0.14 (0.012–0.30)</td>
+<td align="left">0.090 (0.0049–0.23)</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>plate</code></td>
 <td align="left"><code>f</code></td>
 <td align="left">Copper</td>
-<td align="left">0.13 (0.0057–0.45)</td>
-<td align="left">0.084 (0.0046–0.26)</td>
+<td align="left">0.13 (0.0058–0.44)</td>
+<td align="left">0.088 (0.0046–0.25)</td>
 </tr>
 <tr class="even">
 <td align="left"><code>plate</code></td>
 <td align="left"><code>f</code></td>
 <td align="left">Zinc</td>
-<td align="left">0.13 (0.011–0.27)</td>
-<td align="left">0.10 (0.0054–0.22)</td>
+<td align="left">0.13 (0.0096–0.27)</td>
+<td align="left">0.11 (0.0080–0.23)</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>plate</code></td>
 <td align="left"><code>botgl</code></td>
 <td align="left">Copper</td>
-<td align="left">0.63 (0.36–1.0)</td>
-<td align="left">0.66 (0.38–1.1)</td>
+<td align="left">0.63 (0.35–1.1)</td>
+<td align="left">0.65 (0.39–1.1)</td>
 </tr>
 <tr class="even">
 <td align="left"><code>plate</code></td>
 <td align="left"><code>botgl</code></td>
 <td align="left">Zinc</td>
-<td align="left">0.30 (0.013–1.2)</td>
-<td align="left">0.28 (0.017–1.0)</td>
+<td align="left">0.31 (0.013–1.3)</td>
+<td align="left">0.27 (0.013–1.1)</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>plate</code></td>
@@ -1506,14 +1524,14 @@ separately.</caption>
 <td align="left"><code>topgl</code></td>
 <td align="left">Zinc</td>
 <td align="left">0.45 (0.33–0.65)</td>
-<td align="left">0.46 (0.34–0.68)</td>
+<td align="left">0.45 (0.33–0.65)</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>batch</code></td>
 <td align="left"><code>ec50</code></td>
 <td align="left">Both</td>
 <td align="left">not fitted</td>
-<td align="left">0.33 (0.15–0.88)</td>
+<td align="left">0.33 (0.15–0.89)</td>
 </tr>
 <tr class="even">
 <td align="left"><code>conc_group</code></td>
@@ -1526,14 +1544,14 @@ separately.</caption>
 </table>
 <p>The separate fits estimate different plate SDs for the two metals on
 some parameters. For example, on <code>ec50</code> the SD is 0.28
-(0.057–0.47) for copper and 0.14 (0.012–0.29) for zinc, and on
-<code>botgl</code> it is 0.63 (0.36–1.0) and 0.30 (0.013–1.2). One SD
+(0.036–0.47) for copper and 0.14 (0.012–0.30) for zinc, and on
+<code>botgl</code> it is 0.63 (0.35–1.1) and 0.31 (0.013–1.3). One SD
 per parameter for both metals would assume that the plates of one metal
 vary as much as those of the other, which these pairs of estimates
 suggest may not hold for these data. In the joint refit the plate SD on
-<code>ec50</code> is 0.069 (0.0034–0.21) for copper and 0.092
-(0.0050–0.23) for zinc, and on <code>botgl</code> it is 0.66 (0.38–1.1)
-and 0.28 (0.017–1.0).</p>
+<code>ec50</code> is 0.070 (0.0039–0.21) for copper and 0.090
+(0.0049–0.23) for zinc, and on <code>botgl</code> it is 0.65 (0.39–1.1)
+and 0.27 (0.013–1.1).</p>
 <p>The metals keep separate curve parameters, and the batch deviation
 describes a condition of the date on which both were tested: the plates
 of both metals in a batch were dosed and read on one date, with cells
@@ -1541,7 +1559,7 @@ reactivated that day from the single batch of lyophilised cells used for
 every test <span class="citation">(Luter et al. 2025)</span>. A
 condition of that date (e.g. the state of the reactivated cells) would
 be expected to displace both metals’ curves together. The batch SD on
-<code>ec50</code> is 0.33 (0.15–0.88), and five batches leave it poorly
+<code>ec50</code> is 0.33 (0.15–0.89), and five batches leave it poorly
 determined (its interval spans a factor of 6 from end to end). The
 median of copper’s plate SD on <code>ec50</code> in the joint refit is
 0.25 times that of its separate fit, so part of the difference in
@@ -1573,22 +1591,22 @@ median and its 95% credible interval.</caption>
 <tr class="odd">
 <td align="left">Copper</td>
 <td align="left">0.033 (0.022–0.068)</td>
-<td align="left">0.034 (0.021–0.072)</td>
-<td align="left">0.020 (0.0086–0.055)</td>
-<td align="left">0.023 (0.0093–0.061)</td>
+<td align="left">0.034 (0.020–0.072)</td>
+<td align="left">0.021 (0.0082–0.055)</td>
+<td align="left">0.023 (0.0083–0.060)</td>
 </tr>
 <tr class="even">
 <td align="left">Zinc</td>
-<td align="left">0.44 (0.32–0.77)</td>
-<td align="left">0.50 (0.34–0.80)</td>
-<td align="left">0.22 (0.073–0.51)</td>
-<td align="left">0.26 (0.093–0.63)</td>
+<td align="left">0.44 (0.32–0.76)</td>
+<td align="left">0.50 (0.35–0.81)</td>
+<td align="left">0.21 (0.075–0.50)</td>
+<td align="left">0.27 (0.095–0.65)</td>
 </tr>
 </tbody>
 </table>
 <p>The median EC10 of the joint refit is 0.033 mg/L for copper and 0.44
 mg/L for zinc, against 0.034 and 0.50 mg/L from the separate fits, and
-its median NSEC is 0.020 and 0.22 mg/L, against 0.023 and 0.26 mg/L
+its median NSEC is 0.021 and 0.21 mg/L, against 0.023 and 0.27 mg/L
 (Table 9). The intervals of the joint refit are similar in width to
 those of the separate fits. Both sets of estimates are mixtures over
 each metal’s observed plates, so their intervals include the differences
@@ -1597,6 +1615,25 @@ However, the joint refit conditions on one equation per level, so its
 intervals omit the model uncertainty that the other equations of each
 separate fit represent, more for zinc than for copper, where
 <code>ecxll5</code> was given less of the weight.</p>
+<p><code><a href="../reference/autoplot.html">autoplot()</a></code> draws one panel for each metal of the joint
+refit, and marks each with that metal’s EC10 and NSEC from Table 9
+(Figure 8).</p>
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">fits_tox_joint</span>, nec <span class="op">=</span> <span class="cn">FALSE</span>, ecx <span class="op">=</span> <span class="cn">TRUE</span>, nsec <span class="op">=</span> <span class="cn">TRUE</span>, ecx_val <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>         point_alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="va">log_x</span> <span class="op">+</span> <span class="va">rlu_axes</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="vignette-fig-fig-metals-joint-1.png" alt="Two panels, copper and zinc at 15 minutes, each with the readings, the population curve of the joint refit, its credible band, the EC10 and the NSEC." width="95%"><p class="caption">
+<strong>Figure 8.</strong> The copper and zinc readings at 15 minutes,
+with the curve of each metal from the joint refit with
+<code>ecxll5</code> (dashed line, the population curve, with the
+deviations of each plate, dilution and batch at zero) and its 95%
+credible interval (grey band). The blue lines mark the EC10 and the dark
+red lines the NSEC, solid at the median and dashed at the 95% bounds.
+</p>
+</div>
+<p>For each metal, the curve and credible band of the joint refit are
+close to those of the separate fits in Figure 7.</p>
 <p>Because the metals are estimated in one posterior,
 <code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> compares their EC10s draw by draw. Each
 metal’s EC10 is estimated at its own observed plates, as
@@ -1609,7 +1646,7 @@ function returns the probability that copper’s EC10 exceeds zinc’s in
 <code>posterior_list</code>, in which the draws at one position come
 from the same iteration of the joint posterior. We take the ratio of
 zinc’s EC10 to copper’s from those draws:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cmp_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_posterior.html">compare_posterior</a></span><span class="op">(</span><span class="va">fits_tox_joint</span>, comparison <span class="op">=</span> <span class="st">"ecx"</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">cmp_joint</span><span class="op">$</span><span class="va">prob_diff</span></span>
 <span><span class="co">#&gt;   comparison prob prob_lower prob_upper censored_first censored_second</span></span>
@@ -1645,10 +1682,10 @@ zinc’s EC10 to copper’s from those draws:</p>
 <span><span class="va">ratio_q</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">ratio_low</span>, <span class="va">ratio_probs</span>, type <span class="op">=</span> <span class="va">ratio_type</span><span class="op">)</span>,</span>
 <span>                 upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">ratio_high</span>, <span class="va">ratio_probs</span>, type <span class="op">=</span> <span class="va">ratio_type</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ratio_q</span></span>
-<span><span class="co">#&gt;           50%    2.5%    97.5%</span></span>
-<span><span class="co">#&gt; lower 13.4475 8.54042 20.43786</span></span>
-<span><span class="co">#&gt; upper 13.4475 8.54042 20.43786</span></span></code></pre></div>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;            50%     2.5%    97.5%</span></span>
+<span><span class="co">#&gt; lower 13.33639 8.482435 20.42329</span></span>
+<span><span class="co">#&gt; upper 13.33639 8.482435 20.42329</span></span></code></pre></div>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ratio_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>ratio <span class="op">=</span> <span class="va">zn_cu_ratio</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">zn_cu_ratio</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>                                               <span class="va">zn_cu_ratio</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">ratio_plot</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">ratio</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -1658,12 +1695,12 @@ zinc’s EC10 to copper’s from those draws:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Ratio of zinc's EC10 to copper's (joint refit)"</span>, y <span class="op">=</span> <span class="st">"Density"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-fig-ratio-joint-1.png" alt="The posterior density of the ratio of zinc's EC10 to copper's from the joint refit, on a log axis." width="70%"><p class="caption">
-<strong>Figure 8.</strong> The posterior density of the ratio of zinc’s
+<strong>Figure 9.</strong> The posterior density of the ratio of zinc’s
 EC10 to copper’s, from the paired draws of the joint refit, on a log
 axis.
 </p>
 </div>
-<p>Zinc’s EC10 is 13 (8.5–20) times copper’s (Figure 8), from all 8000
+<p>Zinc’s EC10 is 13 (8.5–20) times copper’s (Figure 9), from all 8000
 paired draws. Where an EC10 draw is beyond its prediction range,
 <code><a href="../reference/ecx.html">ecx()</a></code> marks it as censored, and the code above gives the
 ratio at that draw a lower and an upper bound in place of a value. No
@@ -1672,7 +1709,7 @@ density shows all of them. The probability that zinc’s EC10 exceeds
 copper’s, one minus the <code>prob</code> of <code>prob_diff</code>, is
 more than 99.9 per cent. Both metals’ EC10s are estimated in the same
 batch at 95 per cent of the draws. Across all paired draws, their EC10s
-have a Spearman rank correlation of 0.59. The ratio interval spans a
+have a Spearman rank correlation of 0.60. The ratio interval spans a
 factor of 2.4 between its bounds, narrower than the EC10 interval of
 copper and as wide as that of zinc, which span a factor of 3.2 for
 copper and 2.4 for zinc. The separate fits of <code>fits_tox</code>
@@ -1699,7 +1736,7 @@ equations. For example, seven levels of eleven equations take 22 rounds
 with the levels in parallel against 21 with the equations at four
 workers, but 11 against 14 at eight workers.</p>
 <p>To drive both loops, give the plan as a list:</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://future.futureverse.org" class="external-link">future</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">tweak</a></span><span class="op">(</span><span class="va">multisession</span>, workers <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
 <span>          <span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">tweak</a></span><span class="op">(</span><span class="va">multisession</span>, workers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -1751,26 +1788,29 @@ returned object as <code>level_seeds</code>.</p>
 <p>The fits shown were made when this article was precompiled, so the
 estimates are those of the package version it ships with. The session
 that produced them is recorded below.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"bayesnec"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] '3.0.0'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"brms"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] '2.23.0'</span></span>
 <span><span class="va">R.version.string</span></span>
 <span><span class="co">#&gt; [1] "R version 4.6.1 (2026-06-24)"</span></span></code></pre></div>
-<p>The fits with the horizontal dilution term set
-<code>adapt_delta = 0.99</code>. The fit of copper and zinc runs its
-chains for twice the default length, which keeps the chains of
-<code>ecxll5</code> for copper, the equation given most of copper’s
-weight, within the R-hat limit of <code><a href="../reference/screen_models.html">screen_models()</a></code>. The
-other fits take <code><a href="../reference/bnec.html">bnec()</a></code>’s defaults, four chains of 10000
-iterations with 8000 of warmup, and every fit is run under
-<code>seed = 228</code>. <code><a href="../reference/bnec.html">bnec()</a></code> also raises
-<code>adapt_delta</code> from Stan’s 0.8 to 0.99 for an equation whose
-mean a group-level term could place outside the family’s support. Of the
-equations retained in the other fits with a group-level term, that
-applied to <code>nechorme</code>, <code>ecxhormebc4</code> and
-<code>nechorme4</code>, and the others sampled at 0.8. <span class="citation">Luter et al. (2025)</span> sampled their analysis of
+<p>The single-plate fit without a group-level term, the fits with the
+horizontal dilution term, and plate structure C set
+<code>adapt_delta = 0.99</code>, and plate structure A sets 0.9. The fit
+of copper and zinc runs its chains for twice the default length, which
+keeps the chains of <code>ecxll5</code> for copper, the equation given
+most of copper’s weight, within the R-hat limit of
+<code><a href="../reference/screen_models.html">screen_models()</a></code>. The other fits take <code><a href="../reference/bnec.html">bnec()</a></code>’s
+default of four chains of 10000 iterations with 8000 of warmup, and
+every fit is run under <code>seed = 228</code>. Where a call does not
+set <code>adapt_delta</code>, <code><a href="../reference/bnec.html">bnec()</a></code> raises it from Stan’s
+0.8 to 0.99 for an equation whose mean a group-level term could place
+outside the family’s support. In the two fits with a group-level term
+that set no <code>adapt_delta</code>, the vertical dilution term on one
+plate and plate structure B, that applied to the retained equations
+<code>nechorme</code>, <code>nechorme4</code> and
+<code>ecxhormebc4</code>, and the others sampled at 0.8. <span class="citation">Luter et al. (2025)</span> sampled their analysis of
 these data for longer, at 20000 iterations with 19000 of warmup and
 <code>adapt_delta = 0.99</code>. The behaviour of nested
 <code>future</code> plans described under <em>Fitting the levels in
