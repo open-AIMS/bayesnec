@@ -1,5 +1,9 @@
 # bayesnec 3.0.0
 
+The article
+[bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics](https://open-aims.github.io/bayesnec/articles/bayesnec-v3.html)
+describes the main changes from 2.1.3.1, with worked examples.
+
 ## Breaking changes
 
 ### Removed functions and arguments
