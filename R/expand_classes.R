@@ -78,75 +78,46 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
   } else {
     mod_class <- "ecx"
   }
-  # The bounds on both scales. A curve is searched on the recorded grid, so its
-  # censoring record is built there and remapped with xform_censoring(), which
-  # swaps the ends for a decreasing crf(). A sampled b_nec_Intercept is already
-  # on the fitted scale. Non-finite grid points are dropped: an x_range
-  # reaching 0 under crf(log(x)) gives -Inf.
-  grid_recorded <- pred_data$x[is.finite(pred_data$x)]
+  # The bounds of a sampled b_nec_Intercept, which is already on the fitted
+  # scale. Non-finite grid points are dropped: an x_range reaching 0 under
+  # crf(log(x)) gives -Inf.
   grid_fitted <- sub_x_transformation(pred_data$x, formula)
   grid_fitted <- grid_fitted[is.finite(grid_fitted)]
   ne_upper <- max(grid_fitted)
   ne_lower <- min(grid_fitted)
-  to_fitted_scale <- function(value) sub_x_transformation(value, formula)
-  # NSEC read off a fitted curve, on the predictor scale the user supplied it
-  # on. Used for smooth equations, hormesis threshold equations, and any
-  # two-block fit whose combined endpoint has no flat no-effect region.
-  nsec_off_curve <- function(post) {
-    control_at <- control_x(object)
-    control <- if (identical(pred_data$x[1], control_at)) {
-      post[, 1]
-    } else {
-      control_nd <- new_dat[1, , drop = FALSE]
-      control_nd[[grid$x_var]] <- control_at
-      factorised_count_epred(fit, formula, newdata = control_nd,
-                            re_formula = NA)[, 1]
-    }
-    reference <- quantile(control, sig_val)
-    out <- nsec_from_posterior(post, reference, pred_data$x, control_at,
-                               control)
-    below <- attr(out, "below_range")
-    above <- is.na(out) & !below
-    cens <- xform_censoring(
-      censoring_record(max(grid_recorded), attr(out, "x_searched_from"),
-                       above, below),
-      to_fitted_scale
+  # The NSEC of a smooth equation, a hormesis threshold equation, or a two-block
+  # fit with a smooth block. Take it from nsec(), not from the display grid:
+  # under an inline crf() transformation the two grids differ.
+  nsec_stored <- function() {
+    level_fit <- allot_class(
+      list(fit = fit, bayesnecformula = formula, model = object$model,
+           x_control = recorded_x_control(object)),
+      c("bayesnecfit", "bnecfit")
     )
-    if (sum(above) > 0) {
-      # Name the equation, since bnec() calls this once per model. Give the
-      # bound as a value: the top of the grid exceeds the highest concentration
-      # tested wherever an x_range extends beyond the data.
-      message("The fitted ", object$model, " curve does not fall to the ",
-              "control's ", sig_val, " quantile within the predictor range ",
-              "for ", sum(above), " of ", length(out), " draws. The NSEC ",
-              "summary is censored at ",
-              signif(censored_end(cens, "above"), 3),
-              ": those draws keep their rank in it and are given no value.")
-    }
-    if (sum(below) > 0) {
-      message("The fitted ", object$model, " curve is already below the ",
-              "control's ", sig_val, " quantile where the predictor range ",
-              "begins, for ", sum(below), " of ", length(out), " draws. The ",
-              "NSEC summary is censored at ",
-              signif(censored_end(cens, "below"), 3), ".")
-    }
-    out <- sub_x_transformation(out, formula)
-    # The two attributes nsec_from_posterior() leaves for the reports above are
-    # dropped, and the record the summaries read replaces them.
-    attr(out, "n_below_range") <- NULL
-    attr(out, "below_range") <- NULL
-    attr(out, "x_searched_from") <- NULL
-    attr(out, "censored") <- cens
-    # Store a censored draw as nsec(posterior = TRUE) returns it. Transform
-    # first: crf() can be undefined at -Inf.
-    censored_infinite(out)
+    # nsec() warns about censored draws. Report them once, as a message.
+    censored_warning <- paste0("^The ", object$model,
+                               " curve (does not fall|falls) below the ",
+                               "control's ")
+    out <- withCallingHandlers(
+      nsec(level_fit, posterior = TRUE, resolution = resolution,
+           x_range = x_range, sig_val = sig_val, x_scale = "fitted"),
+      warning = function(w) {
+        if (grepl(censored_warning, conditionMessage(w))) {
+          invokeRestart("muffleWarning")
+        }
+      }
+    )
+    report_ne_censoring(attr(estimates_summary(out), "censored_summary"),
+                        object$model, "NSEC")
+    attributes(out) <- list(censored = attr(out, "censored"))
+    out
   }
-  # Memoised: a smooth block on a hurdle fit reaches this twice on the same
-  # posterior, and crossing_x() runs a root search per draw.
+  # Memoised: a smooth block on a hurdle fit reaches this twice, and
+  # crossing_x() runs a root search per draw.
   ne_off_curve <- NULL
   get_ne_off_curve <- function() {
     if (is.null(ne_off_curve)) {
-      ne_off_curve <<- nsec_off_curve(get_pred_posterior())
+      ne_off_curve <<- nsec_stored()
     }
     ne_off_curve
   }
@@ -226,9 +197,8 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
       extracted_params$ne <- estimates_summary(ne_posterior)
     }
     if (identical(ne_lab, "NEC") && is.null(observed)) {
-      # Only the two-threshold branch reports here. The other reaches its
-      # combination through nsec_off_curve(), which has already said the same
-      # thing about the same draws.
+      # Only the two-threshold branch reports here. nsec_stored() has already
+      # reported the censoring of the other branch.
       report_ne_censoring(attr(extracted_params$ne, "censored_summary"),
                           object$model, ne_lab)
     }
