@@ -68,11 +68,12 @@ x <- seq(0, 10, length = 12)
 y <- make_ecx_data(x = x, bot = 0, top = 1, beta = 0.5, ec50 = 5)
 set.seed(333)
 df_ <- data.frame(x = rep(x, 15), y = rnorm(15 * length(x), y, 0.2))
-exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 2e3,
+exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 4e3,
+              control = list(adapt_delta = 0.99), seed = 333,
               cores = getOption("mc.cores", 1))
 ```
 
-Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file---doing so can be a useful way of fitting large model sets (ie `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
+Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We raise `adapt_delta` from its default of 0.8 to 0.99, which makes the sampler take smaller steps and so reduces the number of divergent transitions, and we pass `seed` so that the sampler, and therefore the diagnostics below, are the same each time the example is run. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file---doing so can be a useful way of fitting large model sets (ie `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
 
 Whenever the `model` argument of `crf` is a model set, or a concatenation of specific models, `bnec` will return an object of class `bayesmanecfit`.
 
@@ -96,6 +97,7 @@ We can obtain a neater summary of the model fit by using the `summary` method fo
 
 ```{r, include = FALSE}
 exp_5_sampling <- check_sampling(exp_5)
+n_draws <- brms::ndraws(pull_brmsfit(exp_5, exp_5$success_models[1]))
 n_failed <- sum(exp_5_sampling$failed)
 sampling_text <- if (n_failed == 0) {
   paste0("All ", nrow(exp_5_sampling), " equations pass the sampler ",
@@ -120,7 +122,7 @@ screen_text <- if (n_failed == 0) {
 }
 ```
 
-The summary also gives the number of divergent transitions after warmup for each model, and includes a warning for any model with divergent transitions in more than 0.125% of its retained draws (the cutoff used by `check_sampling()`), which here is 2 of the 1,600 draws. `r sampling_text`
+The summary also gives the number of divergent transitions after warmup for each model, and includes a warning for any model with divergent transitions in more than 0.125% of its retained draws (the cutoff used by `check_sampling()`), which here is `r 0.00125 * n_draws` of the `r format(n_draws, big.mark = ",")` draws. `r sampling_text`
 
 ```{r}
 summary(exp_5)
