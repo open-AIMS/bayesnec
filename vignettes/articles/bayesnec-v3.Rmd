@@ -216,10 +216,10 @@ The offset in the lettuce formula, `crf(log(conc + 0.1))`, shows a further diffe
 | `nec(fit)` | 0.23 (−0.86 to 1.16) | 4.43 (2.68–7.06) |
 | `nsec(fit)` | 1.51 (1.03–1.99) | 4.43 (2.68–7.06) |
 | `ecx(fit, ecx_val = 50)` | 3.38 (2.74–4.19) | 28.65 (14.42–66.96) |
-| `nec(fit, xform = exp)` | 1.26 (0.42–3.20) | 83.67 (14.57–1,169.27) † |
+| `nec(fit, xform = exp)` | 1.26 (0.42–3.20) | 83.65 (14.56–1,169.03) † |
 | `nsec(fit, xform = exp)` | 4.50 (2.80–7.31) | 83.65 (14.56–1,169.07) † |
 | `ecx(fit, ecx_val = 50, xform = exp)` | 29.33 (15.41–66.07) | 2.77e+12 (1.83e+06–1.21e+29) † |
-| `nec(fit, xform = to_mgl)` | 1.16 (0.32–3.10) | 83.57 (14.47–1,169.17) † |
+| `nec(fit, xform = to_mgl)` | 1.16 (0.32–3.10) | 83.55 (14.46–1,168.93) † |
 | `nsec(fit, xform = to_mgl)` | 4.40 (2.70–7.21) | 83.55 (14.46–1,168.97) † |
 | `ecx(fit, ecx_val = 50, xform = to_mgl)` | 29.23 (15.31–65.97) | 2.77e+12 (1.83e+06–1.21e+29) † |
 | `nec(fit, x_scale = "fitted")` | — | 1.51 (1.02–1.97) |
@@ -783,7 +783,7 @@ bnec_record(fit)
 
 </div>
 
-From `bnec()`, `nec4param` received a weight of 0.877 in 2.1.3.1 and 0.832 in 3.0.0 (<a href="#fig-t3-weights" class="quarto-xref">Figure 19</a>). Recombined with `c()`, it received 0.850 in 2.1.3.1 and 0.834 in 3.0.0, and the 2.1.3.1 value is a stacking weight. In 2.1.3.1 the weighting method therefore depended on how a set was assembled, although on these data the stacking weight differed from the pseudo-BMA weight of the same fits by only 0.027. In 3.0.0 a pseudo-BMA weight from `c()` can still differ from that from `bnec()`, because pseudo-BMA uses a Bayesian bootstrap whose result varies between calls: 20 repeated `c()` calls on the 3.0.0 equations gave `nec4param` weights from 0.808 to 0.843.
+From `bnec()`, `nec4param` received a weight of 0.877 in 2.1.3.1 and 0.832 in 3.0.0 (<a href="#fig-t3-weights" class="quarto-xref">Figure 19</a>). Recombined with `c()`, it received 0.850 in 2.1.3.1 and 0.838 in 3.0.0, and the 2.1.3.1 value is a stacking weight. In 2.1.3.1 the weighting method therefore depended on how a set was assembled, although on these data the stacking weight differed from the pseudo-BMA weight of the same fits by only 0.027. In 3.0.0 a pseudo-BMA weight from `c()` can still differ from that from `bnec()`, because pseudo-BMA uses a Bayesian bootstrap whose result varies between calls: 20 repeated `c()` calls on the 3.0.0 equations gave `nec4param` weights from 0.808 to 0.843.
 
 ``` r
 set.seed(10)
@@ -1413,7 +1413,7 @@ Where each level of a group-level term is observed at a single concentration (fo
 
 </div>
 
-The straight line of `ecxlin`, which misses the threshold that generated the data, received a weight of 0.19 under 2.1.3.1 and \<0.01 under 3.0.0 (<a href="#fig-t7-tanks" class="quarto-xref">Figure 37</a>). Leaving each tank out in 3.0.0 gave 0.82 to `nec4param` and 0.18 to `ecx4param`, whereas the observation score in 3.0.0 gave weights close to those of 2.1.3.1 (0.20 to `ecxlin`). On these simulated data, therefore, leaving out each tank appears to give a curve of the wrong shape little weight, whereas leaving out one observation did not. The model-averaged no-effect estimate changes with the weights: 1.08 (0.26–1.29) under 2.1.3.1 and 1.16 (0.80–1.29) under 3.0.0. In 3.0.0, `amend(x, loo_controls = list(leave_out = "group"))` recomputes the weights of a set fitted with `leave_out = "observation"`.
+The straight line of `ecxlin`, which misses the threshold that generated the data, received a weight of 0.19 under 2.1.3.1 and \<0.01 under 3.0.0 (<a href="#fig-t7-tanks" class="quarto-xref">Figure 37</a>). Leaving each tank out in 3.0.0 gave 0.82 to `nec4param` and 0.18 to `ecx4param`, whereas the observation score in 3.0.0 gave weights close to those of 2.1.3.1 (0.19 to `ecxlin`). On these simulated data, therefore, leaving out each tank appears to give a curve of the wrong shape little weight, whereas leaving out one observation did not. The model-averaged no-effect estimate changes with the weights: 1.08 (0.26–1.29) under 2.1.3.1 and 1.16 (0.80–1.29) under 3.0.0. In 3.0.0, `amend(x, loo_controls = list(leave_out = "group"))` recomputes the weights of a set fitted with `leave_out = "observation"`.
 
 ``` r
 set.seed(529)
@@ -1507,7 +1507,7 @@ loo::loo_compare(list(horizontal = cv_h, vertical = cv_v))
 
 </div>
 
-The tank standard deviation of each equation differed by less than 0.02 between the versions (<a href="#fig-t7-gsd" class="quarto-xref">Figure 39</a>). In 3.0.0, `group_level_sd()` returned the same medians and intervals as `VarCorr()`. The standard deviation of `ecxlin`, 1.14 (0.85–1.58) in 3.0.0, was 3.1 times that of `nec4param`, 0.37 (0.23–0.57); the intervals of `nec4param` and `ecx4param` include the simulated 0.5 and that of `ecxlin` does not. The tank deviations of `ecxlin` therefore appear to take up the departure of the data from the straight line, as described under [Model weights under a within-concentration group term](#t7-tanks), which would explain the weight of 0.19 to 0.20 that the observation score gave `ecxlin` in <a href="#fig-t7-tanks" class="quarto-xref">Figure 37</a>.
+The tank standard deviation of each equation differed by less than 0.02 between the versions (<a href="#fig-t7-gsd" class="quarto-xref">Figure 39</a>). In 3.0.0, `group_level_sd()` returned the same medians and intervals as `VarCorr()`. The standard deviation of `ecxlin`, 1.14 (0.85–1.58) in 3.0.0, was 3.1 times that of `nec4param`, 0.37 (0.23–0.57); the intervals of `nec4param` and `ecx4param` include the simulated 0.5 and that of `ecxlin` does not. The tank deviations of `ecxlin` therefore appear to take up the departure of the data from the straight line, as described under [Model weights under a within-concentration group term](#t7-tanks), which would explain the weight of 0.19 to 0.19 that the observation score gave `ecxlin` in <a href="#fig-t7-tanks" class="quarto-xref">Figure 37</a>.
 
 ``` r
 set.seed(529)
@@ -1973,7 +1973,7 @@ Of the 32 combinations of fit and version, 4 exceed an R-hat of 1.01, fall below
 
 # Provenance {#provenance}
 
-We compared `bayesnec` 2.1.3.1, installed from its source package on CRAN, with 3.0.0, built from the package repository at commit `35fb4ffa`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the 3.0.0 fits were sampled under earlier builds of 3.0.0; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `35fb4ffa` and found identical. Every estimate and diagnostic of 3.0.0 was then extracted under the build at `35fb4ffa`.
+We compared `bayesnec` 2.1.3.1, installed from its source package on CRAN, with 3.0.0, built from the package repository at commit `b82c773f`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the 3.0.0 fits were sampled under earlier builds of 3.0.0; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `b82c773f` and found identical. Every estimate and diagnostic of 3.0.0 was then extracted under the build at `b82c773f`.
 
 The fits used R 4.6.1, `brms` 2.23.0, `rstan` 2.32.7 and `loo` 2.8.0 on Debian Linux under WSL2, with the `rstan` backend, the seed given with each item, and the chains and iterations given under [Fits behind the demonstrations](#fits). The exported functions and their arguments were taken from the installed library of each version. Counts of source files and lines, including the line counts of the vignettes, and the source file that defines each exported function, were taken from the package repository at the commit of each version (`6f6bd25d` for 2.1.3.1). The scripts that make each fit and extract its results, and the stored fits and results, are kept outside the package. All values in this article are taken from those stored results when the article is built, and no model is fitted then. The article was rendered with Quarto 1.10.18.
 
