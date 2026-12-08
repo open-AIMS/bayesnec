@@ -61,6 +61,19 @@ which_failed <- function(fit) {
   f <- names(failed_models(fit))
   if (length(f)) name_list(f) else "no equation"
 }
+words <- function(x) knitr::combine_words(x, oxford_comma = FALSE)
+# "no refit", "1 refit", "3 refits".
+n_of <- function(n, noun, zero = paste("no", noun)) {
+  if (n == 0) zero else paste(n, if (n == 1) noun else paste0(noun, "s"))
+}
+# "no fitted equation", "3 of the 15 fitted equations", "all 15 fitted
+# equations", "both fitted equations" or "the only fitted equation".
+k_of_n <- function(k, n, noun, plural = paste0(noun, "s")) {
+  if (k == 0) return(paste("no", noun))
+  if (k < n) return(paste(k, "of the", n, plural))
+  switch(as.character(n), "1" = paste("the only", noun),
+         "2" = paste("both", plural), paste("all", n, plural))
+}
 ```
 
 # Overview
@@ -332,8 +345,8 @@ We fit these `r length(prior_default)` equations first under the default
 `"uninformative"` priors (`?bnec` describes the set). Step 4 fits them again
 under the `"regularizing"` priors, which provide the sampler with more
 information about plausible parameter values, to test whether that information
-allows the equations that fail in step 3 to be sampled. For example, the default
-entries for the `top`, `bot`, `ec50` and `f` parameters of `ecxll5` are:
+changes which equations pass the sampler screen of step 3. For example, the
+default entries for the `top`, `bot`, `ec50` and `f` parameters of `ecxll5` are:
 
 ```{r zinc-prior-entries}
 selected_priors <- function(x) {
@@ -428,10 +441,13 @@ flag_text <- if (!length(flag_default)) {
         "although step 3 also applies an ESS cutoff that the summary does not",
         "report.")
 } else {
-  paste0("In this run the warning names ", length(flag_default), " of the ",
-         length(fit_default$success_models), " fitted equations for their ",
-         "Rhat or divergent transitions, and together they hold ",
-         sprintf("%.2f", flag_weight), " of the model weight. The ",
+  paste0("In this run the warning names ",
+         k_of_n(length(flag_default), length(fit_default$success_models),
+                "fitted equation"),
+         if (length(flag_default) == 1) " for its" else " for their",
+         " Rhat or divergent transitions, and ",
+         if (length(flag_default) == 1) "it is" else "together they are",
+         " given ", sprintf("%.2f", flag_weight), " of the model weight. The ",
          "model-averaged *N(S)EC* in the summary therefore includes equations ",
          "whose posteriors the sampler may not have explored reliably, and it ",
          "is not an estimate to report.")
@@ -440,7 +456,8 @@ flag_text <- if (!length(flag_default)) {
 
 These weights are computed over every fitted equation, including any that the
 warning names. `r flag_text` Step 3 examines the sampler diagnostics of each
-equation and removes those that fail them before any estimate is read.
+equation, refits each equation that fails them, and removes any that fail again,
+before an estimate is read.
 
 # 3. Sampler diagnostics and screening
 
@@ -481,16 +498,33 @@ passed <- function(tab) tab$model[!tab$failed]
 bot_models <- valid[vapply(curve_parameters, function(p) "bot" %in% p,
                            logical(1))]
 n_divergence_fail <- function(tab) sum(tab$failed & tab$divergent_ratio > 0.00125)
+first_pass <- passed(sampling_default)
+first_pass_text <- paste0(
+  k_of_n(length(first_pass), nrow(sampling_default), "fitted equation"),
+  " passed",
+  if (length(first_pass)) paste0(" (", name_list(first_pass), ")")
+)
+first_fail_text <- if (any(sampling_default$failed)) {
+  paste0(", and ",
+         k_of_n(n_divergence_fail(sampling_default),
+                sum(sampling_default$failed), "equation"),
+         " that failed had more than 0.125% divergent draws")
+} else {
+  ""
+}
+# A function, because screened_default is computed in a later chunk.
+retained_text <- function(screened, tab) {
+  kept <- screened$success_models
+  paste0(k_of_n(length(kept), nrow(tab), "fitted equation"),
+         if (length(kept) < nrow(tab)) paste0(" (", name_list(kept), ")"))
+}
 ```
 
 A row of `NA` marks an attempted equation with no draws, which is distinct from
 a fitted equation that missed a cutoff. Under the default priors
-`r length(passed(sampling_default))` of the `r nrow(sampling_default)` fitted
-equations passed (`r name_list(passed(sampling_default))`), and
-`r n_divergence_fail(sampling_default)` of the
-`r sum(sampling_default$failed)` that failed had more than 0.125% divergent
-draws. Of the `r length(bot_models)` equations with a `bot` parameter,
-`r sum(bot_models %in% passed(sampling_default))` passed, against
+`r first_pass_text``r first_fail_text`. Of the `r length(bot_models)` equations
+with a `bot` parameter, `r sum(bot_models %in% passed(sampling_default))` passed,
+against
 `r sum(setdiff(valid, bot_models) %in% passed(sampling_default))` of the
 `r length(valid) - length(bot_models)` equations without one. The diagnostics do
 not show which parameter is responsible for a failure.
@@ -584,9 +618,7 @@ screened_default <- screen_models(refit_default)
 ```
 
 After the refits, the screen retained
-`r length(screened_default$success_models)` of the
-`r nrow(sampling_default)` fitted equations
-(`r name_list(screened_default$success_models)`).
+`r retained_text(screened_default, sampling_default)`.
 
 ## Cell-level model weights
 
@@ -614,9 +646,9 @@ pareto_default <- pareto_rows(screened_default)
 round_cols(pareto_default)
 ```
 
-In this run `r sum(pareto_default$n_high_k > 0)` of the
-`r nrow(pareto_default)` retained equations had at least one cell with *k* at or
-above 0.7 (the largest *k* was
+In this run
+`r k_of_n(sum(pareto_default$n_high_k > 0), nrow(pareto_default), "retained equation")`
+had at least one cell with *k* at or above 0.7 (the largest *k* was
 `r sprintf("%.2f", max(pareto_default$max_k))`).
 `amend(x, loo_controls = list(refit = TRUE))` replaces each such score by
 refitting the equation without that cell, which takes one refit for each cell at
@@ -689,9 +721,10 @@ check_chains(screened_default, filename = "zinc_chains")
 still_failed <- sampling_default_refit$model[sampling_default_refit$failed]
 unfit_default <- setdiff(valid, fit_default$success_models)
 remaining_text <- if (length(still_failed) || length(unfit_default)) {
-  paste0("After the refits of step 3, ", length(still_failed), " of the ",
-         nrow(sampling_default_refit), " fitted equations still failed the ",
-         "screen under the default priors",
+  paste0("After the refits of step 3, ",
+         k_of_n(length(still_failed), nrow(sampling_default_refit),
+                "fitted equation"),
+         " still failed the screen under the default priors",
          if (length(still_failed)) paste0(" (", name_list(still_failed), ")"),
          if (length(unfit_default)) {
            paste0(", and ", name_list(unfit_default), " had not fitted at all")
@@ -812,15 +845,34 @@ first_run_text <- if (!length(only_regular_first) && !length(only_default_first)
             "passed only under the default priors")
     }), collapse = " whereas "))
 }
+both_failed_text <- if (!length(both_failed)) {
+  "No equation failed under both prior sets."
+} else if (length(both_failed) == 1) {
+  paste0(name_list(both_failed), " failed under both prior sets, with ",
+         n_of(sampling_regular$n_divergent[sampling_regular$model == both_failed],
+              "divergent transition"),
+         " under the regularising priors against ",
+         sampling_default$n_divergent[sampling_default$model == both_failed],
+         " under the default priors.")
+} else {
+  paste0("Of the ", length(both_failed), " equations that failed under both ",
+         "prior sets (", name_list(both_failed), "), ",
+         if (fewer_divergences == 0) {
+           "none"
+         } else if (fewer_divergences == length(both_failed)) {
+           if (length(both_failed) == 2) "both" else "all"
+         } else {
+           fewer_divergences
+         },
+         " had fewer divergent transitions under the regularising priors.")
+}
 ```
 
 On the first run `r length(passed(sampling_regular))` of the
 `r nrow(sampling_regular)` fitted equations passed under the regularising
 priors, against `r length(passed(sampling_default))` of
-`r nrow(sampling_default)` under the default priors`r first_run_text`. Of the
-`r length(both_failed)` equations that failed under both prior sets,
-`r fewer_divergences` had fewer divergent transitions under the regularising
-priors.
+`r nrow(sampling_default)` under the default priors`r first_run_text`.
+`r both_failed_text`
 
 Stan also records the time each chain spent in warmup and in sampling, and
 `rstan::get_elapsed_time()` reads it from the `stanfit` held in each equation's
@@ -894,8 +946,9 @@ the refit at a higher `adapt_delta` to
 retained `r length(screened_regular$success_models)` equations
 (`r name_list(screened_regular$success_models)`), against
 `r length(screened_default$success_models)` under the default priors. Under
-the regularising priors `r sum(pareto_regular$n_high_k > 0)` of the retained
-equations had at least one cell with *k* at or above 0.7, and as in step 3 the
+the regularising priors
+`r k_of_n(sum(pareto_regular$n_high_k > 0), nrow(pareto_regular), "retained equation")`
+had at least one cell with *k* at or above 0.7, and as in step 3 the
 weights of both sets are approximate. They sum to one within each set, and an
 equation absent from a set is `NA`.
 
@@ -945,29 +998,57 @@ other_label <- if (use_regular) "default" else "regularising"
 other_prior <- if (use_regular) "uninformative" else "regularizing"
 rule_text <- with(prior_rule, {
   if (retained[2] != retained[1]) {
-    paste0("The screen retained ", retained[1], " equations under the default ",
-           "priors and ", retained[2], " under the regularising priors, so the ",
-           "analysis continues with the ", final_label, " priors.")
-  } else if (refits[2] != refits[1]) {
-    paste0("Both screens retained ", retained[1], " equations, and the ",
-           "default priors needed ", refits[1], " refits against ", refits[2],
-           " for the regularising priors, so the analysis continues with the ",
+    paste0("The screen retained ", n_of(retained[1], "equation"),
+           " under the default priors and ", retained[2], " under the ",
+           "regularising priors, so the analysis continues with the ",
            final_label, " priors.")
+  } else if (refits[2] != refits[1]) {
+    paste0("Both screens retained ", n_of(retained[1], "equation"), ", and the ",
+           "default priors needed ", n_of(refits[1], "refit"), " against ",
+           refits[2], " for the regularising priors, so the analysis continues ",
+           "with the ", final_label, " priors.")
   } else {
-    paste0("Both screens retained ", retained[1], " equations after ",
-           refits[1], if (refits[1] == 1) " refit" else " refits",
-           " each, and the sampler took ", minutes[1],
+    paste0("Both screens retained ", n_of(retained[1], "equation"),
+           if (refits[1] == 0) " without a refit" else {
+             paste(" after", n_of(refits[1], "refit"), "each")
+           },
+           ", and the sampler took ", minutes[1],
            " min under the default priors against ", minutes[2], " min under ",
            "the regularising priors, so the analysis continues with the ",
            final_label, " priors.")
   }
 })
+# Give only what rule_text has not already stated.
 cost_text <- with(prior_rule, {
-  paste0("Whichever set the rule selects, the regularising priors needed ",
-         refits[2], " ", if (refits[2] == 1) "refit" else "refits",
-         " against ", refits[1], " under the default priors, and ", minutes[2],
-         " min of sampler time against ", minutes[1], ".")
+  if (retained[2] != retained[1]) {
+    paste0("The regularising priors needed ", n_of(refits[2], "refit"),
+           " against ", refits[1], " under the default priors, and ",
+           minutes[2], " min of sampler time against ", minutes[1], ".")
+  } else if (refits[2] != refits[1]) {
+    paste0("The sampler took ", minutes[1], " min under the default priors ",
+           "and ", minutes[2], " min under the regularising priors, first run ",
+           "and refits together.")
+  } else {
+    ""
+  }
 })
+kept_only_default <- setdiff(screened_default$success_models,
+                             screened_regular$success_models)
+kept_only_regular <- setdiff(screened_regular$success_models,
+                             screened_default$success_models)
+kept_sets_text <- if (!length(kept_only_default) && !length(kept_only_regular)) {
+  "In this run the two screens retained the same equations."
+} else {
+  paste0("In this run ", paste(c(
+    if (length(kept_only_default)) {
+      paste("the screen retained", name_list(kept_only_default),
+            "only under the default priors")
+    },
+    if (length(kept_only_regular)) {
+      paste(if (length(kept_only_default)) "it" else "the screen", "retained",
+            name_list(kept_only_regular), "only under the regularising priors")
+    }), collapse = ", whereas "), ".")
+}
 ```
 
 `r rule_text` `r cost_text` The times depend on the machine, as noted above.
@@ -1031,6 +1112,51 @@ power_flag_text <- if (flagged_sd(cf_power) == 0) {
          " flagged (at ", paste(flagged_at(cf_power), collapse = " and "),
          " mg/L)")
 }
+# The control check of bnec() and summary() accepts a ratio from 1/1.15 to 1.15.
+outside_tolerance <- function(r) r > 1.15 | r < 1 / 1.15
+ctrl_ppp <- cf_power$ppp_sd[cf_power$control]
+ctrl_flagged <- isTRUE(ctrl_ppp > 0.95 | ctrl_ppp < 0.05)
+power_note_text <- paste(c(
+  if (isTRUE(outside_tolerance(ctrl_power)) && ctrl_flagged) {
+    paste("The control ratio is also outside the 15% tolerance that `bnec()`",
+          "and `summary()` apply (step 2).")
+  } else if (isTRUE(outside_tolerance(ctrl_power))) {
+    paste("The control ratio is outside the 15% tolerance that `bnec()` and",
+          "`summary()` apply (step 2), although the p-value at the control is",
+          "within [0.05, 0.95]. The ratio is computed from the median of the",
+          "simulated standard deviations, whereas the p-value is computed from",
+          "their whole distribution, which is wide for groups of four wells.")
+  },
+  if (flagged_sd(cf_power) == 1) {
+    paste("With four wells at each concentration, a single flag is not by",
+          "itself a reason to change the model.")
+  }
+), collapse = " ")
+# Functions, because scale_summary is computed in a later chunk.
+set_tolerance_text <- function(s) {
+  out <- s$model[which(outside_tolerance(s$ctrl_ratio))]
+  if (!length(out)) {
+    "it is within the 15% tolerance for each of them"
+  } else if (length(out) == nrow(s)) {
+    "it is outside the 15% tolerance for each of them"
+  } else {
+    paste0("it is outside the 15% tolerance for ", length(out), " of them (",
+           name_list(out), ")")
+  }
+}
+multi_flag_text <- function(s) {
+  m <- s$model[s$n_flag > 1]
+  w <- sprintf("%.3f", sum(s$wi[s$n_flag > 1]))
+  if (!length(m)) {
+    "No equation has more than one flagged concentration."
+  } else if (length(m) == 1) {
+    paste0("Only ", name_list(m), " has more than one flagged concentration, ",
+           "and its model weight is ", w, ".")
+  } else {
+    paste0("More than one concentration is flagged for ", name_list(m),
+           ", whose combined model weight is ", w, ".")
+  }
+}
 ```
 
 `sd_ratio` is the observed spread divided by the simulated spread, so a value of
@@ -1038,10 +1164,9 @@ power_flag_text <- if (flagged_sd(cf_power) == 0) {
 predictive p-value of its standard deviation is outside [0.05, 0.95]. Here the
 ratio is between `r sprintf("%.2f", min(cf_power$sd_ratio))` and
 `r sprintf("%.2f", max(cf_power$sd_ratio))`, it is
-`r sprintf("%.2f", ctrl_power)` at the control, and `r power_flag_text`. With
-four wells at each concentration, a single flag is not by itself a reason to
-change the model, and the next section compares this fit with one that assumes
-a constant coefficient of variation.
+`r sprintf("%.2f", ctrl_power)` at the control, and `r power_flag_text`.
+`r power_note_text` The next section compares this fit with one that assumes a
+constant coefficient of variation.
 
 ## The dispersion sub-model
 
@@ -1130,9 +1255,11 @@ const_max_text <- if (max(cf_const$sd_ratio) > 1) {
 ```
 
 With a constant `shape`, `r name_list(best_final$model)`
-`r const_ctrl_text``r const_max_text`, and `r flagged_sd(cf_const)` of the
-`r nrow(cf_const)` concentrations are flagged, against `r flagged_sd(cf_power)`
-with `disp("power")`. The control ratio is
+`r const_ctrl_text``r const_max_text`, and
+`r k_of_n(flagged_sd(cf_const), nrow(cf_const), "concentration")`
+`r if (flagged_sd(cf_const) > 1) "are" else "is"` flagged, against
+`r if (flagged_sd(cf_power) == 0) "none" else flagged_sd(cf_power)` with
+`disp("power")`. The control ratio is
 `r sprintf("%.2f", ctrl_const)` with a constant `shape` and
 `r sprintf("%.2f", ctrl_power)` with the sub-model. Because the estimates use
 model averages, we also check each equation retained in the set used for
@@ -1155,14 +1282,13 @@ The table gives, for each retained equation, its weight (`wi`), the ratio of
 observed to simulated standard deviation at the control (`ctrl_ratio`) and the
 number of concentrations flagged for spread (`n_flag`). The control ratio is
 `r range_text(scale_summary$ctrl_ratio)` across the
-`r nrow(scale_summary)` equations, and
-`r sum(scale_summary$n_flag > 1)` of them have more than one flagged
-concentration.
+`r nrow(scale_summary)` equations, and `r set_tolerance_text(scale_summary)`.
+`r multi_flag_text(scale_summary)`
 
 `plot()` draws each statistic against its spread across datasets simulated from the fit (Figure 3),
 and takes both fits at once where a `model` column distinguishes the panels.
 Because the response falls from about
-`r format(signif(max(conc_means), 3), big.mark = ",", scientific = FALSE)`
+`r format(signif(conc_means[1], 3), big.mark = ",", scientific = FALSE)`
 relative light units at the control to about
 `r format(signif(min(conc_means), 3), big.mark = ",", scientific = FALSE)` at
 its lowest, we put the display on a logarithmic scale, as on a linear scale the
@@ -1204,11 +1330,12 @@ wrong about the spread, which is the case described in the Overview.
 
 ## The influence of the priors
 
-Model averages over the default and regularising sets differ both in their
-priors and in the equations that passed the screen. To isolate the effect of the
-priors, we compare the estimates from the smooth (ECx) equations that passed
-under both prior sets, excluding `ecxflat`, and then compare the model average of
-the set used for inference with that of the other set. The weights of the
+Model averages over the default and regularising sets differ in their priors,
+and can also differ in the equations that passed the screen. `r kept_sets_text`
+To isolate the effect of the priors, we compare the estimates from the smooth
+(ECx) equations that passed under both prior sets, excluding `ecxflat`, and then
+compare the model average of the set used for inference with that of the other
+set. The weights of the
 common sets, and of the `r other_label` set, are computed without exact refits,
 so they may be approximate (step 3).
 
@@ -1246,6 +1373,24 @@ pe <- function(est, prior, col = "Q50") {
                  prior_effect$prior_type == prior, col]
 }
 interval_width <- function(est, prior) pe(est, prior, "Q97.5") - pe(est, prior, "Q2.5")
+estimate_names <- c("EC10", "EC50", "NSEC")
+width_text <- function(prior) {
+  sprintf("%.3f", vapply(estimate_names, interval_width, numeric(1),
+                         prior = prior))
+}
+# Compare the printed widths, so that the text agrees with the numbers in it.
+narrower <- estimate_names[as.numeric(width_text("regularizing")) <
+                             as.numeric(width_text("uninformative"))]
+narrower_text <- if (!length(narrower)) {
+  "No interval is narrower under the regularising priors."
+} else {
+  paste0("The ", words(narrower),
+         if (length(narrower) == 1) " interval is" else " intervals are",
+         " narrower under the regularising priors, and such a difference may ",
+         "reflect the stronger assumptions of those priors as well as ",
+         "information from the data, so it cannot be presented as precision ",
+         "supplied solely by the experiment.")
+}
 ```
 
 Each pair of rows estimates one quantity from the common set
@@ -1255,12 +1400,10 @@ The median NSEC is `r sprintf("%.3f", pe("NSEC", "uninformative"))` mg/L under
 the default priors and `r sprintf("%.3f", pe("NSEC", "regularizing"))` mg/L
 under the regularising priors, and the median EC50 is
 `r sprintf("%.3f", pe("EC50", "uninformative"))` and
-`r sprintf("%.3f", pe("EC50", "regularizing"))` mg/L. The width of the NSEC
-interval is `r sprintf("%.3f", interval_width("NSEC", "uninformative"))` and
-`r sprintf("%.3f", interval_width("NSEC", "regularizing"))` mg/L. Where an
-interval is narrower under the regularising priors, the difference may reflect
-their stronger assumptions as well as information from the data, and cannot be
-presented as precision supplied solely by the experiment.
+`r sprintf("%.3f", pe("EC50", "regularizing"))` mg/L. The interval widths of the
+EC10, EC50 and NSEC are `r words(width_text("uninformative"))` mg/L under the
+default priors, and `r words(width_text("regularizing"))` mg/L under the
+regularising priors. `r narrower_text`
 
 ## The final model-averaged fit
 
@@ -1316,6 +1459,10 @@ other_estimates <- rbind(
 pct_change <- function(est) {
   round(100 * (other_estimates[est, "Q50"] / zinc_estimates[est, "Q50"] - 1))
 }
+pct_text <- function(est) {
+  p <- abs(pct_change(est))
+  paste("the median", est, "by", if (p == 0) "less than 1" else p, "per cent")
+}
 ```
 
 The model average over the `r other_label` set gives an EC10 of
@@ -1324,9 +1471,8 @@ The model average over the `r other_label` set gives an EC10 of
 `r sprintf("%.3f", other_estimates["NSEC", "Q50"])` mg/L
 (`r sprintf("%.3f", other_estimates["NSEC", "Q2.5"])` to
 `r sprintf("%.3f", other_estimates["NSEC", "Q97.5"])`), so the choice of priors
-changes the median EC10 by `r pct_change("EC10")` per cent, the median EC50 by
-`r pct_change("EC50")` per cent and the median NSEC by `r pct_change("NSEC")`
-per cent. That comparison includes any difference between the equations the two
+changes `r pct_text("EC10")`, `r pct_text("EC50")` and `r pct_text("NSEC")`.
+That comparison includes any difference between the equations the two
 screens retained, as well as the priors.
 
 ## The dispersion structure and the estimates
@@ -1363,8 +1509,9 @@ nsec_const <- dispersion_estimates["constant_NSEC", "Q50"]
 sd_factor <- control_posterior["constant", "sd"] / control_posterior["power", "sd"]
 direction_text <- if (sd_factor > 1 && nsec_const > nsec_power) {
   paste("A reference placed lower is crossed further along the curve, so the",
-        "constant-dispersion fit returns the *less* protective figure, and",
-        "nothing in its sampler diagnostics indicates this.")
+        "constant-dispersion fit returns the *less* protective figure. Sampler",
+        "diagnostics measure how well the posterior was explored, not the",
+        "spread a model simulates, so they do not detect this.")
 } else {
   paste("The sampler diagnostics do not distinguish between the two figures;",
         "the check of spread above does.")
@@ -1490,11 +1637,14 @@ final_text <- paste0(
 spread_text <- paste0(
   "With the dispersion sub-model, the ratio of observed to simulated standard ",
   "deviation for that equation was ", sprintf("%.2f", ctrl_power),
-  " at the control and ", flagged_sd(cf_power), " of ", nrow(cf_power),
-  " concentrations were flagged by the posterior predictive p-value of the ",
+  " at the control and ",
+  k_of_n(flagged_sd(cf_power), nrow(cf_power), "concentration"),
+  if (flagged_sd(cf_power) > 1) " were" else " was",
+  " flagged by the posterior predictive p-value of the ",
   "standard deviation; with a constant shape parameter the ratio was ",
-  sprintf("%.2f", ctrl_const), " and ", flagged_sd(cf_const),
-  " concentrations were flagged. The estimated exponent of the sub-model was ",
+  sprintf("%.2f", ctrl_const), " and ", n_of(flagged_sd(cf_const), "concentration"),
+  if (flagged_sd(cf_const) > 1) " were" else " was",
+  " flagged. The estimated exponent of the sub-model was ",
   sprintf("%.2f", c1_fit[["Estimate"]]), " (95% CI ",
   sprintf("%.2f", c1_fit[["Q2.5"]]), "–", sprintf("%.2f", c1_fit[["Q97.5"]]),
   "), against ", sprintf("%.2f", c1_wells[1]), " (",
@@ -1535,17 +1685,43 @@ priors (S6).
 # Summary
 
 ```{r zinc-summary-counts, include = FALSE}
-removed <- function(tab) sum(tab$failed)
+removed_default <- sampling_default_refit$model[sampling_default_refit$failed]
+removed_regular <- sampling_regular_refit$model[sampling_regular_refit$failed]
+first_failed <- c(
+  if (any(sampling_default$failed)) {
+    paste(k_of_n(sum(sampling_default$failed), nrow(sampling_default),
+                 "fitted equation"), "under the default priors")
+  },
+  if (any(sampling_regular$failed)) {
+    paste(k_of_n(sum(sampling_regular$failed), nrow(sampling_regular),
+                 "fitted equation"), "under the regularising priors")
+  }
+)
+removed_part <- function(gone, tab) {
+  if (!length(gone)) return("none")
+  paste0(k_of_n(length(gone), nrow(tab), "fitted equation"), " (",
+         name_list(gone), ")")
+}
+removed_text <- if (!length(first_failed)) {
+  "No equation failed it under either prior set, so none was refitted or removed."
+} else if (!length(removed_default) && !length(removed_regular)) {
+  paste0("After the refits it removed no equation under either prior set, ",
+         "although ", paste(first_failed, collapse = " and "),
+         " failed on the first run.")
+} else {
+  paste0("After the refits it removed ",
+         removed_part(removed_default, sampling_default_refit),
+         " under the default priors and ",
+         removed_part(removed_regular, sampling_regular_refit),
+         " under the regularising priors.")
+}
 ```
 
-The sampler screen was applied to the candidate set under each prior set. After
-the refits of step 3 it removed `r removed(sampling_default_refit)` of the
-`r nrow(sampling_default_refit)` fitted equations under the default priors and
-`r removed(sampling_regular_refit)` of `r nrow(sampling_regular_refit)` under
-the regularising priors. Which equations fail cannot be predicted before the
-screen is run, so the equations removed, and the reasons, should be reported for
-each fit; a prior choice that reduces failures in one equation may increase them
-in another.
+The sampler screen was applied to the candidate set under each prior set.
+`r removed_text` Which equations fail cannot be predicted before the screen is
+run, so the equations that fail, the refits applied to them and any equations
+removed, with the reasons, should be reported for each fit; a prior choice that
+reduces failures in one equation may increase them in another.
 
 The diagnostic table separates inadequate effective sample size from divergent
 transitions, and both from a failure to fit. A longer run may resolve an
@@ -1553,8 +1729,8 @@ ESS-only failure, whereas divergences call for examining posterior geometry,
 priors and parameterisation. An equation that does not fit has no diagnostics,
 so none of the refits of step 3 applies to it, and a change of priors is the
 remedy available. On this plate the regularising priors needed
-`r prior_rule$refits[2]` refits against `r prior_rule$refits[1]` under the
-default priors, and `r prior_rule$minutes[2]` min of sampler time against
+`r n_of(prior_rule$refits[2], "refit")` against `r prior_rule$refits[1]` under
+the default priors, and `r prior_rule$minutes[2]` min of sampler time against
 `r prior_rule$minutes[1]`, and the rule of step 4 selected the
 `r final_label` priors. Excluding an equation at the stated cutoff is an
 analysis decision that should be reported.
@@ -1564,11 +1740,13 @@ plate the coefficient of variation among the wells rose from
 `r sprintf("%.3f", cv_obs[1])` at the control to
 `r sprintf("%.3f", max(cv_obs))`, and the highest-weighted equation refitted
 with a constant `shape` `r const_ctrl_text`. With `disp("power")`,
-`r flagged_sd(cf_power)` concentrations were flagged for spread in that
+`r n_of(flagged_sd(cf_power), "concentration")`
+`r if (flagged_sd(cf_power) > 1) "were" else "was"` flagged for spread in that
 equation against `r flagged_sd(cf_const)` with a constant `shape`, and its
 *NSEC* was `r sprintf("%.3f", nsec_power)` mg/L against
-`r sprintf("%.3f", nsec_const)` mg/L. A fit can therefore pass the checks the
-sampler screen applies and still simulate the wrong spread.
+`r sprintf("%.3f", nsec_const)` mg/L. The sampler screen does not detect this,
+because its checks measure how well the posterior was explored, not the spread
+a model simulates.
 
 Several decisions made around the fits also determine the estimates: the family
 was chosen on the support of the response, the dispersion structure on the
