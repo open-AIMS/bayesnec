@@ -93,6 +93,41 @@ test_that("the diagonal only covers models every level actually fitted", {
   expect_equal(names(cw$diagonal), "nec4param")
 })
 
+test_that("crossed holds every combination's weight, named by level", {
+  gf <- fake_group_fit()
+  cw <- crossed_group_weights(gf)
+  w <- cw$per_level
+  expect_equal(unname(cw$crossed), outer(as.vector(w$a), as.vector(w$b)))
+  expect_equal(dimnames(cw$crossed), list(a = names(w$a), b = names(w$b)))
+  expect_equal(max(cw$crossed), cw$best_weight)
+  # diagonal is the same-equation cells of the table, rescaled
+  same <- vapply(cw$common_models, function(m) cw$crossed[m, m], numeric(1))
+  expect_equal(cw$diagonal, sort(same / sum(same), decreasing = TRUE))
+})
+
+test_that("crossed has one dimension per level beyond two levels", {
+  one_model <- suppressMessages(pull_out(manec_example, model = "nec4param"))
+  gf <- fake_group_fit(list(a = manec_example, b = manec_example,
+                            c = one_model))
+  cw <- crossed_group_weights(gf)
+  w <- cw$per_level$a
+  expect_equal(dim(cw$crossed), c(length(w), length(w), 1L))
+  expect_named(dimnames(cw$crossed), c("a", "b", "c"))
+  m <- names(w)
+  expect_equal(cw$crossed[m[1], m[2], "nec4param"], w[[1]] * w[[2]])
+})
+
+test_that("a crossed table over one million cells is not built", {
+  n <- nrow(manec_example$mod_stats)
+  k <- ceiling(6 / log10(n)) + 1
+  fits <- stats::setNames(rep(list(manec_example), k), paste0("l", seq_len(k)))
+  expect_message(cw <- crossed_group_weights(fake_group_fit(fits)),
+                 "crossed is NULL")
+  expect_true("crossed" %in% names(cw))
+  expect_null(cw$crossed)
+  expect_equal(cw$best_weight, max(cw$per_level[[1]])^k)
+})
+
 test_that("a single-model level contributes a weight of exactly 1", {
   one_model <- suppressMessages(pull_out(manec_example, model = "nec4param"))
   gf <- fake_group_fit(list(a = one_model, b = one_model))
@@ -426,7 +461,7 @@ test_that("no pooled argument leaves the result as it was", {
   gf <- fake_group_fit()
   expect_null(crossed_group_weights(gf)$pooled)
   expect_named(crossed_group_weights(gf),
-               c("per_level", "best_combination", "best_weight",
+               c("per_level", "crossed", "best_combination", "best_weight",
                  "common_models", "diagonal"))
 })
 

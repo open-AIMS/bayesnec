@@ -530,9 +530,12 @@ fit_model_weights <- function(x) {
 #' \code{elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)}. For pseudo-BMA weights
 #' computed without the Bayesian bootstrap, the crossed weight of a combination
 #' is therefore exactly proportional to the product of its per-level weights,
-#' so the whole table follows from the per-level vectors and never has to be
-#' materialised --- which matters, because with the 24 equations of the
-#' default set and \emph{G} levels it has \code{24^G} cells.
+#' so the whole table follows from the per-level vectors. It is returned as
+#' \code{crossed} where it has at most one million cells. With the 24
+#' equations of the default set and \emph{G} levels it has \code{24^G} cells,
+#' so that is up to four levels; beyond the limit \code{crossed} is
+#' \code{NULL}, with a message, and the other elements are computed from the
+#' per-level vectors.
 #'
 #' The default pseudo-BMA weights use the Bayesian bootstrap, which each level
 #' applies to its own observations. A combination scored on all levels together
@@ -556,9 +559,11 @@ fit_model_weights <- function(x) {
 #' levels. That is the direct answer to the question this function exists for:
 #' whether the functional form of the response changes across levels.
 #'
-#' The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, is a
-#' comparison of \emph{common-form} models: which single equation best describes
-#' every level. \code{bayesnec} could not answer that before, and it is often
+#' The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, takes
+#' the cells of \code{crossed} that name the same equation at every level,
+#' rescaled to sum to one (\code{diagonal}). It is a comparison of
+#' \emph{common-form} models: which single equation best describes every
+#' level. \code{bayesnec} could not answer that before, and it is often
 #' the question a reader of the analysis actually has.
 #'
 #' \bold{Does the factor matter at all?}
@@ -600,9 +605,12 @@ fit_model_weights <- function(x) {
 #' is within level by construction, and the averaged predictive density is not
 #' the weighted sum of the components'.
 #'
-#' @return A \code{\link[base]{list}} with the per-level weight vectors, the
-#' unrestricted best combination and its weight, the diagonal weights over the
-#' models common to every level, and --- if \code{pooled} was given --- the
+#' @return A \code{\link[base]{list}} with the per-level weight vectors
+#' (\code{per_level}); the crossed weight of every combination
+#' (\code{crossed}), a matrix for two levels and otherwise an array with one
+#' dimension per level, its dimensions named by level; the unrestricted best
+#' combination and its weight; the diagonal weights over the models common to
+#' every level; and --- if \code{pooled} was given --- the
 #' grouped-versus-pooled comparison. Its \code{criterion} is \code{"waic"},
 #' with \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}, or
 #' \code{"looic"}, with \code{looic_grouped}, \code{looic_pooled},
@@ -658,6 +666,17 @@ crossed_group_weights <- function(object, pooled = NULL) {
          " read the per-level weights off the fits directly.", call. = FALSE)
   }
   per_level <- lapply(object$fits, fit_model_weights)
+  n_cells <- prod(lengths(per_level))
+  crossed <- if (n_cells <= 1e6) {
+    array(Reduce(outer, lapply(per_level, as.vector)),
+          dim = unname(lengths(per_level)),
+          dimnames = lapply(per_level, names))
+  } else {
+    message("The crossed table would have ", format(n_cells, big.mark = ","),
+            " cells, so crossed is NULL; the per-level weights are in",
+            " per_level.")
+    NULL
+  }
   best <- vapply(per_level, function(w) names(w)[which.max(w)], character(1))
   best_weight <- prod(vapply(per_level, max, numeric(1)))
   # The diagonal is only defined over models every level actually fitted; a
@@ -672,6 +691,7 @@ crossed_group_weights <- function(object, pooled = NULL) {
     numeric(0)
   }
   out <- list(per_level = per_level,
+              crossed = crossed,
               best_combination = best,
               best_weight = best_weight,
               common_models = common,
