@@ -101,13 +101,15 @@ These changes apply when a fit is read with 3.0.0, including a fit saved by
   `bnec()`. They take the first concentration at or above the control where a
   draw's curve crosses the target, interpolating between grid points, and
   space the grid evenly on the fitted scale where `crf()` transforms the
-  predictor. 2.1.3.1 measured `type = "absolute"` from the highest point of
+  predictor. The NSEC that `bnec()` stores with such a fit, which `summary()`,
+  `autoplot()` and `nec()` use, is computed the same way, although a fit saved
+  by an earlier version keeps the NSEC it stored. 2.1.3.1 measured `type = "absolute"` from the highest point of
   the curve, read the control at the first point of the prediction grid, so
   that `x_range` changed it, and took the grid point nearest the target
   anywhere in the range. An NSEC draw already past the reference at the
   control takes a later decreasing crossing where there is one, and otherwise
   the control concentration, unless its curve later rises above the
-  reference, when it is censored (#195, #527, #586, #589, #604).
+  reference, when it is censored (#195, #527, #586, #589, #604, #643).
 
 - A posterior draw whose curve does not reach the target within the
   prediction range is censored. 2.1.3.1 returned the grid point nearest the
