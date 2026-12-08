@@ -307,33 +307,34 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
   # Do not refuse an absolute ECx for a gaussian response without a bot
   # parameter. Absolute measures towards 0 by design, and a gaussian mean that
   # declines towards 0 is consistent: the likelihood never tests the sign of y.
-  control_reading <- resolve_x_control(object, x_control, x_range)
-  lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
-                                   "ECx")
-  report_curve_read_lower_limit(extrapolate, lims, control_reading$value,
-                                curve_start_label(object, x_control))
-  newdata_list <- extended_newdata_eval(
-    object, resolution, control_reading$x_range,
-    ecx_grid_limits(lims, control_reading$value)
-  )
+  prepared <- if (is.null(object$batched_prediction)) {
+    prepare_estimator_curve(object, "ecx", resolution, x_range, x_control,
+                            extrapolate)
+  } else {
+    object$batched_prediction$prepared
+  }
+  control_reading <- prepared$control_reading
+  newdata_list <- prepared$newdata_list
   # NULL gives a two-block fit's combined mean: positive-part mean times its
   # non-zero probability (1 - hu or 1 - zi). dpar selects one block; invert
   # the zero-probability block so that declines represent decreasing response.
 
-  # The closure applies the same dpar handling to the control prediction as to
-  # the curve, so that both are read on one quantity.
-  epred_fun <- function(nd) joint_hurdle_epred(
-    object, nd, dpar,
-    re_formula = if (is.null(object$re_formula)) NA else object$re_formula
-  )
-  p_samples <- epred_fun(newdata_list$newdata)
+  prediction <- if (is.null(object$batched_prediction)) {
+    curve_control_prediction(
+      object, newdata_list$newdata, dpar,
+      if (is.null(object$re_formula)) NA else object$re_formula,
+      control_reading$value
+    )
+  } else {
+    object$batched_prediction$prediction
+  }
+  p_samples <- prediction$curve
   x_vec <- newdata_list$x_vec
   axis <- if (!is.null(inline_x_transform(object))) {
     inline_curve_axis(object, x_vec, xform)
   }
   if (!is.null(axis)) x_vec <- axis$x
-  control <- control_posterior(object, newdata_list$newdata, epred_fun,
-                               x_at = control_reading$value)
+  control <- prediction$control
   asymptote <- ecx_asymptote(object, type, dpar)
   asymptote <- count_positive_asymptote(
     object, dpar, asymptote, newdata_list$newdata

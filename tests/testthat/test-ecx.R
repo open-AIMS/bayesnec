@@ -381,9 +381,11 @@ test_that("a relative ECx of the zero block is measured towards its own bot (#49
       list(newdata = data.frame(x = grid), x_vec = grid)
     },
     control_x = function(...) grid[1],
+    control_newdata = function(object, newdata, x_at = NULL) {
+      newdata[1, , drop = FALSE]
+    },
     joint_hurdle_epred = function(object, newdata, dpar = NULL,
-                                  re_formula = NA) curve,
-    control_posterior = function(...) ctrl,
+                                  re_formula = NA) cbind(curve, ctrl),
     as_draws_df = function(x, ...) draws,
     .package = "bayesnec"
   )

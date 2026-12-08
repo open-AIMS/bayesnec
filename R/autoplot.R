@@ -635,6 +635,12 @@ plot_mark_dots <- function(dots, mark) {
 #' @noRd
 plot_nsec <- function(object, dots = list(), xform = identity,
                       with_ecx = FALSE) {
+  cache <- getOption("bayesnec.plot_epred_cache")
+  if (!is.null(cache)) {
+    old_mode <- cache$mode
+    cache$mode <- "replay"
+    on.exit(cache$mode <- old_mode, add = TRUE)
+  }
   if (with_ecx) dots <- plot_mark_dots(dots, "nsec")
   x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
   do.call(nsec, c(list(object), dots,
@@ -915,6 +921,8 @@ ggbnec_data.bayesnecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
   chk_lgl(add_nsec)
+  plot_cache <- start_plot_epred_cache(add_ecx, add_nsec)
+  on.exit(stop_plot_epred_cache(plot_cache), add = TRUE)
   check_xform(xform)
   check_plot_dpar(list(...), x)
   blocks <- plot_blocks(x, which)
@@ -1415,6 +1423,8 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
   chk_lgl(add_nsec)
+  plot_cache <- start_plot_epred_cache(add_ecx, add_nsec)
+  on.exit(stop_plot_epred_cache(plot_cache), add = TRUE)
   # Check xform as the bayesnecfit method does. Otherwise mutate() fails with
   # an error that names neither the argument nor the remedy.
   check_xform(xform)
@@ -1517,6 +1527,8 @@ ggbnec_data.bayesnecgroupfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
   chk_lgl(add_nsec)
+  plot_cache <- start_plot_epred_cache(add_ecx, add_nsec)
+  on.exit(stop_plot_epred_cache(plot_cache), add = TRUE)
   check_xform(xform)
   check_plot_single_curve(which, x)
   check_plot_dpar(list(...), x)

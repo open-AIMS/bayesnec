@@ -747,13 +747,12 @@ test_that("retrieve_var names a role the formula does not include (#442)", {
 record_control_x <- function(env = parent.frame()) {
   seen <- new.env()
   seen$x <- numeric()
-  real <- control_posterior
+  real <- control_newdata
   local_mocked_bindings(
-    control_posterior = function(object, newdata, epred_fun, x_at = NULL) {
-      real(object, newdata, function(nd) {
-        seen$x <- c(seen$x, nd$x)
-        epred_fun(nd)
-      }, x_at)
+    control_newdata = function(object, newdata, x_at = NULL) {
+      nd <- real(object, newdata, x_at)
+      seen$x <- c(seen$x, nd$x)
+      nd
     },
     .env = env
   )

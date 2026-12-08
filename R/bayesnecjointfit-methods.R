@@ -694,6 +694,8 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
   chk_lgl(add_nsec)
+  plot_cache <- start_plot_epred_cache(add_ecx, add_nsec)
+  on.exit(stop_plot_epred_cache(plot_cache), add = TRUE)
   check_xform(xform)
   check_plot_single_curve(which, x)
   check_plot_dpar(list(...), x)
