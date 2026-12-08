@@ -116,7 +116,10 @@ weight, i.e. the single combination <code><a href="crossed_weights.html">crossed
     <h2>Value</h2>
     <p>A <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> with elements <code>growth</code>,
 <code>survival</code> (model names) and <code>weight</code> (the crossed weight of that
-pair).</p>
+pair). Where both blocks are model sets weighted by a method other than
+pseudo-BMA, the pair is each block's highest-weighted equation and
+<code>weight</code> is <code>NA</code>, because <code><a href="crossed_weights.html">crossed_weights</a></code> has no
+table for such a fit.</p>
     </div>
     <div id="details">
     <h2>Details</h2>

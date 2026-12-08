@@ -261,9 +261,11 @@ predicted mean at the control concentration, taken per posterior draw: the
 concentration in the supplied predictor. <code>type</code> names what the
 percentage is measured <em>towards</em>:</p>
 <ul><li><p><code>"absolute"</code> (the default) — control to 0.</p></li>
-<li><p><code>"relative"</code> — control to the equation's theoretical
-asymptote, the <code>bot</code> parameter where the equation has one and 0
-otherwise. Refused where the equation has no <code>bot</code> and the family
+<li><p><code>"relative"</code> — control to the limit of the expected response
+curve, on the response scale for each posterior draw. This includes
+any <code>ogl()</code> intercept or observed-level deviation and, for
+zero-inflated counts, the factor <code>1 - zi</code>. Refused where the
+declining equation has no <code>bot</code> and the family
 is unbounded below, because there is then no finite denominator. On the
 positive counts of a negative binomial count hurdle the asymptote is
 their zero-truncated mean at <code>mu = bot</code>, which needs the shape

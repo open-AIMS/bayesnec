@@ -120,9 +120,12 @@ answer whether the factor matters at all — see Details.</p></dd>
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>A <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> with the per-level weight vectors, the
-unrestricted best combination and its weight, the diagonal weights over the
-models common to every level, and — if <code>pooled</code> was given — the
+    <p>A <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> with the per-level weight vectors
+(<code>per_level</code>); the crossed weight of every combination
+(<code>crossed</code>), a matrix for two levels and otherwise an array with one
+dimension per level, its dimensions named by level; the unrestricted best
+combination and its weight; the diagonal weights over the models common to
+every level; and — if <code>pooled</code> was given — the
 grouped-versus-pooled comparison. Its <code>criterion</code> is <code>"waic"</code>,
 with <code>waic_grouped</code>, <code>waic_pooled</code> and <code>n_obs</code>, or
 <code>"looic"</code>, with <code>looic_grouped</code>, <code>looic_pooled</code>,
@@ -135,9 +138,12 @@ with <code>waic_grouped</code>, <code>waic_pooled</code> and <code>n_obs</code>,
 <code>elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)</code>. For pseudo-BMA weights
 computed without the Bayesian bootstrap, the crossed weight of a combination
 is therefore exactly proportional to the product of its per-level weights,
-so the whole table follows from the per-level vectors and never has to be
-materialised — which matters, because with the 24 equations of the
-default set and <em>G</em> levels it has <code>24^G</code> cells.</p>
+so the whole table follows from the per-level vectors. It is returned as
+<code>crossed</code> where it has at most one million cells. With the 24
+equations of the default set and <em>G</em> levels it has <code>24^G</code> cells,
+so that is up to four levels; beyond the limit <code>crossed</code> is
+<code>NULL</code>, with a message, and the other elements are computed from the
+per-level vectors.</p>
 <p>The default pseudo-BMA weights use the Bayesian bootstrap, which each level
 applies to its own observations. A combination scored on all levels together
 would resample them jointly, so for the default weights the product of the
@@ -156,9 +162,11 @@ matrix and are not computed here. The same caveat applies to
 independently, and will typically assign different equations to different
 levels. That is the direct answer to the question this function exists for:
 whether the functional form of the response changes across levels.</p>
-<p>The <strong>diagonal</strong> maximum, <code>w_m proportional to prod_g w_gm</code>, is a
-comparison of <em>common-form</em> models: which single equation best describes
-every level. <code>bayesnec</code> could not answer that before, and it is often
+<p>The <strong>diagonal</strong> maximum, <code>w_m proportional to prod_g w_gm</code>, takes
+the cells of <code>crossed</code> that name the same equation at every level,
+rescaled to sum to one (<code>diagonal</code>). It is a comparison of
+<em>common-form</em> models: which single equation best describes every
+level. <code>bayesnec</code> could not answer that before, and it is often
 the question a reader of the analysis actually has.</p>
 <p><b>Does the factor matter at all?</b></p>
 <p>Pass <code>pooled</code> — a <code><a href="bnec.html">bnec</a></code> fit of the same model set to the

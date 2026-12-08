@@ -239,9 +239,10 @@ dispersion, the weighted no-effect estimate and the per-equation Bayesian
 R-squared. It does not report the parameters of the curve, and for a
 <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> nothing else did either. Those parameters are
 what a methods section states alongside the threshold estimates: <code>top</code>
-is the control level the whole curve is referenced to, <code>bot</code> the
-asymptote a <code>"relative"</code> ECx is measured against, and <code>beta</code> the
-decay rate.</p>
+is the control level the whole curve is referenced to, <code>bot</code> a lower
+curve parameter, and <code>beta</code> the decay rate. A <code>"relative"</code> ECx
+uses the limit of the expected response curve, which can also depend on
+the link, an <code>ogl()</code> term and zero inflation.</p>
 <p><b>Only the parameters of the equation are reported.</b> The family's own
 dispersion parameter is <code><a href="dispersion.html">dispersion</a></code>'s and <code>summary</code>'s, and
 a group-level term's standard deviation, its per-level deviations and the

@@ -338,15 +338,17 @@ predicted mean at the lowest concentration in the supplied predictor,
 taken per posterior draw—and the <code>type</code> argument names what
 the percentage is measured <em>towards</em>. For
 <code>type = "absolute"</code> (the default) the target is 0. For
-<code>type = "relative"</code> it is the equation’s theoretical
-asymptote: the <code>bot</code> parameter where the equation has one,
-and 0 otherwise; it is refused where the equation has no
-<code>bot</code> and the family is unbounded below, because there is
-then no finite denominator. For <code>type = "range"</code> it is the
-lowest response the curve predicts over the predictor range. For
-<code>type = "direct"</code>, <code>ecx_val</code> is a response value
-rather than a percentage and the concentration at which the curve
-reaches it is returned.</p>
+<code>type = "relative"</code> it is the value the fitted curve tends to
+as the concentration increases, on the response scale. That value is the
+<code>bot</code> parameter where the equation has one and 0 otherwise,
+combined with the population intercept of any <code>ogl()</code> term,
+and multiplied by 1 − <code>zi</code> for a zero-inflated count family.
+It is refused where the equation has no <code>bot</code> and the family
+is unbounded below, because there is then no finite denominator. For
+<code>type = "range"</code> it is the lowest response the curve predicts
+over the predictor range. For <code>type = "direct"</code>,
+<code>ecx_val</code> is a response value rather than a percentage and
+the concentration at which the curve reaches it is returned.</p>
 <p>Measuring from the control is what makes an <em>EC<sub>x</sub></em>
 well defined for a hormesis model—these allow an initial increase in the
 response <span class="citation">(see Mattson 2008)</span> and include
