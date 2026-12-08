@@ -506,7 +506,9 @@ the same call returns.
   continuous. `trials()` and `weights()` are refused, as are `binomial`,
   `beta_binomial`, zero-inflated count and two-block growth families.
   `crossed_weights()` gives the weight of every growth and survival pair, and
-  `best_crossed()` names the highest. `autoplot()` marks each panel's
+  `best_crossed()` names the highest. Where both components are model sets,
+  `crossed_weights()` requires pseudo-BMA weights, as
+  `crossed_group_weights()` does. `autoplot()` marks each panel's
   no-effect estimate and its credible limits, and the ECx when `ecx = TRUE`,
   and `plot()` labels each estimate NEC, NSEC or N(S)EC. Its `ggbnec_data()`
   and `autoplot()` refuse `add_nec` and `add_ecx`. See `?bnec_hurdle` and

@@ -39,6 +39,17 @@ test_that("best_crossed returns the highest weighted pair", {
   expect_equal(best$weight, 0.7 * 0.8)
 })
 
+test_that("a stacked hurdle fit takes each block's top equation", {
+  o <- mock_crossed()
+  attr(o$growth$mod_stats$wi, "method") <- "stacking"
+  attr(o$survival$mod_stats$wi, "method") <- "stacking"
+  expect_error(crossed_weights(o), "pseudo-BMA weights only")
+  best <- best_crossed(o)
+  expect_equal(best$growth, "ecx4param")
+  expect_equal(best$survival, "nec3param")
+  expect_identical(best$weight, NA_real_)
+})
+
 test_that("best_crossed handles a single-model component", {
   o <- mock_crossed()
   o$survival <- structure(list(model = "nec4param", ne_type = "NEC"),
@@ -121,6 +132,24 @@ test_that("a supplied hurdle formula selects each block by its declaration", {
                    "ecx4param")
   expect_identical(bayesnec:::get_survival_from_formula(captured$formula),
                    "nec3param")
+})
+
+test_that("the joint refit of a stacked hurdle fit names no crossed weight", {
+  o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
+  captured <- capture_joint_call()
+  msgs <- capture_messages(bnec_joint(o))
+  expect_match(grep("Refitting jointly", msgs, value = TRUE),
+               "(crossed weight 0.56)", fixed = TRUE)
+  attr(o$growth$mod_stats$wi, "method") <- "stacking"
+  attr(o$survival$mod_stats$wi, "method") <- "stacking"
+  msgs <- capture_messages(bnec_joint(o))
+  expect_identical(bayesnec:::get_model_from_formula(captured$formula),
+                   "ecx4param")
+  expect_identical(bayesnec:::get_survival_from_formula(captured$formula),
+                   "nec3param")
+  msg <- grep("Refitting jointly", msgs, value = TRUE)
+  expect_length(msg, 1L)
+  expect_false(grepl("crossed weight", msg))
 })
 
 test_that("bnec_joint() keeps hgl() in a hurdle refit", {
