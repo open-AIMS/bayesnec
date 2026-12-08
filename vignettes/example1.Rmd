@@ -100,15 +100,15 @@ For these concentrations, the coefficient of variation of the gaps is 1.72 on th
 
 Any simple transformation can be written directly inside `crf` (e.g. `crf(log(x), model = "nec4param")`), and this has two consequences. First, the transformation is evaluated before `bayesnec` checks the predictor, so a control concentration recorded as `0` is passed to the data check as `log(0)`, and `bnec` stops with an error that the predictor contains values that are not finite. `bayesnec` does not correct a zero on the predictor axis on either the recorded or the transformed scale, because a concentration of zero is an ordinary control and no response distribution constrains the values a predictor can take. Where a logarithm is used, an offset therefore needs to be chosen by the user and added to the data before fitting.
 
-Second, the model is fitted on the transformed scale. However, `nec`, `ecx`, `nsec` and the plotting methods return the toxicity estimates on the recorded scale. A function passed as `xform` is instead applied to an estimate on the transformed scale, so `xform = identity` returns the transformed scale and the inverse of the transformation returns the recorded scale, as in the following example:
+Second, the model is fitted on the transformed scale. The estimators and plots return concentrations on the recorded scale by default. For an estimator, `xform = identity` gives the same result as the default, and `x_scale = "fitted"` returns the transformed scale. A function passed as `xform` acts on the scale `x_scale` selects. The following calls return the ECx and draw the curve on the recorded scale:
 
 
 ``` r
-ecx(exp_2, xform = function(x) exp(x) - 1)
-autoplot(exp_2, xform = function(x) exp(x) - 1)
+ecx(exp_2)
+autoplot(exp_2)
 ```
 
-The inline form and a pre-computed column (as in the code below) are equivalent ways of writing the model, and give identical estimates on the transformed scale, whether the transformation is of a bare variable (e.g. `log(x)`) or its argument contains arithmetic (e.g. `log(x + 1)`).
+The inline form and a pre-computed column (as in the code below) are equivalent ways of writing the model, and give identical estimates on the transformed scale, whether the transformation is of a bare variable (e.g. `log(x)`) or its argument contains arithmetic (e.g. `log(x + 1)`). For `ecx()` and `nsec()`, both forms search a grid evenly spaced on that scale.
 
 The inline and column forms differ only in the scale on which estimates are returned by default. Because `bayesnec` cannot see the transformation used to create a column, estimates from the column form are on the scale of `log_x` and need `xform = function(x) exp(x) - 1` to return them to the recorded scale, whereas the inline form applies this inverse automatically:
 
@@ -221,11 +221,11 @@ summary(exp_1)
 
 Note the Rhat values in this example are one, indicating convergence.
 
-The functions `plot` (extending `base` plot method) and `autoplot` (extending `ggplot2` plot method) can be used to plot the fitted model. You can also make your own plot from the data included in the returned object (class `bayesnecfit`) from the call to `bnec`. **Notice, however, that in this case we log-transformed the predictor `raw_x` in the input formula.** This causes `brms` to pass these transformations onto Stan's native code, so the parameters of the model (including `nec`) are estimated on the log scale, although the derived toxicity estimates and the plots are returned on the data scale. The additional argument `xform` is applied to an estimate on the fitted scale, so supplying the inverse of the transformation (`exp`, as in the call below) also returns the data scale. Because the concentrations from 6.25 to 400 are a two-fold dilution series, we also plot them on a log axis (`scale_x_continuous(transform = "log10")`), on which these steps are evenly spaced (the lowest concentration, 0.1, is about six steps below the next).
+The functions `plot` (extending `base` plot method) and `autoplot` (extending `ggplot2` plot method) can be used to plot the fitted model. You can also make your own plot from the data included in the returned object (class `bayesnecfit`) from the call to `bnec`. **Notice, however, that in this case we log-transformed the predictor `raw_x` in the input formula.** This causes `brms` to pass these transformations onto Stan's native code, so the parameters of the model (including `nec`) are estimated on the log scale, although the derived toxicity estimates and the plots are returned on the data scale. The `xform` argument of the estimators can apply the inverse of the transformation, but the plots already use the data scale. Because the concentrations from 6.25 to 400 are a two-fold dilution series, we also plot them on a log axis (`scale_x_continuous(transform = "log10")`), on which these steps are evenly spaced (the lowest concentration, 0.1, is about six steps below the next).
 
 
 ``` r
-autoplot(exp_1, xform = exp) +
+autoplot(exp_1) +
   scale_x_continuous(transform = "log10")
 ```
 
@@ -261,7 +261,7 @@ Fitting these data with the `beta_binomial` yields a much more realistic fit in 
 
 
 ``` r
-autoplot(exp_1b, xform = exp) +
+autoplot(exp_1b) +
   scale_x_continuous(transform = "log10")
 ```
 
@@ -283,16 +283,16 @@ Now that we have a better fit to these data, we can interpret the results. The e
 ``` r
 summary(exp(exp_1b$ne_posterior))
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>   18.95   66.46   78.62   75.67   87.69  199.08
+#>   18.06   65.26   78.59   76.11   87.95  191.89
 ```
 
 EC*x* estimates can also be obtained from the *NEC* model fit, using the function `ecx`. Note these may differ from a typical 4-parameter non-linear model, as the *NEC* model is a broken stick non-linear regression and will often fall more sharply than a smooth 4-parameter non-linear curve. See the [Model details][e2b] vignette and the [Comparisons and exceedance probabilities][e4] article for more information.
 
 
 ``` r
-ecx(exp_1b, xform = exp)
-#>      Q50     Q2.5    Q97.5 
-#> 83.08672 45.11669 98.84357 
+ecx(exp_1b)
+#>       Q50      Q2.5     Q97.5 
+#>  82.91175  44.27594 106.15531 
 #> attr(,"resolution")
 #> [1] 500
 #> attr(,"ecx_val")
@@ -321,29 +321,29 @@ summary(exp_1b)
 #> 
 #> Regression Coefficients:
 #>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> bot      0.13      0.05     0.03     0.23 1.00     2689     2725
-#> top      0.84      0.03     0.78     0.88 1.00     2517     2874
-#> beta     0.84      0.65    -0.17     3.05 1.01      600      197
-#> nec      4.36      0.19     3.68     4.58 1.01      676      243
+#> bot      0.13      0.05     0.03     0.24 1.00     2134     3083
+#> top      0.84      0.03     0.77     0.88 1.00     1277     1570
+#> beta     0.84      0.68    -0.17     3.41 1.01      477      170
+#> nec      4.36      0.20     3.66     4.66 1.01      486      182
 #> 
 #> Further Distributional Parameters:
 #>     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> phi     5.39      1.25     3.29     8.20 1.00     2563     3237
+#> phi     5.29      1.21     3.26     8.28 1.00     1832     3452
 #> 
 #> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
 #> scale reduction factor on split chains (at convergence, Rhat = 1).
 #> 
-#> Divergent transitions after warmup: 8
+#> Divergent transitions after warmup: 14
 #> 
 #> 
-#>     Estimate  Q2.5 Q97.5
-#> NEC    78.62 39.74 97.77
+#>     Estimate  Q2.5  Q97.5
+#> NEC    78.59 38.98 106.03
 #> 
 #> 
 #> Bayesian R2 estimates:
 #>    Estimate Est.Error Q2.5 Q97.5
-#> R2     0.77      0.04 0.68  0.81
+#> R2     0.76      0.04 0.66  0.81
 #> 
 #> 
 #> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.
@@ -364,7 +364,7 @@ round(c(linear = spacing_cv(conc),
 #>       1.72       0.58       0.44
 ```
 
-With the offset, the coefficient of variation of the gaps is 0.44, against 0.58 for `log(raw_x)`. An offset of one is chosen for convenience and not on any principle, although it is reasonable here because the concentrations span several orders of magnitude and the value one is within their range. Because the offset is written inside `crf()`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. The `xform` passed below for Figure 3 is this inverse written out explicitly, and gives an identical figure. The concentration axis is drawn with `scale_x_continuous(transform = "log1p")`, which is the scale on which the model was fitted.
+With the offset, the coefficient of variation of the gaps is 0.44, against 0.58 for `log(raw_x)`. An offset of one is chosen for convenience and not on any principle, although it is reasonable here because the concentrations span several orders of magnitude and the value one is within their range. Because the offset is written inside `crf()`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. Figure 3 uses the recorded concentration scale without a separate inverse argument. The concentration axis is drawn with `scale_x_continuous(transform = "log1p")`, which is the scale on which the model was fitted.
 
 
 ``` r
@@ -379,7 +379,7 @@ exp_2 <- bnec(resp ~ crf(log(raw_x + 1), model = "nec4param"),
 
 
 ``` r
-autoplot(exp_2, xform = function(x)exp(x) - 1) +
+autoplot(exp_2) +
   scale_x_continuous(transform = "log1p", breaks = c(0, 1, 3, 10, 30, 100, 300))
 ```
 
@@ -614,14 +614,14 @@ summary(exp_4)
 #> 
 #> Regression Coefficients:
 #>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> bot      0.98      0.05     0.88     1.07 1.00     3991     3848
-#> top      2.44      0.01     2.41     2.46 1.00     6902     5416
-#> beta     0.65      0.09     0.46     0.84 1.00     3431     3624
-#> nec      1.50      0.02     1.46     1.54 1.00     4082     4469
+#> bot      0.98      0.05     0.88     1.07 1.00     4057     4441
+#> top      2.44      0.01     2.41     2.46 1.00     6760     5215
+#> beta     0.65      0.10     0.45     0.84 1.00     3674     4223
+#> nec      1.50      0.02     1.46     1.54 1.00     4335     4845
 #> 
 #> Further Distributional Parameters:
 #>       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> shape   518.18     72.22   387.88   680.87 1.00     6066     5485
+#> shape   515.06     74.50   379.72   680.88 1.00     6939     5087
 #> 
 #> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -804,7 +804,7 @@ brms::loo_compare(brms::loo(pull_brmsfit(disp_const)),
                   brms::loo(pull_brmsfit(disp_power)))
 #>                     model elpd_diff se_diff p_worse diag_diff diag_elpd
 #>  pull_brmsfit(disp_power)       0.0     0.0      NA                    
-#>  pull_brmsfit(disp_const)     -25.9     5.4    1.00   N < 100
+#>  pull_brmsfit(disp_const)     -25.8     5.4    1.00   N < 100
 ```
 
 The model with the variance function has the higher expected log predictive density (the constant-dispersion model has an `elpd_diff` of −25.9, with a standard error of 5.4).
@@ -815,8 +815,8 @@ The estimated exponent should be interpreted through the family. `disp("power")`
 ``` r
 brms::fixef(pull_brmsfit(disp_power))[c("c0_Intercept", "c1_Intercept"), ]
 #>              Estimate Est.Error      Q2.5    Q97.5
-#> c0_Intercept 6.389423 0.1854461 6.0194156 6.745592
-#> c1_Intercept 1.298821 0.1923104 0.9302386 1.684234
+#> c0_Intercept 6.387244 0.1898934 6.0034610 6.744517
+#> c1_Intercept 1.299565 0.1946410 0.9290094 1.695848
 ```
 
 The estimate of 1.30 (95% interval 0.93 to 1.68) includes this value. A value of zero would correspond to the constant-dispersion model (i.e. the constant coefficient of variation a `Gamma` already implies). The default prior bounds `c1` to the range 0 to 4 for a `Gamma` response, from a constant coefficient of variation to a variance proportional to `1 / mu^2`, so a posterior concentrated at 0 would show that the data do not support the variance function, whereas one well inside the range reflects the data and not the bound.
@@ -898,9 +898,9 @@ In Figure 9, the median curves of the constant-dispersion and `disp("power")` fi
 
 ``` r
 tox <- function(fit, label) {
-  vals <- rbind(ec10 = ecx(fit, ecx_val = 10, xform = exp),
-                ec50 = ecx(fit, ecx_val = 50, xform = exp),
-                nsec = nsec(fit, xform = exp))
+  vals <- rbind(ec10 = ecx(fit, ecx_val = 10),
+                ec50 = ecx(fit, ecx_val = 50),
+                nsec = nsec(fit))
   data.frame(model = label, estimate = rownames(vals),
              median = round(vals[, 1], 2),
              lower = round(vals[, 2], 2), upper = round(vals[, 3], 2),
@@ -908,12 +908,12 @@ tox <- function(fit, label) {
 }
 rbind(tox(disp_const, "constant dispersion"), tox(disp_power, "disp(\"power\")"))
 #>                 model estimate median lower upper width
-#> 1 constant dispersion     ec10   1.85  1.55  2.19  0.65
-#> 2 constant dispersion     ec50   7.18  6.66  7.71  1.06
-#> 3 constant dispersion     nsec   0.92  0.41  1.26  0.85
-#> 4       disp("power")     ec10   1.74  1.56  1.95  0.39
-#> 5       disp("power")     ec50   7.09  6.78  7.43  0.65
-#> 6       disp("power")     nsec   0.54  0.21  0.74  0.53
+#> 1 constant dispersion     ec10   1.85  1.55  2.19  0.64
+#> 2 constant dispersion     ec50   7.18  6.66  7.71  1.05
+#> 3 constant dispersion     nsec   0.91  0.40  1.25  0.85
+#> 4       disp("power")     ec10   1.74  1.56  1.93  0.38
+#> 5       disp("power")     ec50   7.09  6.77  7.43  0.65
+#> 6       disp("power")     nsec   0.55  0.22  0.75  0.52
 ```
 
 The intervals of all three estimates are narrower under the variance function, but only the `nsec` median changes appreciably, declining by about two fifths, whereas the `ecx` medians change by a few per cent. The explanation is what each estimate is referenced against, which follows from the reweighting performed by the variance function. Under constant dispersion, all observations are given one coefficient of variation. Under `disp("power")`, the tightly grouped control replicates are given more weight and the variable high-concentration replicates less, and this is visible in the precision of the curve parameters themselves:
@@ -927,10 +927,10 @@ round(cbind(
   power = brms::fixef(pull_brmsfit(disp_power))[curve_pars, "Est.Error"]
 ), 4)
 #>                constant  power
-#> top_Intercept    0.2554 0.1235
-#> bot_Intercept    0.0625 0.0954
-#> beta_Intercept   0.0463 0.0350
-#> ec50_Intercept   0.0401 0.0256
+#> top_Intercept    0.2540 0.1263
+#> bot_Intercept    0.0618 0.0942
+#> beta_Intercept   0.0455 0.0348
+#> ec50_Intercept   0.0396 0.0253
 ```
 
 Under `disp("power")`, `top` (which is determined by the control end of the curve) is estimated about twice as precisely, `beta` and `ec50` somewhat more precisely, and `bot` (which is determined by the high-concentration end) less precisely. `ecx` depends on the curve as a whole (with `type = "absolute"`, the default, on where the curve declines to a given percentage of its own fitted maximum), so its estimate reflects the better-determined shape. In contrast, `nsec` is referenced against the control, as the concentration at which the curve drops below a lower quantile of the *control* posterior. The constant-dispersion fit overstates the spread of the control replicates, which places that quantile lower and the `nsec` at a higher concentration.
