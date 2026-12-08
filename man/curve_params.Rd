@@ -133,9 +133,10 @@ dispersion, the weighted no-effect estimate and the per-equation Bayesian
 R-squared. It does not report the parameters of the curve, and for a
 \code{\link{bayesmanecfit}} nothing else did either. Those parameters are
 what a methods section states alongside the threshold estimates: \code{top}
-is the control level the whole curve is referenced to, \code{bot} the
-asymptote a \code{"relative"} ECx is measured against, and \code{beta} the
-decay rate.
+is the control level the whole curve is referenced to, \code{bot} a lower
+curve parameter, and \code{beta} the decay rate. A \code{"relative"} ECx
+uses the limit of the expected response curve, which can also depend on
+the link, an \code{ogl()} term and zero inflation.
 
 \bold{Only the parameters of the equation are reported.} The family's own
 dispersion parameter is \code{\link{dispersion}}'s and \code{summary}'s, and

@@ -3366,7 +3366,7 @@ ne_label <- function(object) {
 #' \code{plot()} and \code{autoplot()} annotate an EC10. For a gaussian response
 #' they annotate the control-to-minimum span, \code{type = "range"}, rather than
 #' the control-to-zero one: 0 is not a meaningful floor for a response that can
-#' go negative, and an equation with no \code{bot} parameter has no finite
+#' go negative, and a declining equation with no \code{bot} has no finite
 #' asymptote to measure towards under that family either, so \code{"relative"}
 #' is refused for it.
 #'

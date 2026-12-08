@@ -91,9 +91,11 @@
 #'
 #' \itemize{
 #'   \item \code{"absolute"} (the default) --- control to 0.
-#'   \item \code{"relative"} --- control to the equation's theoretical
-#'     asymptote, the \code{bot} parameter where the equation has one and 0
-#'     otherwise. Refused where the equation has no \code{bot} and the family
+#'   \item \code{"relative"} --- control to the limit of the expected response
+#'     curve, on the response scale for each posterior draw. This includes
+#'     any \code{ogl()} intercept or observed-level deviation and, for
+#'     zero-inflated counts, the factor \code{1 - zi}. Refused where the
+#'     declining equation has no \code{bot} and the family
 #'     is unbounded below, because there is then no finite denominator. On the
 #'     positive counts of a negative binomial count hurdle the asymptote is
 #'     their zero-truncated mean at \code{mu = bot}, which needs the shape
@@ -556,11 +558,11 @@ warn_relative_rename <- function(type, mc) {
       !isTRUE(getOption("bayesnec.relative_warned")) &&
       first_in_call("relative_rename")) {
     warning("type = \"relative\" now measures from the control to the ",
-            "equation's theoretical asymptote (the bot parameter, or 0 where ",
-            "the equation has none). Before bayesnec 3.0.0 it measured from ",
+            "limit of the expected response curve, per posterior draw. ",
+            "Before bayesnec 3.0.0 it measured from ",
             "the maximum of the predicted curve to its minimum, which is now ",
-            "type = \"range\". The two differ for a hormetic curve and ",
-            "wherever the equation has a bot parameter.", call. = FALSE)
+            "type = \"range\". The two can differ for a hormetic curve, ",
+            "an ogl() term or a nonzero curve limit.", call. = FALSE)
   }
   invisible(NULL)
 }
@@ -568,11 +570,9 @@ warn_relative_rename <- function(type, mc) {
 #' The theoretical asymptote each draw's curve declines towards
 #'
 #' Used by \code{type = "relative"} only, and \code{NA} for every other type.
-#' An equation with a \code{bot} parameter declines towards it, and one
-#' without declines towards 0. An equation without \code{bot} is refused under
-#' a family not bounded below, because 0 is then no bound. The asymptote is
-#' returned on the response scale, the scale of the predictions it is compared
-#' with, so \code{bot} is passed through the inverse of the mean's link.
+#' A declining equation without \code{bot} is refused under a family not bounded
+#' below. The constant \code{ecxflat} equation ends at its \code{top} parameter.
+#' The result is on the response scale of the expected curve used for ECx.
 #'
 #' A \code{\link{bayesmanecfit}} has no single \code{fit}, and its curve is the
 #' model-averaged one, so \code{manec_asymptote()} assembles the model-averaged
@@ -596,48 +596,37 @@ ecx_asymptote <- function(object, type, dpar = NULL) {
       return(zero_block_asymptote(object, dpar))
     }
   }
+  pforms <- names(object$fit$formula$pforms)
+  # The constant equation ends at top, even though it has no bot.
+  limit_par <- if (object$model %in% constant_equations()) "top" else "bot"
+  limit_draws <- offset <- NULL
   if (!is.null(object$observed_group)) {
-    pforms <- names(object$fit$formula$pforms)
-    bot_par <- if ("bnecbot" %in% pforms) "bnecbot" else "bot"
-    if (bot_par %in% pforms) {
-      nd <- newdata_eval(object, resolution = 2,
-                         x_range = NA)$newdata[1, , drop = FALSE]
-      read_par <- function(par) as.numeric(brms::posterior_linpred(
-        object$fit, newdata = nd, nlpar = par,
-        re_formula = object$re_formula, transform = TRUE
-      )[, 1])
-      floor <- read_par(bot_par)
-      if (!"ogl" %in% pforms) {
-        return(mean_scale(object, floor))
-      }
-      offset <- read_par("ogl")
-      kind <- ogl_transform_kind(object$model, object$fit$family)
-      floor <- switch(kind,
-                      log = floor * exp(offset),
-                      logit = floor * exp(offset) /
-                        (1 - floor + floor * exp(offset)),
-                      none = floor + offset)
-      if (identical(kind, "none")) {
-        floor <- mean_scale(object, floor)
-      }
-      return(floor)
-    }
-  }
-  # A joint refit level names its coefficient b_bot_<group_var><level>, which
-  # the b_bot_Intercept read below does not find. Without this branch such a
-  # level would be measured towards 0 instead of bot, without an error.
-  if (inherits(object, "bayesnecjointlevel")) {
-    bot_draws <- joint_level_draws(object, "bot")
-    if (!is.null(bot_draws)) {
-      return(mean_scale(object, bot_draws))
-    }
+    fitted_par <- if (paste0("bnec", limit_par) %in% pforms) {
+      paste0("bnec", limit_par)
+    } else limit_par
+    nd <- newdata_eval(object, resolution = 2,
+                       x_range = NA)$newdata[1, , drop = FALSE]
+    read_par <- function(par) as.numeric(brms::posterior_linpred(
+      object$fit, newdata = nd, nlpar = par,
+      re_formula = object$re_formula, transform = TRUE
+    )[, 1])
+    if (fitted_par %in% pforms) limit_draws <- read_par(fitted_par)
+    if ("ogl" %in% pforms) offset <- read_par("ogl")
   } else {
-    bot_draws <- as_draws_df(object$fit)[["b_bot_Intercept"]]
-    if (!is.null(bot_draws)) {
-      return(mean_scale(object, as.numeric(bot_draws)))
+    # A joint refit level names bot by its group and level, not Intercept.
+    # Reading the population coefficient would miss that level's limit.
+    if (inherits(object, "bayesnecjointlevel")) {
+      limit_draws <- joint_level_draws(object, limit_par)
+    } else {
+      limit_draws <- as_draws_df(object$fit)[[paste0("b_", limit_par,
+                                                   "_Intercept")]]
+    }
+    if (!is.null(limit_draws)) limit_draws <- as.numeric(limit_draws)
+    if ("ogl" %in% pforms) {
+      offset <- as.numeric(as_draws_df(object$fit)[["b_ogl_Intercept"]])
     }
   }
-  if (!family_has_lower_bound(object$fit$family)) {
+  if (is.null(limit_draws) && !family_has_lower_bound(object$fit$family)) {
     stop("type = \"relative\" needs a finite asymptote to measure towards. ",
          "The ", object$model, " equation has no bot parameter, so it ",
          "declines towards 0, and the ", object$fit$family$family,
@@ -646,9 +635,31 @@ ecx_asymptote <- function(object, type, dpar = NULL) {
          "type = \"range\" to measure towards the lowest predicted response.",
          call. = FALSE)
   }
-  # Under a log or logit link only the linear equations have no bot, and
-  # their mean tends to 0; under the identity link 0 is the asymptote itself.
-  0
+  if (is.null(limit_draws)) {
+    # An additive identity-link offset remains when a zero-bound curve ends.
+    floor <- if (!is.null(offset) &&
+                 identical(ogl_transform_kind(object$model, object$fit$family),
+                           "none") &&
+                 identical(object$fit$family$link, "identity")) {
+      mean_scale(object, offset)
+    } else 0
+  } else if (is.null(offset)) {
+    floor <- mean_scale(object, limit_draws)
+  } else {
+    kind <- ogl_transform_kind(object$model, object$fit$family)
+    floor <- switch(kind,
+                    log = limit_draws * exp(offset),
+                    logit = limit_draws * exp(offset) /
+                      (1 - limit_draws + limit_draws * exp(offset)),
+                    none = mean_scale(object, limit_draws + offset))
+  }
+  if (any(object$fit$family$family %in%
+          c("zero_inflated_poisson", "zero_inflated_negbinomial"))) {
+    # zi is one constant per draw; the ECx curve is (1 - zi) times mu.
+    zi <- as.numeric(as_draws_df(object$fit)[["zi"]])
+    floor <- (1 - zi) * floor
+  }
+  floor
 }
 
 #' Put draws of the bot parameter on the scale of the fitted mean
@@ -870,8 +881,7 @@ disp_positive_asymptote <- function(object, spec, mean_asymptote) {
 
 #' The model-averaged theoretical asymptote
 #'
-#' Each equation's own asymptote, its \code{bot} draws or 0 where it has no
-#' \code{bot}, thinned to the draws the weighting keeps and concatenated in the
+#' Each equation's curve limit, thinned to the draws the weighting keeps and concatenated in the
 #' order the model-averaged posterior concatenates them.
 #'
 #' The order must match \code{posterior_epred.bayesmanecfit()} exactly, or
