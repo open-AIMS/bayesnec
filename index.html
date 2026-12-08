@@ -55,6 +55,11 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
+      <a href="articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -127,6 +132,11 @@
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
 <p><code>bayesnec</code> fits concentration-response (dose-response) models by Bayesian methods through <a href="https://github.com/paul-buerkner/brms" class="external-link"><code>brms</code></a>, and estimates effect concentrations (ECx), the no-effect concentration (NEC, see <a href="https://doi.org/10.1016/j.ecoenv.2009.09.012" class="external-link">Fox 2010</a>), the no-significant-effect concentration (NSEC, see <a href="https://doi.org/10.1002/etc.5610" class="external-link">Fisher and Fox 2023</a>) and their model-averaged combination (N(S)EC, see <a href="https://doi.org/10.1002/ieam.4809" class="external-link">Fisher et al. 2023</a>). Please see <code><a href="reference/bnec.html">?bnec</a></code> for a more detailed help file.</p>
+</div>
+<div class="section level2">
+<h2 id="major-updates">Major updates<a class="anchor" aria-label="anchor" href="#major-updates"></a>
+</h2>
+<p>Version 3.0.0 is a major release with breaking changes. It adds grouped, hurdle and joint fits (<code><a href="reference/bnec_group.html">bnec_group()</a></code>, <code><a href="reference/bnec_hurdle.html">bnec_hurdle()</a></code> and <code><a href="reference/bnec_joint.html">bnec_joint()</a></code>). Where <code><a href="reference/bayesnecformula.html">crf()</a></code> transforms the concentration, as in <code>crf(log(x))</code>, estimates are now returned on the scale the concentration was recorded on. A family object written in the call, such as <code>Beta()</code> or <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma()</a></code>, is now fitted on the identity link unless a link is given. Code written for 2.1.3.1 can therefore give different estimates, or be refused. The article <a href="https://open-aims.github.io/bayesnec/articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a> describes the changes with examples, and <a href="https://open-aims.github.io/bayesnec/news/index.html">NEWS</a> lists each one.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
