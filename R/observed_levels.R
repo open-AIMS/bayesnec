@@ -452,9 +452,9 @@ observed_curve_draws <- function(object, spec, what, fun, curve_args,
   for (block in seq_along(starts)) {
     ids <- seq.int(starts[block], ends[block])
     newdata <- do.call(rbind, rows[ids])
-    prediction <- joint_hurdle_epred(
+    prediction <- plot_cached_epred(
       object, newdata, curve_args$dpar,
-      re_formula = if (is.null(spec$re_formula)) NA else spec$re_formula
+      if (is.null(spec$re_formula)) NA else spec$re_formula
     )
     offset <- 0L
     for (i in ids) {

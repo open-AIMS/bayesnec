@@ -2888,11 +2888,55 @@ control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
 curve_control_prediction <- function(object, newdata, dpar, re_formula,
                                      x_at) {
   control_nd <- control_newdata(object, newdata, x_at)
-  both <- joint_hurdle_epred(object, rbind(newdata, control_nd), dpar,
-                             re_formula = re_formula)
+  both <- plot_cached_epred(object, rbind(newdata, control_nd), dpar,
+                            re_formula)
   # Keep the control last so grid columns retain their original order.
   list(curve = both[, seq_len(nrow(newdata)), drop = FALSE],
        control = both[, nrow(newdata) + 1L])
+}
+
+start_plot_epred_cache <- function(add_ecx, add_nsec) {
+  if (!add_ecx || !add_nsec ||
+      !is.null(getOption("bayesnec.plot_epred_cache"))) return(NULL)
+  cache <- new.env(parent = emptyenv())
+  cache$entries <- list()
+  cache$mode <- NULL
+  cache$dir <- tempfile("bayesnec-plot-epred-")
+  dir.create(cache$dir)
+  options(bayesnec.plot_epred_cache = cache)
+  cache
+}
+
+stop_plot_epred_cache <- function(cache) {
+  if (is.null(cache)) return(invisible(NULL))
+  options(bayesnec.plot_epred_cache = NULL)
+  unlink(cache$dir, recursive = TRUE)
+  invisible(NULL)
+}
+
+plot_cached_epred <- function(object, newdata, dpar, re_formula) {
+  cache <- getOption("bayesnec.plot_epred_cache")
+  if (!is.null(cache) && identical(cache$mode, "replay")) {
+    for (entry in cache$entries) {
+      if (identical(entry$fit, object$fit) &&
+          identical(entry$newdata, newdata) &&
+          identical(entry$dpar, dpar) &&
+          identical(entry$re_formula, re_formula)) {
+        return(readRDS(entry$path))
+      }
+    }
+  }
+  out <- joint_hurdle_epred(object, newdata, dpar, re_formula = re_formula)
+  if (!is.null(cache) && identical(cache$mode, "record")) {
+    # Keep plot blocks on disk so large fits do not retain every matrix.
+    path <- file.path(cache$dir, paste0(length(cache$entries) + 1L, ".rds"))
+    saveRDS(out, path, compress = FALSE)
+    cache$entries[[length(cache$entries) + 1L]] <- list(
+      fit = object$fit, newdata = newdata, dpar = dpar,
+      re_formula = re_formula, path = path
+    )
+  }
+  out
 }
 
 #' Bring an estimate onto the scale the predictor axis is drawn on
@@ -3373,6 +3417,12 @@ ne_label <- function(object) {
 #' @return The \code{\link{ecx}} return value.
 #' @noRd
 plot_ecx <- function(object, family, dots = list(), xform = identity) {
+  cache <- getOption("bayesnec.plot_epred_cache")
+  if (!is.null(cache)) {
+    old_mode <- cache$mode
+    cache$mode <- "record"
+    on.exit(cache$mode <- old_mode, add = TRUE)
+  }
   if (!("type" %in% names(dots)) && identical(family, "gaussian")) {
     dots$type <- "range"
   }
