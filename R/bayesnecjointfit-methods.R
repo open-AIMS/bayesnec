@@ -421,8 +421,8 @@ joint_curve_read <- function(object, no_effect) {
 #' mixture. Under \code{no_effect = FALSE} a level without a \code{nec}
 #' parameter returns \code{NA}, while a hormesis threshold equation returns
 #' its curve-read NSEC. Under \code{no_effect = TRUE}, a smooth equation also
-#' returns \code{\link{nsec}} on that level. Do not use \code{expand_nec()}'s
-#' \code{nsec_off_curve()} here: it reads the control at the lowest
+#' returns \code{\link{nsec}} on that level. Do not use the NSEC
+#' \code{expand_nec()} stores here: it reads the control at the lowest
 #' concentration of every level together, and \code{nsec()} at the level's own
 #' control concentration.
 #'
