@@ -110,6 +110,29 @@ test_that("a stored smooth NSEC reads its control where nsec() does", {
   }
 })
 
+test_that("a stored NSEC under an inline transformation is nsec()'s", {
+  if (Sys.getenv("NOT_CRAN") == "") {
+    skip_on_cran()
+  }
+  # Relabel the formula without refitting, so that both read one posterior.
+  # The stored predictor is positive, so log(x) stays finite.
+  logged <- fit2
+  logged$bayesnecformula <- bnf(y ~ crf(log(x), model = "ecx4param"))
+  for (rng in list(NA, range(fit2$fit$data$x) * c(1.5, 1))) {
+    stored <- expand_nec(logged, logged$bayesnecformula, model = "ecx4param",
+                         x_range = rng, resolution = 200) |>
+      suppressWarnings() |>
+      suppressMessages()
+    stored <- bayesnec:::allot_class(stored, c("bayesnecfit", "bnecfit"))
+    direct <- suppressWarnings(nsec(stored, x_range = rng, resolution = 200,
+                                    posterior = TRUE, x_scale = "fitted"))
+    expect_identical(as.numeric(stored$ne_posterior), as.numeric(direct))
+    expect_identical(attr(stored$ne_posterior, "censored")[c("above", "below")],
+                     attr(direct, "censored")[c("above", "below")])
+    expect_identical(names(attributes(stored$ne_posterior)), "censored")
+  }
+})
+
 tt1 <- manec_example$mod_fits
 formulas <- lapply(tt1, `[[`, "bayesnecformula")
 test_null <- NULL

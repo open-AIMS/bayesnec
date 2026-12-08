@@ -141,12 +141,46 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
     # first: crf() can be undefined at -Inf.
     censored_infinite(out)
   }
+  # Under an inline crf() transformation, take the NSEC from nsec(), whose grid
+  # is even on the fitted scale. The first step of the display grid, which is
+  # even in concentration, can span much of the fitted axis.
+  nsec_fitted_grid <- function() {
+    level_fit <- allot_class(
+      list(fit = fit, bayesnecformula = formula, model = object$model,
+           x_control = recorded_x_control(object)),
+      c("bayesnecfit", "bnecfit")
+    )
+    # nsec() warns about censored draws. Report them once, as a message.
+    censored_warning <- paste0("^The ", object$model,
+                               " curve (does not fall|falls) below the ",
+                               "control's ")
+    out <- withCallingHandlers(
+      nsec(level_fit, posterior = TRUE, resolution = resolution,
+           x_range = x_range, sig_val = sig_val, x_scale = "fitted"),
+      warning = function(w) {
+        if (grepl(censored_warning, conditionMessage(w))) {
+          invokeRestart("muffleWarning")
+        }
+      }
+    )
+    report_ne_censoring(attr(estimates_summary(out), "censored_summary"),
+                        object$model, "NSEC")
+    attributes(out) <- list(censored = attr(out, "censored"))
+    out
+  }
+  inline_x <- !is.null(inline_x_transform(
+    list(fit = fit, bayesnecformula = formula)
+  ))
   # Memoised: a smooth block on a hurdle fit reaches this twice on the same
   # posterior, and crossing_x() runs a root search per draw.
   ne_off_curve <- NULL
   get_ne_off_curve <- function() {
     if (is.null(ne_off_curve)) {
-      ne_off_curve <<- nsec_off_curve(get_pred_posterior())
+      ne_off_curve <<- if (inline_x) {
+        nsec_fitted_grid()
+      } else {
+        nsec_off_curve(get_pred_posterior())
+      }
     }
     ne_off_curve
   }
