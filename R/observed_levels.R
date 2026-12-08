@@ -568,7 +568,8 @@ estimate_observed_levels <- function(object, spec, what, fun, pool,
     (is.null(object$hurdle) || identical(object$hurdle$ne_type, "NEC")) &&
     (!is_bayesnecfit(object) ||
        sampled_nec_is_no_effect(object$model, object$fit))
-  batch_curve <- what %in% c("ecx", "nsec") &&
+  # Batch only with curve_args: they define the grid each level would build.
+  batch_curve <- what %in% c("ecx", "nsec") && !is.null(curve_args) &&
     (inherits(object, "bayesnecfit") ||
        inherits(object, "bayesnecjointlevel")) &&
     !inherits(object, "bayesmanecfit")
