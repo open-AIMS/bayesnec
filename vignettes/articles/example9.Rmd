@@ -212,7 +212,7 @@ round(cv_obs, 3)
 Up to 3.9 mg/L the coefficient of variation is
 between 0.03 and
 0.11, and at
-the 2 higher concentrations
+the two higher concentrations
 it is 0.20 and 0.60, as the response falls
 towards zero. One `shape` cannot describe both, so each fit below includes
 `disp("power")`, which lets the dispersion parameter change with the fitted mean
@@ -263,8 +263,8 @@ We fit these 15 equations first under the default
 `"uninformative"` priors (`?bnec` describes the set). Step 4 fits them again
 under the `"regularizing"` priors, which provide the sampler with more
 information about plausible parameter values, to test whether that information
-allows the equations that fail in step 3 to be sampled. For example, the default
-entries for the `top`, `bot`, `ec50` and `f` parameters of `ecxll5` are:
+changes which equations pass the sampler screen of step 3. For example, the
+default entries for the `top`, `bot`, `ec50` and `f` parameters of `ecxll5` are:
 
 
 ``` r
@@ -314,8 +314,8 @@ fit_default <- bnec(zinc_formula, data = zn, family = gfam,
 #> Dropping the model ecxhormebc5 because it cannot be reliably initialised for a Gamma with identity link when the predictor (x) contains negative values. Use a scientifically appropriate non-negative predictor scale or select another equation.
 #> The response is still declining at the top of the series: the mean rlu_cens falls from 6800 to 1360 as log(conc) rises from 2.06 to 2.75 (p = 0.0015, one-sided). The mean at log(conc) = 2.75 is 0.289% of the control mean at log(conc) = -5.2.
 #> Fitted models are: nec3param nec4param nechorme nechorme4 ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxhormebc4 ecxflat
-#> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.
-#> The leave-one-group-out score has Pareto k at or above 0.7 for 3 of 11 levels of conc_group in ecxwb1 (weight 0.57); 4 of 11 levels of conc_group in ecxll5 (weight 0.37); 1 of 11 levels of conc_group in ecxll3 (weight 0.031); 4 of 11 levels of conc_group in ecxhormebc4 (weight 0.02). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
+#> The ecxflat NSEC is censored above 2.75, the upper bound of the prediction range: 7920 of 8000 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.
+#> The leave-one-group-out score has Pareto k at or above 0.7 for 3 of 11 levels of conc_group in ecxwb1 (weight 0.7); 4 of 11 levels of conc_group in ecxll5 (weight 0.25); 3 of 11 levels of conc_group in ecxll3 (weight 0.024); 2 of 11 levels of conc_group in ecxhormebc4 (weight 0.022). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
 #> The control group's observed and simulated response differ by more than 15% for: nec3param, nec4param, nechorme, nechorme4, ecxexp, ecx4param, ecxwb1, ecxwb2, ecxwb1p3, ecxwb2p3, ecxll5, ecxll4, ecxll3, ecxhormebc4, ecxflat.
 #> nsec() reads its reference from the control, so this is the region most likely to move a reported no-effect concentration.
 #> See check_fit() for the per-group table. This is a modelling result, not a fault.
@@ -377,8 +377,8 @@ concentrations.
 `summary()` gives the model weights, computed from leave-one-cell-out scores,
 the model-averaged *N(S)EC*, and the Bayesian R² and number of divergent
 transitions of each equation. It ends with a warning that names each equation
-whose maximum Rhat exceeds 1.01 or which has more than ten divergent
-transitions, and each equation whose control mean or spread is not reproduced
+whose maximum Rhat exceeds 1.01 or whose divergent transitions exceed 0.125%
+of its draws, and each equation whose control mean or spread is not reproduced
 within 15%.
 
 
@@ -398,28 +398,28 @@ summary_default
 #> 
 #> Model weights (Method: pseudobma_bb_weights; each level of conc_group left out):
 #>                waic    elpd   wi
-#> nec3param    981.24 -505.91 0.00
-#> nec4param    984.07 -511.81 0.00
-#> nechorme     981.71 -506.47 0.00
-#> nechorme4    984.27 -511.24 0.00
-#> ecxexp       998.11 -531.20 0.00
-#> ecx4param    982.71 -506.13 0.00
-#> ecxwb1       981.48 -497.19 0.57
-#> ecxwb2       983.40 -508.09 0.00
-#> ecxwb1p3     988.08 -511.04 0.00
-#> ecxwb2p3     981.01 -504.25 0.00
-#> ecxll5       979.70 -497.66 0.37
-#> ecxll4       983.19 -505.60 0.00
-#> ecxll3       980.87 -501.94 0.03
-#> ecxhormebc4  981.19 -502.22 0.02
-#> ecxflat     1043.81 -557.08 0.00
+#> nec3param    981.56 -505.69 0.00
+#> nec4param    984.74 -512.58 0.00
+#> nechorme     981.58 -506.53 0.00
+#> nechorme4    984.38 -511.23 0.00
+#> ecxexp       998.26 -532.50 0.00
+#> ecx4param    983.08 -506.02 0.00
+#> ecxwb1       981.28 -496.98 0.70
+#> ecxwb2       983.29 -508.23 0.00
+#> ecxwb1p3     988.23 -510.99 0.00
+#> ecxwb2p3     981.19 -505.34 0.00
+#> ecxll5       981.40 -498.16 0.25
+#> ecxll4       983.08 -506.19 0.00
+#> ecxll3       980.85 -502.21 0.02
+#> ecxhormebc4  980.67 -502.38 0.02
+#> ecxflat     1044.25 -554.73 0.00
 #> 
 #> 
 #> Summary of weighted N(S)EC posterior estimates:
 #> NB: Model set combines sampled NEC and curve-read NSEC
 #>     estimates in proportion to model weight.
 #>        Estimate Q2.5 Q97.5
-#> N(S)EC     0.37 0.14  1.03
+#> N(S)EC     0.34 0.12  1.01
 #> 
 #> 
 #> Bayesian R2 estimates:
@@ -428,7 +428,7 @@ summary_default
 #> nec4param       0.98      0.00 0.97  0.99
 #> nechorme        0.98      0.00 0.97  0.99
 #> nechorme4       0.98      0.00 0.97  0.99
-#> ecxexp          0.98      0.00 0.97  0.98
+#> ecxexp          0.98      0.01 0.97  0.98
 #> ecx4param       0.98      0.00 0.97  0.99
 #> ecxwb1          0.98      0.00 0.97  0.99
 #> ecxwb2          0.98      0.00 0.97  0.99
@@ -444,16 +444,16 @@ summary_default
 #> Divergent transitions after warmup:
 #>             n_divergent
 #> nec3param             0
-#> nec4param            89
+#> nec4param           197
 #> nechorme              0
-#> nechorme4            17
-#> ecxexp               66
+#> nechorme4             5
+#> ecxexp              106
 #> ecx4param             0
 #> ecxwb1                0
 #> ecxwb2                0
 #> ecxwb1p3              0
 #> ecxwb2p3              0
-#> ecxll5             1284
+#> ecxll5              314
 #> ecxll4                0
 #> ecxll3                0
 #> ecxhormebc4           0
@@ -463,13 +463,11 @@ summary_default
 #> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.
 #> Warning in print.manecsummary(x): Rhat > 1.01 (no convergence):
 #>   -  nec4param
-#>   -  ecxll5
 #> 
-#> Divergent transitions > 10 (see ?check_sampling):
-#>   -  nec4param (89, model weight 0.00)
-#>   -  nechorme4 (17, model weight 0.00)
-#>   -  ecxexp (66, model weight 0.00)
-#>   -  ecxll5 (1284, model weight 0.37)
+#> Divergent transitions > 0.125% of draws (see ?check_sampling):
+#>   -  nec4param (197, 2.5% of 8000 draws, model weight 0.00)
+#>   -  ecxexp (106, 1.3% of 8000 draws, model weight 0.00)
+#>   -  ecxll5 (314, 3.9% of 8000 draws, model weight 0.25)
 #> 
 #> control observed/simulated ratio beyond 1.15 (see ?check_fit):
 #>   -  nec3param
@@ -494,16 +492,17 @@ summary_default
 
 
 These weights are computed over every fitted equation, including any that the
-warning names. In this run the warning names 4 of the 15 fitted equations for their Rhat or divergent transitions, and together they hold 0.37 of the model weight. The model-averaged *N(S)EC* in the summary therefore includes equations whose posteriors the sampler may not have explored reliably, and it is not an estimate to report. Step 3 examines the sampler diagnostics of each
-equation and removes those that fail them before any estimate is read.
+warning names. In this run the warning names 3 of the 15 fitted equations for their Rhat or divergent transitions, and together they are given 0.25 of the model weight. The model-averaged *N(S)EC* in the summary therefore includes equations whose posteriors the sampler may not have explored reliably, and it is not an estimate to report. Step 3 examines the sampler diagnostics of each
+equation, refits each equation that fails them, and removes any that fail again,
+before an estimate is read.
 
 # 3. Sampler diagnostics and screening
 
 An attempted equation that produces draws must still be checked. The package
 screen uses a maximum Rhat of 1.01, a minimum effective sample size (ESS, the
-smaller of the bulk and tail values) of 400, and at most ten divergent
-transitions. The Rhat and ESS cutoffs follow the recommendations of
-@Vehtari2021, whereas the allowance of ten divergences is a `bayesnec`
+smaller of the bulk and tail values) of 400, and divergent transitions in at
+most 0.125% of the retained draws (10 of 8,000). The Rhat and ESS cutoffs follow
+the recommendations of @Vehtari2021, whereas the divergence allowance is a `bayesnec`
 convention (Stan regards any divergence as evidence that some part of the
 posterior was not explored). A screen result is specific to the data, priors,
 sampler settings and seed. The table gives the curve parameters of each valid
@@ -531,33 +530,30 @@ data.frame(
   row.names = NULL
 )
 #>          model                 parameters max_rhat min_ess n_divergent failed
-#> 1    nec3param             top, beta, nec    1.002    1514           0  FALSE
-#> 2    nec4param        bot, top, beta, nec    1.016     107          89   TRUE
-#> 3     nechorme      top, beta, nec, slope    1.005    1292           0  FALSE
-#> 4    nechorme4 bot, top, beta, nec, slope    1.007     795          17   TRUE
-#> 5       ecxexp                  top, beta    1.006    1489          66   TRUE
-#> 6    ecx4param       bot, ec50, top, beta    1.003    1714           0  FALSE
-#> 7       ecxwb1       bot, ec50, top, beta    1.002    1795           0  FALSE
-#> 8       ecxwb2       bot, ec50, top, beta    1.003    1687           0  FALSE
-#> 9     ecxwb1p3            ec50, top, beta    1.005     938           0  FALSE
-#> 10    ecxwb2p3            ec50, top, beta    1.001    1868           0  FALSE
-#> 11      ecxll5    bot, top, beta, ec50, f    1.148      18        1284   TRUE
-#> 12      ecxll4       bot, top, beta, ec50    1.004    1897           0  FALSE
-#> 13      ecxll3            top, beta, ec50    1.003    1647           0  FALSE
-#> 14 ecxhormebc4     top, beta, ec50, slope    1.003    1892           0  FALSE
-#> 15     ecxflat                        top    1.006    1235           0  FALSE
+#> 1    nec3param             top, beta, nec    1.002    1271           0  FALSE
+#> 2    nec4param        bot, top, beta, nec    1.029      32         197   TRUE
+#> 3     nechorme      top, beta, nec, slope    1.003    1304           0  FALSE
+#> 4    nechorme4 bot, top, beta, nec, slope    1.006     713           5  FALSE
+#> 5       ecxexp                  top, beta    1.005    1640         106   TRUE
+#> 6    ecx4param       bot, ec50, top, beta    1.004    1506           0  FALSE
+#> 7       ecxwb1       bot, ec50, top, beta    1.002    1702           0  FALSE
+#> 8       ecxwb2       bot, ec50, top, beta    1.003    1880           0  FALSE
+#> 9     ecxwb1p3            ec50, top, beta    1.004     899           0  FALSE
+#> 10    ecxwb2p3            ec50, top, beta    1.002    1785           0  FALSE
+#> 11      ecxll5    bot, top, beta, ec50, f    1.008     136         314   TRUE
+#> 12      ecxll4       bot, top, beta, ec50    1.002    1974           0  FALSE
+#> 13      ecxll3            top, beta, ec50    1.002    1846           0  FALSE
+#> 14 ecxhormebc4     top, beta, ec50, slope    1.002    1956           0  FALSE
+#> 15     ecxflat                        top    1.005     982           0  FALSE
 ```
 
 
 
 A row of `NA` marks an attempted equation with no draws, which is distinct from
 a fitted equation that missed a cutoff. Under the default priors
-11 of the 15 fitted
-equations passed (`nec3param`, `nechorme`, `ecx4param`, `ecxwb1`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll4`, `ecxll3`, `ecxhormebc4` and `ecxflat`), and
-4 of the
-4 that failed had more than ten divergent
-transitions. Of the 7 equations with a `bot` parameter,
-4 passed, against
+12 of the 15 fitted equations passed (`nec3param`, `nechorme`, `nechorme4`, `ecx4param`, `ecxwb1`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll4`, `ecxll3`, `ecxhormebc4` and `ecxflat`), and all three equations that failed had more than 0.125% divergent draws. Of the 7 equations
+with a `bot` parameter, 5 passed,
+against
 7 of the
 8 equations without one. The diagnostics do
 not show which parameter is responsible for a failure.
@@ -575,9 +571,10 @@ warns about maximum tree depth, `max_treedepth` is the relevant control to
 examine (see `?check_sampling`). An equation that never initialises is recorded
 by `failed_models()`, and has no sampler diagnostics to screen.
 
-The ESS floor and the divergence allowance are both absolute counts. At an
-unchanged divergence rate a longer run will record more divergences, while it
-may also provide enough draws for an ESS above 400. A comparison between runs
+The ESS floor is an absolute count, whereas the divergence allowance is a
+proportion of the retained draws. At an unchanged divergence rate a longer run
+has, in expectation, the same proportion of divergent draws, but may provide enough draws for an
+ESS above 400. A comparison between runs
 therefore needs their chain counts, iterations and warmup beside the diagnostic
 table. The decision also uses `min_ess` (an absolute count) and not
 `min_ess_ratio` (a measure of sampling efficiency), so a model can meet the
@@ -585,20 +582,20 @@ count after many draws while still sampling inefficiently; `check_sampling()`
 returns both. The 1.01 Rhat cutoff is also the one used by `rhat()` and
 `summary()`.
 
-An equation that fails on Rhat or ESS with no more than ten divergent
-transitions should be refitted under the same prior with more iterations before
+An equation that fails on Rhat or ESS with no more than 0.125% divergent
+draws should be refitted under the same prior with more iterations before
 it is excluded, because changing the prior would not test whether the original
 run was too short. The chunk below refits any such equation with twice the
 iterations and warmup, and replaces it in the set before screening. The refit
 keeps more draws than the other equations, which the model weights allow. An equation
-with more than ten divergent transitions is instead refitted with the same
+with more than 0.125% divergent draws is instead refitted with the same
 iterations at `adapt_delta = 0.99`, or at 0.999 if its first fit already used
 0.99. Steps 4 and 5 apply the same rules to their refits.
 
 
 ``` r
-retry_models <- function(tab) tab$model[tab$failed & tab$n_divergent <= 10]
-tune_models <- function(tab) tab$model[tab$failed & tab$n_divergent > 10]
+retry_models <- function(tab) tab$model[tab$failed & tab$divergent_ratio <= 0.00125]
+tune_models <- function(tab) tab$model[tab$failed & tab$divergent_ratio > 0.00125]
 refit_failed <- function(fit, retry, tune) {
   if (!length(retry) && !length(tune)) return(fit)
   longer <- lapply(retry, function(m) {
@@ -629,16 +626,15 @@ if (length(refitted_default)) {
   round_cols(sampling_default_refit[sampling_default_refit$model %in%
                                       refitted_default, ])
 }
-#>       model max_rhat  min_ess min_ess_ratio n_divergent failed
-#> 1 nec4param    1.148   11.072         0.001         272   TRUE
-#> 2 nechorme4    1.008  721.932         0.090           4  FALSE
-#> 3    ecxexp    1.002 1320.768         0.165           0  FALSE
-#> 4    ecxll5    1.006 1527.431         0.191           0  FALSE
+#>       model max_rhat  min_ess min_ess_ratio n_divergent divergent_ratio failed
+#> 1 nec4param    1.004  773.495         0.097           7           0.001  FALSE
+#> 2    ecxexp    1.003 1353.083         0.169           0           0.000  FALSE
+#> 3    ecxll5    1.002 1527.206         0.191           0           0.000  FALSE
 ```
 
 In this run the longer refit was applied to
 no equation, and the refit at a higher
-`adapt_delta` to `nec4param`, `nechorme4`, `ecxexp` and `ecxll5`.
+`adapt_delta` to `nec4param`, `ecxexp` and `ecxll5`.
 The table above gives the diagnostics of each refitted equation after its refit, and the screen below uses those.
 
 ## Screening the model set
@@ -655,17 +651,11 @@ reasons instead of returning a model average.
 
 ``` r
 screened_default <- screen_models(refit_default)
-#> Dropping 1 of 15 candidate models that failed the sampler screen:
-#>   -  nec4param: Rhat 1.148, ESS 11.1, 272 divergent transitions
-#> Fitted models are: nechorme4 ecxexp ecxll5 nec3param nechorme ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat
-#> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.
-#> The leave-one-group-out score has Pareto k at or above 0.7 for 3 of 11 levels of conc_group in ecxwb1 (weight 0.7); 4 of 11 levels of conc_group in ecxll5 (weight 0.23); 1 of 11 levels of conc_group in ecxll3 (weight 0.036); 4 of 11 levels of conc_group in ecxhormebc4 (weight 0.023). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
+#> All 15 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 ```
 
 After the refits, the screen retained
-14 of the
-15 fitted equations
-(`nechorme4`, `ecxexp`, `ecxll5`, `nec3param`, `nechorme`, `ecx4param`, `ecxwb1`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll4`, `ecxll3`, `ecxhormebc4` and `ecxflat`).
+all 15 fitted equations.
 
 ## Cell-level model weights
 
@@ -693,26 +683,27 @@ pareto_rows <- function(x) {
 pareto_default <- pareto_rows(screened_default)
 round_cols(pareto_default)
 #>          model weight n_high_k max_k
-#> 1    nechorme4  0.000        5 0.958
-#> 2       ecxexp  0.000        2 1.128
-#> 3       ecxll5  0.235        4 0.926
-#> 4    nec3param  0.001        3 0.936
-#> 5     nechorme  0.000        3 0.947
-#> 6    ecx4param  0.001        4 1.154
-#> 7       ecxwb1  0.696        3 0.902
-#> 8       ecxwb2  0.000        3 0.976
-#> 9     ecxwb1p3  0.004        2 1.170
-#> 10    ecxwb2p3  0.003        1 0.845
-#> 11      ecxll4  0.001        4 0.938
-#> 12      ecxll3  0.036        1 0.859
-#> 13 ecxhormebc4  0.023        4 0.827
-#> 14     ecxflat  0.000        1 1.760
+#> 1    nec4param  0.000        5 0.945
+#> 2       ecxexp  0.000        2 1.151
+#> 3       ecxll5  0.205        4 0.901
+#> 4    nec3param  0.001        3 0.885
+#> 5     nechorme  0.000        3 0.994
+#> 6    nechorme4  0.000        5 0.938
+#> 7    ecx4param  0.000        4 1.043
+#> 8       ecxwb1  0.742        3 0.946
+#> 9       ecxwb2  0.000        3 0.970
+#> 10    ecxwb1p3  0.003        3 1.262
+#> 11    ecxwb2p3  0.002        3 1.095
+#> 12      ecxll4  0.000        4 1.157
+#> 13      ecxll3  0.025        3 0.952
+#> 14 ecxhormebc4  0.021        2 1.016
+#> 15     ecxflat  0.000        1 1.344
 ```
 
-In this run 14 of the
-14 retained equations had at least one cell with *k* at or
-above 0.7 (the largest *k* was
-1.76).
+In this run
+all 15 retained equations
+had at least one cell with *k* at or above 0.7 (the largest *k* was
+1.34).
 `amend(x, loo_controls = list(refit = TRUE))` replaces each such score by
 refitting the equation without that cell, which takes one refit for each cell at
 or above the cutoff. The weights of this set are used only to compare it with
@@ -729,27 +720,28 @@ weights_of <- function(x, label) {
 weights_default <- weights_of(screened_default, "uninformative")
 round_cols(weights_default)
 #>          model uninformative
-#> 1    nechorme4         0.000
+#> 1    nec4param         0.000
 #> 2       ecxexp         0.000
-#> 3       ecxll5         0.235
+#> 3       ecxll5         0.205
 #> 4    nec3param         0.001
 #> 5     nechorme         0.000
-#> 6    ecx4param         0.001
-#> 7       ecxwb1         0.696
-#> 8       ecxwb2         0.000
-#> 9     ecxwb1p3         0.004
-#> 10    ecxwb2p3         0.003
-#> 11      ecxll4         0.001
-#> 12      ecxll3         0.036
-#> 13 ecxhormebc4         0.023
-#> 14     ecxflat         0.000
+#> 6    nechorme4         0.000
+#> 7    ecx4param         0.000
+#> 8       ecxwb1         0.742
+#> 9       ecxwb2         0.000
+#> 10    ecxwb1p3         0.003
+#> 11    ecxwb2p3         0.002
+#> 12      ecxll4         0.000
+#> 13      ecxll3         0.025
+#> 14 ecxhormebc4         0.021
+#> 15     ecxflat         0.000
 ```
 
 
 
 The weights are the share of the model-averaged prediction assigned to each
 equation, and sum to one. `ecxwb1` has the highest weight
-(0.70). A small weight does
+(0.74). A small weight does
 not validate an equation that sampled poorly (e.g., an equation with many
 divergent transitions can still be given a large weight), which is why the
 weights are read only after screening.
@@ -774,8 +766,8 @@ check_chains(best_default)
 
 For `ecxwb1` the maximum Rhat is
 1.002 and the minimum ESS
-1795, and the autocorrelation between draws
-five iterations apart is at most 0.06 for its
+1702, and the autocorrelation between draws
+five iterations apart is at most 0.04 for its
 population-level parameters (averaged over the chains). The trace panels of Figure 2 show
 whether the four chains share one stable range, which a satisfactory Rhat
 summarises but does not replace, and before reporting a model average we would
@@ -791,10 +783,10 @@ check_chains(screened_default, filename = "zinc_chains")
 
 
 
-After the refits of step 3, 1 of the 15 fitted equations still failed the screen under the default priors (`nec4param`). The `"regularizing"` priors (`?bnec`) are narrower than the
+After the refits of step 3, every equation fitted and passed the screen under the default priors, 3 of them after a refit. The `"regularizing"` priors (`?bnec`) are narrower than the
 defaults, and they centre `top` and `bot` on the mean response at the lowest
 and the highest concentrations. They therefore provide the sampler with more
-information about plausible parameter values, and refitting under them tests whether the equations that failed can be fitted and sampled when the priors provide that information. The
+information about plausible parameter values, and refitting under them shows whether that information changes the first run, the time the sampler takes or the estimates. The
 entries for `ecxll5` that correspond to those of step 2 are:
 
 
@@ -863,33 +855,31 @@ data.frame(
                         tab = sampling_regular),
   row.names = NULL
 )
-#>          model          uninformative            regularizing
-#> 1    nec3param  1.002 / 1514 / 0 pass   1.002 / 1856 / 0 pass
-#> 2    nec4param  1.016 / 107 / 89 fail   1.003 / 1102 / 0 pass
-#> 3     nechorme  1.005 / 1292 / 0 pass   1.004 / 1716 / 1 pass
-#> 4    nechorme4  1.007 / 795 / 17 fail   1.003 / 1077 / 4 pass
-#> 5       ecxexp 1.006 / 1489 / 66 fail 1.004 / 1193 / 109 fail
-#> 6    ecx4param  1.003 / 1714 / 0 pass   1.002 / 1571 / 0 pass
-#> 7       ecxwb1  1.002 / 1795 / 0 pass   1.003 / 1554 / 0 pass
-#> 8       ecxwb2  1.003 / 1687 / 0 pass   1.002 / 1899 / 0 pass
-#> 9     ecxwb1p3   1.005 / 938 / 0 pass   1.005 / 1013 / 0 pass
-#> 10    ecxwb2p3  1.001 / 1868 / 0 pass   1.002 / 1994 / 0 pass
-#> 11      ecxll5 1.148 / 18 / 1284 fail   1.004 / 1702 / 4 pass
-#> 12      ecxll4  1.004 / 1897 / 0 pass   1.002 / 2020 / 0 pass
-#> 13      ecxll3  1.003 / 1647 / 0 pass   1.002 / 1994 / 0 pass
-#> 14 ecxhormebc4  1.003 / 1892 / 0 pass   1.003 / 1928 / 1 pass
-#> 15     ecxflat  1.006 / 1235 / 0 pass   1.005 / 1046 / 0 pass
+#>          model           uninformative            regularizing
+#> 1    nec3param   1.002 / 1271 / 0 pass   1.002 / 1902 / 0 pass
+#> 2    nec4param   1.029 / 32 / 197 fail   1.004 / 1031 / 0 pass
+#> 3     nechorme   1.003 / 1304 / 0 pass   1.002 / 1674 / 3 pass
+#> 4    nechorme4    1.006 / 713 / 5 pass    1.002 / 964 / 1 pass
+#> 5       ecxexp 1.005 / 1640 / 106 fail 1.008 / 1020 / 207 fail
+#> 6    ecx4param   1.004 / 1506 / 0 pass   1.002 / 1861 / 0 pass
+#> 7       ecxwb1   1.002 / 1702 / 0 pass   1.003 / 1284 / 0 pass
+#> 8       ecxwb2   1.003 / 1880 / 0 pass   1.004 / 2032 / 0 pass
+#> 9     ecxwb1p3    1.004 / 899 / 0 pass    1.002 / 883 / 1 pass
+#> 10    ecxwb2p3   1.002 / 1785 / 0 pass   1.002 / 2008 / 0 pass
+#> 11      ecxll5  1.008 / 136 / 314 fail   1.004 / 1295 / 5 pass
+#> 12      ecxll4   1.002 / 1974 / 0 pass   1.003 / 1709 / 0 pass
+#> 13      ecxll3   1.002 / 1846 / 0 pass   1.002 / 1996 / 0 pass
+#> 14 ecxhormebc4   1.002 / 1956 / 0 pass   1.002 / 2177 / 2 pass
+#> 15     ecxflat    1.005 / 982 / 0 pass   1.003 / 1016 / 0 pass
 ```
 
 
 
 On the first run 14 of the
 15 fitted equations passed under the regularising
-priors, against 11 of
-15 under the default priors, and `nec4param`, `nechorme4` and `ecxll5` passed only under the regularising priors. Of the
-1 equations that failed under both prior sets,
-0 had fewer divergent transitions under the regularising
-priors.
+priors, against 12 of
+15 under the default priors, and `nec4param` and `ecxll5` passed only under the regularising priors.
+`ecxexp` failed under both prior sets, with 207 divergent transitions under the regularising priors against 106 under the default priors.
 
 Stan also records the time each chain spent in warmup and in sampling, and
 `rstan::get_elapsed_time()` reads it from the `stanfit` held in each equation's
@@ -912,29 +902,29 @@ seconds_regular <- sampling_seconds(fit_regular)
 data.frame(model = valid, uninformative = round(seconds_default),
            regularizing = round(seconds_regular), row.names = NULL)
 #>          model uninformative regularizing
-#> 1    nec3param           112           53
-#> 2    nec4param           115          130
-#> 3     nechorme           293          292
-#> 4    nechorme4           527          274
-#> 5       ecxexp           266          202
-#> 6    ecx4param            95           51
-#> 7       ecxwb1            94           41
-#> 8       ecxwb2           113           61
-#> 9     ecxwb1p3            90           48
-#> 10    ecxwb2p3           121           52
-#> 11      ecxll5           201          190
-#> 12      ecxll4            98           51
-#> 13      ecxll3           109           42
-#> 14 ecxhormebc4           266          133
-#> 15     ecxflat            64           46
+#> 1    nec3param           112           58
+#> 2    nec4param           144           75
+#> 3     nechorme           340          178
+#> 4    nechorme4           536          267
+#> 5       ecxexp           283          235
+#> 6    ecx4param           111           54
+#> 7       ecxwb1            97           43
+#> 8       ecxwb2           125           66
+#> 9     ecxwb1p3           106           51
+#> 10    ecxwb2p3           110           56
+#> 11      ecxll5           214          197
+#> 12      ecxll4           110           53
+#> 13      ecxll3            98           47
+#> 14 ecxhormebc4           309          152
+#> 15     ecxflat            56           50
 ```
 
 
 
-Warmup and sampling took 43 min in total under
-the default priors and 28 min under the
-regularising priors, and 43%
-and 12% of those totals were
+Warmup and sampling took 46 min in total under
+the default priors and 26 min under the
+regularising priors, and 23%
+and 15% of those totals were
 spent on the equations that failed the screen.
 
 ## Refits and screening under the regularising priors
@@ -955,7 +945,7 @@ sampling_regular_refit <- check_sampling(refit_regular)
 
 ``` r
 screened_regular <- screen_models(refit_regular)
-#> All 15 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> All 15 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 ```
 
 
@@ -963,21 +953,21 @@ screened_regular <- screen_models(refit_regular)
 pareto_regular <- pareto_rows(screened_regular)
 round_cols(pareto_regular)
 #>          model weight n_high_k max_k
-#> 1       ecxexp  0.000        1 1.168
-#> 2    nec3param  0.000        4 0.954
-#> 3    nec4param  0.000        5 0.944
-#> 4     nechorme  0.000        4 0.991
-#> 5    nechorme4  0.000        5 1.148
-#> 6    ecx4param  0.003        5 1.350
-#> 7       ecxwb1  0.796        4 0.886
-#> 8       ecxwb2  0.000        5 1.092
-#> 9     ecxwb1p3  0.008        2 1.116
-#> 10    ecxwb2p3  0.003        4 0.874
-#> 11      ecxll5  0.144        4 0.883
-#> 12      ecxll4  0.005        4 1.065
-#> 13      ecxll3  0.020        4 0.873
-#> 14 ecxhormebc4  0.021        3 1.038
-#> 15     ecxflat  0.000        1 1.561
+#> 1       ecxexp  0.000        2 1.190
+#> 2    nec3param  0.001        3 0.915
+#> 3    nec4param  0.000        4 0.960
+#> 4     nechorme  0.001        3 0.898
+#> 5    nechorme4  0.000        4 1.037
+#> 6    ecx4param  0.010        4 0.949
+#> 7       ecxwb1  0.829        4 0.931
+#> 8       ecxwb2  0.000        4 0.973
+#> 9     ecxwb1p3  0.008        2 1.156
+#> 10    ecxwb2p3  0.004        2 1.117
+#> 11      ecxll5  0.105        3 0.896
+#> 12      ecxll4  0.004        3 1.107
+#> 13      ecxll3  0.021        3 1.006
+#> 14 ecxhormebc4  0.016        4 0.935
+#> 15     ecxflat  0.000        1 1.527
 ```
 
 
@@ -987,20 +977,20 @@ zinc_weights <- merge(weights_default,
                         all = TRUE)
 round_cols(zinc_weights)
 #>          model uninformative regularizing
-#> 1    ecx4param         0.001        0.003
+#> 1    ecx4param         0.000        0.010
 #> 2       ecxexp         0.000        0.000
 #> 3      ecxflat         0.000        0.000
-#> 4  ecxhormebc4         0.023        0.021
-#> 5       ecxll3         0.036        0.020
-#> 6       ecxll4         0.001        0.005
-#> 7       ecxll5         0.235        0.144
-#> 8       ecxwb1         0.696        0.796
-#> 9     ecxwb1p3         0.004        0.008
+#> 4  ecxhormebc4         0.021        0.016
+#> 5       ecxll3         0.025        0.021
+#> 6       ecxll4         0.000        0.004
+#> 7       ecxll5         0.205        0.105
+#> 8       ecxwb1         0.742        0.829
+#> 9     ecxwb1p3         0.003        0.008
 #> 10      ecxwb2         0.000        0.000
-#> 11    ecxwb2p3         0.003        0.003
-#> 12   nec3param         0.001        0.000
-#> 13   nec4param            NA        0.000
-#> 14    nechorme         0.000        0.000
+#> 11    ecxwb2p3         0.002        0.004
+#> 12   nec3param         0.001        0.001
+#> 13   nec4param         0.000        0.000
+#> 14    nechorme         0.000        0.001
 #> 15   nechorme4         0.000        0.000
 ```
 
@@ -1010,9 +1000,10 @@ the refit at a higher `adapt_delta` to
 `ecxexp`. After these refits the screen
 retained 15 equations
 (`ecxexp`, `nec3param`, `nec4param`, `nechorme`, `nechorme4`, `ecx4param`, `ecxwb1`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll5`, `ecxll4`, `ecxll3`, `ecxhormebc4` and `ecxflat`), against
-14 under the default priors. Under
-the regularising priors 15 of the retained
-equations had at least one cell with *k* at or above 0.7, and as in step 3 the
+15 under the default priors. Under
+the regularising priors
+all 15 retained equations
+had at least one cell with *k* at or above 0.7, and as in step 3 the
 weights of both sets are approximate. They sum to one within each set, and an
 equation absent from a set is `NA`.
 
@@ -1045,8 +1036,8 @@ prior_rule <- data.frame(
 prior_rule$minutes <- round(prior_rule$minutes, 1)
 prior_rule
 #>      prior_type retained refits minutes
-#> 1 uninformative       14      4    89.1
-#> 2  regularizing       15      1    37.6
+#> 1 uninformative       15      3    74.2
+#> 2  regularizing       15      1    37.0
 use_regular <- with(prior_rule, {
   if (retained[2] != retained[1]) {
     retained[2] > retained[1]
@@ -1062,7 +1053,7 @@ final_prior <- if (use_regular) "regularizing" else "uninformative"
 
 
 
-The screen retained 14 equations under the default priors and 15 under the regularising priors, so the analysis continues with the regularising priors. Whichever set the rule selects, the regularising priors needed 1 refit against 4 under the default priors, and 37.6 min of sampler time against 89.1. The times depend on the machine, as noted above.
+Both screens retained 15 equations, and the default priors needed 3 refits against 1 for the regularising priors, so the analysis continues with the regularising priors. The sampler took 74 min under the default priors and 37 min under the regularising priors, first run and refits together. The times depend on the machine, as noted above.
 
 The weights of the chosen set are used for the reported estimates, so the cells
 with Pareto *k* at or above 0.7 are now refitted exactly, which takes one refit
@@ -1086,23 +1077,23 @@ round_cols(weights_final)
 #> 1       ecxexp        0.000
 #> 2    nec3param        0.002
 #> 3    nec4param        0.000
-#> 4     nechorme        0.002
+#> 4     nechorme        0.001
 #> 5    nechorme4        0.000
 #> 6    ecx4param        0.001
-#> 7       ecxwb1        0.765
+#> 7       ecxwb1        0.752
 #> 8       ecxwb2        0.000
-#> 9     ecxwb1p3        0.005
-#> 10    ecxwb2p3        0.004
-#> 11      ecxll5        0.106
-#> 12      ecxll4        0.001
-#> 13      ecxll3        0.050
-#> 14 ecxhormebc4        0.063
+#> 9     ecxwb1p3        0.007
+#> 10    ecxwb2p3        0.008
+#> 11      ecxll5        0.145
+#> 12      ecxll4        0.002
+#> 13      ecxll3        0.060
+#> 14 ecxhormebc4        0.022
 #> 15     ecxflat        0.000
 best_final <- pull_best(screened_final)
 ```
 
 With the exact scores, `ecxwb1` has the highest weight
-(0.77).
+(0.75).
 
 # 5. Fit diagnostics
 
@@ -1124,17 +1115,17 @@ fitted with `disp("power")`.
 cf_power <- check_fit(best_final)
 cf_power[, c("group", "n", "obs_sd", "sim_sd", "sd_ratio", "ppp_sd", "control")]
 #>                 group n    obs_sd    sim_sd sd_ratio ppp_sd control
-#> 1              0.0055 4 22434.081 30492.290    0.736  0.732    TRUE
-#> 2  0.0369017711781889 4 37464.135 30830.194    1.215  0.334   FALSE
-#> 3  0.0665589995131451 4 54082.173 31358.456    1.725  0.104   FALSE
-#> 4    0.12761799902629 4 14890.359 31709.399    0.470  0.917   FALSE
-#> 5    0.24973599805258 4 33579.664 31380.593    1.070  0.444   FALSE
-#> 6   0.495716538948393 4 29708.262 26216.347    1.133  0.401   FALSE
-#> 7   0.987677620740019 4 22150.891 20703.973    1.070  0.444   FALSE
-#> 8    1.96811069863681 4 22479.608 18098.118    1.242  0.318   FALSE
-#> 9    3.93072139727361 4  2747.361  7653.628    0.359  0.963   FALSE
-#> 10   7.85594279454722 4  1387.255  1702.597    0.815  0.656   FALSE
-#> 11   15.7063855890944 4   817.993   569.450    1.436  0.286   FALSE
+#> 1              0.0055 4 22434.081 30816.511    0.728  0.733    TRUE
+#> 2  0.0369017711781889 4 37464.135 31029.162    1.207  0.343   FALSE
+#> 3  0.0665589995131451 4 54082.173 31457.655    1.719  0.114   FALSE
+#> 4    0.12761799902629 4 14890.359 31288.818    0.476  0.906   FALSE
+#> 5    0.24973599805258 4 33579.664 31960.412    1.051  0.462   FALSE
+#> 6   0.495716538948393 4 29708.262 27504.286    1.080  0.429   FALSE
+#> 7   0.987677620740019 4 22150.891 20219.595    1.096  0.426   FALSE
+#> 8    1.96811069863681 4 22479.608 18340.467    1.226  0.321   FALSE
+#> 9    3.93072139727361 4  2747.361  7626.581    0.360  0.949   FALSE
+#> 10   7.85594279454722 4  1387.255  1761.714    0.787  0.682   FALSE
+#> 11   15.7063855890944 4   817.993   580.969    1.408  0.295   FALSE
 ```
 
 
@@ -1144,10 +1135,9 @@ cf_power[, c("group", "n", "obs_sd", "sim_sd", "sd_ratio", "ppp_sd", "control")]
 predictive p-value of its standard deviation is outside [0.05, 0.95]. Here the
 ratio is between 0.36 and
 1.72, it is
-0.74 at the control, and 1 of the 11 concentrations is flagged (at 3.9 mg/L). With
-four wells at each concentration, a single flag is not by itself a reason to
-change the model, and the next section compares this fit with one that assumes
-a constant coefficient of variation.
+0.73 at the control, and no concentration is flagged.
+The control ratio is outside the 15% tolerance that `bnec()` and `summary()` apply (step 2), although the p-value at the control is within [0.05, 0.95]. The ratio is computed from the median of the simulated standard deviations, whereas the p-value is computed from their whole distribution, which is wide for groups of four wells. The next section compares this fit with one that assumes a
+constant coefficient of variation.
 
 ## The dispersion sub-model
 
@@ -1162,8 +1152,8 @@ usage*](example1.html).
 ``` r
 brms::fixef(pull_brmsfit(best_final))[c("c0_Intercept", "c1_Intercept"), ]
 #>               Estimate Est.Error      Q2.5     Q97.5
-#> c0_Intercept 5.0814799 0.2974875 4.4607948 5.6283859
-#> c1_Intercept 0.6724017 0.1271646 0.4446969 0.9551326
+#> c0_Intercept 5.0799150 0.3055918 4.4345752 5.6339461
+#> c1_Intercept 0.6691475 0.1228364 0.4517113 0.9306382
 ```
 
 `c1` is the exponent, and a value of zero corresponds to the constant-dispersion
@@ -1191,7 +1181,7 @@ c(r_squared = summary(obs_slope)$r.squared)
 
 
 The fit gives 0.67
-(0.44 to 0.96)
+(0.45 to 0.93)
 for `ecxwb1`, and the wells give
 0.65 (0.31 to
 1.00), so the two intervals
@@ -1239,11 +1229,13 @@ cf_const[, c("group", "n", "obs_sd", "sim_sd", "sd_ratio", "ppp_sd", "control")]
 
 
 With a constant `shape`, `ecxwb1`
-simulates about 4.1 times the spread observed at the control and about 3.3 times too little at 15.7 mg/L, and 4 of the
-11 concentrations are flagged, against 1
-with `disp("power")`. The control ratio is
+simulates about 4.1 times the spread observed at the control and about 3.3 times too little at 15.7 mg/L, and
+4 of the 11 concentrations
+are flagged, against
+none with
+`disp("power")`. The control ratio is
 0.24 with a constant `shape` and
-0.74 with the sub-model. Because the estimates use
+0.73 with the sub-model. Because the estimates use
 model averages, we also check each equation retained in the set used for
 inference:
 
@@ -1260,35 +1252,34 @@ scale_summary <- do.call(rbind, lapply(
 rownames(scale_summary) <- NULL
 round_cols(scale_summary)
 #>          model    wi ctrl_ratio n_flag
-#> 1    ecx4param 0.001      0.716      1
-#> 2       ecxexp 0.000      1.339      2
-#> 3      ecxflat 0.000      0.259      5
-#> 4  ecxhormebc4 0.063      0.716      0
-#> 5       ecxll3 0.050      0.739      1
-#> 6       ecxll4 0.001      0.729      1
-#> 7       ecxll5 0.106      0.735      1
-#> 8       ecxwb1 0.765      0.736      1
-#> 9     ecxwb1p3 0.005      0.776      1
-#> 10      ecxwb2 0.000      0.716      1
-#> 11    ecxwb2p3 0.004      0.728      1
-#> 12   nec3param 0.002      0.716      1
-#> 13   nec4param 0.000      0.696      1
-#> 14    nechorme 0.002      0.714      1
-#> 15   nechorme4 0.000      0.715      1
+#> 1    ecx4param 0.001      0.733      1
+#> 2       ecxexp 0.000      1.307      1
+#> 3      ecxflat 0.000      0.258      5
+#> 4  ecxhormebc4 0.022      0.718      0
+#> 5       ecxll3 0.060      0.733      1
+#> 6       ecxll4 0.002      0.721      1
+#> 7       ecxll5 0.145      0.738      0
+#> 8       ecxwb1 0.752      0.728      0
+#> 9     ecxwb1p3 0.007      0.768      1
+#> 10      ecxwb2 0.000      0.712      1
+#> 11    ecxwb2p3 0.008      0.708      1
+#> 12   nec3param 0.002      0.710      1
+#> 13   nec4param 0.000      0.716      1
+#> 14    nechorme 0.001      0.723      1
+#> 15   nechorme4 0.000      0.714      0
 ```
 
 The table gives, for each retained equation, its weight (`wi`), the ratio of
 observed to simulated standard deviation at the control (`ctrl_ratio`) and the
 number of concentrations flagged for spread (`n_flag`). The control ratio is
-0.26 to 1.34 across the
-15 equations, and
-2 of them have more than one flagged
-concentration.
+0.26 to 1.31 across the
+15 equations, and it is outside the 15% tolerance for each of them.
+Only `ecxflat` has more than one flagged concentration, and its model weight is below 0.001.
 
 `plot()` draws each statistic against its spread across datasets simulated from the fit (Figure 3),
 and takes both fits at once where a `model` column distinguishes the panels.
 Because the response falls from about
-504,000
+469,000
 relative light units at the control to about
 1,360 at
 its lowest, we put the display on a logarithmic scale, as on a linear scale the
@@ -1329,11 +1320,12 @@ wrong about the spread, which is the case described in the Overview.
 
 ## The influence of the priors
 
-Model averages over the default and regularising sets differ both in their
-priors and in the equations that passed the screen. To isolate the effect of the
-priors, we compare the estimates from the smooth (ECx) equations that passed
-under both prior sets, excluding `ecxflat`, and then compare the model average of
-the set used for inference with that of the other set. The weights of the
+Model averages over the default and regularising sets differ in their priors,
+and can also differ in the equations that passed the screen. In this run the two screens retained the same equations.
+To isolate the effect of the priors, we compare the estimates from the smooth
+(ECx) equations that passed under both prior sets, excluding `ecxflat`, and then
+compare the model average of the set used for inference with that of the other
+set. The weights of the
 common sets, and of the default set, are computed without exact refits,
 so they may be approximate (step 3).
 
@@ -1366,12 +1358,12 @@ prior_effect <- rbind(estimate_rows(common_default, "uninformative"),
 prior_effect <- prior_effect[order(prior_effect$estimate), ]
 round_cols(prior_effect)
 #>   estimate    prior_type   Q50  Q2.5 Q97.5
-#> 1     EC10 uninformative 0.296 0.177 0.910
-#> 4     EC10  regularizing 0.282 0.174 0.836
-#> 2     EC50 uninformative 1.501 1.186 2.014
-#> 5     EC50  regularizing 1.480 1.182 1.925
-#> 3     NSEC uninformative 0.357 0.127 1.082
-#> 6     NSEC  regularizing 0.294 0.101 0.970
+#> 1     EC10 uninformative 0.292 0.175 0.856
+#> 4     EC10  regularizing 0.278 0.170 0.849
+#> 2     EC50 uninformative 1.496 1.176 1.981
+#> 5     EC50  regularizing 1.479 1.178 1.920
+#> 3     NSEC uninformative 0.333 0.116 1.020
+#> 6     NSEC  regularizing 0.269 0.075 0.987
 ```
 
 
@@ -1379,16 +1371,14 @@ round_cols(prior_effect)
 Each pair of rows estimates one quantity from the common set
 (`ecxexp`, `ecxll5`, `ecx4param`, `ecxwb1`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll4`, `ecxll3` and `ecxhormebc4`), fitted to identical observations, so the
 difference between rows can be attributed to the priors within those equations.
-The median NSEC is 0.357 mg/L under
-the default priors and 0.294 mg/L
+The median NSEC is 0.333 mg/L under
+the default priors and 0.269 mg/L
 under the regularising priors, and the median EC50 is
-1.501 and
-1.480 mg/L. The width of the NSEC
-interval is 0.954 and
-0.869 mg/L. Where an
-interval is narrower under the regularising priors, the difference may reflect
-their stronger assumptions as well as information from the data, and cannot be
-presented as precision supplied solely by the experiment.
+1.496 and
+1.479 mg/L. The interval widths of the
+EC10, EC50 and NSEC are 0.682, 0.805 and 0.904 mg/L under the
+default priors, and 0.679, 0.742 and 0.912 mg/L under the
+regularising priors. The EC10 and EC50 intervals are narrower under the regularising priors, and such a difference may reflect the stronger assumptions of those priors as well as information from the data, so it cannot be presented as precision supplied solely by the experiment.
 
 ## The final model-averaged fit
 
@@ -1426,20 +1416,20 @@ zinc_estimates <- rbind(
 )[, c("Q50", "Q2.5", "Q97.5")]
 round(zinc_estimates, 4)
 #>         Q50   Q2.5  Q97.5
-#> EC10 0.2858 0.1755 0.9450
-#> EC50 1.4920 1.1876 2.0077
-#> NSEC 0.2991 0.1005 1.0759
+#> EC10 0.2854 0.1734 0.9364
+#> EC50 1.4899 1.1851 1.9727
+#> NSEC 0.2792 0.0836 1.0593
 ```
 
-The model-averaged EC10 is 0.286
-mg/L (0.175 to
-0.945), the EC50 is
-1.492 mg/L
-(1.188 to
-2.008), and the NSEC is
-0.299 mg/L
-(0.100 to
-1.076). The ECx values use the
+The model-averaged EC10 is 0.285
+mg/L (0.173 to
+0.936), the EC50 is
+1.490 mg/L
+(1.185 to
+1.973), and the NSEC is
+0.279 mg/L
+(0.084 to
+1.059). The ECx values use the
 default absolute response scale, and `type = "range"` would instead measure the
 decline between the fitted upper and lower response levels. A flat equation may
 have no ECx crossing within the tested range, in which case the messages and
@@ -1448,14 +1438,13 @@ warnings above report how many draws were censored.
 
 
 The model average over the default set gives an EC10 of
-0.296, an EC50 of
-1.502 and an NSEC of
-0.353 mg/L
-(0.127 to
-1.066), so the choice of priors
-changes the median EC10 by 3 per cent, the median EC50 by
-1 per cent and the median NSEC by 18
-per cent. That comparison includes any difference between the equations the two
+0.290, an EC50 of
+1.493 and an NSEC of
+0.331 mg/L
+(0.120 to
+1.003), so the choice of priors
+changes the median EC10 by 2 per cent, the median EC50 by less than 1 per cent and the median NSEC by 18 per cent.
+That comparison includes any difference between the equations the two
 screens retained, as well as the priors.
 
 ## The dispersion structure and the estimates
@@ -1474,10 +1463,10 @@ dispersion_estimates <- rbind(
 )[, c("Q50", "Q2.5", "Q97.5")]
 round(dispersion_estimates, 4)
 #>                  Q50   Q2.5  Q97.5
-#> power_NSEC    0.2759 0.0871 0.4183
-#> constant_NSEC 0.3034 0.0824 0.4766
-#> power_EC10    0.2672 0.1753 0.3902
-#> constant_EC10 0.2672 0.1725 0.3990
+#> power_NSEC    0.2535 0.0719 0.3988
+#> constant_NSEC 0.3034 0.0826 0.4766
+#> power_EC10    0.2677 0.1732 0.3940
+#> constant_EC10 0.2672 0.1724 0.3990
 ```
 
 
@@ -1492,32 +1481,32 @@ control_posterior <- rbind(power = control_reference(best_final),
                            constant = control_reference(fit_const))
 round(control_posterior, 4)
 #>                sd     cv reference_share
-#> power    22342.74 0.0446          0.8949
+#> power    20924.45 0.0418          0.9033
 #> constant 26947.59 0.0536          0.8830
 ```
 
 
 
 For `ecxwb1` the median *NSEC* is
-0.276 mg/L with the sub-model and
+0.253 mg/L with the sub-model and
 0.303 mg/L with a constant `shape`. The difference
 arises through the quantity from which `nsec()` reads its reference, which is
 the posterior of the control mean with any group-level deviation excluded. This
-posterior is 1.2 times as wide with a constant
+posterior is 1.3 times as wide with a constant
 `shape` as with the sub-model. Because `nsec()` sets its reference at a lower
 quantile of it, the reference is at
-0.89 of the
+0.90 of the
 control mean with the sub-model, against
 0.88 with a
-constant `shape`. A reference placed lower is crossed further along the curve, so the constant-dispersion fit returns the *less* protective figure, and nothing in its sampler diagnostics indicates this.
+constant `shape`. A reference placed lower is crossed further along the curve, so the constant-dispersion fit returns the *less* protective figure. Sampler diagnostics measure how well the posterior was explored, not the spread a model simulates, so they do not detect this.
 
-The EC10 is 0.267 mg/L
+The EC10 is 0.268 mg/L
 with the sub-model and
 0.267 mg/L with a
 constant `shape`, with interval widths of
-0.215
+0.221
 and
-0.226
+0.227
 mg/L. Because the EC10 is measured at a fixed fraction of the control mean, and
 not at a quantile of its posterior, the variance assumption affects it through
 the precision of the curve, and not through the placement of its reference. This
@@ -1556,11 +1545,11 @@ the package's default (uninformative) priors. Each equation was fitted with four
 chains of 10,000 iterations, of which the first 8,000 were discarded as warmup.
 Equations were excluded where the maximum R-hat exceeded 1.01 or the minimum
 bulk or tail effective sample size was below 400 [@Vehtari2021], or where more
-than ten divergent transitions occurred; an equation that failed only on R-hat
+than 0.125% of the retained draws were divergent transitions; an equation that failed only on R-hat
 or effective sample size was first refitted with twice the number of
-iterations, and one with more than ten divergent transitions with a target
+iterations, and one with more than 0.125% divergent draws with a target
 acceptance rate (`adapt_delta`) of 0.99, or 0.999 where its first fit had
-already used 0.99 (S3). Because equations still failed after these refits, the candidate set was refitted with the
+already used 0.99 (S3). The candidate set was refitted with the
 package's regularising priors, which are narrower and centre the upper and lower
 response levels on the mean response at the lowest and highest concentrations,
 and screened in the same way. The prior set whose screen retained more equations
@@ -1593,37 +1582,34 @@ relative light units in the controls, rose to
 four wells at a concentration was 0.048 at the control
 and reached 0.603 at
 15.7 mg/L (S1).
-Under the default priors 11 of the 15 candidate equations passed the sampler screen on the first run and 14 after 4 refits (S3); under the regularising priors 14 passed on the first run and 15 after 1 refit (S4). The sampler took 89.1 min under the default priors and 37.6 min under the regularising priors, first run and refits together. The analysis therefore used the regularising priors, under which `ecxwb1` had the highest weight (0.77; S4).
+Under the default priors 12 of the 15 candidate equations passed the sampler screen on the first run and 15 after 3 refits (S3); under the regularising priors 14 passed on the first run and 15 after 1 refit (S4). The sampler took 74 min under the default priors and 37 min under the regularising priors, first run and refits together. The analysis therefore used the regularising priors, under which `ecxwb1` had the highest weight (0.75; S4).
 
-With the dispersion sub-model, the ratio of observed to simulated standard deviation for that equation was 0.74 at the control and 1 of 11 concentrations were flagged by the posterior predictive p-value of the standard deviation; with a constant shape parameter the ratio was 0.24 and 4 concentrations were flagged. The estimated exponent of the sub-model was 0.67 (95% CI 0.44–0.96), against 0.65 (0.31–1.00) estimated from the wells without a fitted curve (S5). The modelled concentrations that reduced luminescence by 10% and
+With the dispersion sub-model, the ratio of observed to simulated standard deviation for that equation was 0.73 at the control and no concentration was flagged by the posterior predictive p-value of the standard deviation; with a constant shape parameter the ratio was 0.24 and 4 concentrations were flagged. The estimated exponent of the sub-model was 0.67 (95% CI 0.45–0.93), against 0.65 (0.31–1.00) estimated from the wells without a fitted curve (S5). The modelled concentrations that reduced luminescence by 10% and
 50% (EC10 and EC50) were
-0.286 (95% CI
-0.175–0.945)
-and 1.492
-(1.188–2.008)
+0.285 (95% CI
+0.173–0.936)
+and 1.490
+(1.185–1.973)
 mg/L, respectively, and the NSEC was
-0.299
-(0.100–1.076)
+0.279
+(0.084–1.059)
 mg/L (Table S6). The model average under the default priors gave a
-median NSEC of 0.353 mg/L, and
+median NSEC of 0.331 mg/L, and
 for the smooth equations that passed under both prior sets
 (`ecxexp`, `ecxll5`, `ecx4param`, `ecxwb1`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll4`, `ecxll3` and `ecxhormebc4`) the median NSEC was
-0.357 mg/L under the default priors
-and 0.294 mg/L under the regularising
+0.333 mg/L under the default priors
+and 0.269 mg/L under the regularising
 priors (S6).
 
 # Summary
 
 
 
-The sampler screen was applied to the candidate set under each prior set. After
-the refits of step 3 it removed 1 of the
-15 fitted equations under the default priors and
-0 of 15 under
-the regularising priors. Which equations fail cannot be predicted before the
-screen is run, so the equations removed, and the reasons, should be reported for
-each fit; a prior choice that reduces failures in one equation may increase them
-in another.
+The sampler screen was applied to the candidate set under each prior set.
+After the refits it removed no equation under either prior set, although 3 of the 15 fitted equations under the default priors and 1 of the 15 fitted equations under the regularising priors failed on the first run. Which equations fail cannot be predicted before the screen is
+run, so the equations that fail, the refits applied to them and any equations
+removed, with the reasons, should be reported for each fit; a prior choice that
+reduces failures in one equation may increase them in another.
 
 The diagnostic table separates inadequate effective sample size from divergent
 transitions, and both from a failure to fit. A longer run may resolve an
@@ -1631,9 +1617,9 @@ ESS-only failure, whereas divergences call for examining posterior geometry,
 priors and parameterisation. An equation that does not fit has no diagnostics,
 so none of the refits of step 3 applies to it, and a change of priors is the
 remedy available. On this plate the regularising priors needed
-1 refits against 4 under the
-default priors, and 37.6 min of sampler time against
-89.1, and the rule of step 4 selected the
+1 refit against 3 under
+the default priors, and 37 min of sampler time against
+74, and the rule of step 4 selected the
 regularising priors. Excluding an equation at the stated cutoff is an
 analysis decision that should be reported.
 
@@ -1642,11 +1628,13 @@ plate the coefficient of variation among the wells rose from
 0.048 at the control to
 0.603, and the highest-weighted equation refitted
 with a constant `shape` simulates about 4.1 times the spread observed at the control. With `disp("power")`,
-1 concentrations were flagged for spread in that
+no concentration
+was flagged for spread in that
 equation against 4 with a constant `shape`, and its
-*NSEC* was 0.276 mg/L against
-0.303 mg/L. A fit can therefore pass the checks the
-sampler screen applies and still simulate the wrong spread.
+*NSEC* was 0.253 mg/L against
+0.303 mg/L. The sampler screen does not detect this,
+because its checks measure how well the posterior was explored, not the spread
+a model simulates.
 
 Several decisions made around the fits also determine the estimates: the family
 was chosen on the support of the response, the dispersion structure on the

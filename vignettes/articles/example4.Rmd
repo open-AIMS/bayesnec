@@ -183,31 +183,30 @@ discarding its fits for the other six.
 ``` r
 fits_herb <- screen_models(fits_herb, group_action = "per_level")
 #> Screening level "ametryn".
-#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
-#> Screening level "atrazine".
 #> Dropping 1 of 12 candidate models that failed the sampler screen:
-#>   -  ecxll5: Rhat 1.01, 37 divergent transitions
+#>   -  ecxll5: 13 divergent transitions (0.16% of 8000 draws)
 #> Fitted models are: nec3param nec4param ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat
-#> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 6.91: those draws keep their rank in it and are given no value.
+#> The ecxflat NSEC is censored above 5.7, the upper bound of the prediction range: 7920 of 8000 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.
+#> Screening level "atrazine".
+#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 #> Screening level "diuron".
-#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 #> Screening level "hexazinone".
-#> All 11 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 #> Screening level "irgarol".
-#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 #> Screening level "simazine".
-#> Dropping 2 of 12 candidate models that failed the sampler screen:
-#>   -  ecxwb2: 12 divergent transitions
-#>   -  ecxll5: Rhat 1.029, ESS 35.5, 147 divergent transitions
-#> Fitted models are: nec3param nec4param ecxexp ecx4param ecxwb1 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat
-#> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 5.7: those draws keep their rank in it and are given no value.
+#> Dropping 1 of 12 candidate models that failed the sampler screen:
+#>   -  ecxll5: 50 divergent transitions (0.62% of 8000 draws)
+#> Fitted models are: nec3param nec4param ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat
+#> The ecxflat NSEC is censored above 5.7, the upper bound of the prediction range: 7920 of 8000 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.
 #> Screening level "tebuthiuron".
-#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> All 12 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 ```
 
 
 
-The screen removes `ecxll5` for atrazine and simazine, and `ecxwb2` for simazine (the messages above give the criterion each failed), so each herbicide keeps 10, 11 or 12 equations of
+The screen removes `ecxll5` for ametryn and simazine (the messages above give the criterion each failed), so each herbicide keeps 11 or 12 equations of
 `"decline"`.
 
 `summary()` on a `bayesnecgroupfit` prints a full summary for each level, which
@@ -242,9 +241,9 @@ ggplot(herb_wi, aes(x = herbicide, y = equation, fill = wi)) +
 
 
 
-The herbicides differ in which equations describe them. For example, tebuthiuron puts 0.52 of its weight on `ecxwb2p3`, which receives no more than 0.12 for any other herbicide, and atrazine puts 0.63 of its weight on `ecxwb1`, which receives no more than 0.28 for any other herbicide.
+The herbicides differ in which equations describe them. For example, tebuthiuron puts 0.52 of its weight on `ecxwb2p3`, which receives no more than 0.11 for any other herbicide, and ametryn puts 0.40 of its weight on `ecx4param`, which receives no more than 0.22 for any other herbicide.
 The number of equations given a weight of 0.05 or more (the labelled cells of Figure 2) is
-3 for ametryn, atrazine and tebuthiuron, 4 for hexazinone and irgarol, and 5 for diuron and simazine. No herbicide gives `nec3param` or `nec4param` a weight of 0.05 or more. This suggests that fitting the levels
+3 for ametryn and tebuthiuron, 4 for atrazine, hexazinone and irgarol, and 5 for diuron and simazine. No herbicide gives `nec3param` or `nec4param` a weight of 0.05 or more. This suggests that fitting the levels
 separately is appropriate here, because the curve they would be shrunk towards
 is not one the data agree on.
 
@@ -275,7 +274,7 @@ N(S)EC (grey lines, the median and 95% credible interval) at or a little before
 the concentration where the points leave the control level. The N(S)EC is the
 model-averaged no-effect estimate, based mainly on the NEC where threshold
 equations receive most of the weight and on the NSEC where smooth equations do.
-The threshold equations receive a total weight of at most 0.06 for any herbicide here, so the N(S)EC of each is in effect an NSEC.
+The threshold equations receive a total weight of at most 0.08 for any herbicide here, so the N(S)EC of each is in effect an NSEC.
 The response axis is shared and the concentration axis is not, so the panels
 are comparable in level but not in position. The seven curves have a similar
 shape and are located at different concentrations, which suggests that what separates the herbicides is where the curve falls, more
@@ -333,18 +332,18 @@ herb_sum <- data.frame(
 herb_sum[, c("model", "median_text", "lower_text", "upper_text",
              "n_below", "n_above")]
 #>                   model median_text lower_text upper_text n_below n_above
-#> irgarol         irgarol       0.134      0.106      0.177       0       0
-#> diuron           diuron       0.152       0.11      0.195       0       0
-#> ametryn         ametryn       0.191      0.119      0.626       0       0
-#> hexazinone   hexazinone        0.62       0.24       1.62       0       0
-#> atrazine       atrazine        1.12      0.309       2.57       0       0
-#> simazine       simazine        4.24       0.97       10.8       0       0
-#> tebuthiuron tebuthiuron        10.6       4.23       13.7       0       0
+#> irgarol         irgarol       0.133      0.106      0.177       0       0
+#> diuron           diuron       0.151      0.109      0.194       0       0
+#> ametryn         ametryn       0.189      0.118      0.637       0       0
+#> hexazinone   hexazinone       0.624      0.238       1.62       0       0
+#> atrazine       atrazine        1.18      0.328       2.43       0       0
+#> simazine       simazine        4.22       1.06         11       0       0
+#> tebuthiuron tebuthiuron        10.6       4.22       13.6       0       0
 ```
 
 
 
-The N(S)EC estimates span a factor of about 79, from irgarol at 0.134 µg/L (0.106–0.177) and diuron at 0.152 (0.11–0.195), through ametryn at 0.191, hexazinone at 0.62 and atrazine at 1.12, to simazine at 4.24 and tebuthiuron at 10.6 (4.23–13.7). The densities in Figure 4 use finite draws only. Across the seven
+The N(S)EC estimates span a factor of about 79, from irgarol at 0.133 µg/L (0.106–0.177) and diuron at 0.151 (0.109–0.194), through ametryn at 0.189, hexazinone at 0.624 and atrazine at 1.18, to simazine at 4.22 and tebuthiuron at 10.6 (4.22–13.6). The densities in Figure 4 use finite draws only. Across the seven
 herbicides, 0 draws lie below and
 0 lie above their prediction ranges.
 
@@ -370,9 +369,9 @@ ggplot(data = herb_post, mapping = aes(x = value)) +
 
 
 
-Figure 4 is the display shown in Figure 11 of @fisher2024. Irgarol and diuron, the most potent of the herbicides, overlap substantially: their intervals run from 0.106 to 0.177 and from 0.11 to 0.195 µg/L. The
-posteriors also differ in width as much as in position. For example, the interval for irgarol spans a factor of 1.7 from end to end and that for diuron a factor of 1.8, against 11.1 for simazine and 8.3 for atrazine.
- The posteriors of ametryn, atrazine, hexazinone, simazine and tebuthiuron have a second mode, near 0.62, 1.7, 0.61, 10 and 7.4 µg/L respectively. A model-averaged posterior is a mixture, and an equation with
+Figure 4 is the display shown in Figure 11 of @fisher2024. Irgarol and diuron, the most potent of the herbicides, overlap substantially: their intervals run from 0.106 to 0.177 and from 0.109 to 0.194 µg/L. The
+posteriors also differ in width as much as in position. For example, the interval for irgarol spans a factor of 1.7 from end to end and that for diuron a factor of 1.8, against 10.4 for simazine and 7.4 for atrazine.
+ The posteriors of ametryn, hexazinone, simazine and tebuthiuron have a second mode, near 0.62, 1.5, 11 and 7.2 µg/L respectively. A model-averaged posterior is a mixture, and an equation with
 little weight that places its threshold elsewhere can appear as a second mode
 or a long tail, without changing the median.
 
@@ -384,37 +383,37 @@ near 0.5 does not.
 ``` r
 cmp_herb$prob_diff
 #>                comparison     prob prob_lower prob_upper censored_first censored_second
-#> 1        ametryn-atrazine 0.020000   0.020000   0.020000              0               0
-#> 2          ametryn-diuron 0.833750   0.833750   0.833750              0               0
-#> 3      ametryn-hexazinone 0.045875   0.045875   0.045875              0               0
-#> 4         ametryn-irgarol 0.913500   0.913500   0.913500              0               0
-#> 5        ametryn-simazine 0.010000   0.010000   0.010000              0               0
-#> 6     ametryn-tebuthiuron 0.009875   0.009875   0.009875              0               0
-#> 7         atrazine-diuron 0.987750   0.987750   0.987750              0               0
-#> 8     atrazine-hexazinone 0.815250   0.815250   0.815250              0               0
-#> 9        atrazine-irgarol 0.988125   0.988125   0.988125              0               0
-#> 10      atrazine-simazine 0.042875   0.042875   0.042875              0               0
-#> 11   atrazine-tebuthiuron 0.011250   0.011250   0.011250              0               0
-#> 12      diuron-hexazinone 0.015250   0.015250   0.015250              0               0
-#> 13         diuron-irgarol 0.721500   0.721500   0.721500              0               0
-#> 14        diuron-simazine 0.009875   0.009875   0.009875              0               0
-#> 15     diuron-tebuthiuron 0.010125   0.010125   0.010125              0               0
-#> 16     hexazinone-irgarol 0.986250   0.986250   0.986250              0               0
-#> 17    hexazinone-simazine 0.020750   0.020750   0.020750              0               0
-#> 18 hexazinone-tebuthiuron 0.010000   0.010000   0.010000              0               0
-#> 19       irgarol-simazine 0.009250   0.009250   0.009250              0               0
-#> 20    irgarol-tebuthiuron 0.010125   0.010125   0.010125              0               0
-#> 21   simazine-tebuthiuron 0.070125   0.070125   0.070125              0               0
+#> 1        ametryn-atrazine 0.022000   0.022000   0.022000              0               0
+#> 2          ametryn-diuron 0.826500   0.826500   0.826500              0               0
+#> 3      ametryn-hexazinone 0.059375   0.059375   0.059375              0               0
+#> 4         ametryn-irgarol 0.913625   0.913625   0.913625              0               0
+#> 5        ametryn-simazine 0.008875   0.008875   0.008875              0               0
+#> 6     ametryn-tebuthiuron 0.011000   0.011000   0.011000              0               0
+#> 7         atrazine-diuron 0.987875   0.987875   0.987875              0               0
+#> 8     atrazine-hexazinone 0.821750   0.821750   0.821750              0               0
+#> 9        atrazine-irgarol 0.988500   0.988500   0.988500              0               0
+#> 10      atrazine-simazine 0.041000   0.041000   0.041000              0               0
+#> 11   atrazine-tebuthiuron 0.012000   0.012000   0.012000              0               0
+#> 12      diuron-hexazinone 0.014000   0.014000   0.014000              0               0
+#> 13         diuron-irgarol 0.727875   0.727875   0.727875              0               0
+#> 14        diuron-simazine 0.008500   0.008500   0.008500              0               0
+#> 15     diuron-tebuthiuron 0.011125   0.011125   0.011125              0               0
+#> 16     hexazinone-irgarol 0.987500   0.987500   0.987500              0               0
+#> 17    hexazinone-simazine 0.019125   0.019125   0.019125              0               0
+#> 18 hexazinone-tebuthiuron 0.011250   0.011250   0.011250              0               0
+#> 19       irgarol-simazine 0.008250   0.008250   0.008250              0               0
+#> 20    irgarol-tebuthiuron 0.011250   0.011250   0.011250              0               0
+#> 21   simazine-tebuthiuron 0.071875   0.071875   0.071875              0               0
 ```
 
 
 
 Of the 21 pairs,
-16 have a probability below
+15 have a probability below
 0.05 or above 0.95. For example, the probability that irgarol has the higher
-N(S)EC is 0.009 against simazine
-and 0.010 against tebuthiuron.
-The least separated pair is diuron and irgarol at 0.722, the most potent of the set, followed by atrazine and hexazinone at 0.815, ametryn and diuron at 0.834, ametryn and irgarol at 0.913, and simazine and tebuthiuron at 0.070.
+N(S)EC is 0.008 against simazine
+and 0.011 against tebuthiuron.
+The least separated pair is diuron and irgarol at 0.728, the most potent of the set, followed by atrazine and hexazinone at 0.822, ametryn and diuron at 0.827, ametryn and irgarol at 0.914, simazine and tebuthiuron at 0.072, and ametryn and hexazinone at 0.059.
 
 The N(S)EC is a no-effect estimate, and it is not what @jones2003 report. They
 report EC50 values (the concentration at which yield is halved), so the
@@ -424,14 +423,14 @@ comparison with the source study uses `ecx()`.
 ``` r
 herb_ec50 <- ecx(fits_herb, ecx_val = 50)
 herb_ec50
-#>         level         Q50        Q2.5      Q97.5 bound_Q50 bound_Q2.5 bound_Q97.5
-#> 1     ametryn   1.4524595   1.2938367   1.604597                                 
-#> 2    atrazine  39.4060362  34.9083022  44.275919                                 
-#> 3      diuron   2.0397216   1.9017451   2.186949                                 
-#> 4  hexazinone   7.3835220   6.7267880   8.040863                                 
-#> 5     irgarol   0.5388153   0.4795933   0.594978                                 
-#> 6    simazine 124.0694298 112.7585670 136.265376                                 
-#> 7 tebuthiuron  90.4174854  84.5744460  95.355004
+#>         level         Q50        Q2.5       Q97.5 bound_Q50 bound_Q2.5 bound_Q97.5
+#> 1     ametryn   1.4297387   1.2855336   1.5765309                                 
+#> 2    atrazine  39.3769224  34.8747478  44.1240880                                 
+#> 3      diuron   2.0415296   1.9020617   2.1893564                                 
+#> 4  hexazinone   7.3754111   6.7229237   8.0276627                                 
+#> 5     irgarol   0.5377536   0.4778475   0.5949797                                 
+#> 6    simazine 124.1147939 112.8424759 136.2068731                                 
+#> 7 tebuthiuron  90.3780778  84.5185489  95.2745822
 ```
 
 
@@ -441,7 +440,7 @@ diuron, 8.8 for hexazinone, 45 for atrazine, 150 for simazine and 175 for
 tebuthiuron. For six of the seven, the published value is between 13 and 30 per cent above the one here, and both studies rank them in one order. Tebuthiuron is the exception, at 52 per cent of the published value, and it is also the herbicide whose order differs: here it is more toxic than simazine, whereas in the source study it is less so. The published and fitted
 estimates were derived differently. @jones2003 interpolated linearly between
 the tested concentrations (in ToxCalc 5.0), while the values above are a model
-average over 10, 11 or 12 fitted curves. Linear interpolation across a
+average over 11 or 12 fitted curves. Linear interpolation across a
 log-spaced series follows the chord of a curve that is concave over that
 interval, which places the half-effect concentration higher than a fitted curve
 would, and this may explain why the published value is higher for all seven herbicides. Nothing in these data indicates which estimate is closer to the truth for tebuthiuron.
@@ -470,13 +469,13 @@ and not as a guideline value.
 exceed_herb <- exceedance(fits_herb, threshold = 0.43)
 exceed_herb
 #>         level threshold     prob prob_lower prob_upper n_above n_below n_draws
-#> 1     ametryn      0.43 0.059625   0.059625   0.059625       0       0    8000
-#> 2    atrazine      0.43 0.956250   0.956250   0.956250       0       0    8000
+#> 1     ametryn      0.43 0.084250   0.084250   0.084250       0       0    8000
+#> 2    atrazine      0.43 0.962000   0.962000   0.962000       0       0    8000
 #> 3      diuron      0.43 0.000000   0.000000   0.000000       0       0    8000
-#> 4  hexazinone      0.43 0.870500   0.870500   0.870500       0       0    8000
+#> 4  hexazinone      0.43 0.865750   0.865750   0.865750       0       0    8000
 #> 5     irgarol      0.43 0.000000   0.000000   0.000000       0       0    8000
-#> 6    simazine      0.43 0.986625   0.986625   0.986625       0       0    8000
-#> 7 tebuthiuron      0.43 0.989875   0.989875   0.989875       0       0    8000
+#> 6    simazine      0.43 0.988625   0.988625   0.988625       0       0    8000
+#> 7 tebuthiuron      0.43 0.988750   0.988750   0.988750       0       0    8000
 ```
 
 
@@ -488,7 +487,7 @@ default is the scale on which concentration was recorded (see the `xform`
 argument in `?exceedance`), so 0.43 is in µg/L although the fits
 model log concentration.
 
-The probability that the N(S)EC exceeds 0.43 µg/L is below 0.05 for diuron and irgarol, between 0.05 and 0.95 for ametryn (0.060) and hexazinone (0.871), and above 0.95 for atrazine, simazine and tebuthiuron. For diuron, the herbicide for which the guideline value was
+The probability that the N(S)EC exceeds 0.43 µg/L is below 0.05 for diuron and irgarol, between 0.05 and 0.95 for ametryn (0.084) and hexazinone (0.866), and above 0.95 for atrazine, simazine and tebuthiuron. For diuron, the herbicide for which the guideline value was
 derived, the probability is 0.000, which indicates that its N(S)EC
 is very likely below the guideline value. `prob_lower` and `prob_upper` are equal to `prob` for each herbicide, because 0.43 µg/L is within the range of concentrations at which each herbicide was tested, and so a draw censored beyond that range (counted in `n_above` and `n_below`) is known to be on one side of the threshold (see *Censored draws* in `?exceedance`).
 
@@ -618,30 +617,30 @@ fits_yield <- bnec_group(
 fits_colour <- screen_models(fits_colour, group_action = "per_level")
 #> Screening level "2018".
 #> Dropping 1 of 4 candidate models that failed the sampler screen:
-#>   -  ecxwb2p3: 72 divergent transitions
+#>   -  ecxwb2p3: 70 divergent transitions (0.88% of 8000 draws)
 #> Fitted models are: nec3param ecxll3 ecxwb1p3
 #> Screening level "2050".
-#> Dropping 2 of 4 candidate models that failed the sampler screen:
-#>   -  nec3param: ESS 237.4
-#>   -  ecxwb2p3: Rhat 1.019, ESS 63.4
-#> Fitted models are: ecxll3 ecxwb1p3
+#> All 4 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 #> Screening level "2100".
-#> All 4 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> Dropping 1 of 4 candidate models that failed the sampler screen:
+#>   -  nec3param: ESS 393.3
+#> Fitted models are: ecxll3 ecxwb1p3 ecxwb2p3
+#> The leave-one-group-out score has Pareto k at or above 0.7 for 1 of 15 levels of chamber in ecxwb1p3 (weight 0.39); 1 of 15 levels of chamber in ecxll3 (weight 0.33); 1 of 15 levels of chamber in ecxwb2p3 (weight 0.28). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
 fits_yield <- screen_models(fits_yield, group_action = "per_level")
 #> Screening level "2018".
 #> Dropping 1 of 4 candidate models that failed the sampler screen:
-#>   -  nec3param: Rhat 1.016
+#>   -  nec3param: Rhat 1.014
 #> Fitted models are: ecxll3 ecxwb1p3 ecxwb2p3
-#> The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 18 levels of chamber in ecxll3 (weight 0.75); 2 of 18 levels of chamber in ecxwb2p3 (weight 0.25). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
+#> The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 18 levels of chamber in ecxll3 (weight 0.76); 1 of 18 levels of chamber in ecxwb2p3 (weight 0.24). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
 #> Screening level "2050".
-#> All 4 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> All 4 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 #> Screening level "2100".
-#> All 4 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergences <= 10).
+#> All 4 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 ```
 
 
 
-The screen removes `ecxwb2p3` from the 2018 colour fit, `nec3param` and `ecxwb2p3` from the 2050 colour fit and `nec3param` from the 2018 yield fit, and the messages above give the criterion
+The screen removes `ecxwb2p3` from the 2018 colour fit, `nec3param` from the 2100 colour fit and `nec3param` from the 2018 yield fit, and the messages above give the criterion
 that each failed. Where the leave-one-group-out score has a Pareto *k* at or above
 0.7 for a chamber, the messages also name the equation, and the contribution of
 that chamber to the model weights is approximate.
@@ -698,12 +697,12 @@ coral_probs <- bind_rows(lapply(cmp_coral, function(cmps) {
 }), .id = "endpoint")
 coral_probs
 #>   endpoint comparison     EC50     EC10   N(S)EC
-#> 1   colour  2018-2050 0.885000 0.975000 0.975500
-#> 2   colour  2018-2100 0.997625 0.996125 0.986000
-#> 3   colour  2050-2100 0.993250 0.874750 0.688375
-#> 4    yield  2018-2050 0.423750 0.847500 0.843000
-#> 5    yield  2018-2100 0.360750 0.792125 0.891875
-#> 6    yield  2050-2100 0.427000 0.178625 0.291125
+#> 1   colour  2018-2050 0.935375 0.978125 0.969125
+#> 2   colour  2018-2100 0.998750 0.998625 0.989375
+#> 3   colour  2050-2100 0.977875 0.957375 0.848625
+#> 4    yield  2018-2050 0.418375 0.833625 0.834875
+#> 5    yield  2018-2100 0.354875 0.778125 0.907500
+#> 6    yield  2050-2100 0.421500 0.190750 0.292250
 ```
 
 The posterior draws behind each probability are returned in `posterior_list`,
@@ -751,13 +750,13 @@ ggplot(data = coral_post, mapping = aes(x = value)) +
 </div>
 
 The six panels of Figure 6 omit draws beyond the prediction range:
-colour EC50: 0 below and 0 above; colour EC10: 0 below and 0 above; colour N(S)EC: 0 below and 0 above; yield EC50: 0 below and 0 above; yield EC10: 0 below and 0 above; yield N(S)EC: 0 below and 0 above.
+colour EC50: 0 below and 1 above; colour EC10: 0 below and 0 above; colour N(S)EC: 0 below and 0 above; yield EC50: 0 below and 0 above; yield EC10: 0 below and 0 above; yield N(S)EC: 0 below and 0 above.
 
 
 
 For the colour EC50 (top left panel of Figure 6), the probability that the 2018 estimate is
-the higher is 0.885 against the 2050
-scenario and 0.998 against the 2100
+the higher is 0.935 against the 2050
+scenario and 0.999 against the 2100
 scenario, where @flores2021 report 0.956 and 0.970. These could not be expected
 to match exactly, because our model differs from theirs in two respects. The
 fits here use four equations with three curve parameters, because the five
@@ -766,13 +765,13 @@ with four, whereas @flores2021 averaged over a larger set (their Table S2). The
 fits here also include a group-level term for chamber (`ogl(chamber)`), which
 @flores2021 did not fit. The EC50 values are also defined differently. The
 posterior medians are 7.9,
-5.9 and
+5.4 and
 3.5 µg/L for 2018, 2050 and 2100, against
 the values of 6.05, 4.99 and 4.86 µg/L that @flores2021 report. They measured
 each scenario against one reference response (halfway between the mean 2018
 control and the mean 2100 response at the highest concentration), whereas
 `ecx()` measures each scenario against its own control. The 95% credible
-interval of the 2018 EC50 is 5.2 to 9.5 µg/L, which
+interval of the 2018 EC50 is 5.3 to 9.5 µg/L, which
 probably reflects the colour design: under 2018 the mean colour at 2.9 µg/L is
 still at the control level, and the only higher concentration is 9.6 µg/L, so
 there are no observations within the range of concentrations where the 2018
@@ -780,19 +779,19 @@ response declines.
 
 For colour, the order of the scenarios by increasing posterior median is
 2100, 2050 and 2018 for all three estimates. Across the three estimates, the probability that the
-2018 estimate is the higher ranges from 0.885
-to 0.998 against the 2050 and 2100 scenarios.
+2018 estimate is the higher ranges from 0.935
+to 0.999 against the 2050 and 2100 scenarios.
 The 2018 posteriors are also wide for the EC10 and the N(S)EC (e.g. a 95%
 credible interval for the EC10 of 3 to 9.2 µg/L,
-against 1.7 to 4 µg/L for 2050), which is again
+against 1.8 to 3.9 µg/L for 2050), which is again
 likely to reflect the absence of observations between 2.9 and 9.6 µg/L.
 
 For yield, the EC50 posteriors of the three scenarios overlap almost completely
 (bottom left panel of Figure 6), with probabilities from
-0.36 to 0.43,
+0.35 to 0.42,
 which is consistent with the probabilities of 0.615 and 0.539 that @flores2021
 report for the yield EC50. None of the yield probabilities, for any of the three estimates, is below 0.05 or above 0.95. The model weights favour
-`ecxll3` under 2018 (0.75), and `ecxwb1p3` under 2050 and 2100 (0.83 and 1.00). The EC10 and the N(S)EC differ more between the scenarios than the EC50 does (e.g. a 95% credible interval for the N(S)EC of 0.16 to 0.77 µg/L under 2018, against 0.13 to 0.3 µg/L under 2100), although mean yield differs between scenarios by at most 0.014 at each concentration below 9.6 µg/L. The medians of both estimates are below 0.96 µg/L, where the only observations are at the control and 0.29 µg/L, and there the fitted curve follows the shape of the equation the weights favour. The difference is therefore likely to reflect that choice of equation, and it should not be read as an effect of climate from these data.
+`ecxll3` under 2018 (0.76), and `ecxwb1p3` under 2050 and 2100 (0.81 and 1.00). The EC10 and the N(S)EC differ more between the scenarios than the EC50 does (e.g. a 95% credible interval for the N(S)EC of 0.17 to 0.74 µg/L under 2018, against 0.13 to 0.3 µg/L under 2100), although mean yield differs between scenarios by at most 0.014 at each concentration below 9.6 µg/L. The medians of both estimates are below 0.96 µg/L, where the only observations are at the control and 0.29 µg/L, and there the fitted curve follows the shape of the equation the weights favour. The difference is therefore likely to reflect that choice of equation, and it should not be read as an effect of climate from these data.
 
 ## Comparing the fitted curves
 
@@ -808,12 +807,12 @@ cmp_colour_fit <- compare_posterior(fits_colour, comparison = "fitted",
                                     resolution = 200)
 head(cmp_colour_fit$posterior_data)
 #>   model         x  Estimate      Q2.5     Q97.5
-#> 1  2018 0.1000000 0.7261100 0.6933088 0.7575822
-#> 2  2018 0.1477387 0.7260974 0.6933087 0.7575821
-#> 3  2018 0.1954774 0.7260881 0.6933085 0.7575821
-#> 4  2018 0.2432161 0.7260670 0.6933081 0.7575821
-#> 5  2018 0.2909548 0.7260650 0.6933075 0.7575821
-#> 6  2018 0.3386935 0.7260633 0.6933064 0.7575363
+#> 1  2018 0.1000000 0.7258212 0.6943781 0.7573969
+#> 2  2018 0.1477387 0.7258210 0.6943781 0.7573969
+#> 3  2018 0.1954774 0.7258202 0.6943781 0.7573969
+#> 4  2018 0.2432161 0.7258189 0.6943781 0.7573969
+#> 5  2018 0.2909548 0.7258145 0.6943781 0.7573708
+#> 6  2018 0.3386935 0.7258110 0.6943781 0.7573708
 ```
 
 In the case of `comparison = "fitted"` the elements returned by
@@ -861,19 +860,19 @@ ggplot(data = cmp_colour_fit$prob_diff) +
 The fitted curves for the three scenarios (Figure 7) start at a similar colour
 (0.71 to
 0.73 at the control), and their medians
-fall 10 per cent below the control value in the order 2100 (1.4 µg/L), 2050 (2.4 µg/L) and 2018 (5.4 µg/L). The
+fall 10 per cent below the control value in the order 2100 (1.3 µg/L), 2050 (2.6 µg/L) and 2018 (5.4 µg/L). The
 band for 2018 is widest at 8.9 µg/L, which is again likely
 to reflect the absence of observations between 2.9 and 9.6 µg/L. The probability
 that the 2018 curve is the higher (Figure 8) first exceeds 0.9 at
-0.82 µg/L against the 2100 curve and at
-1.2 µg/L against the 2050 curve, and
+0.77 µg/L against the 2100 curve and at
+1.7 µg/L against the 2050 curve, and
 at the highest concentration it is
-0.996 and
-0.895, respectively. The
+0.995 and
+0.882, respectively. The
 2050 and 2100 curves are most clearly separated at
-6.2 µg/L (a probability of
-0.995), and the probability is
-0.981 at the highest concentration. This
+2.8 µg/L (a probability of
+0.991), and the probability is
+0.979 at the highest concentration. This
 suggests that the scenarios differ over the range of concentrations in which the
 colour response declines under at least one scenario.
 

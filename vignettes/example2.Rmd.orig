@@ -68,11 +68,12 @@ x <- seq(0, 10, length = 12)
 y <- make_ecx_data(x = x, bot = 0, top = 1, beta = 0.5, ec50 = 5)
 set.seed(333)
 df_ <- data.frame(x = rep(x, 15), y = rnorm(15 * length(x), y, 0.2))
-exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 2e3,
+exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 4e3,
+              control = list(adapt_delta = 0.99), seed = 333,
               cores = getOption("mc.cores", 1))
 ```
 
-Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file---doing so can be a useful way of fitting large model sets (ie `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
+Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We raise `adapt_delta` from its default of 0.8 to 0.99, which makes the sampler take smaller steps and so reduces the number of divergent transitions, and we pass `seed` so that the sampler, and therefore the diagnostics below, are the same each time the example is run. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file---doing so can be a useful way of fitting large model sets (ie `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
 
 Whenever the `model` argument of `crf` is a model set, or a concatenation of specific models, `bnec` will return an object of class `bayesmanecfit`.
 
@@ -94,7 +95,37 @@ exp_5$mod_stats
 
 We can obtain a neater summary of the model fit by using the `summary` method for a `bayesmanecfit` object. A list of fitted models, and model weights are provided. In addition, the model averaged no-effect estimate is reported, in this case as an N(S)EC. For this example the **nec4param** and **ecxwb2** models have the highest weights.
 
-All these model fits are satisfactory despite the relatively low number of iterations set in our example. The summary also gives the number of divergent transitions after warmup for each model, and would include a warning for any model with divergent transitions in more than 0.125% of its retained draws (the cutoff used by `check_sampling()`), which here is 2 of the 1,600 draws.
+```{r, include = FALSE}
+exp_5_sampling <- check_sampling(exp_5)
+n_draws <- brms::ndraws(pull_brmsfit(exp_5, exp_5$success_models[1]))
+n_failed <- sum(exp_5_sampling$failed)
+sampling_text <- if (n_failed == 0) {
+  paste0("All ", nrow(exp_5_sampling), " equations pass the sampler ",
+         "diagnostics that `check_sampling()` and `screen_models()`, described ",
+         "below, apply.")
+} else {
+  count_word <- c("One", "Two", "Three", "Four", "Five", "Six", "Seven",
+                  "Eight", "Nine")
+  paste0(if (n_failed < 10) count_word[n_failed] else n_failed, " of the ",
+         nrow(exp_5_sampling), " equations ",
+         if (n_failed == 1) "fails" else "fail", " at least one of the sampler ",
+         "diagnostics. The functions `check_sampling()` and `screen_models()`, ",
+         "described below, identify ",
+         if (n_failed == 1) "this equation and remove it" else
+           "these equations and remove them", " from the set.")
+}
+screen_text <- if (n_failed == 0) {
+  paste0("Here `screen_models()` dropped none of the ", nrow(exp_5_sampling),
+         " candidates.")
+} else {
+  paste0("Here `screen_models()` dropped ", n_failed, " of the ",
+         nrow(exp_5_sampling), " candidates, and its message names ",
+         if (n_failed == 1) "it" else "each of them", " and the diagnostic ",
+         if (n_failed == 1) "it" else "each", " failed.")
+}
+```
+
+The summary also gives the number of divergent transitions after warmup for each model, and includes a warning for any model with divergent transitions in more than 0.125% of its retained draws (the cutoff used by `check_sampling()`), which here is `r 0.00125 * n_draws` of the `r format(n_draws, big.mark = ",")` draws. `r sampling_text`
 
 ```{r}
 summary(exp_5)
@@ -115,10 +146,12 @@ autoplot(exp_5, model = exp_5$success_models, average = FALSE)
 
 Figure 3 shows that some of these models represent very bad fits, and accordingly have extremely low model weights, such as the **ecxlin** and **neclin** models in this example. There is no harm in leaving in poor models with low weight, precisely because they have such a low model weight and therefore will not influence posterior predictions. However, it is important to assess the adequacy of model fits of all models, because a poor fit may be more to do with a model that has not converged.
  
-We can assess the chains of the model with the highest weight to make sure they show good convergence (Figure 4). It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
+We can assess the chains of the models with a high weight to make sure they show good convergence. Figure 4 shows the chains of the equation with the highest weight among those that pass `check_sampling()`. It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
 
-```{r exmp2-goodmod, fig.width = 7, fig.asp = 1.2, fig.alt = paste0("Histograms and trace plots of the posterior draws of each parameter of ", top_model, ", the equation with the highest model weight, with four chains."), fig.cap = paste0("**Figure 4.** The posterior draws of the parameters of `", top_model, "`, the equation with the highest model weight in `exp_5`, as a histogram for each parameter (left) and the trace of each of the four chains (right).")}
-top_model <- exp_5$mod_stats$model[which.max(exp_5$mod_stats$wi)]
+```{r exmp2-goodmod, fig.width = 7, fig.asp = 1.2, fig.alt = paste0("Histograms and trace plots of the posterior draws of each parameter of ", top_model, ", the equation with the highest model weight among those that pass the sampler diagnostics, with four chains."), fig.cap = paste0("**Figure 4.** The posterior draws of the parameters of `", top_model, "`, the equation with the highest model weight in `exp_5` among those that pass `check_sampling()`, as a histogram for each parameter (left) and the trace of each of the four chains (right).")}
+passing <- exp_5$mod_stats[exp_5$mod_stats$model %in%
+                             exp_5_sampling$model[!exp_5_sampling$failed], ]
+top_model <- passing$model[which.max(passing$wi)]
 plot(pull_brmsfit(exp_5, top_model), nvariables = 6)
 ```
 
@@ -191,7 +224,7 @@ k_text <- if (length(k_named) > 0) {
 }
 ```
 
-Here `screen_models()` dropped `r sum(check_sampling(exp_5)$failed)` of the `r nrow(check_sampling(exp_5))` candidates, and its message names each of them and the diagnostic it failed.`r k_text` The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
+`r screen_text``r k_text` The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
 
 ### Extracting toxicity values
 
@@ -205,7 +238,7 @@ exp_5_nec <- pull_out(exp_5, model = "nec")
 
 In this case, because we have already fitted `"decline"` models, we can ignore the message regarding the missing *NEC* models---these are all models that are not appropriate for the family and link `bnec` selected for these data, or allow hormesis, which we did not consider in this example.
 
-Now we have two model sets, an *NEC* set, and a mixed *NEC* and *ECx* set. Of course, before we use this model set for any inference, we would need to check the chain mixing and `acf` plot for each of the input models. For the `"decline"` set, the equation with the highest weight is **nec4param**. 
+Now we have two model sets, an *NEC* set, and a mixed *NEC* and *ECx* set. Of course, before we use this model set for any inference, we would need to check the chain mixing and `acf` plot for each of the input models. For the `"decline"` set, the equation with the highest weight is **`r exp_5$mod_stats$model[which.max(exp_5$mod_stats$wi)]`**. 
 
 Now we can use the `ecx` function to get *EC~10~* and *EC~50~* values. We can do this using our all model set, because it is valid to use *NEC* models for estimating *ECx* (see more information in the [Model details][e2b] vignette).
 
@@ -287,7 +320,7 @@ Two models in two forked workers did not collide, whereas thirteen models in eig
 
 ### Run times
 
-To measure what a plan changes, we fitted the `"decline"` set without `ecxflat` (fourteen equations, of which 13 fit these data and `ecxll5` does not initialise) in five ways (Table 1). The runs were made on 2026-09-12 on an otherwise idle 22-core workstation under WSL2 (R 4.6.1, `cmdstanr`, `plan(multicore)`, `iter = 2e3`, `chains = 4`). Each run started from a fresh R session with the compiled-program cache emptied first, so that nothing was compiled in advance and each run built all 13 programs. Runs during which any other R process appeared were discarded and repeated (three were), and where a configuration has two runs the time shown is their midpoint. Because the fit shown earlier in this vignette also includes `ecxflat`, these timings are a separate measurement, not a description of that fit.
+To measure what a plan changes, we fitted the `"decline"` set without `ecxflat` (fourteen equations, of which 13 fitted these data in those runs and `ecxll5` did not initialise) in five ways (Table 1). The runs were made on 2026-09-12 on an otherwise idle 22-core workstation under WSL2 (R 4.6.1, `cmdstanr`, `plan(multicore)`, `iter = 2e3`, `chains = 4`). Each run started from a fresh R session with the compiled-program cache emptied first, so that nothing was compiled in advance and each run built all 13 programs. Runs during which any other R process appeared were discarded and repeated (three were), and where a configuration has two runs the time shown is their midpoint. Because the fit shown earlier in this vignette also includes `ecxflat`, these timings are a separate measurement, not a description of that fit.
 
 Table: **Table 1.** Elapsed time to fit the `"decline"` set without `ecxflat` under each plan, with the cache of compiled programs emptied before each run. The change is relative to the fit with no plan.
 

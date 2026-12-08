@@ -275,7 +275,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50)))^exp(f) 
+#> y ~ bot + (top - bot) * exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50)))) 
 #> bot ~ 1
 #> top ~ 1
 #> beta ~ 1
