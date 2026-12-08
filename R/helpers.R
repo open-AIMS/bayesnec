@@ -2881,6 +2881,19 @@ control_newdata <- function(object, newdata, x_at = NULL) {
   control_nd
 }
 
+#' The posterior of the fitted control, one value per draw, read at
+#' \code{control_x()} rather than at the first grid point.
+#'
+#' @param object A \code{\link{bayesnecfit}}.
+#' @param newdata The prediction grid, used as the template for the control row.
+#' @param epred_fun A function taking a \code{newdata} and returning the
+#' posterior expectation matrix.
+#' @param x_at The concentration to read the control at. \code{NULL} means
+#' \code{control_x(object)}. A two-block fit must pass the same value for both
+#' blocks, or their product is not a prediction at one concentration.
+#'
+#' @return A \code{\link[base]{numeric}} vector, one value per draw.
+#' @noRd
 control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
   epred_fun(control_newdata(object, newdata, x_at))[, 1]
 }
