@@ -288,8 +288,9 @@ herb_lead <- data.frame(herbicide = colnames(herb_w),
 herb_lead$other <- mapply(function(e, h) max(herb_w[e, colnames(herb_w) != h]),
                           herb_lead$equation, herb_lead$herbicide)
 herb_lead <- head(herb_lead[order(herb_lead$other - herb_lead$wi), ], 2)
-herb_example_text <- if (all(herb_lead$wi - herb_lead$other > 0.2)) {
-  paste0(" For example, ", clauses(paste0(
+herb_example_text <- if (all(herb_lead$wi > herb_lead$other)) {
+  paste0("The herbicides differ in which equations describe them. ",
+         "For example, ", clauses(paste0(
     herb_lead$herbicide, " puts ", sprintf("%.2f", herb_lead$wi),
     " of its weight on `", herb_lead$equation, "`, which receives no more than ",
     sprintf("%.2f", herb_lead$other), " for any other herbicide")), ".")
@@ -315,7 +316,7 @@ herb_nec_text <- if (max(herb_w[nec_eq, ]) < 0.05) {
 }
 ```
 
-The herbicides differ in which equations describe them.`r herb_example_text`
+`r herb_example_text`
 The number of equations given a weight of 0.05 or more (the labelled cells of Figure 2) is
 `r herb_spread_text`. `r herb_nec_text` This suggests that fitting the levels
 separately is appropriate here, because the curve they would be shrunk towards
@@ -523,13 +524,16 @@ pair_text <- function(i) {
   paste(words(strsplit(herb_pd$comparison[i], "-")[[1]]),
         "at", sprintf("%.3f", herb_pd$prob[i]))
 }
-close <- order(abs(herb_pd$prob - 0.5))[1:5]
-first_pair <- strsplit(herb_pd$comparison[close[1]], "-")[[1]]
-herb_close_text <- paste0(
+# Every pair not counted as separated above, the least separated first.
+mid <- which(herb_pd$prob >= 0.05 & herb_pd$prob <= 0.95)
+close <- mid[order(abs(herb_pd$prob[mid] - 0.5))]
+herb_close_text <- if (length(close) == 0) "" else paste0(
   "The least separated pair is ", pair_text(close[1]),
-  if (setequal(first_pair, herb_sum$model[1:2])) ", the most potent of the set" else "",
-  ", followed by ",
-  clauses(vapply(close[-1], pair_text, character(1))), "."
+  if (setequal(strsplit(herb_pd$comparison[close[1]], "-")[[1]],
+               herb_sum$model[1:2])) ", the most potent of the set" else "",
+  if (length(close) > 1) paste0(", followed by ",
+    clauses(vapply(close[-1], pair_text, character(1)))) else "",
+  "."
 )
 ```
 

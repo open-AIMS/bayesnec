@@ -52,11 +52,12 @@ x <- seq(0, 10, length = 12)
 y <- make_ecx_data(x = x, bot = 0, top = 1, beta = 0.5, ec50 = 5)
 set.seed(333)
 df_ <- data.frame(x = rep(x, 15), y = rnorm(15 * length(x), y, 0.2))
-exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 2e3,
+exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 4e3,
+              control = list(adapt_delta = 0.99), seed = 333,
               cores = getOption("mc.cores", 1))
 ```
 
-Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file---doing so can be a useful way of fitting large model sets (ie `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
+Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We raise `adapt_delta` from its default of 0.8 to 0.99, which makes the sampler take smaller steps and so reduces the number of divergent transitions, and we pass `seed` so that the sampler, and therefore the diagnostics below, are the same each time the example is run. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file---doing so can be a useful way of fitting large model sets (ie `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
 
 Whenever the `model` argument of `crf` is a model set, or a concatenation of specific models, `bnec` will return an object of class `bayesmanecfit`.
 
@@ -82,20 +83,21 @@ The fitted `bayesmanecfit` object contains different elements to the `bayesnecfi
 ``` r
 exp_5$mod_stats
 #>               model      waic       elpd           wi dispersion_Estimate dispersion_Q2.5 dispersion_Q97.5
-#> nec3param nec3param -72.14396   36.05841 2.056834e-02                  NA              NA               NA
-#> nec4param nec4param -84.95172   42.45160 3.798331e-01                  NA              NA               NA
-#> neclin       neclin -52.29203   26.13489 1.870590e-04                  NA              NA               NA
-#> ecxlin       ecxlin -26.28965   13.13538 1.403286e-07                  NA              NA               NA
-#> ecxexp       ecxexp  65.94475  -32.97761 5.931159e-24                  NA              NA               NA
-#> ecxsigm     ecxsigm -77.63117   38.80472 3.581168e-02                  NA              NA               NA
-#> ecx4param ecx4param -81.86810   40.91369 9.517308e-02                  NA              NA               NA
-#> ecxwb1       ecxwb1 -75.21155   37.58990 1.149892e-02                  NA              NA               NA
-#> ecxwb2       ecxwb2 -85.06792   42.51409 2.900955e-01                  NA              NA               NA
-#> ecxwb1p3   ecxwb1p3 -74.45185   37.20817 1.247815e-02                  NA              NA               NA
-#> ecxwb2p3   ecxwb2p3 -77.25285   38.61320 5.177007e-02                  NA              NA               NA
-#> ecxll4       ecxll4 -81.18987   40.57428 6.842721e-02                  NA              NA               NA
-#> ecxll3       ecxll3 -77.20556   38.58596 3.415673e-02                  NA              NA               NA
-#> ecxflat     ecxflat 260.66017 -130.33435 1.370639e-65                  NA              NA               NA
+#> nec3param nec3param -71.91139   35.94439 1.667277e-02                  NA              NA               NA
+#> nec4param nec4param -84.36852   42.16429 2.375896e-01                  NA              NA               NA
+#> neclin       neclin -52.47779   26.23004 1.573153e-03                  NA              NA               NA
+#> ecxlin       ecxlin -26.23462   13.11211 5.666899e-04                  NA              NA               NA
+#> ecxexp       ecxexp  65.87446  -32.94126 1.174460e-19                  NA              NA               NA
+#> ecxsigm     ecxsigm -77.58640   38.78340 3.324128e-02                  NA              NA               NA
+#> ecx4param ecx4param -81.42070   40.69474 7.471969e-02                  NA              NA               NA
+#> ecxwb1       ecxwb1 -75.54813   37.75939 1.419990e-02                  NA              NA               NA
+#> ecxwb2       ecxwb2 -84.82428   42.39727 2.231770e-01                  NA              NA               NA
+#> ecxwb1p3   ecxwb1p3 -74.74867   37.36356 1.533057e-02                  NA              NA               NA
+#> ecxwb2p3   ecxwb2p3 -76.95821   38.46720 3.980990e-02                  NA              NA               NA
+#> ecxll5       ecxll5 -84.68959   42.33158 2.199875e-01                  NA              NA               NA
+#> ecxll4       ecxll4 -81.73725   40.85562 8.707292e-02                  NA              NA               NA
+#> ecxll3       ecxll3 -77.50909   38.74614 3.605899e-02                  NA              NA               NA
+#> ecxflat     ecxflat 260.88247 -130.44360 6.442231e-58                  NA              NA               NA
 #>           dispersion_P_over_1
 #> nec3param                  NA
 #> nec4param                  NA
@@ -108,6 +110,7 @@ exp_5$mod_stats
 #> ecxwb2                     NA
 #> ecxwb1p3                   NA
 #> ecxwb2p3                   NA
+#> ecxll5                     NA
 #> ecxll4                     NA
 #> ecxll3                     NA
 #> ecxflat                    NA
@@ -115,7 +118,9 @@ exp_5$mod_stats
 
 We can obtain a neater summary of the model fit by using the `summary` method for a `bayesmanecfit` object. A list of fitted models, and model weights are provided. In addition, the model averaged no-effect estimate is reported, in this case as an N(S)EC. For this example the **nec4param** and **ecxwb2** models have the highest weights.
 
-All these model fits are satisfactory despite the relatively low number of iterations set in our example. The summary also gives the number of divergent transitions after warmup for each model, and would include a warning for any model with more than 10 (the cutoff used by `check_sampling()`).
+
+
+The summary also gives the number of divergent transitions after warmup for each model, and includes a warning for any model with divergent transitions in more than 0.125% of its retained draws (the cutoff used by `check_sampling()`), which here is 4 of the 3,200 draws. One of the 15 equations fails at least one of the sampler diagnostics. The functions `check_sampling()` and `screen_models()`, described below, identify this equation and remove it from the set.
 
 
 ``` r
@@ -125,31 +130,32 @@ summary(exp_5)
 #>  Family: gaussian  
 #>   Links: mu = identity  
 #> 
-#> Number of draws in model average:  1600
+#> Number of draws in model average:  3200
 #> 
 #> Model weights (Method: pseudobma_bb_weights; each observation left out):
 #>             waic    elpd   wi
-#> nec3param -72.14   36.06 0.02
-#> nec4param -84.95   42.45 0.38
-#> neclin    -52.29   26.13 0.00
-#> ecxlin    -26.29   13.14 0.00
-#> ecxexp     65.94  -32.98 0.00
-#> ecxsigm   -77.63   38.80 0.04
-#> ecx4param -81.87   40.91 0.10
-#> ecxwb1    -75.21   37.59 0.01
-#> ecxwb2    -85.07   42.51 0.29
-#> ecxwb1p3  -74.45   37.21 0.01
-#> ecxwb2p3  -77.25   38.61 0.05
-#> ecxll4    -81.19   40.57 0.07
-#> ecxll3    -77.21   38.59 0.03
-#> ecxflat   260.66 -130.33 0.00
+#> nec3param -71.91   35.94 0.02
+#> nec4param -84.37   42.16 0.24
+#> neclin    -52.48   26.23 0.00
+#> ecxlin    -26.23   13.11 0.00
+#> ecxexp     65.87  -32.94 0.00
+#> ecxsigm   -77.59   38.78 0.03
+#> ecx4param -81.42   40.69 0.07
+#> ecxwb1    -75.55   37.76 0.01
+#> ecxwb2    -84.82   42.40 0.22
+#> ecxwb1p3  -74.75   37.36 0.02
+#> ecxwb2p3  -76.96   38.47 0.04
+#> ecxll5    -84.69   42.33 0.22
+#> ecxll4    -81.74   40.86 0.09
+#> ecxll3    -77.51   38.75 0.04
+#> ecxflat   260.88 -130.44 0.00
 #> 
 #> 
 #> Summary of weighted N(S)EC posterior estimates:
 #> NB: Model set combines sampled NEC and curve-read NSEC
 #>     estimates in proportion to model weight.
 #>        Estimate Q2.5 Q97.5
-#> N(S)EC     3.31 1.98  3.99
+#> N(S)EC     3.33 2.00  4.00
 #> 
 #> 
 #> Bayesian R2 estimates:
@@ -160,12 +166,13 @@ summary(exp_5)
 #> ecxlin        0.80      0.01 0.77  0.82
 #> ecxexp        0.61      0.03 0.55  0.65
 #> ecxsigm       0.84      0.01 0.82  0.85
-#> ecx4param     0.85      0.01 0.84  0.87
+#> ecx4param     0.85      0.01 0.83  0.87
 #> ecxwb1        0.85      0.01 0.83  0.86
 #> ecxwb2        0.86      0.01 0.84  0.87
 #> ecxwb1p3      0.84      0.01 0.82  0.85
 #> ecxwb2p3      0.84      0.01 0.82  0.85
-#> ecxll4        0.85      0.01 0.84  0.87
+#> ecxll5        0.86      0.01 0.84  0.87
+#> ecxll4        0.85      0.01 0.83  0.87
 #> ecxll3        0.84      0.01 0.82  0.85
 #> ecxflat       0.00      0.00 0.00  0.00
 #> 
@@ -183,13 +190,11 @@ summary(exp_5)
 #> ecxwb2              0
 #> ecxwb1p3            0
 #> ecxwb2p3            0
+#> ecxll5            471
 #> ecxll4              0
 #> ecxll3              0
 #> ecxflat             0
 #> 
-#> 
-#> 1 model(s) failed to fit: ecxll5
-#> See ?failed_models for the priors and initial values used.
 #> 
 #> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.
 ```
@@ -221,16 +226,19 @@ autoplot(exp_5, model = exp_5$success_models, average = FALSE)
 
 Figure 3 shows that some of these models represent very bad fits, and accordingly have extremely low model weights, such as the **ecxlin** and **neclin** models in this example. There is no harm in leaving in poor models with low weight, precisely because they have such a low model weight and therefore will not influence posterior predictions. However, it is important to assess the adequacy of model fits of all models, because a poor fit may be more to do with a model that has not converged.
  
-We can assess the chains of each model to make sure they show good convergence, as for **ecxwb1** in Figure 4. It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
+We can assess the chains of the models with a high weight to make sure they show good convergence. Figure 4 shows the chains of the equation with the highest weight among those that pass `check_sampling()`. It is good practice to do this for all models with a high weight, as these are the models most influencing the multi-model inference.
 
 
 ``` r
-plot(pull_brmsfit(exp_5, "ecxwb1"))
+passing <- exp_5$mod_stats[exp_5$mod_stats$model %in%
+                             exp_5_sampling$model[!exp_5_sampling$failed], ]
+top_model <- passing$model[which.max(passing$wi)]
+plot(pull_brmsfit(exp_5, top_model), nvariables = 6)
 ```
 
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-exmp2-goodmod-1.png" alt="Histograms and trace plots of the posterior draws of each parameter of ecxwb1, with four chains." width="60%" />
-<p class="caption">**Figure 4.** The posterior draws of the parameters of `ecxwb1` in `exp_5`, as a histogram for each parameter (left) and the trace of each of the four chains (right).</p>
+<img src="vignette-fig-exmp2-goodmod-1.png" alt="Histograms and trace plots of the posterior draws of each parameter of nec4param, the equation with the highest model weight among those that pass the sampler diagnostics, with four chains." width="60%" />
+<p class="caption">**Figure 4.** The posterior draws of the parameters of `nec4param`, the equation with the highest model weight in `exp_5` among those that pass `check_sampling()`, as a histogram for each parameter (left) and the trace of each of the four chains (right).</p>
 </div>
 
 Assessing chains for all the models in `bayesmanecfit` does not work as well using the default `brms` plotting method. Instead use `check_chains` and make sure to pass a `filename` argument, which means plots are automatically saved to pdf with a message.
@@ -264,9 +272,9 @@ Where  a large number of models are failing to converge, obviously it would be b
 rhat(exp_5) |>
   sapply("[[", "failed")
 #> nec3param nec4param    neclin    ecxlin    ecxexp   ecxsigm ecx4param    ecxwb1    ecxwb2  ecxwb1p3  ecxwb2p3 
-#>     FALSE      TRUE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE 
-#>    ecxll4    ecxll3   ecxflat 
-#>      TRUE     FALSE     FALSE
+#>     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE 
+#>    ecxll5    ecxll4    ecxll3   ecxflat 
+#>      TRUE     FALSE     FALSE     FALSE
 ```
 
 The default cut off is 1.01, following the recommendation of @Vehtari2021 that Rhat should not exceed 1.01 at convergence. Any model returning `TRUE` here did not converge, and should be dropped before the set is averaged. Note that we have also used far fewer than the default `bayesnec` `iter` (10,000) here, which makes convergence harder than it would usually be.
@@ -279,30 +287,31 @@ rhat(exp_5, rhat_cutoff = 1.05) |>
   sapply("[[", "failed")
 #> nec3param nec4param    neclin    ecxlin    ecxexp   ecxsigm ecx4param    ecxwb1    ecxwb2  ecxwb1p3  ecxwb2p3 
 #>     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE 
-#>    ecxll4    ecxll3   ecxflat 
-#>     FALSE     FALSE     FALSE
+#>    ecxll5    ecxll4    ecxll3   ecxflat 
+#>     FALSE     FALSE     FALSE     FALSE
 ```
 
-The `rhat()` function returns only Rhat, whereas `check_sampling()` returns all three sampler diagnostics (Rhat, effective sample size and the number of divergent transitions) for each candidate model:
+The `rhat()` function returns only Rhat, whereas `check_sampling()` returns all three sampler diagnostics (Rhat, effective sample size, and the number of divergent transitions with their proportion of the retained draws) for each candidate model:
 
 
 ``` r
 check_sampling(exp_5)
-#>        model max_rhat  min_ess min_ess_ratio n_divergent failed
-#> 1  nec3param 1.009273 332.1574     0.2075984           0   TRUE
-#> 2  nec4param 1.010144 480.7366     0.3004604           0   TRUE
-#> 3     neclin 1.005700 624.0328     0.3900205           0  FALSE
-#> 4     ecxlin 1.007916 626.0950     0.3913094           0  FALSE
-#> 5     ecxexp 1.008185 697.0696     0.4356685           0  FALSE
-#> 6    ecxsigm 1.004028 556.1325     0.3475828           0  FALSE
-#> 7  ecx4param 1.004052 754.9726     0.4718579           0  FALSE
-#> 8     ecxwb1 1.006168 681.2412     0.4257757           0  FALSE
-#> 9     ecxwb2 1.009685 598.0465     0.3737791           0  FALSE
-#> 10  ecxwb1p3 1.006678 705.5896     0.4409935           0  FALSE
-#> 11  ecxwb2p3 1.009592 842.8158     0.5267599           0  FALSE
-#> 12    ecxll4 1.010013 517.1654     0.3232284           0   TRUE
-#> 13    ecxll3 1.002405 758.4739     0.4740462           0  FALSE
-#> 14   ecxflat 1.002579 857.3529     0.5358456           0  FALSE
+#>        model max_rhat   min_ess min_ess_ratio n_divergent divergent_ratio failed
+#> 1  nec3param 1.003317  910.7498     0.2846093           0       0.0000000  FALSE
+#> 2  nec4param 1.002925  742.4587     0.2320183           0       0.0000000  FALSE
+#> 3     neclin 1.004963 1045.7672     0.3268023           0       0.0000000  FALSE
+#> 4     ecxlin 1.005121 1131.9471     0.3537335           0       0.0000000  FALSE
+#> 5     ecxexp 1.002144 1377.8794     0.4305873           0       0.0000000  FALSE
+#> 6    ecxsigm 1.004586 1126.2277     0.3519462           0       0.0000000  FALSE
+#> 7  ecx4param 1.004332 1182.1355     0.3694173           0       0.0000000  FALSE
+#> 8     ecxwb1 1.002308 1071.4290     0.3348215           0       0.0000000  FALSE
+#> 9     ecxwb2 1.004509 1288.4360     0.4026363           0       0.0000000  FALSE
+#> 10  ecxwb1p3 1.004588 1188.6970     0.3714678           0       0.0000000  FALSE
+#> 11  ecxwb2p3 1.002222 1456.3633     0.4551135           0       0.0000000  FALSE
+#> 12    ecxll5 1.010215  412.0955     0.1287798         471       0.1471875   TRUE
+#> 13    ecxll4 1.003526 1347.5013     0.4210942           0       0.0000000  FALSE
+#> 14    ecxll3 1.005347 1308.2426     0.4088258           0       0.0000000  FALSE
+#> 15   ecxflat 1.005368 1004.6148     0.3139421           0       0.0000000  FALSE
 ```
 
 The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming each model dropped and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
@@ -310,17 +319,15 @@ The `screen_models()` function screens the candidate models on these three diagn
 
 ``` r
 exp_5_screened <- screen_models(exp_5)
-#> Dropping 3 of 14 candidate models that failed the sampler screen:
-#>   -  nec3param: ESS 332.2
-#>   -  nec4param: Rhat 1.01
-#>   -  ecxll4: Rhat 1.01
-#> Fitted models are: neclin ecxlin ecxexp ecxsigm ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll3 ecxflat
-#> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 1584 of 1600 draws. The NSEC summary is censored at 10: those draws keep their rank in it and are given no value.
+#> Dropping 1 of 15 candidate models that failed the sampler screen:
+#>   -  ecxll5: Rhat 1.01, 471 divergent transitions (15% of 3200 draws)
+#> Fitted models are: nec3param nec4param neclin ecxlin ecxexp ecxsigm ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat
+#> The ecxflat NSEC is censored above 10, the upper bound of the prediction range: 3168 of 3200 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.
 ```
 
 
 
-Here `screen_models()` dropped 3 of the 14 candidates, and its message names each of them and the diagnostic it failed. The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
+Here `screen_models()` dropped 1 of the 15 candidates, and its message names it and the diagnostic it failed. The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
 
 ### Extracting toxicity values
 
@@ -345,7 +352,7 @@ ECx10 <- ecx(exp_5, ecx_val = 10)
 ECx50 <- ecx(exp_5, ecx_val = 50)
 ECx10
 #>      Q50     Q2.5    Q97.5 
-#> 3.624949 2.761094 4.167410 
+#> 3.612746 2.725986 4.170395 
 #> attr(,"resolution")
 #> [1] 500
 #> attr(,"ecx_val")
@@ -354,7 +361,7 @@ ECx10
 #> [1] "ecx"
 ECx50
 #>      Q50     Q2.5    Q97.5 
-#> 5.082671 4.816799 5.348708 
+#> 5.086766 4.840059 5.337166 
 #> attr(,"resolution")
 #> [1] 500
 #> attr(,"ecx_val")
@@ -370,7 +377,7 @@ The weighted *NEC* estimates can be extracted directly from the *NEC* model set 
 NECvals <- exp_5_nec$w_ne
 NECvals
 #> Estimate     Q2.5    Q97.5 
-#> 3.527155 3.130124 4.108291
+#> 3.517458 3.102772 4.122331
 ```
 
 Note that the new *NEC* estimates from the **nec**-containing model fits are slightly higher than those reported in the summary output of all the fitted models. This can happen for smooth curves, which is what was used as the underlying data generation model in the simulations here, and is explored in more detail in the [Comparisons and exceedance probabilities][e4] article.
@@ -444,7 +451,7 @@ Two models in two forked workers did not collide, whereas thirteen models in eig
 
 ### Run times
 
-To measure what a plan changes, we fitted the `"decline"` set without `ecxflat` (fourteen equations, of which 13 fit these data and `ecxll5` does not initialise) in five ways (Table 1). The runs were made on 2026-09-12 on an otherwise idle 22-core workstation under WSL2 (R 4.6.1, `cmdstanr`, `plan(multicore)`, `iter = 2e3`, `chains = 4`). Each run started from a fresh R session with the compiled-program cache emptied first, so that nothing was compiled in advance and each run built all 13 programs. Runs during which any other R process appeared were discarded and repeated (three were), and where a configuration has two runs the time shown is their midpoint. Because the fit shown earlier in this vignette also includes `ecxflat`, these timings are a separate measurement, not a description of that fit.
+To measure what a plan changes, we fitted the `"decline"` set without `ecxflat` (fourteen equations, of which 13 fitted these data in those runs and `ecxll5` did not initialise) in five ways (Table 1). The runs were made on 2026-09-12 on an otherwise idle 22-core workstation under WSL2 (R 4.6.1, `cmdstanr`, `plan(multicore)`, `iter = 2e3`, `chains = 4`). Each run started from a fresh R session with the compiled-program cache emptied first, so that nothing was compiled in advance and each run built all 13 programs. Runs during which any other R process appeared were discarded and repeated (three were), and where a configuration has two runs the time shown is their midpoint. Because the fit shown earlier in this vignette also includes `ecxflat`, these timings are a separate measurement, not a description of that fit.
 
 Table: **Table 1.** Elapsed time to fit the `"decline"` set without `ecxflat` under each plan, with the cache of compiled programs emptied before each run. The change is relative to the fit with no plan.
 

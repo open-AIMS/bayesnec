@@ -177,8 +177,10 @@ The papers behind this package and the training material are in
 `C:/Rworking/references/`, outside every repository so that they are never
 committed, and reached from here through `ignore/references`. Read one by that
 path rather than the absolute one, so the read stays inside the working
-directory. `notes/references.md` lists what is there and gives the key in
-`vignettes/bayesnec.bib` for each paper the package cites.
+directory. `references.bib` in the library catalogues every file, named
+`<key>.<ext>`; where `vignettes/bayesnec.bib` uses another key for the same
+paper, the library entry lists it in its `ids` field. `notes/references.md`
+describes the arrangement.
 
 ## Naming the models in prose
 
@@ -255,25 +257,28 @@ Where the formula transforms the predictor inline, as in
 `crf(log(concentration), ...)`, every estimator returns the **recorded** scale
 by default (`x_scale = "recorded"`). This covers `nec()`, `nsec()`,
 `ecx()`, `curve_params()`, `exceedance()` and the `summary()` rows, and matches
-`autoplot()` and `ggbnec_data()`. `xform = identity` is equivalent to the
-default for each estimator. For concentration-valued estimates,
-`x_scale = "fitted"` returns the **fitted** scale. A function passed as
-`xform` is applied to the estimate on the scale `x_scale` selects. With an
-inline predictor transformation, a function passed on the default recorded
-scale gives a warning that names the inverse already applied and suggests
-`x_scale = "fitted"` for a function intended for the fitted scale. For an
-inline transformation, `ecx()` and `nsec()` search a
-grid even on the fitted scale and invert the crossing to the recorded scale.
-`ecnsec()` returns the percent effect at each draw's own NSEC and has no
-`x_scale` or `xform` argument.
+`autoplot()` and `ggbnec_data()`. `x_scale = "fitted"` returns a
+concentration-valued estimate on the **fitted** scale. `xform = NULL` and
+`xform = identity` both leave the estimate on the scale `x_scale` selects, and
+any other function passed as `xform` is applied on that scale. `epx()` uses
+`x_scale` differently: it states the scale of the concentration `x` the caller
+supplies, not the scale of a returned value. `ecnsec()` returns the percent
+effect at each draw's own NSEC and has neither argument.
+
+For an inline transformation, `ecx()` and `nsec()` search a grid evenly spaced
+on the fitted scale, whichever scale they return. On the recorded scale they
+map the crossing back through the inverse of the transformation. Where the
+fitted range is not finite, as for `log()` with a zero concentration, the grid
+is evenly spaced on the recorded scale instead.
 
 Applying the inverse to the default output transforms twice: `exp(nec(fit))` on
-a `crf(log(x))` fit exponentiates a concentration. Passing the inverse as
-`xform` on the default recorded scale also transforms twice, with a warning.
-Before #299 the inverse was the correct idiom, so code written against an
-older `predev` or a released version needs checking. Code that compares with
-`toxval` or with a hand-written fit on the fitted scale passes
-`x_scale = "fitted"`.
+a `crf(log(x))` fit exponentiates a concentration, with no warning. Passing the
+inverse as `xform` on the default recorded scale also transforms twice; it
+gives a warning that names the inverse already applied and suggests
+`x_scale = "fitted"`. In 2.1.3.1 `xform` was applied on the fitted scale and
+the inverse was the correct idiom, so code written against that release needs
+checking. Code that compares with `toxval` or with a hand-written fit on the
+fitted scale passes `x_scale = "fitted"`.
 
 Take estimates at their default, and pass `x_scale = "fitted"` to read the
 fitted scale. Apply axis spacing with `scale_x_continuous(transform = "sqrt")`

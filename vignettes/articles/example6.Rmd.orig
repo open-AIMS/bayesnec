@@ -754,7 +754,7 @@ ma_note <- if (width_ratio > 1.1) {
 
 The EC10 medians of the factorised and joint fits of the selected combination
 differ by at most `r sprintf("%.1f", route_diff)`% across the three endpoints
-(table above). Both routes fit the equations with identical likelihoods and
+(computed from the unrounded estimates in the table above). Both routes fit the equations with identical likelihoods and
 priors, so they estimate one posterior, `r route_note`. `r joint_note`
 `r route_conclusion`
 

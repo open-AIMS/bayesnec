@@ -421,8 +421,8 @@ joint_curve_read <- function(object, no_effect) {
 #' mixture. Under \code{no_effect = FALSE} a level without a \code{nec}
 #' parameter returns \code{NA}, while a hormesis threshold equation returns
 #' its curve-read NSEC. Under \code{no_effect = TRUE}, a smooth equation also
-#' returns \code{\link{nsec}} on that level. Do not use \code{expand_nec()}'s
-#' \code{nsec_off_curve()} here: it reads the control at the lowest
+#' returns \code{\link{nsec}} on that level. Do not use the NSEC
+#' \code{expand_nec()} stores here: it reads the control at the lowest
 #' concentration of every level together, and \code{nsec()} at the level's own
 #' control concentration.
 #'
@@ -694,6 +694,8 @@ ggbnec_data.bayesnecjointfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   chk_lgl(add_nec)
   chk_lgl(add_ecx)
   chk_lgl(add_nsec)
+  plot_cache <- start_plot_epred_cache(add_ecx, add_nsec)
+  on.exit(stop_plot_epred_cache(plot_cache), add = TRUE)
   check_xform(xform)
   check_plot_single_curve(which, x)
   check_plot_dpar(list(...), x)

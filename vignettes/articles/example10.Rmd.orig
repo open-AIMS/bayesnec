@@ -57,7 +57,7 @@ The formal definitions, an exploratory design simulation and a fuller review of 
 
 ## Implementation in `bayesnec`
 
-`bayesnec` returns these quantities as follows. `nsec()` estimates the NSEC of any equation or model set, with the lower quantile set by `sig_val` (0.01 by default), and returns the paired ECNSEC in its `ecnsec_relativeP` attribute. The ECNSEC is calculated draw by draw: each posterior draw's fitted control is compared with the lower reference, which is crossed by that draw's curve at that draw's NSEC. For a threshold hormesis equation, `nec()` returns this NSEC as the no-effect estimate, and `curve_params()` returns the sampled `nec` parameter, which describes the peak. `ecnsec()` gives the percentage decline of the fitted curve at any concentration supplied, for example a tested concentration or a published estimate. On a model set, `nsec()` mixes the NSEC draws of the equations in proportion to their model weights. Where the set also includes a monotone threshold equation, `nec()` returns the model-averaged N(S)EC of @fisher2023ieam, which mixes the sampled NEC draws of the monotone equation with the NSEC draws of the others, and `summary()` labels the estimate accordingly.
+`bayesnec` returns these quantities as follows. `nsec()` estimates the NSEC of any equation or model set, with the lower quantile set by `sig_val` (0.01 by default), and returns the paired ECNSEC in its `ecnsec_relativeP` attribute. The ECNSEC is calculated draw by draw: each posterior draw's fitted control is compared with the lower reference, which is crossed by that draw's curve at that draw's NSEC. For a threshold hormesis equation, `nec()` returns this NSEC as the no-effect estimate, and `curve_params()` returns the sampled `nec` parameter, which marks where the decline term starts. Where the slope of the stimulation term exceeds the initial rate of decline, the curve continues to rise beyond it, so the `nec` parameter is not in general the peak of the curve. `ecnsec()` returns the ECNSEC directly, and `epx()` gives the percentage decline of the fitted curve at any concentration supplied, for example a tested concentration or a published estimate. On a model set, `nsec()` mixes the NSEC draws of the equations in proportion to their model weights. Where the set also includes a monotone threshold equation, `nec()` returns the model-averaged N(S)EC of @fisher2023ieam, which mixes the sampled NEC draws of the monotone equation with the NSEC draws of the others, and `summary()` labels the estimate accordingly.
 
 # Case-study data
 
@@ -174,7 +174,7 @@ ecx(marine_set, ecx_val = 10)
 # draws of neclin with the NSEC draws of the other equations.
 nec(marine_set)
 # The decline of the averaged curve at a tested concentration.
-ecnsec(marine_set, nsec = 2.33)
+epx(marine_set, x = 2.33)
 autoplot(marine_set, model = marine_set$success_models)
 
 summary(lettuce_set)

@@ -132,6 +132,43 @@ toxicant_joint_cache <- local({
   }
 })
 
+test_that("curve estimates agree across observed-level prediction blocks", {
+  skip_on_cran()
+  skip_if_not_installed("rstan")
+  fit <- suppressMessages(pull_out(observed_fit_cache(), model = "ecx4param"))
+  counter <- new.env(parent = emptyenv())
+  counter$n <- 0L
+  old_counter <- options(bayesnec.test_epred_counter = counter)
+  on.exit(options(old_counter), add = TRUE)
+  trace("posterior_epred", tracer = quote({
+    counter <- getOption("bayesnec.test_epred_counter")
+    counter$n <- counter$n + 1L
+  }), print = FALSE, where = asNamespace("brms"))
+  on.exit(untrace("posterior_epred",
+                  where = asNamespace("brms")), add = TRUE)
+
+  run <- function(max_elements, expr) {
+    old <- options(bayesnec.epred_max_elements = max_elements)
+    on.exit(options(old), add = TRUE)
+    counter$n <- 0L
+    set.seed(640)
+    value <- suppressWarnings(suppressMessages(force(expr)))
+    list(value = value, rng = .Random.seed, calls = counter$n)
+  }
+  for (expr in list(
+    quote(ecx(fit, posterior = TRUE, resolution = 30)),
+    quote(nsec(fit, posterior = TRUE, resolution = 30)),
+    quote(ggbnec_data(fit, add_ecx = TRUE, add_nsec = TRUE,
+                     resolution = 30))
+  )) {
+    own <- run(1, eval(expr))
+    all <- run(Inf, eval(expr))
+    expect_identical(own$value, all$value)
+    expect_identical(own$rng, all$rng)
+    expect_gt(own$calls, all$calls)
+  }
+})
+
 test_that("fitted spanning levels exclude one-concentration levels", {
   skip_on_cran()
   skip_if_not_installed("rstan")
