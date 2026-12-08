@@ -901,10 +901,9 @@ equation may describe each metal. Because the metals share no parameter, the
 model weight of a combination of one copper equation and one zinc equation is
 the product of their weights at their own levels, under the pseudo-BMA weights
 `bnec()` uses by default. `crossed_group_weights()` returns the weights of each
-level (`per_level`), the combination given the most weight
-(`best_combination`), and the weight of each equation retained at both levels
-when that one equation is fitted to both metals (`diagonal`, the combinations
-that pair an equation with itself, rescaled to sum to one).
+level (`per_level`), the crossed weight of every combination of a copper and a
+zinc equation (`crossed`, with copper's equations in rows), and the combination
+given the most weight (`best_combination`).
 
 
 ``` r
@@ -912,14 +911,10 @@ crossed <- crossed_group_weights(fits_tox)
 crossed$best_combination
 #>       Cu       Zn 
 #> "ecxll5" "ecxll5"
-round(crossed$diagonal[crossed$diagonal >= 0.001], 3)
-#> ecxll5 
-#>      1
 ```
 
-Table 7 gives the crossed weight of each combination of the equations given at
-least 0.01 of the weight at each level, with each equation's own weight in
-parentheses.
+Table 7 gives the part of `crossed` for the equations given at least 0.01 of
+the weight at each level, with each equation's own weight in parentheses.
 
 
 
@@ -937,10 +932,7 @@ The combination given the most crossed weight,
 remaining weight is given to combinations of copper's
 `ecxll5` with another zinc equation,
 because zinc's weight is divided among more equations than
-copper's. In `diagonal`, which rescales the combinations that
-pair an equation with itself to sum to one over the
-4 equations retained for both metals, `ecxll5`
-is given 1.000 of the weight. The crossed
+copper's. The crossed
 weights do not change either metal's model average, which is formed over that
 metal's own equations. They show instead which combination of equations the
 weights of copper and zinc favour together. That combination may pair a
