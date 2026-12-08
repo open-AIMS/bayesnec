@@ -1105,25 +1105,23 @@ equation may describe each metal. Because the metals share no parameter, the
 model weight of a combination of one copper equation and one zinc equation is
 the product of their weights at their own levels, under the pseudo-BMA weights
 `bnec()` uses by default. `crossed_group_weights()` returns the weights of each
-level (`per_level`), the combination given the most weight
-(`best_combination`), and the weight of each equation retained at both levels
-when that one equation is fitted to both metals (`diagonal`, the combinations
-that pair an equation with itself, rescaled to sum to one).
+level (`per_level`), the crossed weight of every combination of a copper and a
+zinc equation (`crossed`, with copper's equations in rows), and the combination
+given the most weight (`best_combination`).
 
 ```{r crossed-metals}
 crossed <- crossed_group_weights(fits_tox)
 crossed$best_combination
-round(crossed$diagonal[crossed$diagonal >= 0.001], 3)
 ```
 
-Table 7 gives the crossed weight of each combination of the equations given at
-least 0.01 of the weight at each level, with each equation's own weight in
-parentheses.
+Table 7 gives the part of `crossed` for the equations given at least 0.01 of
+the weight at each level, with each equation's own weight in parentheses.
 
 ```{r table-crossed, echo = FALSE}
 w_cross <- lapply(stats::setNames(crossed$per_level, fits_tox$levels),
                   function(w) sort(w[w >= 0.01], decreasing = TRUE))
-cross_tab <- outer(w_cross[["Cu"]], w_cross[["Zn"]])
+cross_tab <- crossed$crossed[names(w_cross[["Cu"]]), names(w_cross[["Zn"]]),
+                             drop = FALSE]
 eq_weight <- function(w) paste0(eq(names(w)), " (", sprintf("%.2f", w), ")")
 knitr::kable(
   data.frame(copper = eq_weight(w_cross[["Cu"]]),
@@ -1155,9 +1153,7 @@ The combination given the most crossed weight,
 remaining weight is given to combinations of `r metal_word[[held]]`'s
 `r eq(level_top[[held]])` with another `r metal_word[[spread]]` equation,
 because `r metal_word[[spread]]`'s weight is divided among more equations than
-`r metal_word[[held]]`'s. On the diagonal, `ecxll5` is given
-`r sprintf("%.3f", crossed$diagonal["ecxll5"])` of the weight over the
-`r length(crossed$common_models)` equations retained for both metals. The crossed
+`r metal_word[[held]]`'s. The crossed
 weights do not change either metal's model average, which is formed over that
 metal's own equations. They show instead which combination of equations the
 weights of copper and zinc favour together. That combination may pair a
@@ -1183,9 +1179,9 @@ different equations share no parameter on which the term could be written, so
 the `crf()` of the formula below names one equation for both metals. We use
 `ecxll5`, the equation given the most weight at both levels
 (`r sprintf("%.2f", level_weights[["Cu"]]["ecxll5"])` for copper and
-`r sprintf("%.2f", level_weights[["Zn"]]["ecxll5"])` for zinc) and on the
-diagonal of the crossed weights
-(`r sprintf("%.3f", crossed$diagonal["ecxll5"])`). The formula adds
+`r sprintf("%.2f", level_weights[["Zn"]]["ecxll5"])` for zinc). The
+combination that fits it to both metals is given the most crossed weight,
+`r sprintf("%.3f", cross_tab["ecxll5", "ecxll5"])` (Table 7). The formula adds
 `(ec50 | batch)` to the structure of `fits_tox` and writes its plate term as
 `pgl(gr(plate, by = toxicant))`. `gr()` is the `brms` function that declares a
 grouping, and with `by = toxicant` a separate SD is fitted for each metal (see
@@ -1230,7 +1226,7 @@ there. `r weight_note`
 The `brms` formula of the refit shows which terms the metals share:
 
 ```{r formula-metals-joint}
-fits_tox_joint$fit$formula
+formula(pull_brmsfit(fits_tox_joint))
 ```
 
 Each curve parameter of `ecxll5` takes a separate value for each metal
@@ -1407,6 +1403,18 @@ omit the model uncertainty that the other equations of each separate fit
 represent, more for `r less_weight`, where `ecxll5` was given less of the
 weight.
 
+`autoplot()` draws one panel for each metal of the joint refit, and marks each
+with that metal's EC10 and NSEC from Table 9 (Figure 8).
+
+```{r fig-metals-joint, fig.asp = 0.5, out.width = "95%", fig.alt = "Two panels, copper and zinc at 15 minutes, each with the readings, the population curve of the joint refit, its credible band, the EC10 and the NSEC.", fig.cap = "**Figure 8.** The copper and zinc readings at 15 minutes, with the curve of each metal from the joint refit with `ecxll5` (dashed line, the population curve, with the deviations of each plate, dilution and batch at zero) and its 95% credible interval (grey band). The blue lines mark the EC10 and the dark red lines the NSEC, solid at the median and dashed at the 95% bounds."}
+autoplot(fits_tox_joint, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10,
+         point_alpha = 0.5) +
+  log_x + rlu_axes
+```
+
+For each metal, the curve and credible band of the joint refit are close to
+those of the separate fits in Figure 7.
+
 Because the metals are estimated in one posterior, `compare_posterior()`
 compares their EC10s draw by draw. Each metal's EC10 is estimated at its own
 observed plates, as `ecx()` estimates it. The plates are matched on the batches
@@ -1529,9 +1537,34 @@ zn_above_text <- if (is.na(pd$prob)) {
 } else {
   pct(zn_above[1])
 }
-n_ratio_low <- sum(zn_cu_ratio == 0, na.rm = TRUE)
-n_ratio_high <- sum(is.infinite(zn_cu_ratio) & zn_cu_ratio > 0, na.rm = TRUE)
-ratio_draws_text <- if (sum(ratio_indeterminate) + n_ratio_low + n_ratio_high == 0) {
+# Count from the bounds, not from zn_cu_ratio: a copper EC10 censored below
+# gives a ratio of -0 there, although the ratio is then bounded only below.
+ratio_open_both <- ratio_low == 0 & is.infinite(ratio_high)
+n_ratio_both <- sum(ratio_open_both)
+n_ratio_upper_only <- sum(ratio_low == 0 & !ratio_open_both)
+n_ratio_lower_only <- sum(is.infinite(ratio_high) & !ratio_open_both)
+n_ratio_open <- n_ratio_both + n_ratio_upper_only + n_ratio_lower_only
+draws_word <- function(n) paste(n, if (n == 1) "draw" else "draws")
+open_parts <- c(
+  if (n_ratio_upper_only > 0) {
+    paste("an upper bound only at", draws_word(n_ratio_upper_only))
+  },
+  if (n_ratio_lower_only > 0) {
+    paste("a lower bound only at", draws_word(n_ratio_lower_only))
+  },
+  if (n_ratio_both > 0) {
+    paste0("no bound at ", draws_word(n_ratio_both), " (",
+           fmt(100 * n_ratio_both / length(zn_cu_ratio), 3), " per cent), ",
+           "where both EC10s are beyond their prediction ranges")
+  }
+)
+open_text <- if (length(open_parts) > 1) {
+  paste(paste(open_parts[-length(open_parts)], collapse = ", "), "and",
+        open_parts[length(open_parts)])
+} else {
+  open_parts
+}
+ratio_draws_text <- if (n_ratio_open == 0) {
   paste0("from all ", length(zn_cu_ratio), " paired draws. Where an EC10 ",
          "draw is beyond its prediction range, `ecx()` marks it as censored, ",
          "and the code above gives the ratio at that draw a lower and an ",
@@ -1539,17 +1572,16 @@ ratio_draws_text <- if (sum(ratio_indeterminate) + n_ratio_low + n_ratio_high ==
          "each ratio is finite and the density shows all of them.")
 } else {
   paste0("with each quantile bounded using all ", length(zn_cu_ratio),
-         " paired draws. At ", sum(ratio_indeterminate), " draws (",
-         fmt(100 * mean(ratio_indeterminate), 3), " per cent), both EC10s are ",
-         "beyond their prediction ranges and their ratio is indeterminate; ",
-         "those draws enter each lower bound as zero and each upper bound as ",
-         "infinity. The density shows finite positive ratios only: ",
-         n_ratio_low, " draws are at its lower end and ", n_ratio_high,
-         " at its upper end, in addition to the indeterminate draws.")
+         " paired draws. Where an EC10 draw is beyond its prediction range, ",
+         "`ecx()` marks it as censored, and the code above gives the ratio at ",
+         "that draw a lower and an upper bound in place of a value. The ratio ",
+         "has ", open_text, ". The density shows the ",
+         length(zn_cu_ratio) - n_ratio_open,
+         " draws at which the ratio has a value.")
 }
 ```
 
-```{r fig-ratio-joint, fig.asp = 0.5, out.width = "70%", fig.alt = "The posterior density of the ratio of zinc's EC10 to copper's from the joint refit, on a log axis.", fig.cap = "**Figure 8.** The posterior density of the ratio of zinc's EC10 to copper's, from the paired draws of the joint refit, on a log axis."}
+```{r fig-ratio-joint, fig.asp = 0.5, out.width = "70%", fig.alt = "The posterior density of the ratio of zinc's EC10 to copper's from the joint refit, on a log axis.", fig.cap = "**Figure 9.** The posterior density of the ratio of zinc's EC10 to copper's, from the paired draws of the joint refit, on a log axis."}
 ratio_plot <- data.frame(ratio = zn_cu_ratio[is.finite(zn_cu_ratio) &
                                                zn_cu_ratio > 0])
 ggplot(ratio_plot, aes(x = ratio)) +
@@ -1559,7 +1591,7 @@ ggplot(ratio_plot, aes(x = ratio)) +
   labs(x = "Ratio of zinc's EC10 to copper's (joint refit)", y = "Density")
 ```
 
-Zinc's EC10 is `r ratio_ci_text` times copper's (Figure 8), `r ratio_draws_text` The
+Zinc's EC10 is `r ratio_ci_text` times copper's (Figure 9), `r ratio_draws_text` The
 probability that
 zinc's EC10 exceeds copper's, one minus the `prob` of `prob_diff`, is
 `r zn_above_text` per cent. Both metals' EC10s are estimated in the same batch at
