@@ -816,10 +816,10 @@ parameter whose prior is constant, so it contributes nothing to the
 posterior.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">exmp_f</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                 Estimate  Est.Error      Q2.5     Q97.5</span></span>
-<span><span class="co">#&gt; beta_Intercept 0.3132295 0.09808777 0.1424922 0.5420337</span></span>
-<span><span class="co">#&gt; nec_Intercept  1.1472840 0.07587754 1.0285839 1.3270861</span></span>
-<span><span class="co">#&gt; top_Intercept  0.5000000 0.00000000 0.5000000 0.5000000</span></span></code></pre></div>
+<span><span class="co">#&gt;                 Estimate  Est.Error     Q2.5    Q97.5</span></span>
+<span><span class="co">#&gt; beta_Intercept 0.3090778 0.09874436 0.132746 0.547551</span></span>
+<span><span class="co">#&gt; nec_Intercept  1.1439555 0.07488724 1.025699 1.331653</span></span>
+<span><span class="co">#&gt; top_Intercept  0.5000000 0.00000000 0.500000 0.500000</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="consequences-of-fixing-an-asymptote">Consequences of fixing an asymptote<a class="anchor" aria-label="anchor" href="#consequences-of-fixing-an-asymptote"></a>
 </h3>
@@ -841,41 +841,40 @@ the model provides this evidence.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">exmp_g</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                 Estimate  Est.Error      Q2.5     Q97.5</span></span>
-<span><span class="co">#&gt; top_Intercept  0.4880029 0.01607508 0.4575823 0.5205185</span></span>
-<span><span class="co">#&gt; beta_Intercept 0.3491169 0.11162518 0.1574284 0.5817949</span></span>
-<span><span class="co">#&gt; nec_Intercept  1.1962986 0.09778867 1.0378252 1.3837280</span></span></code></pre></div>
+<span><span class="co">#&gt; top_Intercept  0.4881983 0.01607557 0.4579751 0.5206909</span></span>
+<span><span class="co">#&gt; beta_Intercept 0.3442712 0.11532955 0.1471181 0.5850865</span></span>
+<span><span class="co">#&gt; nec_Intercept  1.1925197 0.09868096 1.0310962 1.3852201</span></span></code></pre></div>
 <p>This check is only possible while <code>top</code> is free. Here the
-credible interval for <code>top</code> (<code>0.458</code> to
-<code>0.521</code>) comfortably includes 0.5, so this assay appears to
-have been unbiased at dose zero. However, had the assay been subject to
-a real baseline preference (e.g. a true <code>top</code> near 0.62),
-fixing <code>top</code> at 0.5 would have produced a fit that appeared
-to be as sound as this one, and the preference could not have been
-detected. The discrepancy between the data and the fixed value does not
-disappear when it cannot appear in <code>top</code>. Instead, it is
-absorbed into <code>beta</code> and <code>nec</code>, and so into the
-toxicity estimate, with intervals that no longer reflect it. Any value
-asserted for <code>top</code> propagates directly into the <em>NEC</em>,
-which is visible even here, where 0.5 is the value from which the data
-were generated.</p>
+credible interval for <code>top</code> (0.458 to 0.521) comfortably
+includes 0.5, so this assay appears to have been unbiased at dose zero.
+However, had the assay been subject to a real baseline preference
+(e.g. a true <code>top</code> near 0.62), fixing <code>top</code> at 0.5
+would have produced a fit that appeared to be as sound as this one, and
+the preference could not have been detected. The discrepancy between the
+data and the fixed value does not disappear when it cannot appear in
+<code>top</code>. Instead, it is absorbed into <code>beta</code> and
+<code>nec</code>, and so into the toxicity estimate, with intervals that
+no longer reflect it. Any value asserted for <code>top</code> propagates
+directly into the <em>NEC</em>, which is visible even here, where 0.5 is
+the value from which the data were generated.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>fixed <span class="op">=</span> <span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">exmp_f</span><span class="op">)</span>, free <span class="op">=</span> <span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">exmp_g</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">nec_compare</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>fixed <span class="op">=</span> <span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">exmp_f</span><span class="op">)</span>, free <span class="op">=</span> <span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">exmp_g</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">nec_compare</span></span>
 <span><span class="co">#&gt;            Q50     Q2.5    Q97.5</span></span>
-<span><span class="co">#&gt; fixed 1.132533 1.028584 1.327086</span></span>
-<span><span class="co">#&gt; free  1.172241 1.037825 1.383728</span></span></code></pre></div>
-<p>The median <em>NEC</em> is <code>1.13</code> with <code>top</code>
-fixed, against <code>1.17</code> with <code>top</code> free (the true
-value is <code>1.1</code>). The second thing lost is uncertainty. A
-constant asserts that the value is known without error, so none of the
-uncertainty in <code>top</code> propagates into ECx or the <em>NEC</em>,
-and the credible intervals narrow (the 95% interval on the <em>NEC</em>
-is <code>1.03</code> to <code>1.33</code> with <code>top</code> fixed,
-against <code>1.04</code> to <code>1.38</code> with it free). On these
-simulated data the narrower interval, and the median closer to the true
-value, are justified, because 0.5 is the value from which the data were
-generated. In a real assay, however, 0.5 is a null expectation, and the
-same narrowing would leave the uncertainty in <code>top</code> out of
-the interval on the <em>NEC</em>.</p>
+<span><span class="co">#&gt; fixed 1.131594 1.025699 1.331653</span></span>
+<span><span class="co">#&gt; free  1.168708 1.031096 1.385220</span></span></code></pre></div>
+<p>The median <em>NEC</em> is 1.13 with <code>top</code> fixed, against
+1.17 with <code>top</code> free (the true value is 1.1). The second
+thing lost is uncertainty. A constant asserts that the value is known
+without error, so none of the uncertainty in <code>top</code> propagates
+into ECx or the <em>NEC</em>, and the credible intervals narrow (the 95%
+interval on the <em>NEC</em> is 1.03 to 1.33 with <code>top</code>
+fixed, against 1.03 to 1.39 with it free). On these simulated data the
+narrower interval, and the median closer to the true value, are
+justified, because 0.5 is the value from which the data were generated.
+In a real assay, however, 0.5 is a null expectation, and the same
+narrowing would leave the uncertainty in <code>top</code> out of the
+interval on the <em>NEC</em>.</p>
 <p>We therefore recommend a tight informative prior over a constant in
 most cases, because it expresses what is known while still allowing the
 data to update the parameter, and the uncertainty in the parameter is
@@ -1555,14 +1554,17 @@ of the standard deviation of their <code>"uninformative"</code>
 it acts on a log or log-odds scale instead of the response scale, and
 <em>s</em> is converted onto that scale at the mean of the response. The
 <code>student_t(3, 0, .)</code> shape is the <code>brms</code> default
-for this class of parameter, and only its scale, which would not
-otherwise be derived from the data, is changed. The <strong>ogl</strong>
-offset itself is given a zero-centred <code>normal</code> prior with the
-scale <em>s</em> of its standard deviation (on the response scale, or on
-the log or log-odds scale where the deviation is applied
-multiplicatively). The offset needs to be centred because it acts on the
-whole curve, and is therefore confounded with <strong>top</strong> and
-<strong>bot</strong> otherwise.</p>
+for this class of parameter, but its scale can depend on the data: under
+an identity link, <code>brms</code> uses the larger of 2.5 and the
+response’s scaled median absolute deviation rounded to one decimal
+place. <code>bayesnec</code> sets its scale according to the parameter
+as described above. The <strong>ogl</strong> offset itself is given a
+zero-centred <code>normal</code> prior with the scale <em>s</em> of its
+standard deviation (on the response scale, or on the log or log-odds
+scale where the deviation is applied multiplicatively). The offset needs
+to be centred because it acts on the whole curve, and is therefore
+confounded with <strong>top</strong> and <strong>bot</strong>
+otherwise.</p>
 <p>Note that, for the response-scaled and predictor-scaled parameters,
 <em>s</em> is derived from the observed data, and not from the spread of
 the parameter’s own prior. These are different quantities, and the

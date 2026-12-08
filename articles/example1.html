@@ -279,21 +279,23 @@ the transformed scale, because a concentration of zero is an ordinary
 control and no response distribution constrains the values a predictor
 can take. Where a logarithm is used, an offset therefore needs to be
 chosen by the user and added to the data before fitting.</p>
-<p>Second, the model is fitted on the transformed scale. However,
-<code>nec</code>, <code>ecx</code>, <code>nsec</code> and the plotting
-methods return the toxicity estimates on the recorded scale. A function
-passed as <code>xform</code> is instead applied to an estimate on the
-transformed scale, so <code>xform = identity</code> returns the
-transformed scale and the inverse of the transformation returns the
-recorded scale, as in the following example:</p>
+<p>Second, the model is fitted on the transformed scale. The estimators
+and plots return concentrations on the recorded scale by default. For an
+estimator, <code>xform = identity</code> gives the same result as the
+default, and <code>x_scale = "fitted"</code> returns the transformed
+scale. A function passed as <code>xform</code> acts on the scale
+<code>x_scale</code> selects. The following calls return the ECx and
+draw the curve on the recorded scale:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">exp_2</span>, xform <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_2</span>, xform <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">exp_2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_2</span><span class="op">)</span></span></code></pre></div>
 <p>The inline form and a pre-computed column (as in the code below) are
 equivalent ways of writing the model, and give identical estimates on
 the transformed scale, whether the transformation is of a bare variable
 (e.g. <code>log(x)</code>) or its argument contains arithmetic
-(e.g. <code>log(x + 1)</code>).</p>
+(e.g. <code>log(x + 1)</code>). For <code><a href="../reference/ecx.html">ecx()</a></code> and
+<code><a href="../reference/nsec.html">nsec()</a></code>, both forms search a grid evenly spaced on that
+scale.</p>
 <p>The inline and column forms differ only in the scale on which
 estimates are returned by default. Because <code>bayesnec</code> cannot
 see the transformation used to create a column, estimates from the
@@ -462,16 +464,15 @@ predictor <code>raw_x</code> in the input formula.</strong> This causes
 <code>brms</code> to pass these transformations onto Stan’s native code,
 so the parameters of the model (including <code>nec</code>) are
 estimated on the log scale, although the derived toxicity estimates and
-the plots are returned on the data scale. The additional argument
-<code>xform</code> is applied to an estimate on the fitted scale, so
-supplying the inverse of the transformation (<code>exp</code>, as in the
-call below) also returns the data scale. Because the concentrations from
-6.25 to 400 are a two-fold dilution series, we also plot them on a log
-axis (<code>scale_x_continuous(transform = "log10")</code>), on which
-these steps are evenly spaced (the lowest concentration, 0.1, is about
-six steps below the next).</p>
+the plots are returned on the data scale. An estimator returns the log
+scale instead with <code>x_scale = "fitted"</code>. Because the
+concentrations from 6.25 to 400 are a two-fold dilution series, we also
+plot them on a log axis
+(<code>scale_x_continuous(transform = "log10")</code>), on which these
+steps are evenly spaced (the lowest concentration, 0.1, is about six
+steps below the next).</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_1</span>, xform <span class="op">=</span> <span class="va">exp</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>transform <span class="op">=</span> <span class="st">"log10"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp1-binom-1.png" alt="Proportion of successes against concentration on a log axis, with the binomial nec4param curve, its narrow credible band and the NEC with its interval." width="60%"><p class="caption">
@@ -517,7 +518,7 @@ spread in the data. Note that a dispersion estimate is not provided
 here, as overdispersion is only relevant for Poisson and Binomial
 data.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_1b</span>, xform <span class="op">=</span> <span class="va">exp</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_1b</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>transform <span class="op">=</span> <span class="st">"log10"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp1-bbinom-1.png" alt="Proportion of successes against concentration on a log axis, with the beta-binomial nec4param curve, its credible band and the NEC with its interval." width="60%"><p class="caption">
@@ -542,7 +543,7 @@ directly).</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/summary.html">summary</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">exp_1b</span><span class="op">$</span><span class="va">ne_posterior</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">#&gt;   18.95   66.46   78.62   75.67   87.69  199.08</span></span></code></pre></div>
+<span><span class="co">#&gt;   18.06   65.26   78.59   76.11   87.95  191.89</span></span></code></pre></div>
 <p>EC<em>x</em> estimates can also be obtained from the <em>NEC</em>
 model fit, using the function <code>ecx</code>. Note these may differ
 from a typical 4-parameter non-linear model, as the <em>NEC</em> model
@@ -550,9 +551,9 @@ is a broken stick non-linear regression and will often fall more sharply
 than a smooth 4-parameter non-linear curve. See the <a href="example2b.html">Model details</a> vignette and the <a href="https://open-aims.github.io/bayesnec/articles/example4.html">Comparisons
 and exceedance probabilities</a> article for more information.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">exp_1b</span>, xform <span class="op">=</span> <span class="va">exp</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      Q50     Q2.5    Q97.5 </span></span>
-<span><span class="co">#&gt; 83.08672 45.11669 98.84357 </span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">exp_1b</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       Q50      Q2.5     Q97.5 </span></span>
+<span><span class="co">#&gt;  82.91175  44.27594 106.15531 </span></span>
 <span><span class="co">#&gt; attr(,"resolution")</span></span>
 <span><span class="co">#&gt; [1] 500</span></span>
 <span><span class="co">#&gt; attr(,"ecx_val")</span></span>
@@ -582,29 +583,29 @@ the predictor was fitted (here <code>log(raw_x)</code>), and the
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; bot      0.13      0.05     0.03     0.23 1.00     2689     2725</span></span>
-<span><span class="co">#&gt; top      0.84      0.03     0.78     0.88 1.00     2517     2874</span></span>
-<span><span class="co">#&gt; beta     0.84      0.65    -0.17     3.05 1.01      600      197</span></span>
-<span><span class="co">#&gt; nec      4.36      0.19     3.68     4.58 1.01      676      243</span></span>
+<span><span class="co">#&gt; bot      0.13      0.05     0.03     0.24 1.00     2134     3083</span></span>
+<span><span class="co">#&gt; top      0.84      0.03     0.77     0.88 1.00     1277     1570</span></span>
+<span><span class="co">#&gt; beta     0.84      0.68    -0.17     3.41 1.01      477      170</span></span>
+<span><span class="co">#&gt; nec      4.36      0.20     3.66     4.66 1.01      486      182</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Further Distributional Parameters:</span></span>
 <span><span class="co">#&gt;     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; phi     5.39      1.25     3.29     8.20 1.00     2563     3237</span></span>
+<span><span class="co">#&gt; phi     5.29      1.21     3.26     8.28 1.00     1832     3452</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sample(hmc). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
 <span><span class="co">#&gt; scale reduction factor on split chains (at convergence, Rhat = 1).</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Divergent transitions after warmup: 8</span></span>
+<span><span class="co">#&gt; Divergent transitions after warmup: 14</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     Estimate  Q2.5 Q97.5</span></span>
-<span><span class="co">#&gt; NEC    78.62 39.74 97.77</span></span>
+<span><span class="co">#&gt;     Estimate  Q2.5  Q97.5</span></span>
+<span><span class="co">#&gt; NEC    78.59 38.98 106.03</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Bayesian R2 estimates:</span></span>
 <span><span class="co">#&gt;    Estimate Est.Error Q2.5 Q97.5</span></span>
-<span><span class="co">#&gt; R2     0.77      0.04 0.68  0.81</span></span>
+<span><span class="co">#&gt; R2     0.76      0.04 0.66  0.81</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.</span></span></code></pre></div>
@@ -644,11 +645,11 @@ convenience and not on any principle, although it is reasonable here
 because the concentrations span several orders of magnitude and the
 value one is within their range. Because the offset is written inside
 <code><a href="../reference/bayesnecformula.html">crf()</a></code>, it is part of the transformation that the estimators
-and the plots invert, and these therefore return concentrations. The
-<code>xform</code> passed below for Figure 3 is this inverse written out
-explicitly, and gives an identical figure. The concentration axis is
-drawn with <code>scale_x_continuous(transform = "log1p")</code>, which
-is the scale on which the model was fitted.</p>
+and the plots invert, and these therefore return concentrations. Figure
+3 uses the recorded concentration scale without a separate inverse
+argument. The concentration axis is drawn with
+<code>scale_x_continuous(transform = "log1p")</code>, which is the scale
+on which the model was fitted.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prop_data</span> <span class="op">&lt;-</span> <span class="st">"https://pastebin.com/raw/123jq46d"</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, dec <span class="op">=</span> <span class="st">","</span>, stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -658,7 +659,7 @@ is the scale on which the model was fitted.</p>
 <span><span class="va">exp_2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">resp</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">raw_x</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span>,</span>
 <span>              data <span class="op">=</span> <span class="va">prop_data</span>, seed <span class="op">=</span> <span class="fl">333</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_2</span>, xform <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>transform <span class="op">=</span> <span class="st">"log1p"</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">10</span>, <span class="fl">30</span>, <span class="fl">100</span>, <span class="fl">300</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp1-beta-1.png" alt="Proportion against concentration on a log1p axis, with the Beta nec4param curve, its credible band and the NEC with its interval." width="60%"><p class="caption">
@@ -931,14 +932,14 @@ vertical lines are the median NEC and its 95% credible interval.
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; bot      0.98      0.05     0.88     1.07 1.00     3991     3848</span></span>
-<span><span class="co">#&gt; top      2.44      0.01     2.41     2.46 1.00     6902     5416</span></span>
-<span><span class="co">#&gt; beta     0.65      0.09     0.46     0.84 1.00     3431     3624</span></span>
-<span><span class="co">#&gt; nec      1.50      0.02     1.46     1.54 1.00     4082     4469</span></span>
+<span><span class="co">#&gt; bot      0.98      0.05     0.88     1.07 1.00     4057     4441</span></span>
+<span><span class="co">#&gt; top      2.44      0.01     2.41     2.46 1.00     6760     5215</span></span>
+<span><span class="co">#&gt; beta     0.65      0.10     0.45     0.84 1.00     3674     4223</span></span>
+<span><span class="co">#&gt; nec      1.50      0.02     1.46     1.54 1.00     4335     4845</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Further Distributional Parameters:</span></span>
 <span><span class="co">#&gt;       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; shape   518.18     72.22   387.88   680.87 1.00     6066     5485</span></span>
+<span><span class="co">#&gt; shape   515.06     74.50   379.72   680.88 1.00     6939     5087</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sample(hmc). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -1449,14 +1450,15 @@ fit the model with and without a variance function and compare them.</p>
 <span><span class="va">disp_power</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ecx4param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span>,</span>
 <span>                   data <span class="op">=</span> <span class="va">disp_dat</span>, seed <span class="op">=</span> <span class="fl">333</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_const</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                  <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_power</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">disp_loo</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_const</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                              <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_power</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">disp_loo</span></span>
 <span><span class="co">#&gt;                     model elpd_diff se_diff p_worse diag_diff diag_elpd</span></span>
 <span><span class="co">#&gt;  pull_brmsfit(disp_power)       0.0     0.0      NA                    </span></span>
-<span><span class="co">#&gt;  pull_brmsfit(disp_const)     -25.9     5.4    1.00   N &lt; 100</span></span></code></pre></div>
+<span><span class="co">#&gt;  pull_brmsfit(disp_const)     -25.8     5.4    1.00   N &lt; 100</span></span></code></pre></div>
 <p>The model with the variance function has the higher expected log
 predictive density (the constant-dispersion model has an
-<code>elpd_diff</code> of −25.9, with a standard error of 5.4).</p>
+<code>elpd_diff</code> of −25.8, with a standard error of 5.4).</p>
 <p>The estimated exponent should be interpreted through the family.
 <code>disp("power")</code> models the dispersion parameter, which for a
 <code>Gamma</code> is <code>shape</code>, and the implied standard
@@ -1468,11 +1470,12 @@ simulate the data,
 therefore corresponds to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mn>1</mn></msub><mo>=</mo><mn>1.2</mn></mrow><annotation encoding="application/x-tex">c_1 = 1.2</annotation></semantics></math>:</p>
 <div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_power</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"c0_Intercept"</span>, <span class="st">"c1_Intercept"</span><span class="op">)</span>, <span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">disp_coef</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_power</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"c0_Intercept"</span>, <span class="st">"c1_Intercept"</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">disp_coef</span></span>
 <span><span class="co">#&gt;              Estimate Est.Error      Q2.5    Q97.5</span></span>
-<span><span class="co">#&gt; c0_Intercept 6.389423 0.1854461 6.0194156 6.745592</span></span>
-<span><span class="co">#&gt; c1_Intercept 1.298821 0.1923104 0.9302386 1.684234</span></span></code></pre></div>
-<p>The estimate of 1.30 (95% interval 0.93 to 1.68) includes this value.
+<span><span class="co">#&gt; c0_Intercept 6.387244 0.1898934 6.0034610 6.744517</span></span>
+<span><span class="co">#&gt; c1_Intercept 1.299565 0.1946410 0.9290094 1.695848</span></span></code></pre></div>
+<p>The estimate of 1.30 (95% interval 0.93 to 1.70) includes this value.
 A value of zero would correspond to the constant-dispersion model
 (i.e. the constant coefficient of variation a <code>Gamma</code> already
 implies). The default prior bounds <code>c1</code> to the range 0 to 4
@@ -1575,9 +1578,9 @@ and not for the fitted curve. These consequences are also uneven across
 the toxicity estimates.</p>
 <div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tox</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">label</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">vals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>ec10 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit</span>, ecx_val <span class="op">=</span> <span class="fl">10</span>, xform <span class="op">=</span> <span class="va">exp</span><span class="op">)</span>,</span>
-<span>                ec50 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit</span>, ecx_val <span class="op">=</span> <span class="fl">50</span>, xform <span class="op">=</span> <span class="va">exp</span><span class="op">)</span>,</span>
-<span>                nsec <span class="op">=</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit</span>, xform <span class="op">=</span> <span class="va">exp</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">vals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>ec10 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
+<span>                ec50 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span>,</span>
+<span>                nsec <span class="op">=</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">label</span>, estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">vals</span><span class="op">)</span>,</span>
 <span>             median <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">vals</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>             lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">vals</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">vals</span><span class="op">[</span>, <span class="fl">3</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span>,</span>
@@ -1585,12 +1588,12 @@ the toxicity estimates.</p>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">tox</span><span class="op">(</span><span class="va">disp_const</span>, <span class="st">"constant dispersion"</span><span class="op">)</span>, <span class="fu">tox</span><span class="op">(</span><span class="va">disp_power</span>, <span class="st">"disp(\"power\")"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                 model estimate median lower upper width</span></span>
-<span><span class="co">#&gt; 1 constant dispersion     ec10   1.85  1.55  2.19  0.65</span></span>
-<span><span class="co">#&gt; 2 constant dispersion     ec50   7.18  6.66  7.71  1.06</span></span>
-<span><span class="co">#&gt; 3 constant dispersion     nsec   0.92  0.41  1.26  0.85</span></span>
-<span><span class="co">#&gt; 4       disp("power")     ec10   1.74  1.56  1.95  0.39</span></span>
-<span><span class="co">#&gt; 5       disp("power")     ec50   7.09  6.78  7.43  0.65</span></span>
-<span><span class="co">#&gt; 6       disp("power")     nsec   0.54  0.21  0.74  0.53</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 constant dispersion     ec10   1.85  1.55  2.19  0.64</span></span>
+<span><span class="co">#&gt; 2 constant dispersion     ec50   7.18  6.66  7.71  1.05</span></span>
+<span><span class="co">#&gt; 3 constant dispersion     nsec   0.91  0.40  1.25  0.85</span></span>
+<span><span class="co">#&gt; 4       disp("power")     ec10   1.74  1.56  1.93  0.38</span></span>
+<span><span class="co">#&gt; 5       disp("power")     ec50   7.09  6.77  7.43  0.65</span></span>
+<span><span class="co">#&gt; 6       disp("power")     nsec   0.55  0.22  0.75  0.52</span></span></code></pre></div>
 <p>The intervals of all three estimates are narrower under the variance
 function, but only the <code>nsec</code> median changes appreciably,
 declining by about two fifths, whereas the <code>ecx</code> medians
@@ -1609,10 +1612,10 @@ precision of the curve parameters themselves:</p>
 <span>  power <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_power</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">curve_pars</span>, <span class="st">"Est.Error"</span><span class="op">]</span></span>
 <span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                constant  power</span></span>
-<span><span class="co">#&gt; top_Intercept    0.2554 0.1235</span></span>
-<span><span class="co">#&gt; bot_Intercept    0.0625 0.0954</span></span>
-<span><span class="co">#&gt; beta_Intercept   0.0463 0.0350</span></span>
-<span><span class="co">#&gt; ec50_Intercept   0.0401 0.0256</span></span></code></pre></div>
+<span><span class="co">#&gt; top_Intercept    0.2540 0.1263</span></span>
+<span><span class="co">#&gt; bot_Intercept    0.0618 0.0942</span></span>
+<span><span class="co">#&gt; beta_Intercept   0.0455 0.0348</span></span>
+<span><span class="co">#&gt; ec50_Intercept   0.0396 0.0253</span></span></code></pre></div>
 <p>Under <code>disp("power")</code>, <code>top</code> (which is
 determined by the control end of the curve) is estimated about twice as
 precisely, <code>beta</code> and <code>ec50</code> somewhat more

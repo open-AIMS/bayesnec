@@ -559,7 +559,7 @@ model of <span class="citation">Ritz et al. (2015)</span>, given by the
 equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>δ</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><msup><mi>e</mi><mi>β</mi></msup><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>ω</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><msup><mi>e</mi><mi>ϕ</mi></msup></msup></mrow><annotation encoding="application/x-tex">y_i = \delta + (\tau - \delta) / (1 + e^{e^{\beta} (x_i - \omega)})^{e^\phi}</annotation></semantics></math>
 with the respective <code>brmsformula</code> being</p>
-<pre><code><span><span class="co">#&gt; y ~ bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50)))^exp(f) </span></span>
+<pre><code><span><span class="co">#&gt; y ~ bot + (top - bot) * exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50)))) </span></span>
 <span><span class="co">#&gt; bot ~ 1</span></span>
 <span><span class="co">#&gt; top ~ 1</span></span>
 <span><span class="co">#&gt; beta ~ 1</span></span>
