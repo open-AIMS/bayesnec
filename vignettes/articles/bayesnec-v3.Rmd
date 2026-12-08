@@ -1,0 +1,9 @@
+---
+title: "bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics"
+---
+
+<!-- Generated from the change report by build_article.R; edit the report, not this file. -->
+
+This article is being written. It will describe the changes from bayesnec
+2.1.3.1 to 3.0.0, with worked examples. Until then, see the
+[NEWS](../news/index.html) entry for 3.0.0.

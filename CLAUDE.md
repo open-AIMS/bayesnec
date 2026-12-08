@@ -73,6 +73,11 @@ never released. Where a vignette follows a published paper that the package has
 since departed from, it says so once, citing the paper, without a version
 number.
 
+The article `vignettes/articles/bayesnec-v3.Rmd` is the one exception: it
+compares 2.1.3.1 with 3.0.0 for users upgrading. It is generated from a Quarto
+report kept outside the package, which reads stored fits of both versions, so
+an edit to the `.Rmd` or its `v3-fig-*.png` figures is lost at the next build.
+
 ### Reading a rendered vignette
 
 The committed `.Rmd` already holds every chunk's output as text, so rendering it
