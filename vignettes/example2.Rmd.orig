@@ -104,7 +104,10 @@ sampling_text <- if (n_failed == 0) {
          "diagnostics that `check_sampling()` and `screen_models()`, described ",
          "below, apply.")
 } else {
-  paste0(n_failed, " of the ", nrow(exp_5_sampling), " equations ",
+  count_word <- c("One", "Two", "Three", "Four", "Five", "Six", "Seven",
+                  "Eight", "Nine")
+  paste0(if (n_failed < 10) count_word[n_failed] else n_failed, " of the ",
+         nrow(exp_5_sampling), " equations ",
          if (n_failed == 1) "fails" else "fail", " at least one of the sampler ",
          "diagnostics. The functions `check_sampling()` and `screen_models()`, ",
          "described below, identify ",

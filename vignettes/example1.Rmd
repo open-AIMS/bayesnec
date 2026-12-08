@@ -221,7 +221,7 @@ summary(exp_1)
 
 Note the Rhat values in this example are one, indicating convergence.
 
-The functions `plot` (extending `base` plot method) and `autoplot` (extending `ggplot2` plot method) can be used to plot the fitted model. You can also make your own plot from the data included in the returned object (class `bayesnecfit`) from the call to `bnec`. **Notice, however, that in this case we log-transformed the predictor `raw_x` in the input formula.** This causes `brms` to pass these transformations onto Stan's native code, so the parameters of the model (including `nec`) are estimated on the log scale, although the derived toxicity estimates and the plots are returned on the data scale. The `xform` argument of the estimators can apply the inverse of the transformation, but the plots already use the data scale. Because the concentrations from 6.25 to 400 are a two-fold dilution series, we also plot them on a log axis (`scale_x_continuous(transform = "log10")`), on which these steps are evenly spaced (the lowest concentration, 0.1, is about six steps below the next).
+The functions `plot` (extending `base` plot method) and `autoplot` (extending `ggplot2` plot method) can be used to plot the fitted model. You can also make your own plot from the data included in the returned object (class `bayesnecfit`) from the call to `bnec`. **Notice, however, that in this case we log-transformed the predictor `raw_x` in the input formula.** This causes `brms` to pass these transformations onto Stan's native code, so the parameters of the model (including `nec`) are estimated on the log scale, although the derived toxicity estimates and the plots are returned on the data scale. An estimator returns the log scale instead with `x_scale = "fitted"`. Because the concentrations from 6.25 to 400 are a two-fold dilution series, we also plot them on a log axis (`scale_x_continuous(transform = "log10")`), on which these steps are evenly spaced (the lowest concentration, 0.1, is about six steps below the next).
 
 
 ``` r
@@ -800,26 +800,28 @@ disp_power <- bnec(y ~ crf(log(x), model = "ecx4param") + disp("power"),
 
 
 ``` r
-brms::loo_compare(brms::loo(pull_brmsfit(disp_const)),
-                  brms::loo(pull_brmsfit(disp_power)))
+disp_loo <- brms::loo_compare(brms::loo(pull_brmsfit(disp_const)),
+                              brms::loo(pull_brmsfit(disp_power)))
+disp_loo
 #>                     model elpd_diff se_diff p_worse diag_diff diag_elpd
 #>  pull_brmsfit(disp_power)       0.0     0.0      NA                    
 #>  pull_brmsfit(disp_const)     -25.8     5.4    1.00   N < 100
 ```
 
-The model with the variance function has the higher expected log predictive density (the constant-dispersion model has an `elpd_diff` of −25.9, with a standard error of 5.4).
+The model with the variance function has the higher expected log predictive density (the constant-dispersion model has an `elpd_diff` of −25.8, with a standard error of 5.4).
 
 The estimated exponent should be interpreted through the family. `disp("power")` models the dispersion parameter, which for a `Gamma` is `shape`, and the implied standard deviation is proportional to $\mu^{1 - c_1/2}$ (see the table in `?bayesnecformula`). The value used to simulate the data, $\mu^{0.4}$, therefore corresponds to $c_1 = 1.2$:
 
 
 ``` r
-brms::fixef(pull_brmsfit(disp_power))[c("c0_Intercept", "c1_Intercept"), ]
+disp_coef <- brms::fixef(pull_brmsfit(disp_power))[c("c0_Intercept", "c1_Intercept"), ]
+disp_coef
 #>              Estimate Est.Error      Q2.5    Q97.5
 #> c0_Intercept 6.387244 0.1898934 6.0034610 6.744517
 #> c1_Intercept 1.299565 0.1946410 0.9290094 1.695848
 ```
 
-The estimate of 1.30 (95% interval 0.93 to 1.68) includes this value. A value of zero would correspond to the constant-dispersion model (i.e. the constant coefficient of variation a `Gamma` already implies). The default prior bounds `c1` to the range 0 to 4 for a `Gamma` response, from a constant coefficient of variation to a variance proportional to `1 / mu^2`, so a posterior concentrated at 0 would show that the data do not support the variance function, whereas one well inside the range reflects the data and not the bound.
+The estimate of 1.30 (95% interval 0.93 to 1.70) includes this value. A value of zero would correspond to the constant-dispersion model (i.e. the constant coefficient of variation a `Gamma` already implies). The default prior bounds `c1` to the range 0 to 4 for a `Gamma` response, from a constant coefficient of variation to a variance proportional to `1 / mu^2`, so a posterior concentrated at 0 would show that the data do not support the variance function, whereas one well inside the range reflects the data and not the bound.
 
 Finally, for the third check (lack of fit in the mean), we calculate the departure of the fitted curve from the observed mean at each concentration, in units of the within-concentration replicate standard deviation. Values of a few standard deviations or more would indicate a problem with the mean model that a variance function would conceal and not resolve.
 
