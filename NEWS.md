@@ -412,8 +412,10 @@ the same call returns.
   level holding a model set returns its model-averaged N(S)EC.
 
 - `crossed_group_weights()` gives the model weights of each level of a
-  `bayesnecgroupfit`, the best combination of per-level equations with its
-  weight, and the weights of the equations common to every level. Given a
+  `bayesnecgroupfit`, the crossed weight of every combination of per-level
+  equations as a table (where it has at most one million cells), the best
+  combination with its weight, and the weights of the equations common to
+  every level. Given a
   pooled fit, it compares the grouped and pooled fits on the
   leave-one-group-out score, as LOOIC, where that score was computed for
   every fit over the same levels, and on WAIC otherwise. It refuses a set
@@ -505,7 +507,9 @@ the same call returns.
   continuous. `trials()` and `weights()` are refused, as are `binomial`,
   `beta_binomial`, zero-inflated count and two-block growth families.
   `crossed_weights()` gives the weight of every growth and survival pair, and
-  `best_crossed()` names the highest. `autoplot()` marks each panel's
+  `best_crossed()` names the highest. Where both components are model sets,
+  `crossed_weights()` requires pseudo-BMA weights, as
+  `crossed_group_weights()` does. `autoplot()` marks each panel's
   no-effect estimate and its credible limits, and the ECx when `ecx = TRUE`,
   and `plot()` labels each estimate NEC, NSEC or N(S)EC. Its `ggbnec_data()`
   and `autoplot()` refuse `add_nec` and `add_ecx`. See `?bnec_hurdle` and

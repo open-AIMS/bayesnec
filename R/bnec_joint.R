@@ -19,7 +19,10 @@
 #'
 #' @return A \code{\link[base]{list}} with elements \code{growth},
 #' \code{survival} (model names) and \code{weight} (the crossed weight of that
-#' pair).
+#' pair). Where both blocks are model sets weighted by a method other than
+#' pseudo-BMA, the pair is each block's highest-weighted equation and
+#' \code{weight} is \code{NA}, because \code{\link{crossed_weights}} has no
+#' table for such a fit.
 #'
 #' @seealso \code{\link{crossed_weights}}, \code{\link{bnec_joint}},
 #' \code{\link{bnec_hurdle}}
@@ -37,15 +40,19 @@
 #'
 #' @export
 best_crossed <- function(object) {
-  w <- crossed_weights(object)
+  if (!is_bayesnechurdlefit(object)) {
+    stop("best_crossed requires an object of class bayesnechurdlefit.")
+  }
+  w <- hurdle_crossed_product(object)
   # Indexed positionally: crossed_weights() names the dimensions "growth" and
   # "survival", and arr.ind takes its column names from those rather than the
   # usual "row"/"col".
   best <- which(w == max(w), arr.ind = TRUE)[1, ]
   i <- best[[1]]
   j <- best[[2]]
-  list(growth = rownames(w)[i], survival = colnames(w)[j],
-       weight = unname(w[i, j]))
+  weight <- if (is.null(hurdle_crossed_refusal(object))) unname(w[i, j]) else
+    NA_real_
+  list(growth = rownames(w)[i], survival = colnames(w)[j], weight = weight)
 }
 
 #' Refit a factorised model as a single joint fit
@@ -301,7 +308,9 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   # Refuse a supplied crf(x - 1) here too, before the refit is announced.
   check_crf_formula_operator(formula)
   if (supplied_formula) check_joint_scale(formula, object$formula)
-  weights <- crossed_weights(object)
+  # Each block's weights sum to one, so the row and column sums below select by
+  # that block's own weight, under any weighting method.
+  weights <- hurdle_crossed_product(object)
   growth_set <- if (supplied_formula) get_model_from_formula(formula) else rownames(weights)
   survival_set <- if (supplied_formula) get_survival_from_formula(formula) else NULL
   if (is.null(survival_set)) survival_set <- colnames(weights)
@@ -315,8 +324,13 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
     growth_allowed[which.max(rowSums(weights[growth_allowed, , drop = FALSE]))]
   survival <- if (length(survival_allowed) == 1L) survival_allowed else
     survival_allowed[which.max(colSums(weights[, survival_allowed, drop = FALSE]))]
-  crossed_weight <- if (growth %in% rownames(weights) && survival %in% colnames(weights))
-    weights[growth, survival] else NA_real_
+  crossed_weight <- if (growth %in% rownames(weights) &&
+                        survival %in% colnames(weights) &&
+                        is.null(hurdle_crossed_refusal(object))) {
+    weights[growth, survival]
+  } else {
+    NA_real_
+  }
   growth_fit <- if (inherits(object$growth, "bayesmanecfit")) {
     object$growth$mod_fits[[1]]$fit
   } else {
@@ -368,7 +382,9 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
                                                                   survival)))
   message("Refitting jointly as a ", joint_fam, " with a ", growth,
           " response block and a ", survival, " survival block",
-          " (crossed weight ", signif(crossed_weight, 3), ").")
+          if (!is.na(crossed_weight)) {
+            paste0(" (crossed weight ", signif(crossed_weight, 3), ")")
+          }, ".")
   bnec(formula, data = object$data, family = joint_fam,
        prior_type = prior_args$prior_type,
        asymptote_observed = prior_args$asymptote_observed,

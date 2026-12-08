@@ -795,6 +795,32 @@ test_that("crossed_weights handles single-model components", {
   expect_equal(dimnames(w), list(growth = "nec3param", survival = "ecxexp"))
 })
 
+test_that("crossed_weights refuses two model sets not weighted by pseudo-BMA", {
+  mock_manec <- function(w, method) {
+    ms <- data.frame(wi = w, row.names = names(w))
+    attr(ms$wi, "method") <- method
+    structure(list(mod_stats = ms), class = "bayesmanecfit")
+  }
+  hurdle <- function(growth, survival) {
+    structure(list(growth = growth, survival = survival),
+              class = c("bayesnechurdlefit", "bnecfit"))
+  }
+  g <- c(nec3param = 0.7, nec4param = 0.3)
+  s <- c(ecxexp = 0.25, ecxll3 = 0.75)
+  stacked <- hurdle(mock_manec(g, "stacking"), mock_manec(s, "stacking"))
+  expect_error(crossed_weights(stacked), "pseudo-BMA weights only")
+  expect_error(crossed_weights(stacked), "\"stacking\"")
+  mixed <- hurdle(mock_manec(g, "pseudobma"), mock_manec(s, "stacking"))
+  expect_error(crossed_weights(mixed), "different methods")
+  # With one block a single equation, the table is the other block's weights.
+  single <- hurdle(mock_manec(g, "stacking"),
+                   structure(list(model = "ecxexp"), class = "bayesnecfit"))
+  expect_equal(unname(crossed_weights(single)[, "ecxexp"]), unname(g))
+  pseudo <- hurdle(mock_manec(g, "pseudobma"), mock_manec(s, "pseudobma"))
+  expect_equal(unname(crossed_weights(pseudo)["nec3param", "ecxll3"]),
+               0.7 * 0.75)
+})
+
 test_that("crossed_weights rejects other classes", {
   expect_error(crossed_weights(list()), "bayesnechurdlefit")
 })

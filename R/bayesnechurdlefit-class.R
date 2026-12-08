@@ -563,7 +563,9 @@ ecx.bayesnechurdlefit <- function(object, ecx_val = 10, resolution = 500,
 #' Note this identity is specific to pseudo-BMA. Stacking optimises a different
 #' objective whose solution is not generally an outer product; obtaining stacked
 #' crossed weights requires building the full pointwise matrix and is not done
-#' here.
+#' here. A fit whose two blocks are both model sets weighted by another method
+#' is therefore refused. Where one block is a single equation, the table is the
+#' other block's own weights, and is returned under any method.
 #'
 #' @return A \code{\link[base]{matrix}} of weights, growth models in rows and
 #' survival models in columns.
@@ -583,6 +585,24 @@ crossed_weights <- function(object) {
   if (!is_bayesnechurdlefit(object)) {
     stop("crossed_weights requires an object of class bayesnechurdlefit.")
   }
+  refusal <- hurdle_crossed_refusal(object)
+  if (!is.null(refusal)) {
+    stop(refusal, call. = FALSE)
+  }
+  hurdle_crossed_product(object)
+}
+
+#' The product of the growth and survival weights of a hurdle fit
+#'
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#'
+#' @return A \code{\link[base]{matrix}}, growth equations in rows and survival
+#' equations in columns. It is a table of crossed weights only where
+#' \code{hurdle_crossed_refusal()} returns \code{NULL}; otherwise it serves
+#' only to find each block's highest-weighted equation.
+#'
+#' @noRd
+hurdle_crossed_product <- function(object) {
   wt <- function(x) {
     if (inherits(x, "bayesmanecfit")) {
       x$mod_stats$wi
@@ -599,6 +619,44 @@ crossed_weights <- function(object) {
   dimnames(out) <- list(growth = nm(object$growth),
                         survival = nm(object$survival))
   out
+}
+
+#' Why a hurdle fit has no crossed table, if it has none
+#'
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#'
+#' @return \code{NULL} where the product of the two blocks' weights is a table
+#' of crossed weights: under pseudo-BMA, or where either block is a single
+#' equation. Otherwise the message that refuses it.
+#'
+#' @noRd
+hurdle_crossed_refusal <- function(object) {
+  blocks <- list(object$growth, object$survival)
+  if (any(lengths(lapply(blocks, fit_model_weights)) == 1L)) {
+    return(NULL)
+  }
+  observed <- unique(unlist(lapply(blocks, fit_weights_method)))
+  if (length(observed) == 0L || identical(observed, "pseudobma")) {
+    return(NULL)
+  }
+  if (length(observed) > 1L) {
+    return(paste0(
+      "The growth and survival blocks of this fit were weighted by different",
+      " methods (", paste0("\"", observed, "\"", collapse = ", "), "). Their",
+      " weights are not on a common footing, so there is no crossed table to",
+      " return. Refit both blocks the same way."
+    ))
+  }
+  paste0(
+    "crossed_weights is defined for pseudo-BMA weights only, and both blocks",
+    " of this fit are model sets weighted by \"", observed, "\". The product",
+    " of a pair's growth and survival weights is its crossed weight because a",
+    " pseudo-BMA weight is a function of that model's own elpd, which is",
+    " additive over the two blocks. Stacking optimises a different objective",
+    " whose solution is not an outer product, so multiplying stacked weights",
+    " gives a table that looks right and is not. Refit with the default",
+    " weighting, or read each block's weights off the fits directly."
+  )
 }
 
 #' @noRd
