@@ -62,6 +62,17 @@ which_failed <- function(fit) {
   if (length(f)) name_list(f) else "no equation"
 }
 words <- function(x) knitr::combine_words(x, oxford_comma = FALSE)
+# "three" for 3; a count of ten or more stays a numeral.
+count_word <- function(n) {
+  if (n >= 1 && n <= 9) {
+    c("one", "two", "three", "four", "five", "six", "seven", "eight",
+      "nine")[n]
+  } else {
+    as.character(n)
+  }
+}
+# Sampler time in whole minutes.
+min_text <- function(m) sprintf("%.0f", m)
 # "no refit", "1 refit", "3 refits".
 n_of <- function(n, noun, zero = paste("no", noun)) {
   if (n == 0) zero else paste(n, if (n == 1) noun else paste0(noun, "s"))
@@ -72,7 +83,7 @@ k_of_n <- function(k, n, noun, plural = paste0(noun, "s")) {
   if (k == 0) return(paste("no", noun))
   if (k < n) return(paste(k, "of the", n, plural))
   switch(as.character(n), "1" = paste("the only", noun),
-         "2" = paste("both", plural), paste("all", n, plural))
+         "2" = paste("both", plural), paste("all", count_word(n), plural))
 }
 ```
 
@@ -298,7 +309,7 @@ cv_high <- cv_obs[-seq_len(n_steady)]
 Up to `r signif(conc_levels[n_steady], 2)` mg/L the coefficient of variation is
 between `r sprintf("%.2f", min(cv_obs[seq_len(n_steady)]))` and
 `r sprintf("%.2f", max(cv_obs[seq_len(n_steady)]))`, and at
-`r if (length(cv_high) == 1) "the highest concentration" else paste("the", length(cv_high), "higher concentrations")`
+`r if (length(cv_high) == 1) "the highest concentration" else paste("the", count_word(length(cv_high)), "higher concentrations")`
 it is `r paste(sprintf("%.2f", cv_high), collapse = " and ")`, as the response falls
 towards zero. One `shape` cannot describe both, so each fit below includes
 `disp("power")`, which lets the dispersion parameter change with the fitted mean
@@ -1012,8 +1023,9 @@ rule_text <- with(prior_rule, {
            if (refits[1] == 0) " without a refit" else {
              paste(" after", n_of(refits[1], "refit"), "each")
            },
-           ", and the sampler took ", minutes[1],
-           " min under the default priors against ", minutes[2], " min under ",
+           ", and the sampler took ", min_text(minutes[1]),
+           " min under the default priors against ", min_text(minutes[2]),
+           " min under ",
            "the regularising priors, so the analysis continues with the ",
            final_label, " priors.")
   }
@@ -1023,10 +1035,12 @@ cost_text <- with(prior_rule, {
   if (retained[2] != retained[1]) {
     paste0("The regularising priors needed ", n_of(refits[2], "refit"),
            " against ", refits[1], " under the default priors, and ",
-           minutes[2], " min of sampler time against ", minutes[1], ".")
+           min_text(minutes[2]), " min of sampler time against ",
+           min_text(minutes[1]), ".")
   } else if (refits[2] != refits[1]) {
-    paste0("The sampler took ", minutes[1], " min under the default priors ",
-           "and ", minutes[2], " min under the regularising priors, first run ",
+    paste0("The sampler took ", min_text(minutes[1]), " min under the ",
+           "default priors and ", min_text(minutes[2]), " min under the ",
+           "regularising priors, first run ",
            "and refits together.")
   } else {
     ""
@@ -1146,7 +1160,8 @@ set_tolerance_text <- function(s) {
 }
 multi_flag_text <- function(s) {
   m <- s$model[s$n_flag > 1]
-  w <- sprintf("%.3f", sum(s$wi[s$n_flag > 1]))
+  w <- sum(s$wi[s$n_flag > 1])
+  w <- if (w < 0.0005) "below 0.001" else sprintf("%.3f", w)
   if (!length(m)) {
     "No equation has more than one flagged concentration."
   } else if (length(m) == 1) {
@@ -1625,8 +1640,9 @@ screen_text <- paste0(
   }
 )
 time_text <- paste0(
-  " The sampler took ", prior_rule$minutes[1], " min under the default priors ",
-  "and ", prior_rule$minutes[2], " min under the regularising priors, first ",
+  " The sampler took ", min_text(prior_rule$minutes[1]), " min under the ",
+  "default priors and ", min_text(prior_rule$minutes[2]), " min under the ",
+  "regularising priors, first ",
   "run and refits together."
 )
 final_text <- paste0(
@@ -1730,8 +1746,8 @@ priors and parameterisation. An equation that does not fit has no diagnostics,
 so none of the refits of step 3 applies to it, and a change of priors is the
 remedy available. On this plate the regularising priors needed
 `r n_of(prior_rule$refits[2], "refit")` against `r prior_rule$refits[1]` under
-the default priors, and `r prior_rule$minutes[2]` min of sampler time against
-`r prior_rule$minutes[1]`, and the rule of step 4 selected the
+the default priors, and `r min_text(prior_rule$minutes[2])` min of sampler time against
+`r min_text(prior_rule$minutes[1])`, and the rule of step 4 selected the
 `r final_label` priors. Excluding an equation at the stated cutoff is an
 analysis decision that should be reported.
 
