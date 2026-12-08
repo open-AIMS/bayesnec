@@ -334,24 +334,27 @@ nsec.bayesnecfit <- function(object, sig_val = NULL, resolution = 500,
       ))
     }
   }
-  lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
-                                   "NSEC")
-  control_reading <- resolve_x_control(object, x_control, x_range)
-  report_curve_read_lower_limit(extrapolate, lims, control_reading$value,
-                                curve_start_label(object, x_control))
-  newdata_list <- extended_newdata_eval(
-    object, resolution = resolution, x_range = control_reading$x_range,
-    lims = lims
-  )
+  prepared <- if (is.null(object$batched_prediction)) {
+    prepare_estimator_curve(object, "nsec", resolution, x_range, x_control,
+                            extrapolate)
+  } else {
+    object$batched_prediction$prepared
+  }
+  control_reading <- prepared$control_reading
+  newdata_list <- prepared$newdata_list
   # dpar selects one block of a two-block fit, as in ecx(). NULL gives the
   # positive-part mean times (1 - hu) for a two-block family, and the mean
   # curve otherwise. The zero-probability block is inverted to survival first,
   # so that the NSEC is read off a declining curve.
-  prediction <- curve_control_prediction(
-    object, newdata_list$newdata, dpar,
-    if (is.null(object$re_formula)) NA else object$re_formula,
-    control_reading$value
-  )
+  prediction <- if (is.null(object$batched_prediction)) {
+    curve_control_prediction(
+      object, newdata_list$newdata, dpar,
+      if (is.null(object$re_formula)) NA else object$re_formula,
+      control_reading$value
+    )
+  } else {
+    object$batched_prediction$prediction
+  }
   p_samples <- prediction$curve
   x_vec <- newdata_list$x_vec
   axis <- if (!is.null(inline_x_transform(object))) {

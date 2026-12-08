@@ -390,6 +390,89 @@ record_level_controls <- function(result, values) {
   result
 }
 
+prepare_estimator_curve <- function(object, what, resolution, x_range,
+                                    x_control, extrapolate) {
+  if (identical(what, "ecx")) {
+    control_reading <- resolve_x_control(object, x_control, x_range)
+    lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
+                                     "ECx")
+    grid_lims <- ecx_grid_limits(lims, control_reading$value)
+  } else {
+    lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
+                                     "NSEC")
+    control_reading <- resolve_x_control(object, x_control, x_range)
+    grid_lims <- lims
+  }
+  report_curve_read_lower_limit(extrapolate, lims, control_reading$value,
+                                curve_start_label(object, x_control))
+  newdata_list <- extended_newdata_eval(
+    object, resolution, control_reading$x_range, grid_lims
+  )
+  list(control_reading = control_reading, newdata_list = newdata_list)
+}
+
+observed_curve_draws <- function(object, spec, what, fun, curve_args,
+                                 control_value, range_override) {
+  levels <- lapply(seq_len(nrow(spec$combinations)), function(i) {
+    observed_level_fit(object, spec, i)
+  })
+  prepared <- lapply(levels, function(level) {
+    prepare_estimator_curve(level, what, curve_args$resolution,
+                            range_override, control_value,
+                            curve_args$extrapolate)
+  })
+  rows <- lapply(seq_along(levels), function(i) {
+    grid <- prepared[[i]]$newdata_list$newdata
+    rbind(grid, control_newdata(levels[[i]], grid,
+                                prepared[[i]]$control_reading$value))
+  })
+  max_elements <- getOption("bayesnec.epred_max_elements", 16e6)
+  if (!is.numeric(max_elements) || length(max_elements) != 1L ||
+      is.na(max_elements) || max_elements <= 0) {
+    stop("`bayesnec.epred_max_elements` must be one positive number.",
+         call. = FALSE)
+  }
+  max_rows <- max(1, floor(max_elements / brms::ndraws(object$fit)))
+  row_counts <- vapply(rows, nrow, integer(1))
+  starts <- ends <- integer()
+  first <- 1L
+  count <- 0L
+  for (i in seq_along(rows)) {
+    if (i > first && count + row_counts[i] > max_rows) {
+      starts <- c(starts, first)
+      ends <- c(ends, i - 1L)
+      first <- i
+      count <- 0L
+    }
+    count <- count + row_counts[i]
+  }
+  starts <- c(starts, first)
+  ends <- c(ends, length(rows))
+  draws <- vector("list", length(levels))
+  for (block in seq_along(starts)) {
+    ids <- seq.int(starts[block], ends[block])
+    newdata <- do.call(rbind, rows[ids])
+    prediction <- joint_hurdle_epred(
+      object, newdata, curve_args$dpar,
+      re_formula = if (is.null(spec$re_formula)) NA else spec$re_formula
+    )
+    offset <- 0L
+    for (i in ids) {
+      n <- row_counts[i]
+      part <- prediction[, offset + seq_len(n), drop = FALSE]
+      level <- levels[[i]]
+      level$batched_prediction <- list(
+        prepared = prepared[[i]],
+        prediction = list(curve = part[, seq_len(n - 1L), drop = FALSE],
+                          control = part[, n])
+      )
+      draws[[i]] <- fun(level, control_value, range_override)
+      offset <- offset + n
+    }
+  }
+  draws
+}
+
 #' The concentrations one observed level is read over
 #'
 #' @param level One observed level, from \code{observed_level_fit()}.
@@ -485,10 +568,20 @@ estimate_observed_levels <- function(object, spec, what, fun, pool,
     (is.null(object$hurdle) || identical(object$hurdle$ne_type, "NEC")) &&
     (!is_bayesnecfit(object) ||
        sampled_nec_is_no_effect(object$model, object$fit))
-  draws <- once_level_note(lapply(seq_along(labels), function(i) {
-    fun(observed_level_fit(object, spec, i, with_ne = with_ne),
-        control_value, range_override)
-  }))
+  batch_curve <- what %in% c("ecx", "nsec") &&
+    (inherits(object, "bayesnecfit") ||
+       inherits(object, "bayesnecjointlevel")) &&
+    !inherits(object, "bayesmanecfit")
+  draws <- if (batch_curve) {
+    once_level_note(observed_curve_draws(
+      object, spec, what, fun, curve_args, control_value, range_override
+    ))
+  } else {
+    once_level_note(lapply(seq_along(labels), function(i) {
+      fun(observed_level_fit(object, spec, i, with_ne = with_ne),
+          control_value, range_override)
+    }))
+  }
   names(draws) <- labels
   if (identical(what, "nec")) {
     label <- ne_estimate_label(unlist(lapply(draws, attr,
