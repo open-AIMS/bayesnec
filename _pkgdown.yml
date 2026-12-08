@@ -40,7 +40,7 @@ development:
 # site still builds, so the loss would reach the published site unremarked. A
 # section whose `navbar:` is a string gets a divider and that heading in the
 # dropdown; `navbar: ~` on the first section gives its entries with no leading
-# divider. All four sections set the key, so pkgdown appends no "More
+# divider. All five sections set the key, so pkgdown appends no "More
 # articles..." link.
 #
 # Every vignette present must be listed here, and every entry must name a
@@ -56,8 +56,12 @@ development:
 # `articles/` prefix and writes them to the same articles/ directory of the site
 # as the vignettes.
 articles:
-  - title: Getting started
+  - title: Major updates
     navbar: ~
+    contents:
+      - articles/bayesnec-v3
+  - title: Getting started
+    navbar: Getting started
     contents:
       - articles/example5
       - example1

@@ -35,6 +35,20 @@ model-averaged combination (N(S)EC, see
 [Fisher et al. 2023](https://doi.org/10.1002/ieam.4809)). Please see `?bnec`
 for a more detailed help file.
 
+Major updates
+-------------
+
+Version 3.0.0 is a major release with breaking changes. It adds grouped,
+hurdle and joint fits (`bnec_group()`, `bnec_hurdle()` and `bnec_joint()`).
+Where `crf()` transforms the concentration, as in `crf(log(x))`, estimates are
+now returned on the scale the concentration was recorded on. A family object
+written in the call, such as `Beta()` or `Gamma()`, is now fitted on the
+identity link unless a link is given. Code written for 2.1.3.1 can therefore
+give different estimates, or be refused. The article
+[bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics](https://open-aims.github.io/bayesnec/articles/bayesnec-v3.html)
+describes the changes with examples, and
+[NEWS](https://open-aims.github.io/bayesnec/news/index.html) lists each one.
+
 Installation
 ------------
 
