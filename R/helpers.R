@@ -2862,31 +2862,8 @@ family_has_lower_bound <- function(family) {
   !(family$family %in% c("gaussian", "student"))
 }
 
-#' The control posterior
-#'
-#' The predicted mean at the control concentration, per draw.
-#'
-#' Read at \code{control_x()}, not at the first column of the prediction grid,
-#' so that \code{x_range} does not change any reported estimate.
-#'
-#' @param object A \code{\link{bayesnecfit}}.
-#' @param newdata The prediction grid, used as the template for the columns
-#' the grid pins (trials, rate denominators).
-#' @param epred_fun A function taking a \code{newdata} and returning the
-#' posterior expectation matrix, so that a two-block fit's \code{dpar}
-#' handling reaches the control as well as the curve.
-#' @param x_at The predictor value to read the control at. Defaults to
-#' \code{NULL}, meaning the value \code{control_x()} returns. A
-#' \code{\link{bayesnechurdlefit}} supplies it, because its two components are
-#' fitted to different subsets --- growth to survivors only --- and the control
-#' must be the same concentration on both sides or their product is not a
-#' prediction at any one concentration.
-#'
-#' @return A \code{\link[base]{numeric}} vector, one control value per draw.
-#'
-#' @importFrom stats model.frame
-#' @noRd
-control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
+# The control row must retain grid columns such as trials and rate denominators.
+control_newdata <- function(object, newdata, x_at = NULL) {
   grid_obj <- object
   if (is_bayesnechurdlefit(grid_obj)) {
     grid_obj <- grid_obj$survival
@@ -2901,7 +2878,21 @@ control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
     x_at <- control_x(object)
   }
   control_nd[[x_var]] <- x_at
-  epred_fun(control_nd)[, 1]
+  control_nd
+}
+
+control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
+  epred_fun(control_newdata(object, newdata, x_at))[, 1]
+}
+
+curve_control_prediction <- function(object, newdata, dpar, re_formula,
+                                     x_at) {
+  control_nd <- control_newdata(object, newdata, x_at)
+  both <- joint_hurdle_epred(object, rbind(newdata, control_nd), dpar,
+                             re_formula = re_formula)
+  # Keep the control last so grid columns retain their original order.
+  list(curve = both[, seq_len(nrow(newdata)), drop = FALSE],
+       control = both[, nrow(newdata) + 1L])
 }
 
 #' Bring an estimate onto the scale the predictor axis is drawn on

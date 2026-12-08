@@ -320,20 +320,18 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
   # non-zero probability (1 - hu or 1 - zi). dpar selects one block; invert
   # the zero-probability block so that declines represent decreasing response.
 
-  # The closure applies the same dpar handling to the control prediction as to
-  # the curve, so that both are read on one quantity.
-  epred_fun <- function(nd) joint_hurdle_epred(
-    object, nd, dpar,
-    re_formula = if (is.null(object$re_formula)) NA else object$re_formula
+  prediction <- curve_control_prediction(
+    object, newdata_list$newdata, dpar,
+    if (is.null(object$re_formula)) NA else object$re_formula,
+    control_reading$value
   )
-  p_samples <- epred_fun(newdata_list$newdata)
+  p_samples <- prediction$curve
   x_vec <- newdata_list$x_vec
   axis <- if (!is.null(inline_x_transform(object))) {
     inline_curve_axis(object, x_vec, xform)
   }
   if (!is.null(axis)) x_vec <- axis$x
-  control <- control_posterior(object, newdata_list$newdata, epred_fun,
-                               x_at = control_reading$value)
+  control <- prediction$control
   asymptote <- ecx_asymptote(object, type, dpar)
   asymptote <- count_positive_asymptote(
     object, dpar, asymptote, newdata_list$newdata

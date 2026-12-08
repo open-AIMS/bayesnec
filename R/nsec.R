@@ -347,11 +347,12 @@ nsec.bayesnecfit <- function(object, sig_val = NULL, resolution = 500,
   # positive-part mean times (1 - hu) for a two-block family, and the mean
   # curve otherwise. The zero-probability block is inverted to survival first,
   # so that the NSEC is read off a declining curve.
-  epred_fun <- function(nd) joint_hurdle_epred(
-    object, nd, dpar,
-    re_formula = if (is.null(object$re_formula)) NA else object$re_formula
+  prediction <- curve_control_prediction(
+    object, newdata_list$newdata, dpar,
+    if (is.null(object$re_formula)) NA else object$re_formula,
+    control_reading$value
   )
-  p_samples <- epred_fun(newdata_list$newdata)
+  p_samples <- prediction$curve
   x_vec <- newdata_list$x_vec
   axis <- if (!is.null(inline_x_transform(object))) {
     inline_curve_axis(object, x_vec, xform)
@@ -359,8 +360,7 @@ nsec.bayesnecfit <- function(object, sig_val = NULL, resolution = 500,
   if (!is.null(axis)) x_vec <- axis$x
   # Read the control at the control concentration, not the first grid column,
   # so that x_range does not change the reference.
-  control <- control_posterior(object, newdata_list$newdata, epred_fun,
-                               x_at = control_reading$value)
+  control <- prediction$control
   reference <- quantile(control, sig_val)
   # The control is the reference whether or not the curve shows hormesis.
   control_axis <- if (is.null(axis)) control_reading$value else
