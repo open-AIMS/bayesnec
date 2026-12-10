@@ -264,9 +264,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   on the identity link (#247).
 
 - With `newdata`, `update(force_fit = TRUE)` applies the boundary changes
-  used when the family was fitted. In 2.1.3.1 it passed the unadjusted data
-  to `brms`; for example, it did not shift a zero predictor for a Gamma fit,
-  so the refitted model could change (#274, #435).
+  `bnec()` makes to the data. In 2.1.3.1 it passed the unadjusted data to
+  `brms`, so a zero that `bnec()` shifts inside the support, such as a zero
+  concentration on a continuous predictor, was fitted unshifted (#274, #435).
 
 - Model-averaged estimates and predictions are drawn once when a model set is
   built and recorded in `w_draw_index`, so `fitted()`, `posterior_epred()`,
@@ -682,8 +682,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `dispersion_P_over_1`, which the weights table of `summary()` shows where
   the test applies (#262).
 
-- `dispersion()` returns a value where a fitted variance is zero, a case
-  introduced by the corrected fitted-link calculation (#247, #298).
+- `dispersion()` returns a value where a fitted variance is zero (#298).
 
 ## Families, formulas and equations
 
@@ -770,10 +769,6 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `amend()` uses the set's backend, algorithm and `save_pars` when fitting an
   added equation (#489).
-
-- `c()` and `+` combine equations with different numbers of posterior draws. The
-  model average contains as many draws as the equation with the fewest
-  (#548, #583).
 
 - `pull_best()` returns the equation of a model set with the most model weight
   as a `bayesnecfit` (#324).
@@ -893,9 +888,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `amend(add = )` works on a `Gamma` fit, excluding the equations `Gamma`
   cannot fit on the identity link (#436).
 
-- `c()` and `+` accept equations with different numbers of posterior draws. In
-  2.1.3.1 the combination stopped with an error, although `?c.bnecfit` gave
-  no restriction on draw counts (#548, #583).
+- `c()` and `+` accept equations with different numbers of posterior draws,
+  and the model average contains as many draws as the equation with the
+  fewest. In 2.1.3.1 the combination stopped with an error, although
+  `?c.bnecfit` gave no restriction on draw counts (#548, #583).
 
 - `compare_estimates()` and `compare_posterior()` return the names of the fits
   unchanged in `posterior_data`. 2.1.3.1 turned a name such as `"2018"` into
