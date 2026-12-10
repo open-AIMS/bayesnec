@@ -7,13 +7,25 @@
 \title{Generates mean posterior predictions for objects fitted by
 \code{\link{bnec}}}
 \usage{
-\method{predict}{bayesnecfit}(object, ...)
+\method{predict}{bayesnecfit}(object, newdata = NULL, ...)
 
-\method{predict}{bayesmanecfit}(object, summary = TRUE, robust = FALSE, probs = c(0.025, 0.975), ...)
+\method{predict}{bayesmanecfit}(
+  object,
+  summary = TRUE,
+  robust = FALSE,
+  probs = c(0.025, 0.975),
+  ...,
+  model = NULL,
+  average = TRUE
+)
 }
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}}.}
+
+\item{newdata}{An optional \code{\link[base]{data.frame}} to predict over.
+Where it is \code{NULL}, the default, predictions are made for the data
+the fit was made from. See Details.}
 
 \item{...}{Additional arguments to \code{\link[brms]{predict.brmsfit}} if
 object is of class \code{\link{bayesnecfit}}, or to
@@ -31,14 +43,46 @@ Only used if \code{summary} is \code{TRUE}.}
 
 \item{probs}{The percentiles to be computed by the \code{quantile}
 function. Only used if \code{summary} is \code{TRUE}.}
+
+\item{model}{\code{NULL} (the default), or a \code{\link[base]{character}}
+vector naming equations of the model set, for each of which the
+predictions of that equation alone are returned. These are what
+\code{predict()} returns for the \code{\link{bayesnecfit}} that
+\code{\link{pull_out}} gives for the equation, drawn from its whole
+posterior. A name that is not an equation of the set is refused.}
+
+\item{average}{A \code{\link[base]{logical}} value indicating if the model
+averaged predictions should be returned. Defaults to \code{TRUE}.
+\code{average = FALSE} requires \code{model}.}
 }
 \value{
 See \code{?brms::predict.brmsfit}.
+
+For a \code{\link{bayesmanecfit}} with \code{model = NULL}, the
+model averaged predictions, in the form \code{?brms::predict.brmsfit}
+describes. Where \code{model} is given, a named
+\code{\link[base]{list}} of such results instead: an element
+\code{average} holding the model averaged predictions, where
+\code{average = TRUE}, followed by one element for each equation, named
+by the equation, in the order given in \code{model}. The list is returned
+even when it has one element, so that its form depends on whether
+\code{model} is given and on nothing else.
 }
 \description{
 Generates mean posterior predictions for objects fitted by
 \code{\link{bnec}}. \code{object} should be of class
 \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+}
+\details{
+A \code{newdata} for a fit with a \code{disp(~z)} term, \code{z}
+a column other than the predictor, is treated as
+\code{\link{posterior_predict}} treats it. One without \code{z} is
+refused. In one from \code{\link{bnec_newdata}}, which holds \code{z} at
+a marked placeholder value, \code{z} is drawn for each posterior draw from
+a row of the fitted data, so the summaries describe a new reading from the
+design's mix of \code{z}. One that holds \code{z} unmarked, or changed
+from the placeholder, is used as given. Without \code{newdata},
+predictions are for the fitted rows, each with its own value.
 }
 \examples{
 \dontrun{
@@ -48,6 +92,9 @@ predict(manec_example)
 # Provide user-specified `newdata`
 nd_ <- data.frame(x = seq(0, 3, length.out = 200))
 predict(manec_example, ecx_val = 50, newdata = nd_, make_newdata = FALSE)
+# The model average beside one equation of the set, as a named list
+preds_list <- predict(manec_example, model = "nec4param")
+names(preds_list)
 # Predictions for raw input data
 nec4param <- pull_out(manec_example, model = "nec4param")
 preds <- predict(nec4param, make_newdata = FALSE)

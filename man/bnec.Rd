@@ -21,8 +21,8 @@ bnec(
   prior_type = "uninformative",
   asymptote_observed = TRUE,
   timeout = Inf,
-  model_survival = NULL,
   predictor_scale = "auto",
+  x_control = NULL,
   ...
 )
 }
@@ -48,24 +48,54 @@ predictions, and over which to extract ECx values. Large values will be
 slower but more precise.}
 
 \item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values against the lowest observed
-concentration (assumed to be the control), to estimate NEC as an
+significance of the predicted posterior values against the control
+concentration, to estimate NEC as an
 interpolated NOEC value from smooth ECx curves.}
 
-\item{loo_controls}{A named \code{\link[base]{list}} of two elements
-("fitting" and/or "weights"), each being a named \code{\link[base]{list}}
+\item{loo_controls}{A named \code{\link[base]{list}} of up to five
+elements. "fitting" and "weights" are each a named \code{\link[base]{list}}
 containing the desired arguments to be passed on to \code{\link[brms]{loo}}
-(via "fitting") or to \code{\link[loo]{loo_model_weights}} (via "weights").
-If no \code{method} is named in "weights", \pkg{bayesnec} sets the
-\code{method} argument of \code{\link[loo]{loo_model_weights}} to
-"pseudobma", whichever function assembles the model set.
-\code{\link{amend}} and \code{update} operate on an existing set and keep
-the method that set was built with, unless the caller names another.
-\code{\link{pull_out}} takes no weighting method at all: it reports and
-ignores one given in "weights" and always keeps the set's own.
+(via "fitting") or to the weighting function (via "weights"). "weights"
+names a \code{method}, "pseudobma" or "stacking", and the arguments of
+\code{\link[loo]{pseudobma_weights}} (\code{BB}, \code{BB_n} and
+\code{alpha}) or of \code{\link[loo]{stacking_weights}}
+(\code{optim_method} and \code{optim_control}); any other argument is
+refused. If no \code{method} is named, \pkg{bayesnec} uses "pseudobma",
+whichever function assembles the model set. "leave_out" is "group" (the
+default), "observation" or "kfold", and sets what is left out when the
+score behind the weights is computed. Under "group", where each level of a
+group-level term is observed at a single concentration, each level is left
+out whole; otherwise, and always under "observation", each observation is
+left out. "kfold" selects the exact K-fold scores that
+\code{\link{kfold_weights}} stores with each equation. \code{bnec()} refuses
+it, as do \code{update()} and an \code{amend()} that adds an equation,
+because a new fit has no such score. "refit" is \code{FALSE} (the default)
+or \code{TRUE}, and applies
+under "group" only: where \code{TRUE}, each equation is refitted without
+each level whose Pareto k is at or above 0.7. The "fitting" arguments
+apply to the score computed by leaving out each observation.
+"report_k" is \code{TRUE} (the default) or \code{FALSE}. For a model set,
+it reports Pareto k at or above 0.7 for equations with at least 0.01 model
+weight, using the LOO scores selected for weighting. Set it to \code{FALSE}
+after assessing the diagnostic to silence the message. This does not change
+the scores or weights. With fewer than about 2200 posterior draws, values
+below 0.7 can exceed the draw-dependent reliability threshold used by
+\pkg{loo}; these are reported separately and are not selected for refitting
+by \code{refit = TRUE}. Every equation's observation-wise LOO criterion is
+retained in
+\code{fit$mod_fits[[model]]$fit$criteria$loo}; where groups were left out,
+the selected criterion, including its Pareto k values, is in
+\code{fit$mod_fits[[model]]$fit$criteria$logo}, even for equations with less
+than 0.01 weight. Exact K-fold scores are stored in \code{criteria$kfold}.
+See Details, under model averaging.
+\code{\link{amend}}, \code{update} and \code{\link{pull_out}} operate on an
+existing set. They keep the "fitting" arguments it was built with unless
+the caller names "fitting", and the method it was weighted by unless the
+caller names another. \code{\link{pull_out}} keeps the set's scores and
+weights: it reports and ignores "weights", "leave_out" and "refit".
 \code{\link[base]{c}} and \code{+} take no \code{loo_controls} argument;
 see \code{\link{c.bnecfit}} for how they decide the method. See
-?\code{\link[loo]{loo_model_weights}} for further info.}
+?\code{\link[loo]{pseudobma_weights}} for further info.}
 
 \item{x_var}{Removed in version 2.0. Use formula instead. Used to be a
 \code{\link[base]{character}} indicating the column heading
@@ -95,7 +125,8 @@ formula.}
 
 \item{prior}{An optional \code{\link[brms]{brmsprior}} object (or, when
 multiple models are fitted, a named \code{\link[base]{list}} of such objects)
-specifying the priors to use, passed to \code{\link[brms]{brm}}. When omitted,
+specifying the priors to use, passed to \code{\link[brms]{brm}}. Each model
+name can occur only once in the list. When omitted,
 \code{\link{bnec}} builds default priors according to \code{prior_type}. This
 is an explicit argument (rather than being passed through \code{...}) so that
 it is matched exactly and not confused with \code{prior_type}.}
@@ -115,84 +146,133 @@ which is a coverage width at the 95\% level where concentrations are supplied
 as recorded and the constant \code{10 sd(x)} where the predictor is supplied
 already logged, so how much narrower the regularizing entry is depends on
 which of the two the data are on. See \code{vignette("example3")} for why the
-two rules differ. Ignored when priors are supplied directly via the
-\code{prior} argument. Both default sets assume that the tested
-concentrations reach the lower asymptote of the curve. Where the mean
+two rules differ. The curve-shape parameters \code{d} and \code{f} use
+\code{normal(0, 1)} under \code{"regularizing"} and \code{normal(0, 5)} under
+\code{"uninformative"}. The \code{beta} and \code{slope} parameters keep
+\code{normal(0, 5)} in both sets. Each named parameter receives the same
+entry across equations. Applies only to the entries \code{bnec} builds: a
+prior supplied through \code{prior} is used as written, and any parameter
+or equation it omits takes its default from the selected set. Both default
+sets assume that the tested concentrations reach the lower asymptote of
+the curve. Where the mean
 response at the highest concentration is below the mean at the second
 highest by more than the contrast's standard error admits, tested one-sided
 at the 5\% level under the mean-variance relationship of the fitted family,
-\code{\link{bnec}} reports that before fitting: an equation that estimates
-\code{bot} then has a prior describing the observed endpoint rather than the
-asymptote, and the \code{nec} or \code{ec50} prior places a threshold above
-that range in its tail rather than outside its support. How far into the tail
-is a property of the branch and of \code{prior_type} together rather than of
-either alone. Three of the four combinations set the spread by a coverage
-rule that reaches the farthest concentration tested, at the 95\% level for
-\code{"uninformative"} on a predictor supplied as a recorded concentration
-and at the 98\% level for \code{"regularizing"} on either, so the mass above
-the highest concentration is 0.025 or 0.01 at least and larger where the
-series extends further below its median on the log scale than above it. The
-fourth, \code{"uninformative"} on a predictor supplied already logged, sets
-the spread to 10 times the standard deviation of the distinct predictor
-values, which is the constant Fisher et al. (2024) state rather than a
-coverage width, and is much the widest of the four. The share of each entry's
-mass between the lowest and the highest value tested, and the share above the
-highest, on \code{\link{nec_data}} for the recorded-concentration branch and
-on \code{log(herbicide$concentration)} for the already-logged one:
-
-\tabular{llll}{
-\strong{predictor} \tab \strong{prior_type} \tab \strong{inside} \tab
-\strong{above} \cr
-recorded \tab uninformative \tab 0.755 \tab 0.220 \cr
-recorded \tab regularizing  \tab 0.811 \tab 0.179 \cr
-logged   \tab uninformative \tab 0.116 \tab 0.442 \cr
-logged   \tab regularizing  \tab 0.980 \tab 0.010
-}
-
-So the entry does correspondingly little to locate a threshold in the logged,
-\code{"uninformative"} case and rather more in the other three. Inspect the
-generated
-entries with \code{\link{get_priors}} and pass a scientifically justified
-prior through \code{prior} where information beyond the design is available.
+\code{\link{bnec}} reports the contrast before fitting, with the highest
+mean relative to the control mean. With \code{asymptote_observed = TRUE},
+where it advises that the lower asymptote may be unobserved, an equation
+estimating \code{bot} can have a default prior describing the observed
+endpoint rather than the asymptote, and the default \code{nec} and \code{ec50}
+priors exclude a threshold above the tested range.
+Inspect the generated entries with \code{\link{get_priors}} and pass a
+scientifically justified prior through \code{prior} where information
+beyond the design is available. The \code{asymptote_observed} section gives
+the control-relative rule for that advice.
 Neither value of \code{prior_type} corrects a design that stopped before the
-asymptote; \code{asymptote_observed} is the argument for that.}
+asymptote; \code{asymptote_observed} is the argument for that. With a
+\code{disp("power")} term on a \code{Gamma}, \code{gaussian} or
+\code{negbinomial} response, \code{"regularizing"} also centres the prior on
+the exponent \code{c1} on the slope the replicates show. Each predictor value
+with two or more observations gives the family's dispersion parameter from
+their mean and variance: \code{1 / CV^2} for \code{Gamma}, the standard
+deviation for \code{gaussian}, and \code{mean^2 / (variance - mean)} for
+\code{negbinomial}. The centre is the slope of its log on the log of the
+mean, weighted by degrees of freedom and clamped into the range of \code{c1}
+given in \code{?\link{bayesnecformula}}. This data-derived centre makes the
+prior empirical: the same observations also enter the likelihood. Its width
+stays at that of the \code{"uninformative"} entry to limit the influence of
+this noisy centre. The centre is zero,
+as under \code{"uninformative"}, where fewer than three predictor values are
+replicated or the slope cannot be computed, and for a \code{negbinomial}
+response with a \code{rate()} denominator or the zero-truncated growth
+component of \code{bnec_hurdle()}. The replicates are grouped by
+predictor value alone, so under a group-level term their spread includes the
+variation between groups.}
 
 \item{asymptote_observed}{A \code{\link[base]{logical}} declaring whether the
 highest predictor level reached the lower asymptote of the curve. The default
-\code{TRUE} is the assumption both default prior sets are built on, and
-leaves every generated entry exactly as it was. \code{FALSE} states that the
-series stopped short of the asymptote, which changes the \code{bot} prior and
-the initial-value search and nothing else. The \code{bot} prior's central 95\%
-then spans from the floor of the response --- zero for every family but
-gaussian, and zero for a gaussian response that is non-negative throughout
---- to the mean response at the end of the predictor series, so that mean is
-read as an upper bound on \code{bot} rather than as an estimate of it. That
-is the anchor the \code{"regularizing"} set already locates \code{bot} at:
-the highest predictor value alone on a replicated design, and as many of the
-highest values as it takes to reach three observations, or a twentieth of
-them, on a sparsely replicated one, never reaching past the top fifth of the
-distinct values. The
+\code{TRUE} is the assumption both default prior sets are built on. Under it
+the \code{nec} and \code{ec50} priors are bounded to the tested range, from
+the control concentration (the lowest predictor value unless
+\code{x_control} states another) to the highest, because on a design that
+reached the asymptote the decline begins, and passes its midpoint, inside
+that range.
+\code{FALSE} states that the series stopped short of the asymptote, which
+changes the \code{bot} prior, removes the upper bound of the \code{nec} and
+\code{ec50} priors, and widens the initial-value search. The \code{bot}
+prior's central 95\% then spans from the floor of the response --- zero for
+every family but gaussian, and zero for a gaussian response that is
+non-negative throughout --- to the mean response at the end of the predictor
+series, so that mean is read as an upper bound on \code{bot} rather than as
+an estimate of it. That is the anchor the \code{"regularizing"} set already
+locates \code{bot} at: the highest predictor value alone on a replicated
+design, and as many of the highest values as it takes to reach three
+observations, or a twentieth of them, on a sparsely replicated one, never
+reaching past the top fifth of the distinct values. The
 initial-value band is extended to the same floor, because a band built from
 the observed response rejects the very draws the new prior produces and the
 fit then falls back to \pkg{Stan}'s own initialisation.
 
+Without the upper bound, a threshold above the highest concentration lies in
+the tail of the \code{nec} or \code{ec50} prior rather than outside its
+support. The lower bound stays at the control concentration. How far into the
+tail is a property of the branch and of \code{prior_type} together rather
+than of either alone. Three of the four combinations set the spread by a
+coverage rule that reaches the farthest concentration tested, at the 95\%
+level for \code{"uninformative"} on a predictor supplied as a recorded
+concentration and at the 98\% level for \code{"regularizing"} on either. The
+fourth, \code{"uninformative"} on a predictor supplied already logged, sets
+the spread to 10 times the standard deviation of the distinct predictor
+values, which is the constant Fisher et al. (2024) state rather than a
+coverage width, and is much the widest of the four. The share of each
+entry's mass between the lowest and the highest value tested, and the share
+above the highest, under \code{FALSE}, on \code{\link{nec_data}} for the
+recorded-concentration branch and on \code{log(herbicide$concentration)} for
+the already-logged one:
+
+\tabular{llll}{
+\strong{predictor} \tab \strong{prior_type} \tab \strong{inside} \tab
+\strong{above} \cr
+recorded \tab uninformative \tab 0.775 \tab 0.225 \cr
+recorded \tab regularizing  \tab 0.819 \tab 0.181 \cr
+logged   \tab uninformative \tab 0.208 \tab 0.792 \cr
+logged   \tab regularizing  \tab 0.990 \tab 0.010
+}
+
+So the entry does correspondingly little to locate a threshold in the logged,
+\code{"uninformative"} case and rather more in the other three. A
+threshold the posterior places above the prediction range is reported as
+censored there; see the \code{extrapolate} argument of \code{\link{nec}}.
+
 The declaration is the user's because the data cannot make it: a flat
 response at the top of the series is what a complete design and a truncated
-one both look like. \code{\link{bnec}} reports a response still declining at
-the top of the series before it fits anything, which is evidence that the
-design is incomplete, and it cannot supply evidence that a flat one is
-complete.
+one both look like. \code{\link{bnec}} reports a significant decline between
+the two highest predictor levels before fitting. For each declining response
+block it states the highest mean as a percentage of the mean at the stated
+control, or at the lowest predictor level when no control is stated. When
+no control response was observed, that percentage is unavailable. Under
+\code{TRUE}, the report advises considering
+an unobserved asymptote when the absolute ratio to a finite, positive
+control mean exceeds 5\%, or when that ratio cannot be calculated. A smaller
+mean near zero can still decline significantly, so the contrast is reported
+without that advice. The 5\% threshold governs the message; it does not
+establish whether the lower asymptote was observed.
 
 A gaussian response spanning negative values, and any response fitted on a
 link other than the identity, has no floor that can be derived from the data,
-and \code{FALSE} is refused for it rather than a floor being invented. Supply
-a \code{bot} prior through \code{prior} in that case.
+and \code{FALSE} is refused for it rather than a floor being invented, unless
+\code{prior} supplies \code{bot}. The supplied entry then takes the place of
+the one built from the floor, and the declaration still removes the upper
+bound of the \code{nec} and \code{ec50} priors.
 
-Fourteen of the 23 equations have no \code{bot} parameter and so have no
-lower asymptote to estimate. Eleven of them fall to zero, and \code{neclin},
-\code{neclinhorme} and \code{ecxlin} decay by subtraction and are unbounded
-below. On a design that did not reach the asymptote
-the data cannot distinguish them from the equations that estimate \code{bot},
+Fifteen of the 24 equations of the "all" group have no \code{bot}
+parameter. One is the constant equation "ecxflat". The other fourteen
+change with concentration and have no lower asymptote to estimate. Eleven of
+them fall to
+zero, and \code{neclin}, \code{neclinhorme} and \code{ecxlin} decay by
+subtraction and are unbounded below. On a design that did not reach the
+asymptote the data cannot distinguish those fourteen from the equations that
+estimate \code{bot},
 so a model set holding both is reported. Whether the response can reach the
 floor is a property of the endpoint rather than of the data --- zero is
 attainable for a lethality endpoint and usually not for a growth or
@@ -210,17 +290,6 @@ as a failed fit and dropped from the returned set. The default \code{Inf}
 imposes no limit. Requires the \pkg{R.utils} package to be installed when a
 finite value is supplied.}
 
-\item{model_survival}{An optional \code{\link[base]{character}} string naming
-the equation to use for the second (zero-probability) parameter block of a
-\code{"hurdle_gamma"}, \code{"zero_inflated_beta"},
-\code{"hurdle_poisson"} or \code{"hurdle_negbinomial"} fit. Defaults to
-\code{NULL}, meaning the same equation as the response block. It must be a
-single model: model averaging in the joint route runs over the response
-block, with the second block held fixed. Averaging over both at once means
-fitting every pair of equations, which is what \code{\link{bnec_hurdle}} and
-\code{\link{crossed_weights}} do from two fits instead. Ignored, with an
-error, for any other family.}
-
 \item{predictor_scale}{A \code{\link[base]{character}} string declaring the
 scale of the predictor for the default \code{nec} and \code{ec50} prior.
 \code{"concentration"} treats the supplied values as recorded concentrations,
@@ -233,6 +302,20 @@ concentrations. Values alone cannot identify a logged predictor whose minimum
 is non-negative, so use \code{"log"} whenever the predictor has already been
 logged. The argument affects only defaults generated by \pkg{bayesnec}; a
 complete prior supplied through \code{prior} is unchanged.}
+
+\item{x_control}{\code{NULL} uses the lowest observed predictor value as
+the control. One finite number states the control concentration on the
+recorded predictor scale. It sets the lower bound of the default
+\code{nec} and \code{ec50} priors, the prediction grid, the stored
+no-effect estimate, and the defaults of \code{ecx()}, \code{nsec()}
+and \code{ecnsec()}. It must lie below the highest observed value, and
+cannot be negative, after any \code{crf()} transformation, where the
+predictor is treated as a concentration (see \code{predictor_scale}). If
+\code{x_range} is supplied, its lower end must equal the control.
+A control below the observed range extrapolates the curve. With
+\code{prior_type = "regularizing"}, the mean for the \code{top} prior is
+taken over the lowest concentrations tested from the control upwards, and
+an unobserved control requires a supplied \code{top} prior.}
 
 \item{...}{Further arguments to \code{\link[brms]{brm}}.}
 }
@@ -248,7 +331,7 @@ averaged predictions based on WAIC model weights
 \details{
 \bold{Overview}
 
-\code{\link{bnec}} serves as a wrapper for (currently) 23 (mostly) non-linear
+\code{\link{bnec}} serves as a wrapper for (currently) 24 (mostly) non-linear
 equations that are classically applied to concentration(dose)-response
 problems. The primary goal of these equations is to provide the user with
 estimates of No-Effect-Concentration (NEC),
@@ -289,12 +372,17 @@ parameter will be fit; "nec" meaning only models with a specific NEC step
 parameter will be fit; "bot_free" meaning only models without a "bot"
 parameter (without a bottom plateau) will be fit; "zero_bounded" are models
 that are bounded to be zero; or "decline" excludes all hormesis models, i.e.,
-only allows a strict decline in response across the whole predictor range.
+only allows a strict decline in response across the whole predictor range,
+or no change, for the constant equation "ecxflat".
 Each group names a shape rather than a set of equations admissible for a
 given response --- "decline" includes the linear-decay models, which are
 dropped for a zero-bounded or 0, 1 bounded response --- so a group string is
 filtered by the same family check that \code{model = "all"} is. See
 \code{\link{models}}.
+The constant equation "ecxflat", whose mean does not change with
+concentration, belongs to "all", "ecx" and "decline", so the default set
+includes it. It is also fitted alone where the response does not vary, as
+described below.
 Notice that if one of these group strings is provided together with a
 user-specified named list for the \code{\link[brms]{brm}}'s argument
 \code{prior}, the list names need to contain
@@ -308,17 +396,51 @@ specific model use the function \code{\link{show_params}}.
 \bold{No-effect toxicity estimates}
 
 Regardless of the model(s) fitted, the resulting object will contain a
-no-effect toxicity estimate. Where the fitted model(s) are NEC models (threshold
-models, containing a step function - all models with "nec" as a
-prefix) the no-effect estimate is a true
-no-effect-concentration (NEC, see Fox 2010). Where the fitted model(s) are
-smooth ECx models with no step function (all models with "ecx" as a
-prefix), the no-effect estimate is a no-significant-effect-concentration
-(NSEC, see Fisher and Fox 2023).
-In the case of a \code{\link{bayesmanecfit}} that contains a mixture of both
-NEC and ECx models, the no-effect estimate is a model averaged combination of
-the NEC and NSEC estimates, and is reported as the N(S)EC
-(see Fisher et al. 2023).
+no-effect toxicity estimate. For the four monotone threshold equations,
+\code{nec3param}, \code{nec4param}, \code{neclin} and \code{necsigm}, it
+is the sampled \code{nec} parameter, a no-effect concentration (NEC, see
+Fox 2010). For the smooth equations, which have no \code{nec} parameter,
+and for the six hormesis threshold equations, whose \code{nec} parameter
+marks where the decline term starts and can lie on a rising limb, it is the
+no-significant-effect concentration read off the fitted curve (NSEC, see
+Fisher and Fox 2023). The constant equation "ecxflat" has no "nec"
+parameter, so its no-effect estimate is an NSEC. In the case of a
+\code{\link{bayesmanecfit}} that combines equations of both kinds, the
+no-effect estimate is a model averaged combination of the NEC and NSEC
+estimates, and is reported as the N(S)EC (see Fisher et al. 2023). See
+\code{\link{nec}}.
+
+\bold{A response that does not vary}
+
+A bernoulli, binomial, beta_binomial, beta or zero_inflated_beta response
+whose every observation is at one bound of its family --- every value 0 or
+every value 1, or for a counted response every count 0 or every count equal
+to its trials --- identifies no concentration-response curve. \code{bnec} fits
+"ecxflat" alone to such a response, whatever model set was requested, and a
+message says so. The equations requested and not fitted are recorded, with
+the reason, by \code{\link{bnec_record}}. The fit states that the response
+did not change over the concentrations tested. No draw of its curve reaches
+an ECx target, so every draw of its ECx is reported as censored above the
+upper end of the prediction range. The same holds for every draw of its NSEC
+except those whose level lies at or below the reference, the \code{sig_val}
+quantile of the control posterior. Those draws, about a share \code{sig_val}
+of the whole, take the control concentration, as they do for every equation.
+
+A beta response of 0 in every observation is refused instead. A beta
+distribution cannot represent a zero, and \code{bnec} shifts a zero off the
+boundary by a tenth of the smallest positive value, which such a response
+does not have. A zero_inflated_beta response of 0 in every observation is
+refused as well. Its zeros are fitted by the zero-inflation block and its
+other values by the beta block, which for such a response has no data. A
+beta or zero_inflated_beta response of 1 in every observation is fitted, its
+ones shifted to 0.999 as they are for any response of those families.
+
+\code{\link{bnec_group}} applies the same rule to each level, so that a
+level whose response does not vary is fitted with "ecxflat" alone and the
+other levels with the set requested. \code{\link{get_priors}},
+\code{\link{amend}}, \code{update()} and \code{\link{bnec_hurdle}} do not
+substitute "ecxflat" for the set requested: they refuse such a response for
+a set holding any other equation, and accept "ecxflat" named alone.
 
 \bold{Further argument to \code{\link[brms]{brm}}}
 
@@ -328,7 +450,7 @@ input data. Guesses include: "bernoulli" / bernoulli / bernoulli(), "Beta" /
 Beta / Beta(), "binomial" / binomial / binomial(), "beta_binomial" /
 "beta_binomial", "Gamma" / Gamma / Gamma(), "gaussian" / gaussian /
 gaussian(), "negbinomial" / negbinomial / negbinomial(), or "poisson" /
-poisson / poisson(). Note, however, that "negbinomial" and "betabinomimal2"
+poisson / poisson(). Note, however, that "negbinomial" and "beta_binomial"
 require knowledge on whether the data is over-dispersed. As
 explained below in the Return section, the user can extract the dispersion
 parameter from a \code{\link{bnec}} call, and if they so wish, can refit the
@@ -383,6 +505,11 @@ proportion on (0, 1). The distinction between "hurdle" and "zero-inflated"
 is nominal here: zero-inflation differs from a hurdle only when the base
 distribution can itself produce zeros, which neither the Gamma nor the Beta
 can, so the two are the same model and \pkg{bayesnec} treats them alike.
+Under either family, a left-censored row on the total response includes the
+possibility that an observation is a structural zero. Where the
+individual is known to have survived, use \code{\link{bnec_hurdle}};
+\code{\link{bnec_joint}} preserves that known survival on a Gamma joint
+refit and refuses the zero-inflated Beta joint refit.
 
 Use "hurdle_poisson" or "hurdle_negbinomial" where the non-zero response is
 a count and the zeros are observed to be structural. The joint families and
@@ -405,7 +532,8 @@ individual \emph{exposed}.
 \code{\link{ecx}}, \code{\link{nsec}} and \code{\link{plot}} describe it by
 default; pass \code{dpar = "mu"} or \code{dpar = "hu"} to \code{\link{ecx}}
 for a component. \code{\link{nec}} returns the combined threshold, which for
-threshold models on both blocks is the smaller of the two.
+threshold models on both blocks is the smaller of the two on the scale the
+model was fitted on.
 For the count hurdles, \pkg{brms} calls the untruncated count mean
 \code{mu}; \code{ecx(dpar = "mu")} and \code{nsec(dpar = "mu")} convert it
 to \code{E[Y | Y > 0]} so that "response of survivors" has the same meaning
@@ -428,15 +556,16 @@ block as \code{1 - <equation>} puts the declining curve on \emph{survival},
 so the equation set, its priors and the \code{\link{ecx}}/\code{\link{nsec}}
 definition of "decline from control" all carry over unchanged. The practical
 consequence is that \code{hutop} and \code{hunec} describe surviving rather
-than dying; \code{hunec} is the same concentration either way. See
-\code{vignette("example6")}.
+than dying; \code{hunec} is the same concentration either way. See the
+article \emph{Hurdle and zero-inflated concentration-response models}
+(\url{https://open-aims.github.io/bayesnec/articles/example6.html}).
 
 None of the joint families is selected automatically: a response
 containing zeros is still treated as Gamma, with a message, so that existing
 analyses do not silently change.
 
 The two blocks need not use the same equation. \code{crf} in the formula
-names the response block's, and \code{model_survival} the survival block's,
+names the response block's, and \code{crf(..., survival = )} the survival block's,
 so a threshold response can be paired with a smooth survival curve or the
 reverse. Where \code{crf} names a model set, that set is averaged over with
 the survival block held fixed.
@@ -458,7 +587,7 @@ select a combination with \code{\link{bnec_hurdle}}, then refit it here with
 also available, and they take the ordinary single-block path: the
 concentration-response curve is fitted to \code{mu}, and \pkg{brms} estimates
 a single constant \code{zi} alongside it. They get no second bayesnec
-equation, no \code{model_survival}, and no \code{zi} curve.
+equation, no \code{crf(..., survival = )}, and no \code{zi} curve.
 
 That looks inconsistent with \code{"zero_inflated_beta"}, which is a
 two-block family here, and the reason is worth stating because the family
@@ -535,6 +664,31 @@ carry one, and what the exponent implies for each.
 A variance function of the fitted mean requires the mean to be modelled on
 its natural scale, which is the identity link \code{\link{bnec}} fits on.
 
+On \code{"hurdle_gamma"}, \code{"zero_inflated_beta"} and
+\code{"hurdle_negbinomial"} the term models the dispersion parameter of the
+positive block, \code{shape}, \code{phi} and \code{shape} respectively, and
+leaves the \code{hu} or \code{zi} block as it is. A variance function is
+written in the component mean \code{mu} of the positive block rather than
+in the mean of the response, and its reference value is computed from the
+positive responses alone. That is the variance function
+\code{\link{bnec_hurdle}} fits on its growth component, so the joint and
+factorised routes model the same dispersion. On \code{"hurdle_negbinomial"}
+\code{mu} is the negative binomial mean before zero-truncation.
+\code{"hurdle_poisson"} has no dispersion parameter to model.
+
+On \code{"hurdle_negbinomial"} the curve of the positive counts is their
+zero-truncated mean, \code{mu / (1 - (shape / (mu + shape))^shape)}, which
+depends on the shape. A \code{disp(~z)} term naming a column other than the
+predictor is therefore refused, because the curve would depend on the value
+given to \code{z}. \code{\link{ecx}} with \code{type = "relative"} and
+\code{dpar = "mu"} measures towards that curve's asymptote, the
+zero-truncated mean at \code{mu = bot}, and needs the shape there. Under a
+variance function of the mean the shape at the asymptote is the sub-model
+evaluated at \code{mu = bot}. Under \code{disp(~x)} the asymptote has no
+single shape and the request is refused; \code{type = "absolute"},
+\code{"range"} and \code{"direct"}, \code{\link{nec}} and
+\code{\link{nsec}} do not read it.
+
 Because \code{\link{ecx}} and \code{\link{nsec}} are defined on \code{mu}, a
 dispersion sub-model changes the credible intervals of the toxicity
 estimates, and may also shift the point estimates, since the two models
@@ -549,12 +703,60 @@ addition to the posterior distributions. Among others, these samples can be
 used to calculate Bayes factors for point hypotheses via
 \code{\link[brms]{hypothesis}}.
 
-Model averaging is achieved through a weighted sample of each fitted models
-posterior predictions, with weights derived using functions
-\code{\link[brms]{loo}} and \code{\link[brms]{loo_model_weights}} from
-\pkg{brms}. Argument to both these functions can be passed via the
-\code{loo_controls} argument. Individual model fits can be pulled out
-for examination using function \code{\link{pull_out}}.
+Model averaging is achieved through a weighted sample of each fitted
+model's posterior predictions. The weights are computed by
+\code{\link[loo]{loo_model_weights}} from each model's expected log
+predictive density (elpd), estimated by Pareto-smoothed importance sampling
+and stored in column \code{elpd} of \code{mod_stats}. Arguments to
+\code{\link[brms]{loo}} and \code{\link[loo]{loo_model_weights}} can be
+passed via the \code{loo_controls} argument. Individual model fits can be
+pulled out for examination using function \code{\link{pull_out}}.
+
+The elpd is estimated by leaving out one observation at a time, except
+where each level of a group-level term is observed at a single
+concentration, such as \code{ogl(chamber)} with several fragments in each
+chamber. Leaving
+out one observation of such a group leaves the group's deviation to be
+estimated from its other observations. The estimated deviation then
+includes any misfit of the curve at that concentration, and the score of a
+curve of the wrong shape is reduced only slightly. For such a term each level
+is instead left out whole. For each posterior draw, the level's deviation is integrated
+out of the joint likelihood of its observations by Gauss--Legendre
+quadrature on each side of its mode, with the other group-level deviations
+held at their drawn values, so that the curve has to predict the level. This
+is supported for one such grouping with up to two independent normal
+intercepts per level, as in an \code{ogl()} term together with one
+\code{(par | group)} term. For any other structure, such as \code{pgl()} on
+the grouping, each observation is left out, with a warning. The score of a
+level whose Pareto k is at or above 0.7 is approximate, and a message lists the
+equations given at least 0.01 of the weight that have such levels. Where many
+levels have such a k, the approximate scores of equations that fit about
+equally well may be ordered wrongly. With
+\code{loo_controls = list(refit = TRUE)}, each equation is refitted without
+each such level, under the same priors, sampler settings and seed, and the
+level is scored from the refit with its deviation integrated out in the same
+way. Its k is then set to 0. Every such level of every equation needs its own
+refit, so the refits can take many times as long as the set did to fit.
+Equations whose \code{elpd} in \code{mod_stats} is far below the best can be
+removed first with \code{\link{amend}}. Their weight is a poorer guide,
+because it is close to zero at a difference in elpd of a few units.
+\code{amend(x, loo_controls = list(refit = TRUE))} refits an existing set.
+The refits themselves are not kept. The score is computed once for each
+equation and stored with it, with the scores of any refitted levels, so
+\code{\link{amend}}, \code{\link{pull_out}} and \code{\link[base]{c}}
+reuse it. A model set built before this score was introduced has no record
+of \code{leave_out}, so it is taken to have been scored by leaving out each
+observation, and is scored that way again when rebuilt;
+\code{amend(x, loo_controls = list(leave_out = "group"))} recomputes its
+weights.
+
+\code{\link{kfold_groups}} computes exact scores instead, for a single
+equation or a set. It refits each equation once without each of K folds of
+the levels, and scores each held-out level from that refit with all its
+deviations integrated out. Its \code{fold} argument computes one fold in
+each R process, and \code{\link{kfold_combine}} joins the folds.
+\code{\link{kfold_weights}} weights a set by these scores, which replace
+the score of every level, not only of those whose Pareto k is high.
 
 \bold{Reproducing a fit}
 
@@ -649,10 +851,11 @@ earlier versions.
 
 A zero concentration does still restrict what may be written inside
 \code{crf()} and \code{disp()}, because both are evaluated from the recorded
-column. \code{crf(log(x))} reaches \pkg{bayesnec}'s own data check as
-\code{-Inf} and stops there, naming the predictor. \code{disp(~log(x))} is
-evaluated by \code{brm()} instead, which \pkg{bayesnec} does not check, so
-the \code{-Inf} reaches Stan. Add the offset of your choice to the data and
+column. With \code{crf(log(x))}, the data check is given \code{-Inf} and
+stops with an error naming the predictor. A \code{disp(~log(x))} formula is
+passed to \code{brm()} unchanged, although \code{bnec()} first evaluates each
+of its terms on the data and stops with an error naming the term
+\code{log(x)}. In both cases, add the offset of your choice to the data and
 name that column in the formula.
 
 \bold{Missing values}
@@ -663,12 +866,9 @@ predictor or the response. The error for a missing value reports how many
 rows held one and which they were, by row name; the error for a non-finite
 value names the column.
 
-\code{\link[stats]{model.frame}} drops incomplete cases before
-\pkg{bayesnec} is given the data, so until version 2.2.0 an \code{NA} left
-the fit running on fewer rows than were supplied with nothing said, while an
-\code{Inf} was refused. Both are now refused, so that the sample the
-estimates are derived from is the user's decision and is visible in the
-script.
+Both are refused, rather than dropped as \code{\link[stats]{model.frame}}
+drops incomplete cases, so that the sample the estimates are derived from
+is the user's decision and is visible in the script.
 
 Apply \code{\link[stats]{na.omit}} to the data frame before calling
 \code{bnec} where those rows are to be discarded. The frame that results is
@@ -735,14 +935,10 @@ link is refused with an error naming the family. Note that \code{log} and
 zero cannot produce the negative values those link scales require --- see
 \code{\link{models}}.
 
-\strong{This changed in version 2.1.3.25.} Before it, the link depended on
-how the family was written and the difference was silent:
-\code{family = "Beta"} gave identity, while \code{family = Beta} and
-\code{family = Beta()} gave \strong{logit} and \code{family = Gamma()} gave
-\strong{inverse}. In those cases the curve was fitted to a transform of the
-mean while \code{top}, \code{bot} and \code{nec} were reported as though
-they were on the response scale. If you have code passing a constructed
-family and relying on its default link, add the link explicitly.
+Code written for versions before 3.0.0 that passes a constructed family
+such as \code{Beta()} or \code{Gamma()} and relies on that family's own
+default link (logit and inverse) now fits the identity link. Name the link
+explicitly to keep the earlier model.
 }
 
 \examples{
@@ -764,7 +960,7 @@ Concentration-Response Modeling and Estimation of Toxicity Metrics
 doi:10.18637/jss.v110.i05.
 
 Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-(NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028.
+(NSEC).Environmental Toxicology and Chemistry, 42(9), 2019--2028.
 doi: 10.1002/etc.5610.
 
 Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -778,7 +974,7 @@ doi:10.1007/s10651-025-00698-y.
 
 Fox DR (2010). A Bayesian Approach for Determining the No Effect
 Concentration and Hazardous Concentration in Ecotoxicology. Ecotoxicology
-and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
+and Environmental Safety, 73(2), 123--131. doi: 10.1016/j.ecoenv.2009.09.012.
 }
 \seealso{
 \code{\link{bayesnecformula}},

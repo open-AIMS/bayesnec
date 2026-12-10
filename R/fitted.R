@@ -42,6 +42,9 @@ NULL
 #'
 #' @inherit fitted description return examples
 #' @inheritParams brms::fitted.brmsfit
+#' @return For a \code{bayesnecfit}, a matrix with one row per prediction
+#' point and columns for the estimate, error and requested quantiles; with
+#' \code{summary = FALSE}, a draws-by-point matrix.
 #'
 #' @importFrom stats fitted
 #'
@@ -52,7 +55,8 @@ fitted.bayesnecfit <- function(object, newdata = NULL, re_formula = NULL,
                                draw_ids = NULL, sort = FALSE, summary = TRUE,
                                robust = FALSE, probs = c(0.025, 0.975), ...) {
   scale <- match.arg(scale)
-  fit <- pull_brmsfit(object)
+  check_newdata_disp(object$bayesnecformula, newdata)
+  fit <- object$fit
   if (!is_factorised_count_formula(object$bayesnecformula, fit$family) ||
       scale == "linear" || !is.null(dpar) || !is.null(nlpar)) {
     return(fitted(

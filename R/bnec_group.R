@@ -18,14 +18,32 @@
 #' before any level is fitted.
 #' @param ... Further arguments passed to \code{\link{bnec}} for every level.
 #'
-#' @details \bold{Why the levels can be fitted separately}
+#' @details \bold{Reading and pooling levels}
+#'
+#' \code{\link{ecx}}, \code{\link{nsec}}, \code{\link{nec}} and
+#' \code{\link{ecnsec}} return one row per fitted level by default. With
+#' \code{posterior = TRUE} and \code{pool = "none"}, they return a named list
+#' of per-level draws. \code{pool = "mixture"} combines levels in proportion
+#' to their observation counts; \code{"mean_estimate"} averages their
+#' estimates and \code{"mean_curve"} reads the estimate from their weighted
+#' mean curves. A NEC parameter has no curve to average, so \code{nec()} does
+#' not accept \code{"mean_curve"}. Each level uses the control recorded at
+#' fitting, or its own lowest observed concentration if none was stated.
+#' \code{x_control = "shared"} or a
+#' number reads all levels at one concentration and warns where this lies
+#' below a level's observations.
+#'
+#' \bold{Why the levels can be fitted separately}
 #'
 #' Factor levels partition the data disjointly and share no parameters, so the
 #' log likelihood is a sum over levels and the expected log predictive density
-#' is additive. Under pseudo-BMA --- the package default --- the crossed model
-#' weights are then exactly the outer product of the per-level weight vectors,
-#' which is the same identity \code{\link{crossed_weights}} rests on for the two
-#' blocks of a hurdle fit. See \code{\link{crossed_group_weights}}.
+#' is additive. For pseudo-BMA weights computed without the Bayesian bootstrap,
+#' the crossed model weights are then exactly the outer product of the
+#' per-level weight vectors, the identity \code{\link{crossed_weights}} rests
+#' on for the two blocks of a hurdle fit. The default pseudo-BMA weights use
+#' the bootstrap, which each level applies to its own observations, so for them
+#' the outer product approximates the weight of a combination scored on all
+#' levels together. See \code{\link{crossed_group_weights}}.
 #'
 #' \bold{The family is chosen once}
 #'
@@ -42,13 +60,9 @@
 #' break the factorisation the crossed weights depend on. A model with structure
 #' spanning levels --- shared dispersion, a group-level effect crossing levels,
 #' an explicit contrast --- is a different model, and is not what this function
-#' fits.
-#'
-#' \bold{What this does not do}
-#'
-#' It does not refit the favoured combination jointly. That is stage 2 of #33
-#' and lands in the post-processing that the \code{toxval} migration moves, so
-#' it is deliberately out of scope here.
+#' fits. The favoured combination is not refitted jointly here;
+#' \code{\link{bnec_joint}} composes the equation each level favours into one
+#' model and fits it.
 #'
 #' \bold{Fitting the levels in parallel}
 #'
@@ -58,7 +72,7 @@
 #' list, so \code{bnec_group()} decides which and says which.
 #'
 #' The two arrangements are counted in rounds of one fit and the smaller is
-#' taken, a tie going to the models, which is what earlier versions did. Writing
+#' taken, a tie going to the models. Writing
 #' \emph{L} for the levels, \emph{M} for the equations the formula asks for and
 #' \emph{W} for the workers, the levels take \code{ceiling(L / W) * M} rounds
 #' and the models \code{L * ceiling(M / W)}. Seven levels of eleven equations
@@ -72,10 +86,10 @@
 #' No argument turns this on or off: the plan already holds that state, as it
 #' does for \code{\link{bnec}}.
 #'
-#' The worked treatment --- why the inner worker count needs \code{I()}, what a
-#' parallel grouped call does to compilation and to memory, and the warning a
-#' nested plan emits --- is in \code{vignette("example2")} under \emph{The
-#' levels of a grouped call}.
+#' A worked example, including the nested plan that drives both loops, is in
+#' the article \emph{Grouping and factor covariates}
+#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}) under
+#' \emph{Fitting the levels in parallel}.
 #'
 #' \bold{What a plan does and does not reproduce}
 #'
@@ -93,12 +107,8 @@
 #' trusted to be the same one years later --- \code{sample.int()}'s algorithm
 #' changed once already, in R 3.6.0 --- and these objects are archived and
 #' reopened, so the realisation is stored rather than described.
-#'
-#' The estimates a grouped call reports are not those earlier versions reported,
-#' because the levels are now seeded rather than drawing from the session's
-#' stream as each is reached. They are another realisation of the same
-#' weighting. \code{\link{bnec}} describes the rest of what a plan does to a
-#' fit, and none of that changes here.
+#' \code{\link{bnec}} describes the rest of what a plan does to a fit, and none
+#' of that changes here.
 #'
 #' @return An object of class \code{\link{bayesnecgroupfit}}.
 #'
@@ -119,7 +129,11 @@
 #' @export
 bnec_group <- function(formula, data, group_var, family = NULL,
                        predictor_scale = "auto", ...) {
-  # Captured before anything can rebind it; see family_link_source() and #256.
+  if (has_removed_survival_arg(...names())) {
+    stop("Name the survival equation in crf(..., survival = ) instead.",
+         call. = FALSE)
+  }
+  # Read the family argument unevaluated, before `family` is reassigned below.
   link_source <- family_link_source(substitute(family), env = parent.frame())
   predictor_scale <- validate_predictor_scale(predictor_scale)
   if (!is.character(group_var) || length(group_var) != 1) {
@@ -129,14 +143,11 @@ bnec_group <- function(formula, data, group_var, family = NULL,
     stop("`group_var` \"", group_var, "\" is not a column of `data`.",
          call. = FALSE)
   }
-  # Coerced up front, as bnec() does. Without it `model.frame(formula, data)`
-  # below dispatches to stats::model.frame, which evaluates crf(x, "nec3param")
-  # as an ordinary call returning a length-1 string -- and reports "variable
-  # lengths differ", which points nowhere near the actual cause.
+  # Coerce before model.frame() below. A plain formula dispatches to
+  # stats::model.frame(), which fails with "variable lengths differ".
   formula <- bayesnecformula(formula, env = parent.frame())
-  # Narrowed before anything is built from it, as bnec() does. A grouped call
-  # exports the formula once per level as well as once per model, so the
-  # environment it would otherwise hold is sent L x M times. See #329.
+  # Narrow the formula's environment before anything is built from it. Every
+  # level and every model sends the formula, with that environment, to a worker.
   formula <- narrow_formula_environment(formula, data)
   grp <- data[[group_var]]
   if (is.numeric(grp)) {
@@ -145,12 +156,8 @@ bnec_group <- function(formula, data, group_var, family = NULL,
          " unambiguous; a numeric column is almost always a predictor that",
          " belongs in crf() instead.", call. = FALSE)
   }
-  # Refused rather than dropped. factor() removes NA from levels() and table()
-  # ignores it, so an NA group would pass every check below -- but
-  # data[grp == lev, ] is logical indexing with NA present, which puts an
-  # all-NA row into *every* level's subset. model.frame() would then quietly
-  # absorb them, so the fit would proceed and nothing would say why the level
-  # sizes reported here did not match what was fitted.
+  # Refuse missing groups rather than drop them. factor() and table() ignore
+  # NA, so an NA group would pass the level checks below unnoticed.
   if (anyNA(grp)) {
     stop("The grouping column \"", group_var, "\" has ", sum(is.na(grp)),
          " missing value(s). Every observation must belong to a known level,",
@@ -172,28 +179,37 @@ bnec_group <- function(formula, data, group_var, family = NULL,
          " concentration-response model in its own right, so it needs enough",
          " data to support one.", call. = FALSE)
   }
-  # Refused before the loop, not left to the bnec() call for the level that
-  # holds it. Each level is a complete fit, so a missing value in level k would
-  # otherwise be reached only after levels 1 to k-1 had sampled -- measured on
-  # two levels of twelve, level "a" compiled and sampled to completion before
-  # level "b" raised. The whole data frame is checked here, so the rows are
-  # named as the user recorded them rather than by their position within a
-  # subset. See #278.
+  # Check missing values on the whole data before fitting any level. Left to a
+  # level's bnec() call, a refusal would arrive after earlier levels had
+  # sampled, and the row names would refer to a subset.
   mod_dat <- model.frame(formula, data = data)
   check_complete_cases(mod_dat)
+  check_finite_cases(mod_dat)
+  check_rate_denominator(mod_dat)
+  check_level_concentrations(mod_dat, grp, group_var)
   validate_predictor_scale(
     predictor_scale, retrieve_var(mod_dat, "x_var", error = TRUE)
   )
-  # Before the loop for the same reason as the line above it: bnec_group()
-  # fits each level with bnec() in sequence, so a refusal reached at level k
-  # arrives only after levels 1 to k-1 have compiled and sampled. See #271.
   check_disp_finite(formula, data)
   check_reserved_names(data)
   dots <- list(...)
-  # The response substitutions are not reported here. bnec_group() fits each
-  # level on its own subset, so the values substituted differ between levels
-  # and the per-level bnec() call is where the report belongs. See #93.
-  # Chosen once, from the whole response, for the reason in Details.
+  sig_val <- dots_arg(dots, "sig_val")
+  if (!is.null(sig_val)) {
+    check_sig_val(sig_val)
+  }
+  check_x_range(dots_arg(dots, "x_range"))
+  timeout <- dots_arg(dots, "timeout")
+  if (!is.null(timeout)) {
+    check_timeout(timeout)
+  }
+  # dots_arg() matches an abbreviation such as `asymptote = FALSE`, as bnec()
+  # does when do.call() passes it these arguments.
+  declared <- dots_arg(dots, "asymptote_observed", TRUE)
+  # Check the value before printing any message, as bnec() does.
+  chk_flag(declared, x_name = "`asymptote_observed`")
+  # Each level's bnec() call reports its own response substitutions, because
+  # the values substituted differ between levels.
+  # Choose the family once, from the whole response; see Details.
   if (is.null(family)) {
     y <- retrieve_var(mod_dat, "y_var", error = TRUE)
     tr <- retrieve_var(mod_dat, "trials_var")
@@ -202,29 +218,93 @@ bnec_group <- function(formula, data, group_var, family = NULL,
             ". Pass `family` to override.")
   }
   family <- validate_family(family, link_source = link_source)
-  # Checked over every level before any of them is fitted. Left to the inner
-  # bnec() calls it would report one level at a time, and would reach an
-  # affected level only after the levels before it had compiled and sampled --
-  # the same reason check_disp_finite() is raised above. The private marker is
-  # removed by bnec() before brms sees it. See #390.
-  # The equation set is read per level, because check_models() may drop an
-  # equation in one level and not another, and an equation that is dropped
-  # there cannot make that level's default priors sensitive. A formula the set
-  # cannot be read from is one bnec() is about to refuse, so the failure is
-  # left to arrive from there and nothing is reported meanwhile.
+  # Refuse a missing trials() term before the reports below read the response,
+  # which they cannot do without it.
+  check_trials_term(mod_dat, family)
+  check_trials_values(mod_dat, family)
+  # A level with every observation at a bound is fitted with ecxflat alone, and
+  # the other levels with the requested set. constant_fallback_levels() reports
+  # those levels and refuses a level ecxflat cannot fit either. It must run
+  # before the flatness report, which reads the set each level will fit.
   requested_models <- try(get_model_from_formula(formula), silent = TRUE)
+  flat_levels <- constant_fallback_levels(
+    mod_dat, family, grp, group_var,
+    model = if (inherits(requested_models, "try-error")) {
+      NULL
+    } else {
+      requested_models
+    }
+  )
+  dots[[".bayesnec_bound_reported"]] <- TRUE
+  # bnec() removes the private .bayesnec_* markers before brms sees them.
+  # Read the equation set per level, because check_models() can drop an
+  # equation in one level and keep it in another. Where the set cannot be
+  # read, report nothing here and let bnec() raise the error.
   level_sets <- character(0)
   level_survival <- NULL
   if (!inherits(requested_models, "try-error")) {
+    # A level at a bound fits ecxflat alone, which has no bot, nec or ec50
+    # prior and no lower asymptote, so use that set for it here.
     level_models <- setNames(lapply(levs, function(level) {
+      level_set <- if (level %in% flat_levels) {
+        constant_equations()
+      } else {
+        requested_models
+      }
       suppressMessages(
-        check_models(requested_models, family,
+        check_models(level_set, family,
                      mod_dat[grp == level, , drop = FALSE])
       )
     }), levs)
+    # Exclude here, for every level, an equation that keeps no group-level
+    # term on a grouping variable, and report it once. Each level's bnec() call
+    # still makes and records the exclusion; the marker set below silences only
+    # its report. This must precede the flatness report.
+    group_excluded <- NULL
+    for (level in levs) {
+      level_excluded <- group_term_exclusions(formula, level_models[[level]])
+      level_kept <- setdiff(level_models[[level]], level_excluded$model)
+      if (length(level_kept) == 0 && nrow(level_excluded) > 0) {
+        stop("At level \"", level, "\" of \"", group_var, "\": ",
+             group_terms_refusal(level_excluded), call. = FALSE)
+      }
+      level_models[[level]] <- level_kept
+      group_excluded <- rbind(group_excluded, level_excluded)
+    }
+    if (!is.null(group_excluded) && nrow(group_excluded) > 0) {
+      message(group_terms_report(unique(group_excluded)))
+    }
+    dots[[".bayesnec_group_terms_reported"]] <- TRUE
     level_survival <- suppressMessages(
-      check_model_survival(dots_arg(dots, "model_survival"), family, mod_dat)
+      check_model_survival(get_survival_from_formula(formula), family, mod_dat)
     )
+    stated_control <- dots_arg(dots, "x_control")
+    for (level in levs) {
+      level_frame <- mod_dat[grp == level, , drop = FALSE]
+      attr(level_frame, "bnec_pop") <- attr(mod_dat, "bnec_pop")
+      check_fit_x_control(stated_control, formula,
+                          retrieve_var(level_frame, "x_var", error = TRUE),
+                          dots_arg(dots, "x_range", NA), predictor_scale,
+                          report = FALSE)
+      check_control_top_prior(
+        level_frame, family, level_models[[level]], dots_arg(dots, "prior"),
+        dots_arg(dots, "prior_type", "uninformative"), stated_control,
+        formula, model_survival = level_survival
+      )
+    }
+    if (!is.null(stated_control)) {
+      at <- fitted_x_control(stated_control, formula)
+      lows <- vapply(levs, function(level) min(retrieve_var(
+        mod_dat[grp == level, , drop = FALSE], "x_var", error = TRUE
+      )), numeric(1))
+      if (any(at < lows)) {
+        message("The control at ", signif(stated_control, 3),
+                " is below the lowest observed concentration in ",
+                sum(at < lows), " group level(s); those curves",
+                " are extrapolated from the control to the data.")
+      }
+      dots[[".bayesnec_control_checked"]] <- TRUE
+    }
     sensitive_blocks <- lapply(level_models, function(models) {
       uses_response_range_defaults(dots_arg(dots, "prior"), models, family,
                                    level_survival)
@@ -235,152 +315,76 @@ bnec_group <- function(formula, data, group_var, family = NULL,
         blocks = lapply(sensitive_blocks, function(blocks) {
           names(blocks)[blocks]
         }),
-        pool_dispersion = is.null(parse_disp_term(formula))
+        pool_dispersion = is.null(parse_disp_term(formula)),
+        asymptote_observed = declared,
+        x_control = fitted_x_control(stated_control, formula)
       )
     }
-    # The union of the per-level sets, which is what a crossed model average
-    # covers: an equation check_models() keeps in any level is one some level
-    # will fit.
+    # The union of the per-level sets: every equation some level will fit.
     level_sets <- unique(unlist(level_models, use.names = FALSE))
   }
   dots[[".bayesnec_flatness_checked"]] <- TRUE
-  # Raised once over the whole response, before any level is fitted. Left to
-  # the inner bnec() calls, the refusal would arrive only after the levels
-  # before it had compiled and sampled, and the mixed-set report would be
-  # printed once per level. `mod_dat` holds the whole response, which is what
-  # decides whether a floor can be derived, and that answer cannot differ by
-  # level. Where the formula's set could not be read, level_sets is empty and
-  # only the refusal is reachable, which is the same resolution the flatness
-  # report above takes for that case.
-  # dots_arg(), not an exact lookup. `dots` is forwarded to bnec() through
-  # do.call(), where these are formals before `...` and so match an
-  # abbreviation. Reading `asymptote_observed` exactly would leave an
-  # abbreviated argument declared for the fit and undeclared for this check,
-  # which sets .bayesnec_asymptote_checked and drops the refusal back into the
-  # per-level model loop -- the failure the hoist exists to prevent.
-  declared <- dots_arg(dots, "asymptote_observed", TRUE)
-  # Validated here as well as in bnec(), because this check reads it first and
-  # an invalid value would otherwise raise the floor refusal or the mixed-set
-  # report before bnec() reports what is actually wrong.
-  chk_flag(declared, x_name = "`asymptote_observed`")
+  # Use the whole response: it decides whether a floor can be derived, and that
+  # cannot differ by level. Where the set could not be read, level_sets is
+  # empty and only the refusal can be raised.
   check_asymptote_declaration(mod_dat, family, level_sets,
                               asymptote_observed = declared,
                               prior = dots_arg(dots, "prior"),
                               model_survival = level_survival)
   dots[[".bayesnec_asymptote_checked"]] <- TRUE
-  # The crossed weights are an outer product of the per-level weight vectors,
-  # and that identity holds for pseudo-BMA only, so the method is checked in
-  # crossed_group_weights() rather than merely documented -- multiplying
-  # stacking weights gives a wrong crossed table with nothing to signal it.
-  #
-  # Captured here as well as read off the fits, because neither route is
-  # reliable alone. expand_manec() does record the method, as
-  # attr(mod_stats$wi, "method") (R/expand_classes.R), but that attribute
-  # survives cbind and is dropped by row-subsetting, so it is present on a
-  # fresh bayesmanecfit and absent after any reordering -- and a level that
-  # fitted a single model is a bayesnecfit with no mod_stats at all. The
-  # request is therefore recorded here, and crossed_group_weights() prefers
-  # whatever the fits themselves still carry, since that is what actually
-  # happened. See #33.
-  # dots_arg(), for the reason recorded there. `loo_controls` is a bnec()
-  # formal before `...`, so an abbreviated `loo_c =` reaches the fit and reads
-  # as absent here, and the fallback to "pseudobma" would then record a method
-  # the levels were not fitted under -- which is the wrong crossed table with
-  # nothing to signal it, the failure crossed_group_weights() exists to
-  # prevent.
+  # Record the requested weighting method for crossed_group_weights(), which
+  # cannot always read it off the fits: row-subsetting mod_stats drops the
+  # method attribute, and a single-model level has no mod_stats.
   wt_method <- dots_arg(dots, "loo_controls")$weights$method
   if (is.null(wt_method)) {
     wt_method <- "pseudobma"
   }
-  # The set the formula asks for, which is what plan_group_levels() counts the
-  # two arrangements over. Read here rather than taken from an argument because
-  # bnec() itself reads it from the formula; check_models() may then drop an
-  # equation per level, so this is an upper bound. A formula this cannot be read
-  # from is one bnec() is about to refuse, so the failure is left to arrive from
-  # there and the levels stay in sequence meanwhile.
+  # Count the equations the formula asks for, an upper bound on what each level
+  # fits. Where the set cannot be read, n_models is NA, the levels run in
+  # sequence, and bnec() raises the error.
   models <- try(get_model_from_formula(formula), silent = TRUE)
   n_models <- if (inherits(models, "try-error")) NA_integer_ else length(models)
   level_plan <- plan_group_levels(length(levs), n_models)
-  # Read in the parent and passed into the worker. future exports globals and
-  # not the session's options, so a multisession worker starts with this one
-  # unset; read inside the worker instead, a deliberate persistent cache would
-  # be honoured under a forking plan and silently ignored under every other.
+  # Read the option here, not in the worker: future does not export options,
+  # so a multisession worker would see it unset.
   cache_root <- getOption("cmdstanr_write_stan_file_dir")
-  # One seed per level, realised here and applied to that level's model fits and
-  # model-averaging draw. Without both uses the arrangement decides the answer:
-  # the sequential and parallel model loops advance different streams before
-  # expand_manec() draws its seed. Since plan_group_levels() reads the
-  # arrangement from the worker count, one script at one seed would otherwise
-  # report different model-averaged estimates on different machines. See #216
-  # and the private .bayesnec_group_seed consumed by bnec().
-  #
-  # Derived from `seed` where the user supplied one, so that a grouped call
-  # repeats without a set.seed() in the session as well. The caller's stream is
-  # put back either way: bnec_group() is not entitled to move it, which is the
-  # same rule bnec_parallel_lapply() follows.
+  # One seed per level, derived from `seed` where one was given. Each level
+  # applies it to its model fits and to its model-averaging draw; without both,
+  # the estimates would depend on the number of workers.
   level_seeds <- group_level_seeds(length(levs), dots[["seed"]])
   if (level_plan$concurrent) {
-    # Announced together, before the dispatch. The per-level message the
-    # sequential path emits is dropped here: it would be emitted by the worker
-    # that fits the level, and from there it arrives out of order or not at
-    # all, so the sizes are reported once from the parent instead.
+    # Announce every level here. A message sent from a worker arrives out of
+    # order or not at all.
     message("Levels: ",
             paste0("\"", levs, "\" (", counts[levs], " observations)",
                    collapse = ", "), ".")
   }
-  # The subsets are the elements dispatched, not indices into `data`. future
-  # serialises the globals of the applied function once per future, so holding
-  # the whole data frame there would send all of it to every level -- L times
-  # what the levels between them need, and the transfer #329 exists to remove
-  # reintroduced in the loop #338 adds. Measured on a 200,000-row frame over
-  # seven levels: 5.53 MiB per future against 5.53 MiB for the seven subsets
-  # together.
-  #
-  # split() rather than data[grp == lev, ]: it is one pass, and it orders the
-  # pieces by levels(grp), which is the order `levs` is in. An empty level
-  # cannot arise -- one under four observations was refused above.
+  # Dispatch the subsets themselves, not indices into `data`: future sends a
+  # function's globals with every future, so each level would receive all of
+  # `data`. split() orders the pieces by levels(grp), the order of `levs`.
   parts <- Map(
     function(i, d) list(i = i, data = d),
     seq_along(levs), unname(split(data, grp))
   )
   concurrent <- level_plan$concurrent
-  # narrow_environment(), for the reason bnec() gives at its own call: future
-  # exports the applied function with its enclosing environment, and that would
-  # be this frame. Only the seven names below need to reach a worker, and neither
-  # `data` nor `grp` is one of them.
-  #
-  # do.call() rather than forwarding `...`, because `...` cannot be put in the
-  # replacement environment. Two things this changes were checked rather than
-  # assumed. The formula reaches bnec() with its own environment intact, which
-  # #319 needs for crf() to resolve a symbol, measured on R 4.6.1 against an
-  # environment set by hand. And the family arrives as a value rather than as
-  # the symbol it was, which family_link_source() already treats as "symbol" --
-  # R/validate_family.R names do.call() as the case -- so the link is read the
-  # same way on both paths. The family has in any event been validated and
-  # marked above, so validate_family() leaves it alone downstream.
-  #
-  # "bnec" by name rather than the function object: do.call() records the value
-  # it is given as the head of the call, so passing the object left every error
-  # raised inside a level reading `Error in (function (formula, data, ...`.
+  # narrow_environment() keeps only the names listed below, so that a worker
+  # is not sent this frame, which holds `data`. It cannot hold `...`, so the
+  # arguments are forwarded with do.call(). Pass "bnec" by name: given the
+  # function itself, do.call() prints its source in every error from a level.
   fit_level <- narrow_environment(
     function(part) {
       i <- part$i
       set.seed(level_seeds[i])
       if (concurrent) {
-        # Set inside the worker, where it is the worker's own option, and
-        # restored so that a plan evaluating in the parent leaves nothing
-        # behind. See worker_stan_cache_dir().
+        # Restore the option on exit, in case the plan evaluates in this
+        # session. See worker_stan_cache_dir().
         old <- options(
           cmdstanr_write_stan_file_dir = worker_stan_cache_dir(cache_root)
         )
         on.exit(options(old), add = TRUE)
       }
-      # Every random part of one level answers to the same realised level seed.
-      # Passing it to brms fixes model initialisation and sampling when the
-      # model loop changes arrangement. The private companion is removed by
-      # bnec() before brms sees it and fixes expand_manec()'s weighted draw,
-      # which otherwise follows the different streams advanced by sequential
-      # and parallel model loops.
+      # `seed` fixes initialisation and sampling. .bayesnec_group_seed, which
+      # bnec() removes before brms sees it, fixes the model-averaging draw.
       level_dots <- dots
       level_dots[["seed"]] <- level_seeds[i]
       level_dots[[".bayesnec_group_seed"]] <- level_seeds[i]
@@ -393,13 +397,8 @@ bnec_group <- function(formula, data, group_var, family = NULL,
          concurrent = concurrent, cache_root = cache_root,
          level_seeds = level_seeds)
   )
-  # The caller's stream is restored around the whole loop, not only inside
-  # bnec_parallel_lapply()'s parallel path. fit_level() calls set.seed() on
-  # every path, so without this a grouped call fitted with the levels in
-  # sequence left the session at the last level's seed -- and, where `seed` was
-  # supplied, at a constant, so `set.seed(i); bnec_group(..., seed = 1);
-  # rnorm(1)` returned one number for every i. The state after the call would
-  # then depend on the arrangement, which is what level_seeds exists to stop.
+  # Restore the caller's random number stream after the loop. fit_level()
+  # calls set.seed() on every path, the sequential one included.
   rng_kind <- RNGkind()
   has_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   old_seed <- if (has_seed) {
@@ -418,15 +417,9 @@ bnec_group <- function(formula, data, group_var, family = NULL,
   fits <- if (level_plan$concurrent) {
     bnec_parallel_lapply(parts, fit_level, parallel = TRUE)
   } else {
-    # One level per dispatch, announced before it starts. future_lapply()
-    # creates every future and then collects, and a sequential future relays
-    # its conditions at collection, so dispatching all the levels at once put
-    # every per-level message at the end of the run -- measured at 1.5 s a
-    # level, all three messages arrived at 3.0 s. On a seven-level call at
-    # eighteen minutes a fit that is the only progress signal there is.
-    # Dispatching one at a time still enters a future, which is what moves the
-    # plan on to the inner strategy, so the model loop inside each level still
-    # gets the whole of it.
+    # Dispatch one level at a time, so that each level's message prints as it
+    # starts: future_lapply() relays messages only when it collects. Entering
+    # a future still hands the inner strategy of a nested plan to the models.
     lapply(parts, function(part) {
       message("Fitting level \"", levs[part$i], "\" (",
               counts[[levs[part$i]]], " observations).")
@@ -441,25 +434,53 @@ bnec_group <- function(formula, data, group_var, family = NULL,
   out <- list(fits = fits, group_var = group_var, levels = levs,
               formula = formula, data = data, family = unmark_family(family),
               n = as.integer(counts[levs]), weights_method = wt_method,
-              # Recorded rather than regenerated, for the reason
-              # expand_manec() stores w_draw_index beside w_draw_seed: these
-              # objects are archived and reopened years later, and what was
-              # realised cannot drift the way a fresh sample.int() can.
+              # Store the realised seeds: a seed regenerated in a later R
+              # version may differ, as sample.int() has changed before.
               level_seeds = level_seeds)
   allot_class(out, c("bayesnecgroupfit", "bnecfit"))
 }
 
+#' Refuse a level observed at one concentration, and warn of one at two
+#'
+#' @param data The model frame of the whole data, rows in the order of
+#' \code{group}.
+#' @param group The grouping factor.
+#' @param group_name The name of the grouping column, for the messages.
+#'
+#' @return \code{NULL}, invisibly. Called for its error and warning.
+#'
+#' @noRd
+check_level_concentrations <- function(data, group, group_name) {
+  x <- retrieve_var(data, "x_var", error = TRUE)
+  n_conc <- tapply(x, group, function(v) length(unique(v)))
+  name_levels <- function(levels) {
+    paste0("Level(s) ", paste0("\"", levels, "\"", collapse = ", "), " of \"",
+           group_name, "\"")
+  }
+  single <- names(n_conc)[n_conc < 2]
+  if (length(single) > 0) {
+    stop(name_levels(single), " have observations at a single",
+         " concentration. Each level is fitted as a complete",
+         " concentration-response model, which needs observations at two or",
+         " more concentrations; remove those levels before calling",
+         " bnec_group().", call. = FALSE)
+  }
+  pair <- names(n_conc)[n_conc == 2]
+  if (length(pair) > 0) {
+    warning(name_levels(pair), " have observations at only two",
+            " concentrations. Two concentrations give two mean responses, so",
+            " the data cannot identify an equation with more than two curve",
+            " parameters, whose fitted shape then depends on its priors.",
+            call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 #' The weighting method a fit was built with
 #'
-#' \code{expand_manec()} stamps it on the weight vector. The attribute does not
-#' survive row-subsetting of \code{mod_stats}, and a single-model fit is a
-#' bayesnecfit with no \code{mod_stats}, so an absent attribute means "unknown"
-#' rather than "pseudo-BMA" and contributes nothing.
-#'
-#' Read per level by \code{crossed_group_weights()}, and on the whole object by
-#' \code{\link{amend}}, \code{\link{pull_out}}, \code{\link[base]{c}} and
-#' \code{update()}, each of which preserves the method of the set it operates
-#' on. See #320.
+#' Reads the method \code{expand_manec()} stores on the weight vector.
+#' Row-subsetting \code{mod_stats} drops it, and a single-model fit has no
+#' \code{mod_stats}, so \code{NULL} means unknown, not pseudo-BMA.
 #'
 #' @param x A fitted object, or one level of a
 #' \code{\link{bayesnecgroupfit}}.
@@ -474,6 +495,26 @@ fit_weights_method <- function(x) {
   attr(x$mod_stats$wi, "method")
 }
 
+#' The model weights one fit holds
+#'
+#' @param x A fit for one level, of class \code{\link{bayesnecfit}} or
+#' \code{\link{bayesmanecfit}}.
+#'
+#' @details A single-model fit has a weight of one on its own equation.
+#'
+#' @return A named \code{\link[base]{numeric}} vector.
+#'
+#' @importFrom stats setNames
+#'
+#' @noRd
+fit_model_weights <- function(x) {
+  if (inherits(x, "bayesmanecfit")) {
+    setNames(x$mod_stats$wi, rownames(x$mod_stats))
+  } else {
+    setNames(1, x$model)
+  }
+}
+
 #' Crossed model weights across the levels of a factor
 #'
 #' The weight of every combination of per-level models, and the two readings of
@@ -486,13 +527,23 @@ fit_weights_method <- function(x) {
 #'
 #' @details Levels partition the data disjointly and share no parameters, so
 #' \code{elpd} is additive across them:
-#' \code{elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)}. Under pseudo-BMA the crossed
-#' weight of a combination is proportional to the product of its per-level
-#' weights, so the whole table follows from the per-level vectors and never has
-#' to be materialised --- which matters, because with 23 models and \emph{G}
-#' levels it has \code{23^G} cells.
+#' \code{elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)}. For pseudo-BMA weights
+#' computed without the Bayesian bootstrap, the crossed weight of a combination
+#' is therefore exactly proportional to the product of its per-level weights,
+#' so the whole table follows from the per-level vectors. It is returned as
+#' \code{crossed} where it has at most one million cells. With the 24
+#' equations of the default set and \emph{G} levels it has \code{24^G} cells,
+#' so that is up to four levels; beyond the limit \code{crossed} is
+#' \code{NULL}, with a message, and the other elements are computed from the
+#' per-level vectors.
 #'
-#' \bold{This identity is specific to pseudo-BMA}, the package default, and
+#' The default pseudo-BMA weights use the Bayesian bootstrap, which each level
+#' applies to its own observations. A combination scored on all levels together
+#' would resample them jointly, so for the default weights the product of the
+#' per-level weights that \code{crossed_group_weights()} returns approximates
+#' that combination's weight rather than equalling it.
+#'
+#' The identity is specific to pseudo-BMA, and
 #' \code{crossed_group_weights()} enforces it rather than assuming it: a fit
 #' built with any other weighting method is refused, because there is no
 #' correct crossed table to return for one.
@@ -508,9 +559,11 @@ fit_weights_method <- function(x) {
 #' levels. That is the direct answer to the question this function exists for:
 #' whether the functional form of the response changes across levels.
 #'
-#' The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, is a
-#' comparison of \emph{common-form} models: which single equation best describes
-#' every level. \code{bayesnec} could not answer that before, and it is often
+#' The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, takes
+#' the cells of \code{crossed} that name the same equation at every level,
+#' rescaled to sum to one (\code{diagonal}). It is a comparison of
+#' \emph{common-form} models: which single equation best describes every
+#' level. \code{bayesnec} could not answer that before, and it is often
 #' the question a reader of the analysis actually has.
 #'
 #' \bold{Does the factor matter at all?}
@@ -537,21 +590,41 @@ fit_weights_method <- function(x) {
 #' small one. Where the values are present the observations are additionally
 #' checked to line up before anything is computed.
 #'
+#' WAIC is computed for each observation, and under a group-level term whose
+#' levels are each observed at a single concentration it barely depends on the
+#' shape of the curve
+#' (see the \code{loo_controls} argument of \code{\link{bnec}}). Where every
+#' level, and the pooled fit, is a model set weighted by leaving out each level
+#' of the same grouping, the comparison is made on that score instead, as
+#' LOOIC (\code{-2} times the elpd), with the groups paired by name for
+#' \code{se_diff}. Where only some of them are, the comparison stays on WAIC,
+#' with a warning.
+#'
 #' Note this compares the \emph{best} model per level against the \emph{best}
 #' pooled model, not the model-averaged predictions of either. Model averaging
 #' is within level by construction, and the averaged predictive density is not
 #' the weighted sum of the components'.
 #'
-#' @return A \code{\link[base]{list}} with the per-level weight vectors, the
-#' unrestricted best combination and its weight, the diagonal weights over the
-#' models common to every level, and --- if \code{pooled} was given --- the
-#' grouped-versus-pooled WAIC comparison.
+#' @return A \code{\link[base]{list}} with the per-level weight vectors
+#' (\code{per_level}); the crossed weight of every combination
+#' (\code{crossed}), a matrix for two levels and otherwise an array with one
+#' dimension per level, its dimensions named by level; the unrestricted best
+#' combination and its weight; the diagonal weights over the models common to
+#' every level; and --- if \code{pooled} was given --- the
+#' grouped-versus-pooled comparison. Its \code{criterion} is \code{"waic"},
+#' with \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}, or
+#' \code{"looic"}, with \code{looic_grouped}, \code{looic_pooled},
+#' \code{n_groups} and \code{group}, the grouping left out.
 #'
 #' @seealso \code{\link{bnec_group}}, \code{\link{crossed_weights}}
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
+#' data(nec_data)
+#' nec_data$site <- rep(c("a", "b"), length.out = nrow(nec_data))
+#' fit <- bnec_group(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data,
+#'                   group_var = "site")
 #' crossed_group_weights(fit)
 #' }
 #'
@@ -563,13 +636,9 @@ crossed_group_weights <- function(object, pooled = NULL) {
     stop("crossed_group_weights requires an object of class",
          " bayesnecgroupfit.", call. = FALSE)
   }
-  # Refused rather than warned: under stacking there is no correct crossed
-  # table to return, so returning one that looks right is worse than returning
-  # nothing. The per-level weights remain valid and the message says so.
-  #
-  # The fits are asked first: attr(wi, "method") is what the fit actually did,
-  # where object$weights_method is only what was requested of bnec_group(), and
-  # the two can part company if a fit was amended afterwards.
+  # Refuse rather than warn: no crossed table is correct under stacking.
+  # Prefer the method the fits hold to object$weights_method, which is what was
+  # requested and can differ once a fit has been amended.
   observed <- unique(unlist(lapply(object$fits, fit_weights_method)))
   method <- if (length(observed) > 0) {
     observed[[1]]
@@ -586,23 +655,28 @@ crossed_group_weights <- function(object, pooled = NULL) {
   }
   if (!identical(method, "pseudobma")) {
     stop("crossed_group_weights is defined for pseudo-BMA weights only, and",
-         " this fit used \"", method, "\". The crossed weight of a",
-         " combination is the product of its per-level weights because a",
-         " pseudo-BMA weight is a deterministic function of that model's own",
-         " elpd, which is additive over levels. Stacking optimises a",
+         " this fit used \"", method, "\". The product of a combination's",
+         " per-level weights is its crossed weight, exactly without the",
+         " Bayesian bootstrap and approximately with it, because a pseudo-BMA",
+         " weight is a function of that model's own elpd, which is additive",
+         " over levels. Stacking optimises a",
          " different objective over the whole set at once and its solution is",
          " not an outer product, so multiplying stacked weights gives a table",
          " that looks right and is not. Refit with the default weighting, or",
          " read the per-level weights off the fits directly.", call. = FALSE)
   }
-  wt <- function(x) {
-    if (inherits(x, "bayesmanecfit")) {
-      setNames(x$mod_stats$wi, rownames(x$mod_stats))
-    } else {
-      setNames(1, x$model)
-    }
+  per_level <- lapply(object$fits, fit_model_weights)
+  n_cells <- prod(lengths(per_level))
+  crossed <- if (n_cells <= 1e6) {
+    array(Reduce(outer, lapply(per_level, as.vector)),
+          dim = unname(lengths(per_level)),
+          dimnames = lapply(per_level, names))
+  } else {
+    message("The crossed table would have ", format(n_cells, big.mark = ","),
+            " cells, so crossed is NULL; the per-level weights are in",
+            " per_level.")
+    NULL
   }
-  per_level <- lapply(object$fits, wt)
   best <- vapply(per_level, function(w) names(w)[which.max(w)], character(1))
   best_weight <- prod(vapply(per_level, max, numeric(1)))
   # The diagonal is only defined over models every level actually fitted; a
@@ -617,6 +691,7 @@ crossed_group_weights <- function(object, pooled = NULL) {
     numeric(0)
   }
   out <- list(per_level = per_level,
+              crossed = crossed,
               best_combination = best,
               best_weight = best_weight,
               common_models = common,
@@ -651,11 +726,9 @@ fit_best_waic <- function(x, model = NULL) {
       waic <- NA_real_
     }
   }
-  # NULL for every component of a bayesmanecfit: expand_manec() takes its
-  # mod_fits snapshot *before* the expand_nec() loop that calls add_criteria(),
-  # so the stored component fits never carry criteria. mod_stats$waic has the
-  # point estimate, which is why the WAIC comparison still works and only the
-  # standard error is lost. See R/expand_classes.R.
+  # NULL for every component of a bayesmanecfit, whose stored fits carry no
+  # criteria. Only the standard error is lost: mod_stats$waic holds the point
+  # estimate.
   pw <- brmfit$criteria$waic$pointwise
   list(model = model,
        waic = as.numeric(waic),
@@ -677,16 +750,18 @@ compare_pooled <- function(object, pooled, best) {
          " bnec() on the whole data set with the factor ignored.",
          call. = FALSE)
   }
-  # The WAIC point estimates are always comparable, because bayesnec stores one
-  # per model on every fit. The *standard error* needs the pointwise values, and
-  # needs them to line up observation for observation -- so the checks below
-  # guard the SE only, and a mismatch leaves it NA rather than blocking the
-  # comparison or, worse, pairing values that do not correspond.
+  # The checks below guard the standard error only. Where the pointwise values
+  # are missing or do not line up by observation, se_diff stays NA.
   per_level <- lapply(seq_along(object$levels), function(i) {
     fit_best_waic(object$fits[[i]], best[[object$levels[i]]])
   })
   names(per_level) <- object$levels
   pooled_w <- fit_best_waic(pooled)
+  by_group <- compare_pooled_logo(object, pooled, best, pooled_w$model)
+  if (!is.null(by_group)) {
+    return(c(list(grouped_models = best, pooled_model = pooled_w$model),
+             by_group))
+  }
   waic_grouped <- sum(vapply(per_level, function(z) z$waic, numeric(1)))
   diff <- pooled_w$waic - waic_grouped
   se_diff <- NA_real_
@@ -698,10 +773,8 @@ compare_pooled <- function(object, pooled, best) {
     if (identical(as.integer(n_level), as.integer(object$n)) &&
           length(pooled_w$pointwise) == sum(n_level) &&
           nrow(object$data) == sum(n_level)) {
-      # Assembled in level order, which is the order the pooled fit's rows are
-      # in only if the data were already sorted by level. The paired difference
-      # below is therefore taken on the level-ordered pooled values, recovered
-      # by the same split as the fits themselves used.
+      # The grouped values are in level order, so put the pooled values in
+      # level order too before pairing them.
       grp <- factor(object$data[[object$group_var]], levels = object$levels)
       pooled_ordered <- pooled_w$pointwise[order(grp)]
       d <- pooled_ordered - unlist(grouped_pw, use.names = FALSE)
@@ -711,6 +784,7 @@ compare_pooled <- function(object, pooled, best) {
   }
   list(grouped_models = best,
        pooled_model = pooled_w$model,
+       criterion = "waic",
        waic_grouped = waic_grouped,
        waic_pooled = pooled_w$waic,
        diff = diff,
@@ -718,23 +792,75 @@ compare_pooled <- function(object, pooled, best) {
        n_obs = n_obs)
 }
 
-#' One argument of \code{bnec()}, read from a \code{bnec_group()} dot list
+#' Grouped versus pooled, on the leave-one-group-out score
 #'
-#' @details \code{\link{bnec_group}} inspects several of the arguments it is
-#' about to forward, so that a report or a refusal that is a property of the
-#' whole response is raised once rather than once per level. It forwards them
-#' with \code{do.call()}, where an argument named before \code{...} in
-#' \code{\link{bnec}}'s signature matches an abbreviation, so reading the dot
-#' list by exact name gives an answer the forwarded call can contradict:
-#' \code{model_s = "nec3param"} reaches \code{bnec()} as
-#' \code{model_survival} and reads as absent here.
+#' @param object An object of class \code{\link{bayesnecgroupfit}}.
+#' @param pooled A fit of the same model set to the whole data.
+#' @param best The best model per level.
+#' @param pooled_model The best model of \code{pooled}.
 #'
-#' \code{pmatch()} resolves it the way the call will. It returns at most one
-#' index for a one-element table, and an exact name wins over an abbreviation,
-#' so two abbreviations of the same formal resolve to one index here and
-#' \code{do.call()} refuses the duplicate before anything is fitted.
+#' @return \code{NULL} where not every fit is a model set weighted by leaving
+#' out each level of one grouping, after a warning if any of them is.
+#' Otherwise the \code{\link[base]{list}} of comparison elements.
 #'
-#' @param dots The dot list \code{\link{bnec_group}} collected.
+#' @noRd
+compare_pooled_logo <- function(object, pooled, best, pooled_model) {
+  fits <- c(object$fits, list(pooled))
+  models <- c(unname(best[object$levels]), pooled_model)
+  logo <- Map(function(x, m) {
+    if (!inherits(x, "bayesmanecfit") ||
+          identical(weights_leave_out(x), "observation")) {
+      return(NULL)
+    }
+    x$mod_fits[[m]]$fit$criteria$logo
+  }, fits, models)
+  held <- !vapply(logo, is.null, logical(1))
+  groups <- unique(unlist(lapply(logo[held], attr, "group")))
+  if (!all(held) || length(groups) != 1) {
+    if (any(held)) {
+      warning("The grouped and pooled fits do not all hold a",
+              " leave-one-group-out score for one grouping, so they are",
+              " compared on WAIC, which is computed for each observation. See",
+              " ?crossed_group_weights.", call. = FALSE)
+    }
+    return(NULL)
+  }
+  looic <- function(l) {
+    stats::setNames(-2 * l$pointwise[, "elpd_loo"], attr(l, "levels"))
+  }
+  grouped <- unlist(lapply(unname(logo[-length(logo)]), looic))
+  pooled_pw <- looic(logo[[length(logo)]])
+  if (anyDuplicated(names(grouped)) || anyDuplicated(names(pooled_pw)) ||
+        !setequal(names(grouped), names(pooled_pw)) ||
+        length(grouped) != length(pooled_pw)) {
+    warning("The grouped and pooled leave-one-group-out scores do not",
+            " cover the same levels, so they are compared on WAIC.",
+            " See ?crossed_group_weights.", call. = FALSE)
+    return(NULL)
+  }
+  d <- pooled_pw[names(grouped)] - grouped
+  n_groups <- length(d)
+  se_diff <- sqrt(n_groups) * stats::sd(d)
+  list(criterion = "looic", group = groups,
+       looic_grouped = sum(grouped), looic_pooled = sum(pooled_pw),
+       diff = sum(pooled_pw) - sum(grouped), se_diff = se_diff,
+       n_groups = n_groups)
+}
+
+# Read when the package is built, so that a test that mocks bnec() does not
+# change which names abbreviate its formals.
+bnec_formal_names <- setdiff(names(formals(bnec)), "...")
+
+#' One argument of \code{bnec()}, read from a dot list passed on to it
+#'
+#' @details Matches \code{name} as \code{do.call(bnec, ...)} will. An exact
+#' name is taken first. Otherwise a supplied name that is not itself a formal
+#' of \code{bnec()} is read as \code{name} where it abbreviates \code{name}
+#' and no other formal not supplied exactly. \code{prior} is never
+#' \code{prior_type}.
+#'
+#' @param dots The dot list \code{\link{bnec_group}} or
+#' \code{\link{bnec_hurdle}} collected.
 #' @param name The \code{\link{bnec}} formal to read.
 #' @param default What to return where the argument was not supplied.
 #'
@@ -742,6 +868,20 @@ compare_pooled <- function(object, pooled, best) {
 #'
 #' @noRd
 dots_arg <- function(dots, name, default = NULL) {
-  hit <- which(!is.na(pmatch(names(dots), name)))
+  supplied <- names(dots)
+  if (is.null(supplied)) {
+    return(default)
+  }
+  exact <- which(supplied == name)
+  if (length(exact) > 0) {
+    return(dots[[exact[1]]])
+  }
+  formal_names <- bnec_formal_names
+  open_formals <- setdiff(formal_names, supplied)
+  abbreviates <- function(s) {
+    nzchar(s) && !s %in% formal_names && startsWith(name, s) &&
+      sum(startsWith(open_formals, s)) == 1L
+  }
+  hit <- which(vapply(supplied, abbreviates, logical(1)))
   if (length(hit) == 1) dots[[hit]] else default
 }

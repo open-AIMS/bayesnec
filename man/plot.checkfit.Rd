@@ -19,22 +19,19 @@ The numeric table answers "is any group off?"; the plot answers "by how much,
 and in which direction?", which is the question that decides whether it
 matters. Each panel shows, per group of the predictor, the observed statistic
 against the 95\% span of what the fitted model simulates. A point outside its
-interval is a group the model does not reproduce.
+interval is a group the model does not reproduce. A group with one
+observation appears in the location panel only, because its residual
+standard deviation is undefined.
 }
 \details{
-Two panels rather than one: the location and the scale fail independently and
-for different reasons. A model can get the mean of every group right while
-simulating far too much spread, which is the case
-\code{\link{check_fit}} exists to catch and which a single combined panel
-would hide.
+Location and scale are drawn in separate panels, because a model can
+reproduce the mean of every group while simulating far more spread than the
+data show.
 
 The control is drawn differently because it is not just another group:
 \code{\link{nsec}} reads its reference from the control, so a discrepancy
 there moves a reported no-effect concentration in a way that a discrepancy at
 the top of the curve does not.
-
-Built directly in \pkg{ggplot2}, which is already in \code{Depends}. No
-\pkg{bayesplot} dependency -- see #148.
 }
 \examples{
 \dontrun{

@@ -9,12 +9,16 @@ statistics.}
 \method{c}{bnecfit}(x, ...)
 }
 \arguments{
-\item{x}{An object of class \code{\link{bnecfit}}.}
+\item{x}{An object of class \code{\link{bayesnecfit}} or
+\code{\link{bayesmanecfit}}.}
 
-\item{...}{Additional objects of class \code{\link{bnecfit}}.}
+\item{...}{Further ordinary fits or model sets fitted to the same data.}
 }
 \value{
-An object of class \code{\link{bayesmanecfit}}.
+On a \code{bayesnecfit} or \code{bayesmanecfit}, a
+\code{bayesnecfit} where one distinct equation remains, or a
+\code{bayesmanecfit} otherwise. The abstract \code{bnecfit} method
+raises an error naming any other class.
 }
 \description{
 Concatenate multiple \code{\link{bnecfit}} objects into one single
@@ -30,6 +34,26 @@ default of "pseudobma" is used. Where two inputs name different methods the
 default is used and a message reports the disagreement.
 \code{\link[base]{c}} takes no \code{loo_controls} argument; use
 \code{\link{amend}} to set the weighting method explicitly.
+
+The estimates of the combined set are computed with the \code{x_range},
+\code{resolution} and \code{sig_val} the objects were fitted with, and with
+the arguments of their \code{loo_controls} other than the method, where
+every object that records an argument records the same value. Where two objects record
+different values of an argument, the \code{\link{bnec}} default is used and a
+message names the argument. An object fitted by an earlier version of
+\pkg{bayesnec} records none of them.
+
+Component models may retain different numbers of posterior draws. The
+model average draws from each fit in proportion to its model weight, with
+its total draw count set by the fit with the fewest draws.
+
+Each equation keeps the record of the installation of \pkg{bayesnec} that
+fitted it, and a message reports a combined set whose equations were fitted
+by different installations. See \code{\link{bnec_version}}.
+
+The records of what \code{\link{bnec}} did to each request, and of the
+equations that failed to fit, are joined; see \code{\link{bnec_record}} and
+\code{\link{failed_models}}.
 }
 \examples{
 \dontrun{

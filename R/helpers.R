@@ -31,10 +31,9 @@ check_custom_name <- function(family) {
 #' @noRd
 extract_pars <- function(x, model_fit, prefix = "") {
   fef <- fixef(model_fit, robust = TRUE)
-  # Anchored. Unanchored matching breaks for hurdle fits, where "top" also
-  # matches "hutop_Intercept": the result becomes a 2-row matrix, tt["Estimate"]
-  # returns NA, every parameter comes back NA, and expand_nec() then
-  # misclassifies a nec model as an ecx one and reports an NSEC as the NEC.
+  # Anchor the pattern: unanchored, "top" also matches "hutop_Intercept" in a
+  # hurdle fit, every parameter comes back NA, and expand_nec() then reports
+  # an NSEC as the NEC.
   tt <- fef[grep(paste0("^", prefix, x, "_"), rownames(fef)),
             c("Estimate", "Q2.5", "Q97.5")]
   if (length(tt) == 0 || is.na(tt["Estimate"])) {
@@ -85,38 +84,23 @@ extract_waic_estimate <- function(x) {
   x$fit$criteria$waic$estimates["waic", "Estimate"]
 }
 
-#' Evaluate an expression with the caller's saved RNG state restored
+#' Evaluate an expression with the caller's RNG state restored
 #'
-#' Seeding a computation and leaving the stream where the seed reached it makes
-#' the next random operation in the session return something different, so a
-#' simulation that runs a diagnostic partway through silently continues from a
-#' different place. Everything in \pkg{bayesnec} that calls
-#' \code{\link[base]{set.seed}} outside of fitting therefore saves the state on
-#' entry and puts it back on exit. Written once here because the block was
-#' repeated at each site and is easy to get subtly wrong; see #337.
+#' Saves the generator kinds and \code{.Random.seed} on entry and restores
+#' them on exit, whether \code{expr} returns or errors. Use it wherever
+#' \pkg{bayesnec} calls \code{\link[base]{set.seed}} outside of fitting, so
+#' that the user's random stream is left where it was.
 #'
-#' The order on exit is the generator kind first and the seed second, because
-#' the kind is encoded in \code{.Random.seed[1]} and restoring it afterwards
-#' would overwrite the seed that was just put back. Where the session had not
-#' yet used the RNG there is no seed to restore and \code{.Random.seed} is
-#' removed rather than assigned, since a session that has never drawn does not
-#' have one and leaving a value there would make the next draw depend on this
-#' call. \code{\link[base]{RNGkind}} is what puts \code{sample.kind} back in
-#' that case; removing \code{.Random.seed} on its own would not.
+#' Restore the kind before the seed: the kind is encoded in
+#' \code{.Random.seed[1]}, so restoring it second would overwrite the seed.
+#' Where the session had no seed, \code{.Random.seed} is removed rather than
+#' assigned, and \code{\link[base]{RNGkind}} restores \code{sample.kind}. The
+#' cached normal variate of \code{normal.kind = "Box-Muller"} cannot be
+#' restored, so subsequent normal draws can change. Use
+#' \code{normal.kind = "Inversion"} when those draws must be preserved.
 #'
-#' Restoration runs whether \code{expr} returns or errors. It restores the
-#' generator kinds and \code{.Random.seed}, but cannot restore the cached
-#' normal variate used by \code{normal.kind = "Box-Muller"}. That cache is
-#' not stored in \code{.Random.seed} and is cleared by reseeding, so the next
-#' normal draw can change after an odd number of preceding normal draws.
-#' Use \code{normal.kind = "Inversion"} to preserve subsequent normal draws.
-#'
-#' \code{expr} is evaluated in the calling frame, so assignments inside it
-#' reach the caller's variables exactly as if the braces were written there.
-#' Two consequences of it being an argument rather than a block: a
-#' \code{return()} written inside it would return from the caller and skip
-#' everything after the call, and \code{\link[base]{sys.call}} sees one extra
-#' frame. No call site does either.
+#' \code{expr} is evaluated in the calling frame, so a \code{return()} inside
+#' it returns from the caller.
 #'
 #' @param expr An expression to evaluate.
 #'
@@ -143,87 +127,134 @@ with_preserved_rng_state <- function(expr) {
   expr
 }
 
-#' Realise the model-averaging draw once, reproducibly.
+#' Realise the model-averaging draw once, reproducibly
 #'
-#' Model averaging keeps \code{round(sample_size * wi)} of each component's
-#' draws. Which draws those are used to be decided by an unseeded
-#' \code{sample()} at every call site, so \code{predict()},
-#' \code{posterior_epred()} and the summaries stored on the object were each a
-#' different realisation and no two calls agreed. Seeding the draw from a value
-#' carried on the \code{bayesmanecfit} makes realisation \emph{i} mean
-#' "component m[i], iteration j[i]" for every quantity computed from that
-#' object. See #216.
+#' Model averaging apportions \code{sample_size} draws by model weight. The
+#' draw is seeded from a value stored on the
+#' \code{bayesmanecfit}, so that every quantity computed from one object uses
+#' the same draws, and the caller's RNG state is restored afterwards.
 #'
-#' Restores the caller's RNG state rather than calling \code{set.seed()}
-#' outright: model averaging must not silently reset a user's simulation seed.
-#' \code{with_preserved_rng_state()} holds that restore.
-#'
-#' \code{sample.kind} is pinned rather than left at whatever the session is
-#' using. A seed alone does not fix a draw: R 3.6.0 changed the algorithm behind
-#' \code{sample()}, and the same seed gives a different index either side of
-#' that change. Left unpinned, a saved \code{bayesmanecfit} reloaded under a
-#' different R would silently rebuild a different index and quietly stop
-#' matching its own stored summaries -- which is the bug this is meant to close,
-#' merely deferred. "Rejection" is the post-3.6.0 default, so pinning it changes
-#' nothing today and holds the draw fixed for objects that outlive this R.
+#' \code{sample.kind} is pinned to \code{"Rejection"}, because the same seed
+#' gives a different index under another \code{sample()} algorithm, and a
+#' saved object would then disagree with its own stored summaries.
 #'
 #' @param model_set A \code{\link[base]{character}} vector of model names.
 #' @param sample_size A \code{\link[base]{numeric}} vector of length 1, the
-#' number of draws available per component.
+#' number of draws in the model-averaged mixture.
 #' @param mod_stats A \code{\link[base]{data.frame}} with a \code{wi} column
 #' and model names as row names.
 #' @param seed A \code{\link[base]{numeric}} vector of length 1, or NULL.
+#' @param draw_counts Optional named draw counts for each component. If omitted,
+#' each component has \code{sample_size} available draws.
+#' @param exact_total Whether rounding must preserve \code{sample_size}. Set
+#' to \code{FALSE} only when rebuilding an older object without a stored index.
 #'
 #' @return A named \code{\link[base]{list}} of integer vectors, the draw
 #' indices kept for each model.
 #' @noRd
-weighted_draw_index <- function(model_set, sample_size, mod_stats, seed) {
+weighted_draw_index <- function(model_set, sample_size, mod_stats, seed,
+                                draw_counts = NULL, exact_total = TRUE) {
   if (is.null(seed)) {
-    # Objects built before #216 carry no seed. A fixed fallback still makes
-    # every call on such an object agree with every other, which is the point;
-    # erroring would break saved objects and re-drawing would restore the bug.
+    # Objects saved before the seed was stored have none. Any fixed value
+    # makes every call on such an object agree.
     seed <- 216
   }
+  shares <- sample_size * mod_stats[model_set, "wi"]
+  sizes <- as.integer(round(shares))
+  remainder <- as.integer(sample_size - sum(sizes))
+  if (exact_total && remainder != 0L) {
+    # Adjust the largest rounding errors so the mixture has sample_size rows.
+    adjust <- order(shares - sizes, decreasing = remainder > 0L)[
+      seq_len(abs(remainder))]
+    sizes[adjust] <- sizes[adjust] + sign(remainder)
+  }
+  names(sizes) <- model_set
   with_preserved_rng_state({
     set.seed(seed, sample.kind = "Rejection")
     out <- lapply(model_set, function(index) {
-      size <- as.integer(round(sample_size * mod_stats[index, "wi"]))
-      sample(seq_len(sample_size), size)
+      n <- if (is.null(draw_counts)) sample_size else draw_counts[[index]]
+      sample(seq_len(n), sizes[[index]])
     })
   })
   names(out) <- model_set
   out
 }
 
-#' The model-averaging index to use for a given number of available draws.
+#' The model-averaging index to use for a given number of available draws
 #'
-#' Prefers the index realised when the object was built and stored on it. That
-#' is exact and cannot drift: it survives being reloaded under a different R,
-#' where regenerating from the seed is only as stable as \code{sample()}'s
-#' algorithm. Rebuilding from the seed is the fallback, for two cases -- a
-#' caller thinning to a different number of draws (\code{ndraws},
-#' \code{draw_ids}), where the stored index does not apply, and objects saved
-#' before the index was stored. See #216.
+#' Returns the index stored on the object, which does not depend on the R
+#' version. Rebuilds it from the seed where the caller thins to another
+#' number of draws (\code{ndraws}, \code{draw_ids}), or where the object
+#' predates the stored index.
 #'
 #' @param object An object of class \code{\link{bayesmanecfit}}.
 #' @param model_set A \code{\link[base]{character}} vector of model names.
 #' @param sample_size A \code{\link[base]{numeric}} vector of length 1, the
-#' number of draws available per component.
+#' number of draws in the model-averaged mixture.
+#' @param draw_counts Optional named counts of the draws available to the
+#' caller for each component.
 #'
 #' @return A named \code{\link[base]{list}} of integer vectors.
 #' @noRd
-pull_draw_index <- function(object, model_set, sample_size) {
+pull_draw_index <- function(object, model_set, sample_size, draw_counts = NULL) {
   idx <- object$w_draw_index
-  # `==` rather than identical(): sample_size is a double off the object and an
-  # integer off nrow(), and identical() would call those different and silently
-  # take the fallback every time.
+  # `==`, not identical(): sample_size is a double on the object and an integer
+  # from nrow(), and identical() would always take the fallback.
   same_n <- isTRUE(object$sample_size == sample_size)
-  if (!is.null(idx) && same_n && all(model_set %in% names(idx))) {
+  if (!same_n && undercounted_set(object, sample_size)) {
+    # Rebuild from the stored count too when an older set has no index.
+    sample_size <- object$sample_size
+    same_n <- TRUE
+  }
+  fit_counts <- if (!is.null(object$mod_fits)) {
+    vapply(object$mod_fits[model_set], function(x) brms::ndraws(x$fit),
+           numeric(1))
+  } else NULL
+  if (!is.null(idx) && same_n && all(model_set %in% names(idx)) &&
+      (is.null(draw_counts) ||
+       (!is.null(fit_counts) &&
+        isTRUE(all(draw_counts[model_set] == fit_counts[model_set]))))) {
     idx[model_set]
   } else {
+    legacy_n <- !is.null(fit_counts) && same_n &&
+      isTRUE(object$sample_size < min(fit_counts)) &&
+      undercounted_set(object, min(fit_counts))
+    if (legacy_n) {
+      # An older set used its recorded count even when the fits held one more.
+      draw_counts <- NULL
+    } else if (is.null(draw_counts) && !is.null(fit_counts)) {
+      draw_counts <- if (same_n) fit_counts else pmin(fit_counts, sample_size)
+    }
     weighted_draw_index(model_set, sample_size, object$mod_stats,
-                        object$w_draw_seed)
+                        object$w_draw_seed, draw_counts = draw_counts,
+                        exact_total = !is.null(idx))
   }
+}
+
+#' Whether an undercounted set is asked for every draw its fits hold
+#'
+#' Sets saved by earlier versions store as \code{sample_size} the count
+#' \code{ceiling((iter - warmup) / thin * chains)}, which falls short of the
+#' draws the fits hold when \code{thin} does not divide \code{iter - warmup}.
+#' The stored index of such a set draws from its first \code{sample_size}
+#' rows, so it remains valid for a caller holding every draw, and the stored
+#' summaries were built from it.
+#'
+#' @param object An object of class \code{\link{bayesmanecfit}}.
+#' @param sample_size A \code{\link[base]{numeric}} vector of length 1, the
+#' number of draws available per component.
+#'
+#' @return A \code{\link[base]{logical}} of length 1.
+#' @noRd
+undercounted_set <- function(object, sample_size) {
+  fits <- object$mod_fits
+  if (length(fits) == 0) {
+    return(FALSE)
+  }
+  sim <- extract_simdat(fits[[1]])
+  formula_n <- ceiling((sim$iter - sim$warmup) / sim$thin * sim$chains)
+  isTRUE(object$sample_size == formula_n) &&
+    isTRUE(sample_size == set_draw_count(fits))
 }
 
 #' @noRd
@@ -236,38 +267,31 @@ w_pred_calc <- function(index, mod_fits, mod_stats) {
   mod_fits[[index]]$predicted_y * mod_stats[index, "wi"]
 }
 
-#' Take one model's weighted share of rows from its posterior matrix.
+#' Take one model's weighted share of rows from its posterior matrix
 #'
-#' \code{drop = FALSE} is load bearing. \code{pred_list[[index]]} is a
-#' draws-by-grid matrix and the results are stacked across models with
-#' \code{rbind}, so a single grid column -- a one-row \code{newdata}, i.e.
-#' "what does the curve predict at this one concentration?" -- would otherwise
-#' drop to a vector and be bound as a *row*. That returned a
-#' models-by-draws matrix instead of a draws-by-1 one, recycling the shorter
-#' model's draws, and the resulting summary was computed across draws rather
-#' than over them: the point estimate looked plausible while its interval came
-#' from as many values as there were models.
+#' Keep \code{drop = FALSE}. With a one-row \code{newdata} the matrix has one
+#' column, which would drop to a vector and be bound by \code{rbind} as a row,
+#' so the summary would be taken across models rather than over draws.
 #'
 #' @noRd
 w_pred_list_calc <- function(index, pred_list, draw_index) {
   pred_list[[index]][draw_index[[index]], , drop = FALSE]
 }
 
-#' Compute one model's grid posterior and immediately thin it to its weight.
+#' Compute one model's grid posterior and thin it to its weight at once
 #'
-#' Used by expand_manec(), where the posteriors are built rather than read off
-#' the objects. Computing and thinning in the same step means only one model's
-#' full matrix exists at a time; collecting them into a list first would hold
-#' every model's at once. Thins through w_pred_list_calc() rather than
-#' repeating the draw, so this and posterior_epred.bayesmanecfit() cannot
-#' sample differently. See #180.
+#' Only one model's full matrix then exists at a time. Thins through
+#' \code{w_pred_list_calc()}, so that this and
+#' \code{posterior_epred.bayesmanecfit()} keep the same draws.
 #'
 #' @noRd
 w_grid_pred_calc <- function(index, mod_fits, formulas, x_range, resolution,
                              draw_index) {
   pred_list <- list(posterior_on_grid(mod_fits[[index]]$fit, formulas[[index]],
                                       x_range = x_range,
-                                      resolution = resolution))
+                                      resolution = resolution,
+                                      x_control = recorded_x_control(
+                                        mod_fits[[index]])))
   names(pred_list) <- index
   w_pred_list_calc(index, pred_list, draw_index)
 }
@@ -282,28 +306,17 @@ do_wrapper <- function(..., fct = "cbind") {
 estimates_summary <- function(x) {
   cens <- attr(x, "censored")
   if (!has_censoring(cens)) {
-    # na.rm because an NSEC or ECx read off a curve is NA for any draw whose
-    # curve does not reach the target within the predictor range. Those draws
-    # used to be assigned max(x_vec), which is not an estimate of anything and
-    # dragged the summary upward without saying so. See #39 and D15 ruling 3.
-    #
-    # Kept verbatim as the uncensored path, rather than routed through
-    # summarise_censored() with an empty record, so that a posterior with no
-    # beyond-range draw returns the value the previous release returned to the
-    # last bit. median() and quantile(type = 7) agree on the 0.5 quantile
-    # algebraically but not necessarily in floating point, and every archived
-    # analysis is compared against this number.
+    # No draw is recorded as censored, so na.rm drops only a draw with no
+    # value, as summarise_censored() does. Keep median() rather than routing
+    # this through summarise_censored(): quantile() can differ from it in the
+    # last bit, and archived analyses are compared against this value.
     x <- c(median(x, na.rm = TRUE), quantile(x, c(0.025, 0.975), na.rm = TRUE))
     names(x) <- c("Estimate", "Q2.5", "Q97.5")
     return(x)
   }
-  # The censored form. A beyond-range draw keeps its rank and is given no
-  # value, so a quantile falling among such draws is reported as the bound it
-  # is beyond rather than as a number. This is NOT the treatment #39 and D15
-  # ruling 3 removed: that one assigned max(x_vec) to such a draw and then used
-  # it as a number, which raised the point estimate without saying so. Here the
-  # draw enters the ordering and nothing else, the reported entry is flagged as
-  # a bound, and the censored fraction is stated beside it. D15 ruling 3 stands.
+  # A beyond-range draw keeps its rank but has no value, so a quantile that
+  # falls among such draws is reported, and flagged, as the bound it lies
+  # beyond.
   out <- summarise_censored(x, c(0.5, 0.025, 0.975), cens)
   names(out) <- c("Estimate", "Q2.5", "Q97.5")
   out
@@ -335,15 +348,28 @@ has_censoring <- function(cens) {
   !is.null(cens) && (any(cens$above) || any(cens$below))
 }
 
+#' Return censored draws at the appropriate infinite end
+#'
+#' The record, not a missing value or the sign of a transformation, identifies
+#' censored draws. Leave an unrecorded missing draw unchanged.
+#'
+#' @param values A numeric posterior vector.
+#' @param cens Its censoring record.
+#' @return The vector with recorded draws at infinite ends.
+#' @noRd
+censored_infinite <- function(values, cens = attr(values, "censored")) {
+  if (is.null(cens)) return(values)
+  values[cens$above] <- Inf
+  values[cens$below] <- -Inf
+  values
+}
+
 #' Quantiles of a posterior whose beyond-range draws have no value
 #'
-#' A censored draw is placed at \code{Inf} or \code{-Inf} before the quantile
-#' is taken, which is exactly "it contributes its rank and nothing else": it
-#' occupies the order statistic it is known to occupy, and no finite value is
-#' invented for it. A quantile that lands on one of them comes back infinite
-#' and is reported as the bound, flagged in the \code{"censored_summary"}
-#' attribute of the result. Compare \code{\link{estimates_summary}}, which
-#' explains why this is not the treatment #39 removed.
+#' Places a censored draw at \code{Inf} or \code{-Inf} before the quantile is
+#' taken, so that it contributes its rank and no value. A quantile that lands
+#' on one is reported as the bound and flagged in the
+#' \code{"censored_summary"} attribute of the result.
 #'
 #' @param x A \code{\link[base]{numeric}} vector of per-draw estimates.
 #' @param probs A \code{\link[base]{numeric}} vector of probabilities.
@@ -366,19 +392,9 @@ summarise_censored <- function(x, probs, cens = attr(x, "censored")) {
   ranked <- vals
   ranked[cens$above] <- Inf
   ranked[cens$below] <- -Inf
-  # type = 1, the inverse empirical distribution function, rather than R's
-  # default type = 7. That default interpolates between two adjacent order
-  # statistics, and an interpolation that begins at a finite draw and ends at a
-  # censored one is infinite for any weight above zero -- so a quantile lying
-  # only fractionally inside the censored block came back as the bound, which
-  # asserts more than the ranks support. On ten draws with one censored, the
-  # 97.5 per cent quantile sits 0.775 of the way from the ninth draw into the
-  # tenth, and was reported as the bound although the smallest value consistent
-  # with the sample is the ninth draw. type = 1 returns an order statistic and
-  # never interpolates, so every reported entry is either a draw that was
-  # identified or a draw that is known to lie beyond an end, which is exactly
-  # what "contributes its rank and nothing else" says. The uncensored branch
-  # above keeps type = 7 and is untouched.
+  # type = 1 returns an order statistic. The default type = 7 interpolates,
+  # and an interpolation ending at a censored draw is infinite, so a quantile
+  # only partly inside the censored draws would be reported as the bound.
   out <- quantile(ranked, probs = probs, na.rm = TRUE, type = 1)
   at_upper <- is.infinite(out) & out > 0
   at_lower <- is.infinite(out) & out < 0
@@ -390,11 +406,8 @@ summarise_censored <- function(x, probs, cens = attr(x, "censored")) {
   attr(out, "censored_summary") <- list(
     bound = bound, upper = cens$upper, lower = cens$lower,
     n_above = sum(cens$above), n_below = sum(cens$below),
-    # The draws the quantile was taken over, which is every draw the record
-    # accounts for. An NA the record explains at neither end could not be
-    # computed at all and is dropped by na.rm, so counting it here would state
-    # a fraction of a sample the reported figure was not taken from.
-    # warn_censored_draws() reports such a draw separately.
+    # Count only the draws the quantile was taken over. An NA the record does
+    # not explain is dropped by na.rm; warn_censored_draws() reports it.
     n_draws = sum(!is.na(ranked))
   )
   out
@@ -416,22 +429,36 @@ subset_censoring <- function(cens, idx) {
   cens
 }
 
+#' Take a subset of posterior draws together with their censoring record
+#'
+#' \code{[} drops every attribute but names, so a posterior subset with it
+#' loses the record of which draws lie beyond the prediction range, and a
+#' censored draw can no longer be told from one that is merely missing. This
+#' keeps the share of the record that belongs to the draws taken.
+#'
+#' @param m A posterior vector, optionally carrying attribute
+#' \code{"censored"}.
+#' @param idx An integer vector of draw positions.
+#'
+#' @return \code{m[idx]}, with attribute \code{"censored"} where \code{m}
+#' carries one.
+#' @noRd
+subset_draws <- function(m, idx) {
+  out <- m[idx]
+  # Assigning NULL leaves m[idx] unchanged where m has no record.
+  attr(out, "censored") <- subset_censoring(attr(m, "censored"), idx)
+  out
+}
+
 #' Put a censoring record on another predictor scale
 #'
-#' Used for both remappings a record makes: the \code{crf()} transformation
-#' that takes the recorded predictor scale, which the curve is searched on, to
-#' the fitted scale the estimates are returned on; and the \code{xform} a
-#' caller supplies for display. Which draws are beyond the prediction range is
-#' a property of the predictor and of the grid, so it is settled once, on the
-#' scale the search happened on, and is not revisited here (specification 4.8).
-#' What a remapping changes is the value each bound is stated as, and, for a
-#' decreasing one, which end of the new scale each censored draw appears at.
+#' Maps the bounds through \code{xform}: the \code{crf()} transformation, or a
+#' caller's \code{xform}. Which draws are censored does not change, but under
+#' a decreasing map \code{above} and \code{below} exchange.
 #'
-#' Every site that builds a record calls this rather than transforming the
-#' bounds by hand. Transforming them by hand keeps the numbers right and leaves
-#' \code{above} and \code{below} naming the ends of the old scale, which under
-#' \code{crf(-x)} labels a draw beyond the top of the recorded range as being
-#' above the top of the fitted one, where it is in fact below the foot of it.
+#' Remap every record with this function. Transforming the bounds by hand
+#' leaves \code{above} and \code{below} naming the ends of the old scale,
+#' which is wrong under \code{crf(-x)}.
 #'
 #' @param cens A record from \code{censoring_record()}, or \code{NULL}.
 #' @param xform A monotone \code{\link[base]{function}}.
@@ -445,36 +472,82 @@ xform_censoring <- function(cens, xform) {
   new_upper <- xform(cens$upper)
   new_lower <- xform(cens$lower)
   swapped <- isTRUE(attr(cens, "swapped"))
-  if (is.finite(new_upper) && is.finite(new_lower) && new_upper < new_lower) {
-    # A decreasing remapping takes the top of the old scale to the bottom of
-    # the new one, so a draw known to be beyond the top of the range is stated
-    # as below the bottom of the transformed one. The same draws are censored;
-    # only the end they are named at swaps over.
+  if (record_map_decreasing(xform, cens$lower, cens$upper, new_lower,
+                            new_upper)) {
+    # A decreasing map takes the top of the old scale to the bottom of the new
+    # one, so the draws censored above are now censored below.
     out <- censoring_record(new_lower, new_upper, cens$below, cens$above)
     swapped <- !swapped
   } else {
     out <- censoring_record(new_upper, new_lower, cens$above, cens$below)
   }
-  # Cumulative, because a record is remapped twice: once from the scale the
-  # curve was searched on to the fitted scale, and again for a caller's xform.
-  # Two decreasing remappings leave the ends where they started. The flag is
-  # what censored_end() reads, so that a message describing the draws by their
-  # geometry -- the curve never reached the target -- can still name the end of
-  # the reported scale those draws actually landed at.
+  # Toggle the flag rather than set it: a record can be remapped twice, and
+  # two decreasing maps cancel. censored_end() reads it to name the end of the
+  # reported scale the draws lie beyond.
   attr(out, "swapped") <- swapped
   out
+}
+
+#' Whether a map reverses the two ends of a censoring record
+#'
+#' Reads the map at two points strictly inside the range, not at the ends: a
+#' range starting at 0 under \code{function(x) -log(x)} maps its lower end to
+#' \code{Inf}. Where the probe gives no answer, the images of the two ends
+#' decide, infinite values included.
+#'
+#' @param xform A monotone \code{\link[base]{function}}.
+#' @param lower,upper The two ends of the record, on the scale \code{xform}
+#' takes values from.
+#' @param new_lower,new_upper Their images under \code{xform}.
+#'
+#' @return A \code{\link[base]{logical}} value.
+#' @noRd
+record_map_decreasing <- function(xform, lower, upper, new_lower, new_upper) {
+  probe <- interior_probe(lower, upper)
+  if (!is.null(probe)) {
+    # Muffle the NaN warning of a map undefined at the probe, such as log()
+    # below 0; the ends then decide.
+    img <- suppressWarnings(xform(probe))
+    if (length(img) == 2 && all(is.finite(img)) && img[[1]] != img[[2]]) {
+      return(img[[2]] < img[[1]])
+    }
+  }
+  isTRUE(new_upper < new_lower)
+}
+
+#' Two points in increasing order strictly inside a range
+#'
+#' @param lower,upper The ends of the range, either of which may be infinite.
+#'
+#' @return A \code{\link[base]{numeric}} vector of length 2, or \code{NULL}
+#' where the range is a single point or an end is missing.
+#' @noRd
+interior_probe <- function(lower, upper) {
+  lo <- min(lower, upper)
+  hi <- max(lower, upper)
+  if (!isTRUE(hi > lo)) {
+    return(NULL)
+  }
+  # Any two interior points will do for a monotone map, so where one end is
+  # infinite the probe sits one and two units from the finite end.
+  if (is.finite(lo) && is.finite(hi)) {
+    lo + (hi - lo) * c(1, 2) / 3
+  } else if (is.finite(hi)) {
+    hi - c(2, 1)
+  } else if (is.finite(lo)) {
+    lo + c(1, 2)
+  } else {
+    c(-1, 1)
+  }
 }
 
 #' The bound a class of beyond-range draw is reported at
 #'
 #' \code{end} names the class as the search saw it: \code{"above"} for draws
 #' the curve did not reach within the range, \code{"below"} for draws it had
-#' already passed where the range began. Where a remapping has reversed the
-#' predictor, those two classes sit at the opposite ends of the reported scale,
-#' and a message that named \code{upper} for the first of them would name the
-#' one value those draws are known not to exceed. Reading it from the record's
-#' own flag settles it for one end, for both ends at once, and for a record
-#' remapped twice.
+#' already passed where the range began. Read the bound through this function,
+#' not from \code{upper} or \code{lower}: after a reversing remap, those
+#' classes lie at the opposite ends of the reported scale.
 #'
 #' @param cens A record from \code{censoring_record()}.
 #' @param end Either \code{"above"} or \code{"below"}.
@@ -492,16 +565,9 @@ censored_end <- function(cens, end = c("above", "below")) {
 
 #' Combine per-component censoring records into one, in draw order
 #'
-#' The components are concatenated in the order their draws are, so the
-#' combined fraction is the weighted one: a component holding a tenth of the
-#' weighted draws contributes a tenth of the elements. Counting censored
-#' components instead would weight every equation equally.
-#'
-#' The bound reported for the combination is the one true of every component:
-#' the smallest upper bound, and the largest lower bound. Within a
-#' \code{\link{bnec}} call every component shares the prediction grid and the
-#' formula, so they are equal and this selects that common value; they can
-#' differ only for a set assembled by hand from separately built fits.
+#' Concatenating in draw order weights the censored fraction by each
+#' component's share of the draws. The shared range takes the smallest upper
+#' and largest lower bound, including records with no censored draw.
 #'
 #' @param parts A \code{\link[base]{list}} of records, one per component, each
 #' already subset to the draws that component contributes, with \code{NULL}
@@ -509,9 +575,10 @@ censored_end <- function(cens, end = c("above", "below")) {
 #' @param n_draws An \code{\link[base]{integer}} vector, the number of draws
 #' each component contributes, used where its record is \code{NULL}.
 #'
-#' @return A record, or \code{NULL} where no component is censored.
+#' @return A record whenever a component has one, or \code{NULL} when every
+#' component lacks a record.
 #' @noRd
-concat_censoring <- function(parts, n_draws) {
+concat_censoring <- function(parts, n_draws, values = NULL) {
   present <- !vapply(parts, is.null, logical(1))
   if (!any(present)) {
     return(NULL)
@@ -522,17 +589,24 @@ concat_censoring <- function(parts, n_draws) {
   below <- unlist(lapply(seq_along(parts), function(i) {
     if (present[i]) parts[[i]]$below else logical(n_draws[i])
   }))
-  if (!any(above) && !any(below)) {
-    return(NULL)
-  }
   uppers <- vapply(parts[present], function(p) p$upper, numeric(1))
   lowers <- vapply(parts[present], function(p) p$lower, numeric(1))
-  out <- censoring_record(min(uppers), max(lowers), above, below)
-  # Carried across, because the components of one bnec() call share a formula
-  # and therefore agree on it, and because the combined record is the one a
-  # bayesmanecfit keeps for the rest of its life. A reader that inferred the
-  # geometry from the field names would invert its prose on a reversed
-  # predictor; censored_end() and warn_censored_draws() read this instead.
+  upper <- min(uppers)
+  lower <- max(lowers)
+  if (!is.null(values)) {
+    if (length(values) != sum(n_draws)) {
+      stop("The values and censoring records have different lengths.",
+           call. = FALSE)
+    }
+    # A finite draw outside a component's wider range is censored when the
+    # components are combined over their common range.
+    above <- above | (!is.na(values) & values > upper)
+    below <- below | (!is.na(values) & values < lower)
+  }
+  out <- censoring_record(upper, lower, above, below)
+  # Components from one bnec() call share a formula, so take the flag from the
+  # first. A set assembled from separate fits must use a common orientation.
+  # censored_end() and warn_censored_draws() read it from the combined record.
   attr(out, "swapped") <- isTRUE(attr(parts[present][[1]], "swapped"))
   out
 }
@@ -659,10 +733,8 @@ get_init_predictions <- function(y, x, fct, .args) {
 #' from \code{\link{init_limits}}.
 #'
 #' @details \code{isTRUE()} because the first two clauses are \code{NA} on a
-#' curve containing \code{NA}, and the value is read in an \code{if} by
-#' \code{\link{refine_inits}}. The finiteness clauses below make the
-#' conjunction \code{FALSE} in every case reachable today, so this is a
-#' guard rather than a fix for an observed failure.
+#' curve containing \code{NA}, and \code{\link{refine_inits}} reads the value
+#' in an \code{if}.
 #'
 #' @return A \code{\link[base]{logical}} of length 1.
 #'
@@ -755,10 +827,9 @@ print_mat <- function(x, digits = 2) {
   for (i in seq_len(ncol(x))) {
     out[, i] <- sprintf(fmt, x[, i])
   }
-  # One record for a one-row matrix, or a list of records one per row for the
-  # stacked tables print.hurdlesummary() builds. rbind() drops the attribute
-  # each component estimate carries, so a caller that stacks estimates has to
-  # collect the records and attach them; row_censoring() does that.
+  # One record for a one-row matrix, or a list of one record per row for a
+  # stacked table. rbind() drops the records, so a caller that stacks
+  # estimates attaches them with row_censoring().
   cens <- attr(x, "censored_summary")
   if (!is.null(cens)) {
     recs <- if (is.null(cens$bound)) cens else list(cens)
@@ -773,10 +844,10 @@ print_mat <- function(x, digits = 2) {
       }
     }
   }
-  # Dropped before printing: print.default() lists any attribute that is not
-  # dim or dimnames underneath the matrix, so leaving the record on would put
-  # the whole list on screen below the three numbers it qualifies.
+  # Drop the record before printing, or print.default() lists it under the
+  # matrix.
   attr(out, "censored_summary") <- NULL
+  attr(out, "prior_bound_summary") <- NULL
   print(out, quote = FALSE, right = TRUE)
   invisible(x)
 }
@@ -788,23 +859,22 @@ clean_mod_weights <- function(x) {
 }
 
 #' @noRd
-clean_nec_vals <- function(x, all_models, ecx_models) {
-  if (is_bayesnecfit(x)) {
-    vals <- x$ne
-  } else if (is_bayesmanecfit(x)) {
-    vals <- x$w_ne
-  } else {
+clean_nec_vals <- function(x, all_models, ecx_models, vals = NULL) {
+  if (!is_bayesnecfit(x) && !is_bayesmanecfit(x)) {
     stop("Wrong input class.")
   }
+  # The stored summary, unless summary() supplies one transformed by an xform.
+  # See summary_ne_vals().
+  if (is.null(vals)) {
+    vals <- if (is_bayesnecfit(x)) x$ne else x$w_ne
+  }
   mat <- t(as.matrix(vals))
-  # as.matrix() keeps names and drops everything else, so the censoring record
-  # is copied onto the matrix by hand. Without it summary() would print the
-  # bound as though it were a quantile.
+  # as.matrix() drops the censoring record, so copy it by hand, or summary()
+  # prints the bound as though it were a quantile.
   attr(mat, "censored_summary") <- attr(vals, "censored_summary")
-  # ne_type is recorded when the fit is expanded and is the authority: for a
-  # two-block (hurdle) fit the reported estimate describes the combined
-  # endpoint, whose type depends on the equations used for both blocks and so
-  # cannot be read off the model name alone.
+  attr(mat, "prior_bound_summary") <- attr(vals, "prior_bound_summary")
+  # Prefer the recorded ne_type: for a hurdle fit the estimate's type depends
+  # on the equations of both blocks, not on the model name alone.
   if (!is.null(x$ne_type)) {
     neclab <- x$ne_type
   } else {
@@ -852,11 +922,18 @@ contains_negative <- function(x) {
 #' @noRd
 response_link_scale <- function(response, family) {
   link_tag <- family$link
-  # Computed on demand rather than eagerly. An all-zero response is legitimate
-  # input for a zero-inflated family, and reaches none of the branches below --
-  # but min(response[response > 0]) on it is Inf and emits a warning the caller
-  # can do nothing about. Surfaced by the #210 tests; the value itself is
-  # unchanged wherever it is actually used.
+  # Shift a response with every observation at one bound inside the support
+  # by 1 / (2n), as survival_by_x() does, so that its top prior and initial
+  # value are finite. Only ecxflat reaches here with such a response.
+  if (isTRUE(family$family %in% c("bernoulli", "binomial", "beta_binomial",
+                                  "beta")) &&
+        length(response) > 0 && !anyNA(response) &&
+        !is.na(response_bound_reached(response))) {
+    eps <- 1 / (2 * length(response))
+    response <- pmin(pmax(response, eps), 1 - eps)
+  }
+  # A function, so that it is evaluated only where used: on an all-zero
+  # response, valid for a zero-inflated family, it warns and returns Inf.
   min_z_val <- function() min(response[which(response > 0)]) / 100
   if (link_tag == "logit") {
     max_o_val <- max(response[which(response < 1)]) +
@@ -927,13 +1004,10 @@ return_x_range <- function(x) {
 
 #' Guard against the two component-selection arguments being confused
 #'
-#' The two implementations of a hurdle model select a component differently: a
-#' \code{\link{bayesnechurdlefit}} holds two separate fits and takes
-#' \code{which}, while a joint two-block fit holds two parameter blocks inside
-#' one model and takes \code{dpar}. Each argument used to fall into \code{...}
-#' on the other's methods and be discarded, so the call returned the default
-#' endpoint -- a wrong answer with no error and no warning. Erroring is cheap
-#' and the alternative has already cost people time.
+#' A \code{\link{bayesnechurdlefit}} takes \code{which} and a joint two-block
+#' fit takes \code{dpar}. Either argument passed to the other's method would
+#' fall into \code{...} and be ignored, returning the default component with
+#' no warning, so it is refused.
 #'
 #' @param dots The \code{...} of the calling method, as a list.
 #' @param object The object the method was called on.
@@ -962,12 +1036,9 @@ check_component_arg <- function(dots, object) {
 
 #' Guard against `dpar` being passed to nec()
 #'
-#' Unlike \code{\link{ecx}} and \code{\link{nsec}}, \code{\link{nec}} has no
-#' block selection for a joint two-block fit: what it returns is the combined
-#' threshold, the per-draw minimum of the two blocks. The block-specific
-#' posteriors are stored on the fit but are not exposed by an argument, so a
-#' supplied \code{dpar} would otherwise be discarded and the combined value
-#' returned in its place.
+#' \code{\link{nec}} has no block selection for a joint two-block fit: it
+#' returns the combined threshold, the per-draw minimum of the two blocks. A
+#' supplied \code{dpar} would otherwise be ignored.
 #'
 #' @param dots The \code{...} of the calling method, as a list.
 #'
@@ -984,37 +1055,147 @@ check_nec_no_dpar <- function(dots) {
   invisible(TRUE)
 }
 
+#' Guard against `no_effect` being passed to a class that cannot use it
+#'
+#' \code{no_effect} applies only where exactly one equation is fitted per
+#' level, which is a \code{\link{bayesnecjointfit}}. A
+#' \code{\link{bayesmanecfit}}, or a \code{\link{bayesnecgroupfit}} holding
+#' one per level, averages over equations of both kinds and has no single type
+#' to label. The argument is refused rather than ignored.
+#'
+#' @param dots The \code{...} of the calling method, as a list.
+#' @param object The object the method was called on.
+#'
+#' @return Invisibly \code{TRUE}, or an error.
+#'
 #' @noRd
-return_nec_post <- function(m, xform) {
-  if (is_bayesnecfit(m)) {
-    out <- unname(m$ne_posterior)
+check_no_effect_arg <- function(dots, object) {
+  if ("no_effect" %in% names(dots)) {
+    stop("`no_effect` adds the curve-read NSEC for smooth equations to a",
+         " bayesnecjointfit, where exactly one equation is fitted per level.",
+         " This object is a ", class(object)[1], ", whose no-effect estimate",
+         " has one type already: see ?nec for what that type is, and nsec()",
+         " for a NSEC from every model regardless of type.", call. = FALSE)
   }
-  if (is_bayesmanecfit(m)) {
-    out <- unname(m$w_ne_posterior)
-  }
-  if (is_bayesnechurdlefit(m)) {
-    # Defaults to the combined threshold, matching nec() on the same object.
-    out <- unname(nec(m, posterior = TRUE))
-  }
-  if (inherits(xform, "function")) {
-    out <- xform(out)
-  }
-  out
+  invisible(TRUE)
 }
 
+#' Resolve which equations and whether the model average a method shows
+#'
+#' \code{predict()}, \code{plot()} and \code{autoplot()} on a
+#' \code{\link{bayesmanecfit}} take \code{model}, naming equations of the set,
+#' and \code{average}, choosing whether the model average is included. The
+#' deprecated \code{all_models} is mapped onto the two.
+#'
+#' @param x A \code{\link{bayesmanecfit}}.
+#' @param model \code{NULL}, or a character vector of equation names.
+#' @param average A single logical value.
+#' @param all_models \code{NULL}, or the deprecated argument as supplied.
+#' @param new_supplied Whether the calling method was given \code{model} or
+#' \code{average} explicitly.
+#'
+#' @return A list with elements \code{model}, \code{NULL} or a character
+#' vector of equation names in the order given and without duplicates, and
+#' \code{average}, a single logical value.
+#'
+#' @importFrom chk chk_flag
+#'
 #' @noRd
-gm_mean <- function(x, na_rm = TRUE, zero_propagate = FALSE) {
-  if (any(x < 0, na.rm = TRUE)) {
-    return(NaN)
-  }
-  if (zero_propagate) {
-    if (any(x == 0, na.rm = TRUE)) {
-      return(0)
+resolve_model_average <- function(x, model, average, all_models = NULL,
+                                  new_supplied = FALSE) {
+  if (!is.null(all_models)) {
+    # Refused rather than resolved in favour of one side: a call giving both
+    # asks for two things, and neither argument can be read as overriding the
+    # other without guessing which the caller meant.
+    if (new_supplied) {
+      stop("`all_models` cannot be combined with `model` or `average`, ",
+           "which replace it. Remove `all_models` from the call.",
+           call. = FALSE)
     }
-    exp(mean(log(x), na.rm = na_rm))
-  } else {
-    exp(sum(log(x[x > 0]), na.rm = na_rm) / length(x))
+    chk_flag(all_models)
+    # lifecycle is not in Imports, so this is a plain warning(). Its class
+    # lets plot.bayesnecgroupfit(), which calls this once per level, muffle
+    # all but the first.
+    warning(structure(
+      class = c("bayesnec_all_models_deprecated", "warning", "condition"),
+      list(message = paste0(
+        "`all_models` is deprecated and will be removed in a later ",
+        "release. Use `model` to name the equations to show and ",
+        "`average` to choose whether the model average is shown. ",
+        "`all_models = TRUE` is `model = <fit>$success_models, ",
+        "average = FALSE`, and `all_models = FALSE` is the default, ",
+        "`model = NULL, average = TRUE`."
+      ), call = NULL)
+    ))
+    # Keep the behaviour all_models had: TRUE shows every equation and no
+    # model average, FALSE the model average alone.
+    if (all_models) {
+      return(list(model = x$success_models, average = FALSE))
+    }
+    return(list(model = NULL, average = TRUE))
   }
+  chk_flag(average)
+  if (!is.null(model)) {
+    if (!is.character(model) || length(model) == 0 || anyNA(model) ||
+        !all(nzchar(model))) {
+      stop("`model` must be NULL or a character vector naming equations of ",
+           "the set.", call. = FALSE)
+    }
+    model <- unique(model)
+    unknown <- setdiff(model, x$success_models)
+    if (length(unknown) > 0) {
+      groups <- intersect(unknown, names(mod_groups))
+      # `model` names equations, not groups, though pull_out() accepts a group.
+      # Say so, or the refusal reads as though the group were absent.
+      group_note <- if (length(groups) > 0) {
+        paste0(" ", paste0("\"", groups, "\"", collapse = ", "),
+               " names a group of equations (see ?models), not an ",
+               "equation; name the equations themselves.")
+      } else {
+        ""
+      }
+      stop("`model` names ",
+           if (length(unknown) == 1) "an equation" else "equations",
+           " not in this set: ", paste0("\"", unknown, "\"", collapse = ", "),
+           ". The set holds ",
+           paste0("\"", x$success_models, "\"", collapse = ", "), ".",
+           group_note, call. = FALSE)
+    }
+  }
+  if (is.null(model) && !average) {
+    stop("Nothing is selected: `model` is NULL and `average` is FALSE. Name ",
+         "one or more equations in `model`, or set `average = TRUE`.",
+         call. = FALSE)
+  }
+  list(model = model, average = average)
+}
+
+#' The stored no-effect posterior of a fit, on the recorded scale
+#'
+#' What \code{\link{compare_estimates}} compares under \code{"n(s)ec"}. Read
+#' from the stored posterior rather than through \code{\link{nec}}, which
+#' refuses a single fit of an ECx equation.
+#'
+#' @param m A \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
+#' \code{\link{bayesnechurdlefit}}.
+#'
+#' @return A \code{\link[base]{numeric}} vector of draws, with its censoring
+#' record.
+#' @noRd
+return_nec_post <- function(m) {
+  if (is_bayesnechurdlefit(m)) {
+    # Defaults to the combined threshold, matching nec() on the same object.
+    return(unname(nec(m, posterior = TRUE)))
+  }
+  out <- unname(if (is_bayesnecfit(m)) m$ne_posterior else m$w_ne_posterior)
+  map <- recorded_xform(m, NULL)
+  if (identical(map, identity)) {
+    return(censored_infinite(out))
+  }
+  cens <- attr(out, "censored")
+  out <- map_draws(out, map, cens, "no-effect estimate")
+  attr(out, "censored") <- xform_censoring(cens, map)
+  censored_infinite(out)
 }
 
 #' @noRd
@@ -1057,17 +1238,17 @@ retrieve_valid_family <- function(named_list, data, link_source = "none") {
 
 #' The LOO controls a model-averaged fit is built with
 #'
-#' Supplies the documented default weighting method wherever the caller has
-#' not named one. Every route that assembles a model set passes its
-#' \code{loo_controls} through here, so the method a set is weighted by depends
-#' on what was asked for rather than on which function assembled it. See #320.
+#' Supplies the default weighting method, pseudo-BMA, wherever the caller has
+#' not named one. Every route that assembles a model set calls this, so that
+#' the weighting does not depend on which function assembled the set.
 #'
 #' @param loo_controls The caller's \code{loo_controls}, which may be missing.
 #' @param family_str A \code{\link[base]{character}} string naming the family,
 #' used only by \code{validate_loo_controls()}.
 #'
-#' @return A named \code{\link[base]{list}} of two elements, whose
-#' \code{weights$method} is always set.
+#' @return A named \code{\link[base]{list}} of \code{fitting},
+#' \code{weights}, \code{leave_out}, \code{refit} and \code{report_k}, in that
+#' order, whose defaults are always set.
 #'
 #' @noRd
 define_loo_controls <- function(loo_controls, family_str) {
@@ -1075,17 +1256,27 @@ define_loo_controls <- function(loo_controls, family_str) {
     loo_controls <- list(fitting = list(), weights = list(method = "pseudobma"))
   } else {
     loo_controls <- validate_loo_controls(loo_controls, family_str)
-    # is.null() rather than a name test: pull_out() and update.bnecfit() pass
-    # the method they read off the object being operated on, which is NULL for
-    # an object that recorded none. The name is then present with a NULL value,
-    # loo::loo_model_weights() resolves that through match.arg() to its own
-    # first choice of "stacking", and the caller gets stacking without having
-    # asked for it -- which is #320 reached by a second route.
+    # is.null(), not a test for the name: a caller may pass method = NULL,
+    # which loo::loo_model_weights() would resolve to stacking.
     if (is.null(loo_controls$weights$method)) {
       loo_controls$weights$method <- "pseudobma"
     }
   }
-  loo_controls
+  if (is.null(loo_controls$leave_out)) {
+    loo_controls$leave_out <- "group"
+  }
+  if (is.null(loo_controls$refit)) {
+    loo_controls$refit <- FALSE
+  }
+  if (is.null(loo_controls$report_k)) {
+    loo_controls$report_k <- TRUE
+  }
+  if (loo_controls$refit && loo_controls$leave_out != "group") {
+    stop("Element \"refit\" of loo_controls applies only where \"leave_out\"",
+         " is \"group\". See ?bnec")
+  }
+  check_weight_controls(loo_controls$weights)
+  loo_controls[c("fitting", "weights", "leave_out", "refit", "report_k")]
 }
 
 #' \code{loo_controls$weights} for a method that may be unknown
@@ -1108,6 +1299,16 @@ retrieve_var <- function(data, var, error = FALSE) {
   bnec_vars <- attr(data, "bnec_pop")
   bnec_pop <- names(bnec_vars)
   v_pos <- which(bnec_pop == var)
+  # A role the formula does not include has no entry in bnec_pop, and indexing
+  # bnec_vars with it below would fail with "subscript out of bounds". Name
+  # the missing term instead.
+  if (length(v_pos) == 0) {
+    if (error) {
+      stop("The formula has no ", pop_var_role(var),
+           ". See ?bayesnecformula", call. = FALSE)
+    }
+    return(NULL)
+  }
   out <- try(data[[v_pos]], silent = TRUE)
   if (inherits(out, "try-error")) {
     if (error) {
@@ -1134,6 +1335,23 @@ retrieve_var <- function(data, var, error = FALSE) {
   }
 }
 
+#' The term of a formula that a role in \code{bnec_pop} stands for
+#'
+#' @param var The name of an entry of \code{attr(data, "bnec_pop")}, such as
+#' \code{"trials_var"}.
+#'
+#' @return A \code{\link[base]{character}} string naming the term as a user
+#' writes it, or \code{var} in quotes where the role is not one of these.
+#'
+#' @noRd
+pop_var_role <- function(var) {
+  roles <- c(y_var = "response", x_var = "predictor in crf()",
+             trials_var = "trials() term", cens_var = "cens() term",
+             cens_y2_var = "upper bound in its cens() term",
+             rate_var = "rate() term")
+  if (var %in% names(roles)) roles[[var]] else paste0("\"", var, "\"")
+}
+
 #' Retrieve the censoring indicator from a model frame, as -1/0/1/2
 #'
 #' Returns \code{NULL} when the formula carried no \code{cens()} term. Unlike
@@ -1152,13 +1370,10 @@ retrieve_cens <- function(data) {
 
 #' Normalise a brms censoring indicator to the integer codes brms uses
 #'
-#' Mirrors the accepted encodings of \code{brms:::prepare_cens}: partially
-#' matched strings, logicals, or the integer codes themselves. Reimplemented
-#' rather than called via \code{:::} so that bayesnec does not depend on a brms
-#' internal; the mapping is fixed by brms' documented formula syntax, so it is
-#' not expected to drift. Anything unrecognised is returned as \code{NA} and
-#' left for brms to reject, which keeps the authoritative error message in one
-#' place.
+#' Accepts the encodings \code{brms:::prepare_cens} accepts: partially matched
+#' strings, logicals, or the integer codes. Reimplemented so that bayesnec
+#' does not depend on a brms internal. An unrecognised value is returned as
+#' \code{NA}, for brms to reject.
 #'
 #' @noRd
 normalise_cens <- function(x) {
@@ -1193,10 +1408,24 @@ add_brm_defaults <- function(
   prior_type = "uninformative",
   asymptote_observed = TRUE,
   predictor_scale = "auto",
+  x_control = NULL,
+  x_control_fitted = NULL,
   model_survival = NULL,
   disp_spec = NULL,
-  group_spec = NULL
+  group_spec = NULL,
+  level_spec = NULL,
+  rate_response = FALSE,
+  truncated_response = FALSE,
+  tested_range = NULL,
+  joint_source = NULL,
+  brms_formula = NULL,
+  model_data = NULL
 ) {
+  # Recorded before anything below fills them in. A composed joint refit
+  # rebuilds both from the per-level equations, and it must not overwrite a set
+  # the caller wrote themselves. See compose_level_defaults().
+  init_supplied <- "init" %in% names(brm_args)
+  prior_supplied <- !is.null(brm_args$prior)
   if (!("chains" %in% names(brm_args))) {
     brm_args$chains <- 4
   }
@@ -1209,61 +1438,16 @@ add_brm_defaults <- function(
   if (!("warmup" %in% names(brm_args))) {
     brm_args$warmup <- floor(brm_args$iter / 5) * 4
   }
-  # A group-level offset is declared unconstrained by brms, and on every family
-  # except gaussian the identity link leaves the mean it is added to constrained:
-  # (0, 1) for bernoulli, beta, binomial and beta_binomial, (0, Inf) for Gamma,
-  # poisson, negbinomial and the zero-inflated counts. Any leapfrog step that
-  # carries mu outside that range makes the likelihood throw, Stan rejects the
-  # whole trajectory, and it is counted as a divergent transition. A smaller step
-  # size overshoots the boundary less often, which is the only lever available
-  # here; no prior on the standard deviation helps, because the posterior for it
-  # is an order of magnitude smaller than the distance from the fitted mean to
-  # the boundary.
+  # Raise adapt_delta where a group-level offset can carry mu outside its
+  # support: the likelihood then throws and Stan counts a divergent
+  # transition. Raising adapt_delta reduces boundary crossings, but remains a
+  # costly mitigation, so apply it only where needed.
   #
-  # Measured on nec3param with ogl(): 50.2% divergent at 0.8 against 4.9% at
-  # 0.99 for beta_binomial, and 87.3% at 0.99 for poisson where the curve's tail
-  # sits on zero. The residual is not small and is not constant -- across a sweep
-  # of group count and group-level standard deviation it ranged from 0.03% to
-  # 42.9% -- so this is a mitigation and vignette("example3") says so.
-  #
-  # Gated on the support of mu rather than on the presence of a group-level term:
-  # a gaussian response is unconstrained and shows 0% divergent at 0.8 with the
-  # identical curve and grouping. The link matters too, but not because mu is
-  # the linear predictor under a non-identity link -- brms applies the inverse
-  # link before the likelihood, so what decides it is whether that inverse maps
-  # into the support. See mu_is_constrained(). Raised only where it is needed,
-  # because it costs roughly fourteen times the gradient evaluations per
-  # iteration. #257 proposes the parameterisation change that removes the need
-  # for it. See #245.
-  #
-  # #257 landed the parameterisation change for the ogl case and #294 for a
-  # term on top or bot, so the raise is now conditional on the group structure
-  # actually still needing it. It comes down to one question: with every
-  # deviation applied on a scale it cannot leave, can any group-level term
-  # still put mu outside the support?
-  #
-  # It cannot, provided the mean is confined by its own parameters. top and bot
-  # are transformed whenever mu is constrained, so they stay inside the support;
-  # nec, ec50, beta, slope, d and f are on the predictor or log scales, and for
-  # an equation whose mean lies between bot and top a deviation on any of them
-  # leaves mu between two in-support values.
-  #
-  # mu_confined_by_pars() answers that and ogl_transform_kind() does not, which
-  # is why this does not delegate to the latter as the first version of #294
-  # did. That function tests can_exceed_one only on the (0, 1) branch, because
-  # there the question is whether a logit is defined; on (0, Inf) it returns
-  # "log" after testing below_zero alone. The hormesis equations then lost the
-  # raise under Gamma and the counts, where 2.1.4 applied it -- and their mean
-  # is negative for a sufficiently negative predictor, which crf(log(x), ...)
-  # supplies as a matter of course.
-  #
-  # An ogl term is the one case where the transform's own gate still decides,
-  # because ogl is not transformed at all where that gate refuses.
-  #
-  # Measured on herbicide, Beta(link = "identity"), nec4param: a
-  # (nec | herbicide) term gives 0 divergent transitions of 2000 at Stan's
-  # default adapt_delta of 0.8, and a (bot | herbicide) term gives 51 at 0.95
-  # without the transform. See #294.
+  # It is not needed where every deviation is applied on a scale it cannot
+  # leave and the equation's mean lies between bot and top. Test that with
+  # mu_confined_by_pars(), not ogl_transform_kind(), which misses the hormesis
+  # equations on (0, Inf). An ogl term is the exception: ogl is untransformed
+  # where ogl_transform_kind() refuses, so its answer decides.
   group_is_bounded <- mu_confined_by_pars(model) &&
     (!isTRUE(group_spec$ogl) ||
        !identical(ogl_transform_kind(model, family), "none"))
@@ -1274,18 +1458,7 @@ add_brm_defaults <- function(
       brm_args$control <- ctrl
     }
   }
-  # The prior scale for the ogl intercept and its group-level standard
-  # deviation depends on which scale the deviation is applied on, so the kind
-  # is decided here, where family and group_spec are both in hand, and carried
-  # into define_prior() on group_spec.
-  if (!is.null(group_spec)) {
-    group_spec$ogl_transform <- if (isTRUE(group_spec$ogl)) {
-      ogl_transform_kind(model, family)
-    } else {
-      "none"
-    }
-  }
-  build_defaults <- function() {
+  build_defaults <- function(supplied_pars = character(0)) {
     define_prior(
       model,
       family,
@@ -1294,45 +1467,45 @@ add_brm_defaults <- function(
       prior_type = prior_type,
       asymptote_observed = asymptote_observed,
       predictor_scale = predictor_scale,
+      x_control = x_control,
+      x_control_fitted = x_control_fitted,
       model_survival = model_survival,
       disp_spec = disp_spec,
-      group_spec = group_spec
+      group_spec = group_spec,
+      rate_response = rate_response,
+      truncated_response = truncated_response,
+      tested_range = tested_range,
+      supplied_pars = supplied_pars
     )
   }
-  priors <- try(validate_priors(brm_args$prior, model), silent = TRUE)
-  if (inherits(priors, "try-error")) {
-    # No usable prior from the user, so the defaults are the fit. If they cannot
-    # be built the error is the right outcome and is allowed to propagate.
+  priors <- validate_priors(brm_args$prior, model)
+  if (is.null(priors)) {
     brm_args$prior <- build_defaults()
   } else {
-    # Built here rather than up front so a user who supplied their own complete
-    # set is never blocked by a default they will not use: #207 made this call
-    # unconditional, which turned any failure inside define_prior() into a hard
-    # stop even when there was a perfectly good user prior to fall back on.
-    # Where the defaults cannot be built there is nothing to fill from, and the
-    # user's set is used as supplied -- silently, because without the defaults
-    # there is no way to tell whether it is incomplete, and warning on every
-    # such fit would be noise the user cannot act on. See #229.
-    default_priors <- try(build_defaults(), silent = TRUE)
+    # A failure to build the defaults must not block a user's own prior. Use
+    # the user's set as supplied, without a warning: without the defaults
+    # there is no way to tell whether it is incomplete.
+    default_priors <- try(build_defaults(supplied_curve_pars(priors)),
+                          silent = TRUE)
     brm_args$prior <- if (inherits(default_priors, "try-error")) {
       priors
     } else {
       fill_missing_priors(priors, default_priors, model)
     }
   }
+  if (!is.null(joint_source) && identical(joint_source$route, "hurdle")) {
+    brm_args$prior <- joint_hurdle_priors(
+      brm_args$prior, joint_source, family, predictor, response,
+      prior_type, asymptote_observed, predictor_scale, x_control,
+      x_control_fitted, tested_range, priors, brms_formula, model_data,
+      group_spec)
+  }
   check_transformed_par_bounds(brm_args$prior, group_spec, family)
-  # Whether anyone needs initial values, and nothing else. This used to read
-  # `|| skip_check`, which made a caller who supplied `init` pay for the search
-  # anyway whenever the data check was skipped -- and then discarded what they
-  # supplied, because the search result is assigned over it below. Measured on a
-  # 32-row four-dose Beta fixture with nec3param, 2026-09-07, R 4.6.1: 597.6 s
-  # with `init` supplied against 577.2 s without, identical within noise. The
-  # clause was load-bearing for one caller only, and that is fixed at its
-  # source: amend() passed `init = simdat$init`, the stanfit inits of a model
-  # already in the set, to a model being added to it, so the search had to run
-  # to overwrite them. amend() no longer passes them. See #290.
-  if (!("init" %in% names(brm_args))) {
-    msg_tag <- family$family
+  # Search only where no `init` was supplied, whatever skip_check says: the
+  # search result would overwrite the caller's values.
+  if (!("init" %in% names(brm_args)) && !isTRUE(level_spec$composed)) {
+    # amend() passes the family stored in the fit, which records Gamma as gamma.
+    msg_tag <- canonical_fam_tag(family)
     model_tag <- if (is.null(model_survival) || identical(model_survival,
                                                           model)) {
       model
@@ -1352,30 +1525,18 @@ add_brm_defaults <- function(
     if ("seed" %in% names(brm_args)) {
       init_seed <- brm_args$seed
     }
-    # A variance function adds parameters that belong to no curve. The init
-    # search validates prior names against the model's own parameter set and
-    # only ever evaluates the mean curve, so those are filtered out here rather
-    # than taught to it: they play no part in getting the curve inside the
-    # response range. They are added back at the constant-dispersion null once
-    # the search has run -- see disp_inits(), and note that leaving them to
-    # Stan's own draw is NOT benign.
+    # Remove the disp() parameters before the init search, which evaluates
+    # only the mean curve. disp_inits() adds them back below; leaving them to
+    # Stan's own random initialisation is not safe.
     init_priors <- brm_args$prior
     disp_par_names <- disp_pars(disp_spec)
     if (length(disp_par_names) > 0) {
       init_priors <- init_priors[!init_priors$nlpar %in% disp_par_names, ]
     }
-    # A group-level term introduces parameters that are no part of the mean
-    # curve either, and they have to come out for the same reason. Two kinds:
-    # the standard deviations, dropped by class, which is general and needs no
-    # maintenance; and the deviation intercepts -- `ogl`, and `topgl` and
-    # `botgl` from #294 -- dropped by name, because they are the parameters a
-    # group-level term adds that are declared with class "b" and so survive
-    # every class filter. The `ogl` row is what made make_inits() reject the
-    # whole set -- and therefore what stopped a user supplying by hand the
-    # group-level prior that was never generated. Filtering unconditionally
-    # rather than from group_spec: these are reserved names, so a row carrying
-    # one is always this parameter and never a curve coefficient. See #245 and
-    # #294.
+    # Remove the group-level parameters too: the standard deviations by class,
+    # and the deviation intercepts (ogl, topgl, botgl) by name, because they
+    # have class "b" and pass every class filter. The names are reserved, so
+    # no row with one is a curve coefficient.
     init_priors <- init_priors[init_priors$class != "sd", ]
     init_priors <- init_priors[!init_priors$nlpar %in%
                                  generated_term_names(), ]
@@ -1410,30 +1571,22 @@ add_brm_defaults <- function(
     if (length(inits) == 1 && "random" %in% names(inits)) {
       inits <- inits$random
     }
-    # Only when the search returned per-chain values; where it fell back to
-    # "random" there is no list to append to and Stan initialises everything.
+    # Add the disp() inits only where the search returned per-chain values.
+    # Pass the priors in force, the user's included, so that a bounded slope
+    # starts inside its bounds: Stan refuses an initial value on the bound.
     if (length(disp_par_names) > 0 && !is.character(inits)) {
-      d_init <- disp_inits(disp_spec, family, response)
+      d_init <- disp_inits(disp_spec, family, response, predictor = predictor,
+                           prior_type = prior_type, priors = brm_args$prior,
+                           rate_response = rate_response,
+                           truncated_response = truncated_response)
       inits <- lapply(inits, function(chain) c(chain, d_init))
     }
-    # Stan does not declare a parameter whose prior is constant -- stancode()
-    # moves it out of `parameters` into `transformed parameters` -- so an init
-    # for one has nothing to initialise. Both rstan and cmdstanr currently
-    # accept such an init and ignore it, so this is hygiene rather than a fix
-    # for a constraint that binds today; it is kept because sending brm() an
-    # init for a parameter Stan does not declare is meaningless, and depending
-    # on both backends continuing to ignore it is the weaker position.
-    # The value was carried through the init search on purpose -- the search
-    # evaluates the candidate curve, of which a fixed parameter is genuinely
-    # part -- and is dropped here, at the point the list is handed to brm().
-    # Taken from brm_args$prior rather than init_priors so that a constant on a
-    # disp() parameter, appended just above, is caught too. No effect where the
-    # search fell back to "random". See #244.
+    # Drop the init of a parameter whose prior is constant: Stan declares it a
+    # transformed parameter, so the init initialises nothing. Read the priors
+    # from brm_args$prior, so that a constant disp() prior is caught too.
     if (!is.character(inits)) {
       all_priors <- as.data.frame(brm_args$prior)
-      # nzchar, not !is.na: brms records an absent nlpar as "", never NA, so
-      # the is.na form excluded nothing. Harmless in effect, since paste0("b_",
-      # "") matches no init name, but it read as a filter that was not one.
+      # nzchar(), not !is.na(): brms records an absent nlpar as "", never NA.
       is_const <- is_constant_prior(all_priors$prior) &
         all_priors$class == "b" & nzchar(all_priors$nlpar)
       const_pars <- paste0("b_", all_priors$nlpar[is_const])
@@ -1444,6 +1597,21 @@ add_brm_defaults <- function(
       }
     }
     brm_args$init <- inits
+  }
+  # Last, so that the curve coefficients it replicates are whatever the search
+  # above settled on and the dispersion prior it appends cannot reach
+  # make_inits(). See add_level_defaults().
+  if (!is.null(level_spec)) {
+    brm_args <- add_level_defaults(brm_args, level_spec, family, response,
+                                   predictor = predictor,
+                                   prior_type = prior_type,
+                                   predictor_scale = predictor_scale,
+                                   init_supplied = init_supplied,
+                                   prior_supplied = prior_supplied,
+                                   user_prior = priors,
+                                   asymptote_observed = asymptote_observed,
+                                   x_control = x_control,
+                                   x_control_fitted = x_control_fitted)
   }
   brm_args
 }
@@ -1458,87 +1626,213 @@ extract_formula <- function(x) {
   }
 }
 
+#' Check new data against the family a refit uses, and correct them for it
+#'
+#' @param x A \code{\link[base]{list}} of \code{\link{prebayesnecfit}}
+#' objects, one per model of the set being refitted.
+#' @param data The data the refit is given: the caller's \code{newdata}, or
+#' the fit's stored data where only a family was supplied.
+#' @param family The family passed to \code{update()}, or \code{NULL}.
+#' @param on_fit Whether the caller returns an object that stores the
+#' substitution record; see \code{report_substitutions()}.
+#'
+#' @details Every check follows one family, the one the refit uses (see
+#' \code{refit_family()}). No family is read off the data, so new data never
+#' produce a change of family, and \code{changed_family} is \code{TRUE} only
+#' where the caller supplied a family that differs from the fitted one.
+#'
+#' @return A named \code{\link[base]{list}}: \code{changed_family}, the
+#' corrected \code{data}, and the \code{substitutions} record.
+#'
 #' @noRd
 #' @importFrom stats model.frame
 check_update_data <- function(x, data, family = NULL, on_fit = TRUE) {
-  # A named argument rather than `...`: update.bnecfit() passed the family
-  # positionally, so names(list(...)) was NULL, "family" %in% names() was
-  # FALSE in retrieve_valid_family(), and the family was re-derived from the
-  # data. The guard then compared the data-derived family against the fitted
-  # one and could not detect a family change at all. See #256.
-  brm_args <- if (is.null(family)) list() else list(family = family)
+  # Validate once, before the loop. A family update.bnecfit() has validated
+  # already is returned unchanged.
+  if (!is.null(family)) {
+    family <- validate_family(family)
+  }
   substitutions <- NULL
   for (i in seq_along(x)) {
     formula <- extract_formula(x[[i]])
     bdat <- model.frame(formula, data = data, run_par_checks = TRUE)
     model <- get_model_from_formula(formula)
-    # Named fam, not family: reassigning the argument inside its own loop
-    # would leave the second iteration reading the validated object rather
-    # than what the caller supplied.
-    fam <- retrieve_valid_family(brm_args, bdat)
+    # Check against the family the refit uses: the one supplied, otherwise the
+    # fit's own, which brms::update() keeps. Never read a family off the data.
+    fam <- refit_family(x[[i]]$fit$family, family)
+    # Refuse missing values before the bound check, so that a missing value is
+    # reported as one and not as a response at a bound. Pass the fit's own
+    # equation: an ecxflat fit may be refitted to a response at a bound, and a
+    # curve equation may not.
+    check_complete_cases(bdat)
+    check_response_at_bound(bdat, fam, model = model)
     model <- check_models(model, fam, bdat)
     checked_df <- check_data(data = bdat, family = fam, model = model)
-    # The corrections check_data() reports have to reach the data frame brms
-    # is given. This function used to read checked_df$family and discard the
-    # rest, so update(newdata = ) told the user their response had been shifted
-    # off a boundary and then passed the raw newdata to brms::update(), which
-    # failed naming the condition that had just been reported repaired. That is
-    # #258's failure mode on a route #258 did not cover, because the write-back
-    # that fixed it lives in fit_bayesnec() and this path does not go through
-    # it. See #274.
-    #
-    # Written back inside the loop so a model set converges on one corrected
-    # frame: every member shares the same response, and check_data() is
-    # deterministic given the family, so the correction each iteration computes
-    # is the same one.
-    #
-    # The record is captured on the first iteration rather than read from
-    # checked_df after the loop, and for the same reason: the write-back
-    # corrects `data` in place, so iteration 2 rebuilds bdat from a response
-    # that no longer sits on the boundary and substitution_record() returns
-    # NULL for it. Reading the last iteration's record reported nothing at all
-    # for a model set -- the object update.bnecfit() is given for any
-    # bayesmanecfit -- while reporting normally for a single model. See #93.
+    # Write the corrections back to `data`, which is what brms::update() is
+    # given. Take the record from the first model only: after the write-back,
+    # later models see a response already off the boundary and record nothing.
     if (i == 1) {
       substitutions <- checked_df$substitutions
     }
     data <- write_back_checks(data, bdat, "y_var", checked_df$mod_dat$y)
   }
-  # Reported once, outside the loop, for the reason given in check_data(): the
-  # substitution is a property of the data and the family and does not need
-  # restating per model. See #93.
-  # on_fit is the caller's answer to whether the object it returns will store
-  # the record. update.bnecfit() re-attaches only where the input already had
-  # one, so updating a fit saved by a version from before bnec_record() existed
-  # would otherwise print "recorded on the fitted object; see ?bnec_record" and
-  # return an object whose bnec_record() is NULL.
-  report_substitutions(substitutions, on_fit = on_fit)
+  # Report once, outside the loop. on_fit says whether the returned object
+  # stores the record: a fit saved before bnec_record() existed does not, and
+  # the message must not point to it. A refit reuses the fitted priors.
+  report_substitutions(substitutions, on_fit = on_fit, prints_priors = FALSE)
   list(
-    changed_family = !identical(family_signature(checked_df$family),
-                                family_signature(x[[1]]$fit$family)),
+    changed_family = family_changed(family, x[[1]]$fit$family),
     data = data,
     substitutions = substitutions
   )
+}
+
+#' Whether a family supplied to a refit differs from the fitted one
+#'
+#' @param supplied The validated family passed to \code{update()}, or
+#' \code{NULL}.
+#' @param fitted The family stored in the \code{brmsfit} being refitted.
+#'
+#' @details Takes no data, because only a supplied family can differ from the
+#' fitted one. Families are compared through \code{family_signature()}.
+#'
+#' @return A \code{\link[base]{logical}} of length 1.
+#'
+#' @noRd
+family_changed <- function(supplied, fitted) {
+  !is.null(supplied) &&
+    !identical(family_signature(supplied), family_signature(fitted))
+}
+
+#' The family a refit uses, under the tag bayesnec's checks key on
+#'
+#' @param fitted The family stored in the \code{brmsfit} being refitted.
+#' @param supplied The validated family passed to \code{update()}, or
+#' \code{NULL}.
+#'
+#' @details \code{brms::update()} keeps the stored family unless given
+#' another, so new data are checked against that family. Nothing is read off
+#' the data.
+#'
+#' The stored \code{brmsfamily} records Gamma as \code{gamma}, while
+#' \code{check_data()} and \code{check_models()} key on \code{Gamma}, so the
+#' tag is rewritten through \code{canonical_fam_tag()} on a copy. Only those
+#' checks read the copy; it is never handed to \code{brms}.
+#'
+#' The stored family is not passed through \code{validate_family()}, which
+#' would refuse a fit made by an earlier version on a link this version does
+#' not support.
+#'
+#' @return An object of class \code{\link[stats]{family}}.
+#'
+#' @noRd
+refit_family <- function(fitted, supplied = NULL) {
+  if (!is.null(supplied)) {
+    return(supplied)
+  }
+  fitted$family <- canonical_fam_tag(fitted)
+  fitted
+}
+
+#' Refuse a refit family that the stored formula and priors cannot follow
+#'
+#' @param formula The \code{\link{bayesnecformula}} of the fit being refitted.
+#' @param fitted The family stored in its \code{brmsfit}.
+#' @param family The family the refit uses, from \code{refit_family()}.
+#' @param data The data the refit is given, or \code{NULL}. Read only for a
+#' variance-function \code{disp()} term, as \code{\link{bnec}} reads it.
+#'
+#' @details \code{update()} hands \pkg{brms} the stored formula and priors,
+#' which name the distributional parameters of the fitted family. A
+#' \code{disp()} term is checked as \code{\link{bnec}} checks it, and is also
+#' refused where the refit family names its dispersion parameter differently,
+#' because the stored sub-model names a parameter that family does not have. A
+#' change that adds, removes or replaces the second block of a two-block family
+#' is refused, because the stored formula holds the blocks of the fitted
+#' family only.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+check_refit_family <- function(formula, fitted, family, data = NULL) {
+  fit_tag <- canonical_fam_tag(fitted)
+  fam_tag <- canonical_fam_tag(family)
+  spec <- parse_disp_term(formula)
+  if (!is.null(spec)) {
+    response <- if (identical(spec$route, "B") && !is.null(data)) {
+      disp_response(model.frame(formula, data = data), family)
+    }
+    check_disp_spec(spec, family, response = response)
+    if (!identical(disp_dpar(fitted), disp_dpar(family))) {
+      stop("The disp() term of this fit models \"", disp_dpar(fitted),
+           "\", the dispersion parameter of the ", fit_tag, " family it was",
+           " fitted with. update() reuses the stored formula and priors of",
+           " that sub-model, and the ", fam_tag, " family names its",
+           " dispersion parameter \"", disp_dpar(family), "\", so the",
+           " sub-model cannot be refitted under it. Fit the model with bnec()",
+           " and the new family, which builds the sub-model and its priors",
+           " for that family.", call. = FALSE)
+    }
+    if (shape_in_reported_mean(formula, family)) {
+      check_disp_count_truncation(formula, family)
+    }
+  }
+  block_of <- function(tag) {
+    if (is_hurdle_family(tag)) hurdle_dpar(tag) else NULL
+  }
+  if (!identical(block_of(fit_tag), block_of(fam_tag))) {
+    describe <- function(tag) {
+      if (is.null(block_of(tag))) {
+        "a single block"
+      } else {
+        paste0("a second block, \"", block_of(tag), "\"")
+      }
+    }
+    stop("The ", fit_tag, " family this model was fitted with has ",
+         describe(fit_tag), ", and the ", fam_tag, " family has ",
+         describe(fam_tag), ". update() reuses the stored formula and",
+         " priors, which describe the blocks of the fitted family only, so",
+         " the refit would not be the model bnec() builds for ", fam_tag,
+         ". Fit the model with bnec() and the new family.", call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 #' The tag and the links, which is what "a different family" means here
 #'
 #' @param family A \code{\link[stats]{family}}.
 #'
-#' @details The whole object cannot be compared. \pkg{brms} stores a
-#' \code{brmsfamily} in the fit, while \code{mod_fams} builds gaussian,
-#' Gamma, binomial and poisson from \pkg{stats}, so the two carry different
-#' components and different closures: \code{all.equal} reported a change for a
-#' family identical to the one fitted, and \code{update(fit, family =
-#' "gaussian")} on a gaussian fit asked for \code{force_fit = TRUE}.
+#' @details The whole objects cannot be compared: \pkg{brms} stores a
+#' \code{brmsfamily}, while \code{mod_fams} builds some families from
+#' \pkg{stats}, and the two carry different components and closures.
+#'
+#' The tag is read through \code{canonical_fam_tag()}, because \pkg{brms}
+#' records Gamma as \code{gamma}. A link the object does not record takes its
+#' \pkg{brms} default: \code{stats::Gamma(link = "identity")} records no
+#' \code{link_shape}, while the stored \code{brmsfamily} records
+#' \code{link_shape = "log"}.
 #'
 #' @return A named \code{\link[base]{character}} vector.
 #'
+#' @importFrom brms brmsfamily
+#'
 #' @noRd
 family_signature <- function(family) {
-  links <- family[grepl("^link", names(family))]
-  links <- unlist(links[vapply(links, is.character, logical(1))])
-  c(family = family$family, links[order(names(links))])
+  tag <- canonical_fam_tag(family)
+  char_links <- function(f) {
+    links <- f[grepl("^link", names(f))]
+    unlist(links[vapply(links, is.character, logical(1))])
+  }
+  links <- char_links(family)
+  # NULL for a tag brms does not know, in which case the links are compared as
+  # recorded.
+  stock <- tryCatch(brmsfamily(tag), error = function(e) NULL)
+  if (!is.null(stock)) {
+    stock_links <- char_links(stock)
+    unset <- setdiff(names(stock_links), names(links))
+    links <- c(links, stock_links[unset])
+  }
+  c(family = tag, links[order(names(links))])
 }
 
 #' @noRd
@@ -1566,17 +1860,11 @@ find_transformations <- function(data) {
 
 #' Is one population variable written into the formula as a transformation?
 #'
-#' \code{\link{find_transformations}} answers this for the formula as a whole,
-#' which is too coarse wherever the answer decides what happens to a single
-#' variable: \code{crf(log(x))} would then suppress a correction applied to the
-#' response as well (#258).
-#'
-#' The comparison is positional -- the model frame column at the variable's
-#' position in \code{bnec_pop} against the variable's own name -- because that
-#' is how \code{\link{retrieve_var}} and every other consumer of
-#' \code{bnec_pop} finds a variable, so the two cannot disagree about which
-#' column is meant. A name-membership test would also call \code{y} transformed
-#' in \code{y ~ crf(log(y))}, where only the predictor is.
+#' Answers for one variable, where \code{\link{find_transformations}} answers
+#' for the whole formula: \code{crf(log(x))} must not mark the response as
+#' transformed. The comparison is by position in \code{bnec_pop}, as
+#' \code{\link{retrieve_var}} finds a variable; a test by name would call
+#' \code{y} transformed in \code{y ~ crf(log(y))}.
 #'
 #' @noRd
 pop_var_is_transformed <- function(data, var) {
@@ -1727,17 +2015,18 @@ retain_shared_data <- function(object, fits) {
 #' @noRd
 #' @importFrom chk chk_numeric
 check_args_newdata <- function(resolution, x_range) {
-  chk_numeric(resolution)
+  if (!is.numeric(resolution) || length(resolution) != 1 ||
+      !is.finite(resolution) || resolution < 1 ||
+      resolution != round(resolution)) {
+    stop("Argument `resolution` must be a single whole number of at least 1,",
+         " the number of predictor values in the grid.", call. = FALSE)
+  }
   # The documented "not supplied" value, and the only NA accepted.
   if (length(x_range) == 1 && is.na(x_range)) {
     return(invisible(NULL))
   }
   chk_numeric(x_range)
-  # A partially specified range used to be handled inconsistently, and
-  # differently depending on which end was missing -- bnec_newdata() ignored it
-  # silently, expand_nec() turned c(1, NA) into seq(NA, NA) but fell back to the
-  # observed range for c(NA, 4). It is not a meaningful request either way, so
-  # reject it rather than pick one. See #211.
+  # A range with one end missing has no meaningful reading, so refuse it.
   if (any(is.na(x_range))) {
     stop("x_range must be either NA or fully specified; ",
          "it cannot contain NA alongside a value.", call. = FALSE)
@@ -1746,24 +2035,46 @@ check_args_newdata <- function(resolution, x_range) {
 }
 
 #' @noRd
-newdata_eval <- function(object, resolution, x_range) {
-  # Just need one model to extract and generate data
-  # since all models are considered to have the exact same raw data.
-  # A hurdle fit has no single underlying brmsfit, so the grid is taken from
-  # its survival component -- that one sees every row, and therefore the full
-  # exposed predictor range, whereas the growth component stops short of any
-  # concentration where nothing survived. posterior_epred() is still called on
-  # the hurdle object itself, so the prediction remains the combined endpoint.
+newdata_eval <- function(object, resolution, x_range, x_values = NULL) {
+  # Every model of a set shares the data, so one model gives the grid. A
+  # hurdle fit takes it from the survival component, which sees every row and
+  # so the full predictor range, and adds the growth component's disp()
+  # columns, which the combined prediction needs.
+  hurdle <- NULL
   if (is_bayesnechurdlefit(object)) {
+    hurdle <- object
     object <- object$survival
   }
   if (inherits(object, "bayesmanecfit")) {
     model_set <- names(object$mod_fits)
-    object <- suppressMessages(pull_out(object, model = model_set[1]))
+    object <- grid_equation(object)
   }
   data <- model.frame(object$bayesnecformula, object$fit$data)
   bnec_pop_vars <- attr(data, "bnec_pop")
+  if (!is.null(object$observed_group) && is.na(x_range[1])) {
+    x_range <- c(control_x(object), max(object$level_x, na.rm = TRUE))
+  }
+  if (!is.null(x_values)) {
+    resolution <- length(x_values)
+    x_range <- range(x_values)
+  }
   newdata <- bnec_newdata(object, resolution = resolution, x_range = x_range)
+  if (!is.null(x_values)) {
+    if (nrow(newdata) != length(x_values)) {
+      stop("The requested grid has ", length(x_values), " points but ",
+           "bnec_newdata() returned ", nrow(newdata), " rows.",
+           call. = FALSE)
+    }
+    newdata[[bnec_pop_vars[["x_var"]]]] <- x_values
+  }
+  if (!is.null(object$observed_group)) {
+    for (v in names(object$observed_group)) {
+      newdata[[v]] <- object$observed_group[[v]][rep(1L, nrow(newdata))]
+    }
+  }
+  if (!is.null(hurdle)) {
+    newdata <- hurdle_disp_placeholders(newdata, hurdle)
+  }
   x_vec <- newdata[[bnec_pop_vars[["x_var"]]]]
   list(newdata = newdata, x_vec = x_vec)
 }
@@ -1777,13 +2088,11 @@ newdata_eval_fitted <- function(
   fct_eval,
   ...
 ) {
-  # Just need one model to extract and generate data
-  # since all models are considered to have the exact same raw data.
-  # A hurdle fit has no single underlying brmsfit, so the grid comes from its
-  # survival component -- that one sees every row and therefore the full
-  # exposed predictor range. posterior_epred() is still called on the hurdle
-  # object itself downstream, so predictions remain the combined endpoint.
+  # One model gives the grid, as in newdata_eval(), and a hurdle fit takes it
+  # from its survival component.
+  hurdle <- NULL
   if (is_bayesnechurdlefit(object)) {
+    hurdle <- object
     object <- object$survival
   }
   if (inherits(object, "bayesmanecfit")) {
@@ -1808,6 +2117,9 @@ newdata_eval_fitted <- function(
         resolution = resolution,
         x_range = x_range
       )
+      if (!is.null(hurdle)) {
+        newdata <- hurdle_disp_placeholders(newdata, hurdle)
+      }
       x_vec <- newdata[[bnec_pop_vars[["x_var"]]]]
       if ("re_formula" %in% names(dot_list)) {
         message(
@@ -1851,44 +2163,15 @@ newdata_eval_fitted <- function(
 #' @details This function is currently exported to allow for non-linear
 #' formula evaluation in brms.
 #'
+#' @examples
+#' library(bayesnec)
+#' step(c(-1, 0, 2))
+#'
 #' @export
 step <- function(x) {
   as.numeric(x > 0)
 }
 
-#' Fill a user-supplied prior set from the bayesnec defaults
-#'
-#' \code{validate_priors()} checks that a supplied prior is a
-#' \code{brmsprior} for the right model, and nothing more, so a set that is
-#' merely *incomplete* was used as though it were complete. Every parameter the
-#' user did not mention then fell through to \pkg{brms}, which means a flat
-#' prior.
-#'
-#' That is the opposite of what bayesnec is for. The package generates weakly
-#' informative priors deliberately, because flat priors are rarely useful in
-#' non-linear modelling, and the case this bites hardest is the one
-#' \code{define_disp_prior()} exists to prevent: drop the \code{c0} and slope
-#' rows a route B \code{disp()} term adds and the fit runs on flat priors for
-#' parameters its own documentation describes as "near-perfectly confounded".
-#' Nothing warned.
-#'
-#' Editing a returned prior set and handing it back is exactly the workflow
-#' \code{\link{get_priors}} invites, so this is easy to hit rather than
-#' exotic.
-#'
-#' Filling rather than erroring is the deliberate choice: an error would refuse
-#' the user's partial set and produce no fit at all, where filling gives them
-#' the model they asked for with the priors bayesnec would have chosen anyway.
-#' The warning names every parameter filled, so the result is never silent.
-#' See #207.
-#'
-#' @param priors A \code{\link[brms]{brmsprior}} supplied by the user.
-#' @param defaults A \code{\link[brms]{brmsprior}} from
-#' \code{define_prior()}.
-#' @param model A \code{\link[base]{character}} string naming the model.
-#'
-#' @return An object of class \code{\link[brms]{brmsprior}}.
-#'
 #' Refuse a transformed parameter whose prior does not bound it to the support
 #'
 #' @param priors The prior set the fit will use, after any user rows have been
@@ -1896,28 +2179,14 @@ step <- function(x) {
 #' @param group_spec The output of \code{\link{parse_group_terms}}.
 #' @param family A \code{\link[stats]{family}} object.
 #'
-#' @details The multiplicative form on \code{(0, 1)},
-#' \code{m e^o / (1 - m + m e^o)}, is safe \strong{because} \code{m} is inside
-#' \code{(0, 1)}. \code{\link{define_prior}} guarantees that for the priors it
-#' generates, giving \code{top} and \code{bot} \code{lb = 0} and \code{ub = 1},
-#' but \code{\link{fill_missing_priors}} preserves a user row and fills only
-#' what is absent, so a user prior such as
-#' \code{prior_string("normal(0.2, 0.5)", nlpar = "bot")} merges with
-#' \code{lb} and \code{ub} both \code{NA} and \pkg{brms} then declares
-#' \code{b_bot} unbounded.
-#'
-#' Outside \code{[0, 1]} the expression has a pole at
-#' \code{o = log((m - 1) / m)} and changes sign across it: at \code{m = 1.5}
-#' and \code{o = -1.1} it returns about -713. That is the failure
-#' \code{\link{ogl_transform_kind}} refuses the \code{can_exceed_one}
-#' equations to avoid, and it is worse here than the additive form it replaces,
-#' which would have produced an out-of-range mean that Stan rejects visibly as a
-#' divergence rather than a large finite number it accepts.
-#'
-#' Refused rather than worked around. Restoring the bound silently would change
-#' a prior the user wrote, and falling back to the additive form would make the
-#' parameterisation depend on the prior set, which is decided after the formula
-#' is built. The message names the parameter and the bounds it needs. See #294.
+#' @details A group-level deviation on a transformed parameter is applied
+#' multiplicatively. On \code{(0, 1)} the form is
+#' \code{m e^o / (1 - m + m e^o)}, which is safe only while \code{m} is inside
+#' \code{(0, 1)}. \code{\link{define_prior}} bounds the priors it generates,
+#' but \code{\link{fill_missing_priors}} keeps a user row as written, so a user
+#' prior with no \code{lb} or \code{ub} leaves the parameter unbounded.
+#' Outside \code{[0, 1]} the form has a pole and returns large finite values
+#' that Stan accepts, so such a prior is refused.
 #'
 #' @return \code{NULL}, invisibly. Called for the error.
 #' @noRd
@@ -1949,7 +2218,8 @@ check_transformed_par_bounds <- function(priors, group_spec, family) {
   if (length(bad) > 0) {
     bounds <- if (need_ub) "lb = 0 and ub = 1" else "lb = 0"
     stop("The prior(s) for ", paste0("\"", bad, "\"", collapse = "; "),
-         " do not bound the parameter to the range the ", family$family,
+         " do not bound the parameter to the range the ",
+         canonical_fam_tag(family),
          " mean is defined on. A group-level term on ",
          paste0("\"", bad, "\"", collapse = "; "),
          " applies its deviation multiplicatively, which is only defined while",
@@ -1960,15 +2230,28 @@ check_transformed_par_bounds <- function(priors, group_spec, family) {
   invisible(NULL)
 }
 
+#' Fill a user-supplied prior set from the bayesnec defaults
+#'
+#' \code{validate_priors()} checks only that a supplied prior is a
+#' \code{brmsprior} for the right model, so a parameter missing from an
+#' incomplete set would fall through to a flat \pkg{brms} prior. Each missing
+#' row is filled from \code{defaults}, and the warning names every parameter
+#' filled.
+#'
+#' @param priors A \code{\link[brms]{brmsprior}} supplied by the user.
+#' @param defaults A \code{\link[brms]{brmsprior}} from
+#' \code{define_prior()}.
+#' @param model A \code{\link[base]{character}} string naming the model.
+#'
+#' @return An object of class \code{\link[brms]{brmsprior}}.
 #' @noRd
 fill_missing_priors <- function(priors, defaults, model) {
   if (is.null(defaults) || nrow(defaults) == 0) {
     return(priors)
   }
-  # Identity is class + nlpar + dpar. coef is not part of it: bayesnec's
-  # generated priors never set it, and a user row that does is a
-  # coefficient-level prior sitting alongside the parameter-level one rather
-  # than replacing it.
+  # A prior is identified by class, nlpar and dpar. A user row that sets coef
+  # is a coefficient-level prior beside the parameter-level one, not a
+  # replacement for it.
   key <- function(p) paste(p$class, p$nlpar, p$dpar, sep = "\r")
   missing <- !key(defaults) %in% key(priors)
   if (!any(missing)) {
@@ -1990,27 +2273,69 @@ fill_missing_priors <- function(priors, defaults, model) {
   out
 }
 
+#' The predictor of a formula's crf() term, as the model frame reads it
+#'
+#' Shared by \code{sub_x_transformation()}, which applies it to an estimate,
+#' and \code{inline_x_transform()}, which decides whether the estimators
+#' invert it, so that an estimate is inverted exactly where it was put on a
+#' transformed scale.
+#'
+#' The predictor is read by \code{formula_x_reading()}, as the model frame
+#' and the \pkg{brms} formula read it, so \code{crf((log(x)))} gives
+#' \code{log(x)}. Do not evaluate the written text instead: the estimates
+#' would then be put on a different scale from the one the model was fitted
+#' on.
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#'
+#' @return The expression as a call, such as \code{log(x + 1)}, or a symbol
+#' where the predictor is named untransformed. Where the reading names no
+#' single variable, the expression as written.
+#'
+#' @importFrom stats terms
+#' @noRd
+crf_x_call <- function(formula) {
+  x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
+  x_call <- str2lang(eval(parse(text = x_str)))
+  reading <- formula_x_reading(x_call)
+  if (is.null(reading)) x_call else reading
+}
+
+#' A crf() predictor as a model formula reads it
+#'
+#' The variable \code{stats::terms()} finds in the predictor, which is the
+#' column \code{stats::model.frame()} builds and the expression the
+#' \pkg{brms} formula is written in. Enclosing parentheses and a unary plus
+#' are dropped, so \code{(log(x))} and \code{+x} give \code{log(x)} and
+#' \code{x}. An operator at the top is formula syntax: \code{x - 1},
+#' \code{x^2} and \code{-x} all give \code{x}. Inside a call, or under
+#' \code{I()}, it is arithmetic.
+#'
+#' @param expr The predictor, as a call or a symbol.
+#'
+#' @return A call or a symbol, or \code{NULL} where the reading names no
+#' variable or more than one. An error where \code{stats::terms()} refuses
+#' \code{expr}, as it refuses \code{x^0.5}.
+#'
+#' @importFrom stats terms as.formula
+#' @noRd
+formula_x_reading <- function(expr) {
+  vars <- attr(terms(as.formula(call("~", expr))), "variables")
+  vars <- as.list(vars)[-1]
+  if (length(vars) == 1) vars[[1]] else NULL
+}
+
 #' Put an estimate read off the prediction grid back on the fitted scale
 #'
-#' The prediction grid is built on the raw predictor column
-#' (\code{prediction_grid()}), so an x value read off it is on the raw scale
-#' while the model was fitted on the transformed one. Applying the formula's
-#' own transformation puts the estimate on the scale a pre-computed
-#' transformed column would have given, which is what makes an inline
-#' \code{crf(log(x))} and a pre-computed \code{log_x} column agree.
+#' The prediction grid is built on the raw predictor column, so an x value
+#' read off it is on the raw scale. Applying the formula's own transformation
+#' puts it on the fitted scale, so that an inline \code{crf(log(x))} and a
+#' pre-computed \code{log_x} column agree.
 #'
-#' Substitution is on the \emph{predictor variable}, not on the first argument
-#' slot of the parsed call. \code{crf(log(x + 1))} has the expression
-#' \code{x + 1} in that slot, so replacing the slot discarded the \code{+ 1}
-#' and inverted the estimate as \code{log(x)}. See #196.
-#'
-#' A \code{crf()} call naming more than one variable is refused rather than
-#' guessed at. \code{simplify_formula()} takes every variable inside
-#' \code{crf()} as the predictor --- \code{x_var <- all.vars(x_call)}, with no
-#' subsetting --- so such a formula has no single predictor to put the estimate
-#' back on the scale of. Substituting into the first would put it into
-#' \code{offset} for \code{crf(log(offset + x))}, which is the same class of
-#' silent wrong answer as #196 itself.
+#' Substitute for the predictor variable, not for the first argument of the
+#' call: in \code{crf(log(x + 1))} that argument is \code{x + 1}. A
+#' \code{crf()} call naming more than one variable is refused, because there
+#' is no single predictor to substitute for.
 #'
 #' @param value A \code{\link[base]{numeric}} vector on the raw predictor
 #' scale.
@@ -2018,11 +2343,10 @@ fill_missing_priors <- function(priors, defaults, model) {
 #'
 #' @return A \code{\link[base]{numeric}} vector on the fitted scale.
 #'
-#' @importFrom stats terms setNames
+#' @importFrom stats setNames
 #' @noRd
 sub_x_transformation <- function(value, formula) {
-  x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
-  x_call <- str2lang(eval(parse(text = x_str)))
+  x_call <- crf_x_call(formula)
   if (!inherits(x_call, "call")) {
     return(value)
   }
@@ -2034,50 +2358,24 @@ sub_x_transformation <- function(value, formula) {
          "column and name that column in crf() instead.", call. = FALSE)
   }
   sub_list <- setNames(list(quote(.bnec_x_value)), x_vars)
-  # enclos is the formula's own environment. eval()'s default of parent.frame()
-  # is a frame inside the namespace, so a predictor transformation written with
-  # a function the user defined -- crf(squared(x), ...) -- was resolved off the
-  # namespace chain. That reaches further here than it does in the model frame:
-  # this runs in expand_nec(), ecx() and nsec(), so the failure arrives after
-  # every model in the set has compiled and sampled. See #319.
+  # Evaluate in the formula's environment, so that a function the user
+  # defined, as in crf(squared(x)), is found.
   eval(do.call("substitute", list(x_call, sub_list)),
        list(.bnec_x_value = value), enclos = formula_env(formula))
 }
 
 #' The x value at which a curve first crosses a target response
 #'
-#' Interpolated linearly between the two grid points that bracket the
-#' crossing, rather than snapped to the nearer of them.
+#' Interpolates linearly between the two grid points that bracket the
+#' crossing. Returns \code{NA} where the curve does not reach the target
+#' within the predictor range, since the estimate is not identified there.
 #'
-#' Returns \code{NA} where the curve does not reach the target anywhere in
-#' the predictor range. The estimate is not identified there, and the nearest
-#' grid point -- what this used to return -- is the \emph{lowest} concentration
-#' in the series for a curve that never declines to the target, which is the
-#' furthest possible value from the truth rather than the closest. See #39 and
-#' D15 ruling 3.
-#'
-#' Anchoring the target on the control is what makes the first crossing the
-#' right one for a hormetic curve as well: the target is below the control, the
-#' rising limb sits above it, so the only crossing is on the descending limb.
-#' That holds for a draw whose curve starts above the target, which is every
-#' draw for an ECx target and all but the lower \code{sig_val} tail for an NSEC
-#' reference; \code{x_start} decides the remainder.
-#'
-#' A search for a sign change cannot distinguish a curve that never reaches the
-#' target from one that has already reached it at the first grid point, and the
-#' two are opposite statements about the estimate: one places it above the end
-#' of the grid, the other at or below its start. \code{x_start} is the value the
-#' second case takes, so that the caller rather than \code{zero_crossings()}
-#' decides it. See #325.
-#'
-#' One case changes for a hormetic curve. Where such a curve begins below the
-#' target it rises through it and declines through it again, and the first sign
-#' change is the rising one --- the concentration at which the response reaches
-#' the target on the way up, which is not an estimate of anything. That is now
-#' \code{x_start} instead. For an NSEC the draw is at or below the reference at
-#' the control, so the control is its estimate; for an ECx the case is reachable
-#' only under \code{type = "direct"} with a target above the curve, and
-#' \code{NA} says so.
+#' A curve at or below the target at the first grid point returns
+#' \code{x_start}: a search for a sign change cannot tell it from a curve that
+#' never reaches the target. This also covers a hormetic curve that starts
+#' below the target, whose first crossing would be on its rising limb. A
+#' curve that starts above a target anchored on the control crosses only on
+#' its descending limb.
 #'
 #' @param y A \code{\link[base]{numeric}} vector, one draw's predicted curve
 #' over \code{x_vec}.
@@ -2085,15 +2383,11 @@ sub_x_transformation <- function(value, formula) {
 #' sought.
 #' @param x_vec A \code{\link[base]{numeric}} vector of predictor values.
 #' @param x_start The value returned where the curve has already reached the
-#' target at the first grid point. Defaults to \code{NA_real_}, which is what
-#' an ECx target requires: it is derived from the draw's own control and cannot
-#' be met before the grid begins, so a curve starting at or below it is a
-#' failure of the search rather than an estimate. The NSEC callers pass the
-#' control concentration, which is the estimate for such a draw.
-#'
+#' target at the first grid point. The default \code{NA_real_} suits an ECx
+#' target, which cannot be met before the grid begins. The NSEC callers pass
+#' the control concentration, which is the estimate for such a draw.
 #' @return A \code{\link[base]{numeric}} value, or \code{NA}.
 #'
-#' @importFrom modelbased zero_crossings
 #' @noRd
 crossing_x <- function(y, target, x_vec, x_start = NA_real_) {
   if (all(is.na(y)) || is.na(target)) {
@@ -2105,10 +2399,8 @@ crossing_x <- function(y, target, x_vec, x_start = NA_real_) {
   if (!is.na(y[1]) && y[1] <= target) {
     return(x_start)
   }
-  # A single value has no interval for a sign change to fall in, and
-  # zero_crossings() stops on it with "`lower` is not smaller than `upper`"
-  # rather than returning nothing. Reachable from nsec_from_posterior() where
-  # x_range leaves one grid point at or above the control.
+  # nsec_from_posterior() can pass a single value where x_range leaves one
+  # grid point, which has no interval to search.
   if (length(y) < 2) {
     return(NA_real_)
   }
@@ -2121,21 +2413,54 @@ crossing_x <- function(y, target, x_vec, x_start = NA_real_) {
   floor_x + (val - floor(val)) * (ceiling_x - floor_x)
 }
 
+#' The positions at which a series crosses zero
+#'
+#' Finds the roots of the linear interpolant of \code{v} over its index. The
+#' interpolant is evaluated at 101 equally spaced positions, a root is sought
+#' with \code{\link[stats]{uniroot}} between each pair that change sign, and
+#' a position at which it is exactly zero is a root too.
+#'
+#' @param v A \code{\link[base]{numeric}} vector of length 2 or more.
+#'
+#' @return A \code{\link[base]{numeric}} vector of positions on the index
+#' scale of \code{v}, or \code{NA} where there is none.
+#' @noRd
+zero_crossings <- function(v) {
+  # Keep this identical to modelbased::zero_crossings(), which it replaces:
+  # any change to the search moves every ECx and NSEC.
+  f <- stats::approxfun(seq_along(v), v)
+  positions <- seq(1, length(v), length.out = 101)
+  values <- f(positions)
+  roots <- positions[which(values == 0)]
+  sign_change <- which(values[1:100] * values[2:101] < 0)
+  for (i in sign_change) {
+    roots <- c(roots, stats::uniroot(f, lower = positions[i],
+                                     upper = positions[i + 1])$root)
+  }
+  if (length(roots) == 0) {
+    return(NA)
+  }
+  roots
+}
+
 #' Refuse a resolution that defines no interval
 #'
-#' A grid of one point has no interval, so no crossing can be found on it and no
-#' estimate read off it. Raised wherever a call that will build such a grid is
-#' first seen, rather than left to arrive from \code{nsec_from_posterior()},
-#' which for \code{bnec()} and \code{update()} is after every model has
-#' compiled and sampled. \code{check_args_newdata()} is deliberately not the
-#' place: \code{resolution = 1} is a valid request of \code{bnec_newdata()},
-#' which is used to pin the shape of a single-column prediction. See #325.
+#' A grid of one point has no interval, so no estimate can be read off it.
+#' Call this where a call that will build such a grid is first seen, so that
+#' \code{bnec()} refuses before any model is fitted. It does not belong in
+#' \code{check_args_newdata()}: \code{bnec_newdata()} accepts
+#' \code{resolution = 1}.
 #'
 #' @param resolution The number of grid points requested.
 #'
 #' @return \code{NULL}, invisibly.
 #' @noRd
 check_resolution <- function(resolution) {
+  if (!is.numeric(resolution) || length(resolution) != 1L ||
+      !is.finite(resolution) || resolution != round(resolution)) {
+    stop("Argument `resolution` must be one whole number, the number of ",
+         "grid points.", call. = FALSE)
+  }
   if (resolution < 2) {
     stop("Argument `resolution` must be at least 2; a single grid point ",
          "defines no interval to read an estimate from.", call. = FALSE)
@@ -2145,39 +2470,253 @@ check_resolution <- function(resolution) {
 
 #' The predictor value the control is read at
 #'
-#' The lowest \emph{observed} value of the predictor named in \code{crf()}, on
-#' the scale the user supplied it on. \code{bayesnec} treats that value as the
-#' control: the design's zero concentration, or the small value substituted for
-#' it where the predictor is modelled on a log scale.
-#'
-#' Read from the data rather than from the prediction grid so that supplying
-#' \code{x_range} does not change it, and therefore does not change the
-#' reference or any estimate anchored on it. See D15 ruling 2.
-#'
-#' For a \code{\link{bayesnechurdlefit}} the value is taken from the survival
-#' component, matching \code{hurdle_component_preds()}, which takes its
-#' predictor range from that side because the growth fit is built on survivors
-#' only and so does not see every concentration that was tested.
+#' The control recorded at fitting, or else the lowest \emph{observed} value
+#' of the predictor named in \code{crf()}, on the scale the user supplied it
+#' on. It is read from the data, not from the
+#' prediction grid, so that \code{x_range} does not change it or any estimate
+#' anchored on it. A \code{\link{bayesnechurdlefit}} reads it from the
+#' survival component, which sees every concentration tested.
 #'
 #' @param object A \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
 #' \code{\link{bayesnechurdlefit}}.
 #'
 #' @return A \code{\link[base]{numeric}} value.
 #'
-#' @importFrom stats model.frame
 #' @noRd
 control_x <- function(object) {
+  recorded <- recorded_x_control(object)
+  if (!is.null(recorded)) {
+    return(recorded)
+  }
+  observed_low_x(object)
+}
+
+#' Whether a call-time control is the one recorded at fitting
+#'
+#' \code{bnec()} reported that control if it lies below the data, so the
+#' estimators do not warn about it again.
+#'
+#' @param object A fitted bayesnec object.
+#' @param value One number.
+#' @return A \code{\link[base]{logical}} value.
+#' @noRd
+is_recorded_control <- function(object, value) {
+  stated <- recorded_x_control(object)
+  !is.null(stated) && isTRUE(as.numeric(value) == as.numeric(stated))
+}
+
+#' The lowest observed concentration of a fit, whatever its control
+#'
+#' @param object A \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}},
+#' \code{\link{bayesnechurdlefit}}, observed level or joint level.
+#' @return A \code{\link[base]{numeric}} value on the recorded scale.
+#' @noRd
+observed_low_x <- function(object) {
+  if (!is.null(object$observed_group) && length(object$level_x)) {
+    return(min(object$level_x))
+  }
   grid_obj <- object
   if (is_bayesnechurdlefit(grid_obj)) {
     grid_obj <- grid_obj$survival
   }
   if (inherits(grid_obj, "bayesmanecfit")) {
-    grid_obj <- suppressMessages(
-      pull_out(grid_obj, model = names(grid_obj$mod_fits)[1])
-    )
+    grid_obj <- grid_equation(grid_obj)
   }
-  mod_dat <- model.frame(grid_obj$bayesnecformula, grid_obj$fit$data)
-  x_var <- attr(mod_dat, "bnec_pop")[["x_var"]]
+  lowest_observed_x(grid_obj)
+}
+
+#' The control concentration explicitly recorded at fitting
+#'
+#' An older fit has no such record and continues to use its lowest observed
+#' concentration. A model set reads its first equation after the controls of
+#' its equations have been checked for agreement.
+#'
+#' @param object A fitted bayesnec object.
+#' @return A number, or \code{NULL} for the observed-data default.
+#' @noRd
+recorded_x_control <- function(object) {
+  if (!is.list(object)) return(NULL)
+  if (is_bayesnechurdlefit(object)) {
+    object <- object$survival
+  }
+  if (inherits(object, "bayesmanecfit")) {
+    if (is.null(object$mod_fits[[1]])) return(NULL)
+    object <- grid_equation(object)
+  }
+  if (!is.null(object$x_control)) {
+    return(object$x_control)
+  }
+  object$call_args$x_control
+}
+
+#' A stated control on the fitted predictor scale
+#'
+#' A model frame holds the predictor after the \code{crf()} transformation, so
+#' compare a stated control with it only through this.
+#'
+#' @param x_control The stated control on the recorded scale, or \code{NULL}.
+#' @param formula The formula whose \code{crf()} term gives the transformation.
+#' @return A number, or \code{NULL}.
+#' @noRd
+fitted_x_control <- function(x_control, formula) {
+  if (is.null(x_control)) {
+    return(NULL)
+  }
+  as.numeric(sub_x_transformation(x_control, formula))
+}
+
+#' Validate a control concentration before fitting
+#'
+#' @param x_control The requested control on the recorded scale, or
+#' \code{NULL}.
+#' @param formula The formula whose predictor transformation is fitted.
+#' @param predictor The observed predictor on the fitted scale, as read from
+#' the model frame.
+#' @param x_range The requested prediction range, on the recorded scale.
+#' @param predictor_scale The predictor-scale declaration.
+#' @param report Whether to report extrapolation below the data.
+#' @return The control, invisibly, or \code{NULL}.
+#' @noRd
+check_fit_x_control <- function(x_control, formula, predictor, x_range = NA,
+                                predictor_scale = "auto", report = TRUE) {
+  if (is.null(x_control)) {
+    return(invisible(NULL))
+  }
+  if (!is.numeric(x_control) || length(x_control) != 1L ||
+      !is.finite(x_control)) {
+    stop("`x_control` must be NULL or one finite number.", call. = FALSE)
+  }
+  transformed <- tryCatch(
+    suppressWarnings(fitted_x_control(x_control, formula)),
+    error = function(e) NA_real_
+  )
+  if (length(transformed) != 1L || !is.finite(transformed)) {
+    stop("`x_control = ", x_control, "` is not finite under the crf()",
+         " predictor transformation.", call. = FALSE)
+  }
+  predictor_scale <- validate_predictor_scale(predictor_scale,
+                                              c(transformed, predictor))
+  # define_prior() clamps the nec and ec50 lower bound at 0 on a concentration
+  # predictor, so a negative control there would not be the bound.
+  if (transformed < 0 && !predictor_is_logged(predictor, predictor_scale)) {
+    stop("`x_control = ", x_control, "` is ",
+         if (isTRUE(all.equal(transformed, as.numeric(x_control)))) "negative"
+         else paste0(signif(transformed, 3),
+                     " on the transformed predictor scale"),
+         ", but the predictor is",
+         " treated as a concentration, which has no value below zero. Use",
+         " `predictor_scale = \"log\"` if the predictor is already logged.",
+         call. = FALSE)
+  }
+  if (transformed >= max(predictor)) {
+    stop("`x_control` must be below the highest observed concentration.",
+         call. = FALSE)
+  }
+  if (!all(is.na(x_range)) &&
+      !isTRUE(all.equal(min(x_range), as.numeric(x_control)))) {
+    stop("The lower end of `x_range` must equal `x_control` when both are",
+         " supplied.", call. = FALSE)
+  }
+  if (report && transformed < min(predictor)) {
+    message("The control at ", signif(x_control, 3), " is below the lowest",
+            " observed concentration; the curve from the control to the data",
+            " is extrapolated.")
+  }
+  invisible(as.numeric(x_control))
+}
+
+#' The first equation of a model set, for reading its data and grid
+#'
+#' Every equation of a set shares the data, so the first gives the grid. It is
+#' not expanded, so it holds only the brms fit and the formula.
+#'
+#' @param object A model set.
+#' @return A single fit without stored summaries.
+#' @noRd
+grid_equation <- function(object) {
+  allot_class(object$mod_fits[[1]], c("bayesnecfit", "bnecfit"))
+}
+
+#' Choose the control concentration and search grid
+#' @param object A single fit or one observed level.
+#' @param x_control \code{"own"}, \code{"shared"}, or one number.
+#' @param x_range The requested prediction range.
+#' @return A list with the control value and prediction range.
+#' @noRd
+resolve_x_control <- function(object, x_control, x_range) {
+  if (is.character(x_control) && length(x_control) == 1L &&
+      !is.na(x_control) && x_control %in% c("own", "shared")) {
+    return(list(value = control_x(object), x_range = x_range))
+  }
+  if (!is.numeric(x_control) || length(x_control) != 1L ||
+      !is.finite(x_control)) {
+    stop("`x_control` must be \"own\", \"shared\", or one finite number.",
+         call. = FALSE)
+  }
+  grid_obj <- object
+  if (is_bayesnechurdlefit(grid_obj)) {
+    grid_obj <- grid_obj$survival
+  }
+  if (inherits(grid_obj, "bayesmanecfit")) {
+    grid_obj <- grid_equation(grid_obj)
+  }
+  check_control_finite(object, x_control)
+  low <- observed_low_x(object)
+  high <- if (length(grid_obj$level_x)) max(grid_obj$level_x) else {
+    frame <- stats::model.frame(grid_obj$bayesnecformula,
+                                data = grid_obj$fit$data)
+    x_var <- attr(frame, "bnec_pop")[["x_var"]]
+    max(grid_obj$fit$data[[x_var]])
+  }
+  if (!is.na(x_range[1])) high <- max(x_range)
+  if (x_control >= high) {
+    stop("`x_control` must be below the highest concentration in the",
+         " prediction range.", call. = FALSE)
+  }
+  if (x_control < low && !isTRUE(attr(x_control, "warned")) &&
+      !is_recorded_control(object, x_control)) {
+    warning("The control at ", signif(x_control, 3), " is below the lowest",
+            " observed concentration, ", signif(low, 3),
+            "; the curve from the control to the data is extrapolated.",
+            call. = FALSE)
+  }
+  if (!is.na(x_range[1]) &&
+      !isTRUE(all.equal(min(x_range), as.numeric(x_control))) &&
+      first_in_call("x_control_range")) {
+    message("The prediction range starts at `x_control` = ",
+            signif(x_control, 3), ", which replaces the lower end of ",
+            "`x_range`, ", signif(min(x_range), 3), ".")
+  }
+  list(value = as.numeric(x_control), x_range = c(x_control, high))
+}
+
+#' The lowest observed predictor value of one fit
+#'
+#' The control where none was recorded at fitting, and the value a call-time
+#' control is compared with. One level of a joint refit reads its own lowest
+#' concentration, not the lowest of every level together. See
+#' \code{joint_level_x()}.
+#'
+#' @param grid_obj A \code{\link{bayesnecfit}}, already taken from its model
+#' set or hurdle fit.
+#' @param x_var The predictor's column name, or \code{NULL} to find it from the
+#' formula.
+#'
+#' @return A \code{\link[base]{numeric}} value.
+#'
+#' @importFrom stats model.frame
+#' @noRd
+lowest_observed_x <- function(grid_obj, x_var = NULL) {
+  if (!is.null(grid_obj$observed_group)) {
+    return(min(grid_obj$level_x))
+  }
+  if (inherits(grid_obj, "bayesnecjointlevel") && length(grid_obj$level_x)) {
+    return(min(grid_obj$level_x))
+  }
+  if (is.null(x_var)) {
+    mod_dat <- model.frame(grid_obj$bayesnecformula, grid_obj$fit$data)
+    x_var <- attr(mod_dat, "bnec_pop")[["x_var"]]
+  }
   min(grid_obj$fit$data[[x_var]])
 }
 
@@ -2186,40 +2725,15 @@ control_x <- function(object) {
 #' The concentration at which each draw's curve reaches the reference, sought
 #' from the control upward.
 #'
-#' Two things follow from the reference being a quantile of the control
-#' posterior. A draw whose own control lies at or below it -- \code{sig_val} of
-#' them, by construction of the quantile -- reaches the reference at the
-#' control, and the control concentration is its NSEC rather than a failure to
-#' estimate one. This is the behaviour Fisher and Fox (2023) describe and
-#' report: their Table 3 gives a lower credible bound of zero at every
-#' significance level above the 0.025 quantile the bound is read at, and those
-#' draws are what produces it. And the grid is searched only at or above the
-#' control, because the reference is defined there: a crossing below it would be
-#' read off an extrapolation into concentrations the design did not cover, and
-#' would make the estimate depend on how far \code{x_range} extends. See #325.
+#' A draw whose control is at or below the reference takes a later decreasing
+#' crossing if it has one. With no crossing, it takes the control concentration
+#' unless its response first changes away from the effect and later rises above
+#' the reference. That draw shows no decreasing effect in the searched range.
 #'
-#' Which draws those are is read from the control posterior rather than from the
-#' grid: the draw's own control value against the reference, both of which are
-#' read at \code{x_control}. That is the definition, and it makes the value
-#' independent of \code{x_range}, as D15 ruling 2 requires. Testing the curve at
-#' the first grid point instead would claim the control for every draw already
-#' below the reference \emph{there}, which where \code{x_range} begins above the
-#' control is a different and much larger set: those draws reached the reference
-#' somewhere below the range asked for, they are not identified within it, and
-#' they are \code{NA}.
-#'
-#' Where the grid reaches the control the control is made its first point, the
-#' control posterior supplying the predictions there, rather than the points
-#' below the control being dropped and the search beginning at the first point
-#' above it. Dropping them left a gap of one grid step between the control and
-#' the start of the search, and a draw crossing inside that gap was lost: with
-#' \code{x_range = c(0, 100)} on \code{ecx4param} at \code{sig_val = 0.05},
-#' 11 of 100 draws whose NSEC over the observed range is 0.064 to 0.484, the
-#' first searched point being 0.503. Prepending closes the gap, so which draws
-#' are identified does not depend on what \code{x_range} adds below the data.
-#' Their values still move with the grid spacing as any interpolated estimate
-#' does --- 0.0001 at \code{c(0, 3.22)} against the observed range, 0.096 at
-#' \code{c(0, 100)}, on that fit --- which is what \code{resolution} controls.
+#' Only the grid above the control is searched, because the reference is
+#' defined there. Where the grid reaches the control, the control posterior
+#' becomes the first column, so that a draw crossing within the first grid
+#' step is not lost.
 #'
 #' @param post A draws by grid \code{\link[base]{matrix}} of predicted means.
 #' @param reference A \code{\link[base]{numeric}} value, the \code{sig_val}
@@ -2234,6 +2748,8 @@ control_x <- function(object) {
 #'
 #' @return A \code{\link[base]{numeric}} vector, one value per draw, \code{NA}
 #' where the curve does not reach the reference at any tested concentration.
+#' The \code{at_control} attribute flags draws assigned to the control by
+#' this rule.
 #' @noRd
 nsec_from_posterior <- function(post, reference, x_vec, x_control, control) {
   if (length(control) != nrow(post)) {
@@ -2242,23 +2758,16 @@ nsec_from_posterior <- function(post, reference, x_vec, x_control, control) {
   }
   keep <- x_vec > x_control
   if (!any(keep)) {
-    # Both ways of producing a grid with nothing above the control: an x_range
-    # at or below the lowest observed value, and a resolution of 1, which puts
-    # the single point on it. Refused rather than left to return a vector of NA
-    # under a warning about curves that never reach the reference, or a summary
-    # computed from whichever draws needed no search. resolution = 1 is a valid
-    # request of bnec_newdata(), which is why this is refused here rather than
-    # in check_args_newdata(). See #325.
+    # Reached by an x_range at or below the control value, or by a
+    # resolution of 1. Refuse rather than return a vector of NA.
     stop("The prediction grid holds no concentration above ",
-         signif(x_control, 3), ", the lowest observed value of the predictor, ",
+         signif(x_control, 3), ", the control value of the predictor, ",
          "so there is nothing above the control to read the NSEC from. Check ",
          "x_range, and that resolution is at least 2.", call. = FALSE)
   }
   if (min(x_vec) <= x_control) {
-    # The grid reaches the control, so the search starts there: the control
-    # posterior is the prediction at x_control and becomes the first column.
-    # Dropping the points below the control instead would start the search one
-    # grid step above it and lose any draw crossing in between.
+    # The grid reaches the control, so start the search there, with the
+    # control posterior as the first column.
     x_kept <- c(x_control, x_vec[keep])
     post <- cbind(control, post[, keep, drop = FALSE])
   } else {
@@ -2268,23 +2777,69 @@ nsec_from_posterior <- function(post, reference, x_vec, x_control, control) {
     x_kept <- x_vec
   }
   below_range <- logical(nrow(post))
+  at_control <- logical(nrow(post))
   out <- vapply(seq_len(nrow(post)), function(i) {
+    y <- post[i, ]
+    val <- nsec_decreasing_crossing(y, reference, x_kept)
+    if (!is.na(val)) {
+      return(val)
+    }
     if (!is.na(control[i]) && control[i] <= reference) {
+      if (nsec_first_change_away(c(control[i], y)) &&
+          any(is.finite(y) & y > reference)) {
+        return(NA_real_)
+      }
+      at_control[i] <<- TRUE
       return(x_control)
     }
-    val <- crossing_x(post[i, ], reference, x_kept)
-    if (is.na(val) && !is.na(post[i, 1]) && post[i, 1] <= reference) {
+    if (!is.na(post[i, 1]) && post[i, 1] <= reference) {
       below_range[i] <<- TRUE
     }
-    val
+    NA_real_
   }, numeric(1))
   attr(out, "n_below_range") <- sum(below_range)
-  # The vector as well as the count. The count is what the warnings report; the
-  # vector is what a censoring record needs, because a summary has to know
-  # which draws sit at which end rather than only how many sit at each.
+  # A censoring record needs to know which draws, not only how many.
   attr(out, "below_range") <- below_range
+  attr(out, "at_control") <- at_control
   attr(out, "x_searched_from") <- x_kept[1]
   out
+}
+
+#' The first decreasing crossing of an NSEC reference
+#'
+#' @param y One predicted curve.
+#' @param reference The control-response quantile.
+#' @param x_vec The concentrations used for `y`.
+#'
+#' @return The interpolated concentration, or `NA`.
+#' @noRd
+nsec_decreasing_crossing <- function(y, reference, x_vec) {
+  d <- y - reference
+  n <- length(d)
+  if (n < 2L || is.na(reference)) {
+    return(NA_real_)
+  }
+  j <- which(is.finite(d[-n]) & is.finite(d[-1L]) &
+             d[-n] >= 0 & d[-1L] < 0)
+  if (!length(j)) {
+    return(NA_real_)
+  }
+  j <- j[1L]
+  x_vec[j] + d[j] / (d[j] - d[j + 1L]) * (x_vec[j + 1L] - x_vec[j])
+}
+
+#' Whether a curve first changes away from a decreasing effect
+#'
+#' @param y One predicted curve.
+#'
+#' @return A flag.
+#' @noRd
+nsec_first_change_away <- function(y) {
+  y <- y[is.finite(y)]
+  tolerance <- 1e-8 * max(0, abs(y))
+  step <- diff(y)
+  step <- step[abs(step) > tolerance]
+  length(step) > 0L && step[1L] > 0
 }
 
 #' Does the family have a lower bound on the response?
@@ -2294,7 +2849,7 @@ nsec_from_posterior <- function(post, reference, x_vec, x_control, control) {
 #' zero, so its theoretical asymptote is 0 under any family whose support is
 #' bounded below; under a family whose support is not, there is no bound and
 #' no denominator. Of the families \code{\link{bnec}} accepts, \code{gaussian}
-#' is the only one unbounded below. See D15 ruling 6.
+#' is the only one unbounded below.
 #'
 #' @param family A \code{\link[stats]{family}} object.
 #'
@@ -2304,71 +2859,107 @@ family_has_lower_bound <- function(family) {
   !(family$family %in% c("gaussian", "student"))
 }
 
-#' The control posterior
-#'
-#' The predicted mean at the lowest \emph{observed} concentration, per draw.
-#'
-#' Read at the lowest observed predictor value rather than at the first column
-#' of the prediction grid, so that supplying \code{x_range} -- which moves the
-#' grid and can extend it below the data -- does not change any reported
-#' estimate. See D15 ruling 2.
-#'
-#' @param object A \code{\link{bayesnecfit}}.
-#' @param newdata The prediction grid, used as the template for the columns
-#' the grid pins (trials, rate denominators).
-#' @param epred_fun A function taking a \code{newdata} and returning the
-#' posterior expectation matrix, so that a two-block fit's \code{dpar}
-#' handling reaches the control as well as the curve.
-#' @param x_at The predictor value to read the control at. Defaults to
-#' \code{NULL}, meaning this object's own lowest observed value. A
-#' \code{\link{bayesnechurdlefit}} supplies it, because its two components are
-#' fitted to different subsets --- growth to survivors only --- and the control
-#' must be the same concentration on both sides or their product is not a
-#' prediction at any one concentration.
-#'
-#' @return A \code{\link[base]{numeric}} vector, one control value per draw.
-#'
-#' @importFrom stats model.frame
-#' @noRd
-control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
+# The control row must retain grid columns such as trials and rate denominators.
+control_newdata <- function(object, newdata, x_at = NULL) {
   grid_obj <- object
   if (is_bayesnechurdlefit(grid_obj)) {
     grid_obj <- grid_obj$survival
   }
   if (inherits(grid_obj, "bayesmanecfit")) {
-    grid_obj <- suppressMessages(pull_out(grid_obj, model = names(grid_obj$mod_fits)[1]))
+    grid_obj <- grid_equation(grid_obj)
   }
   mod_dat <- model.frame(grid_obj$bayesnecformula, grid_obj$fit$data)
   x_var <- attr(mod_dat, "bnec_pop")[["x_var"]]
   control_nd <- newdata[1, , drop = FALSE]
   if (is.null(x_at)) {
-    # The same value control_x() returns. Read from grid_obj, which is already
-    # resolved here, rather than by calling control_x() and repeating the
-    # pull_out() and model.frame() this function has just done.
-    x_at <- min(grid_obj$fit$data[[x_var]])
+    x_at <- control_x(object)
   }
   control_nd[[x_var]] <- x_at
-  epred_fun(control_nd)[, 1]
+  control_nd
+}
+
+#' The posterior of the fitted control, one value per draw, read at
+#' \code{control_x()} rather than at the first grid point.
+#'
+#' @param object A \code{\link{bayesnecfit}}.
+#' @param newdata The prediction grid, used as the template for the control row.
+#' @param epred_fun A function taking a \code{newdata} and returning the
+#' posterior expectation matrix.
+#' @param x_at The concentration to read the control at. \code{NULL} means
+#' \code{control_x(object)}. A two-block fit must pass the same value for both
+#' blocks, or their product is not a prediction at one concentration.
+#'
+#' @return A \code{\link[base]{numeric}} vector, one value per draw.
+#' @noRd
+control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
+  epred_fun(control_newdata(object, newdata, x_at))[, 1]
+}
+
+curve_control_prediction <- function(object, newdata, dpar, re_formula,
+                                     x_at) {
+  control_nd <- control_newdata(object, newdata, x_at)
+  both <- plot_cached_epred(object, rbind(newdata, control_nd), dpar,
+                            re_formula)
+  # Keep the control last so grid columns retain their original order.
+  list(curve = both[, seq_len(nrow(newdata)), drop = FALSE],
+       control = both[, nrow(newdata) + 1L])
+}
+
+start_plot_epred_cache <- function(add_ecx, add_nsec) {
+  if (!add_ecx || !add_nsec ||
+      !is.null(getOption("bayesnec.plot_epred_cache"))) return(NULL)
+  cache <- new.env(parent = emptyenv())
+  cache$entries <- list()
+  cache$mode <- NULL
+  cache$dir <- tempfile("bayesnec-plot-epred-")
+  dir.create(cache$dir)
+  options(bayesnec.plot_epred_cache = cache)
+  cache
+}
+
+stop_plot_epred_cache <- function(cache) {
+  if (is.null(cache)) return(invisible(NULL))
+  options(bayesnec.plot_epred_cache = NULL)
+  unlink(cache$dir, recursive = TRUE)
+  invisible(NULL)
+}
+
+plot_cached_epred <- function(object, newdata, dpar, re_formula) {
+  cache <- getOption("bayesnec.plot_epred_cache")
+  if (!is.null(cache) && identical(cache$mode, "replay")) {
+    for (entry in cache$entries) {
+      if (identical(entry$fit, object$fit) &&
+          identical(entry$newdata, newdata) &&
+          identical(entry$dpar, dpar) &&
+          identical(entry$re_formula, re_formula)) {
+        return(readRDS(entry$path))
+      }
+    }
+  }
+  out <- joint_hurdle_epred(object, newdata, dpar, re_formula = re_formula)
+  if (!is.null(cache) && identical(cache$mode, "record")) {
+    # Keep plot blocks on disk so large fits do not retain every matrix.
+    path <- file.path(cache$dir, paste0(length(cache$entries) + 1L, ".rds"))
+    saveRDS(out, path, compress = FALSE)
+    cache$entries[[length(cache$entries) + 1L]] <- list(
+      fit = object$fit, newdata = newdata, dpar = dpar,
+      re_formula = re_formula, path = path
+    )
+  }
+  out
 }
 
 #' Bring an estimate onto the scale the predictor axis is drawn on
 #'
-#' \code{nec()}, \code{ecx()} and \code{nsec()} return values on the scale the
-#' model was fitted on, while \code{plot()} and \code{autoplot()} draw the
-#' predictor axis on the scale the concentrations were recorded on -- the
-#' prediction grid is built from the raw predictor column. Where the formula
-#' transforms the predictor those are two different scales, so an annotation
-#' drawn at the estimate's own value lands in the wrong place on the axis, with
-#' nothing reported. See #160 and #161.
+#' Where the predictor is not transformed, \code{xform} is applied as it is to
+#' the axis. Where it is, the estimate is mapped with the caller's
+#' \code{xform}, or with \code{recorded_x_map()} where that is
+#' \code{identity}. The plots take a default estimate from the estimators
+#' instead, which return it on the recorded scale already; see
+#' \code{plot_reads_recorded()}.
 #'
-#' One rule covers both cases. Where the formula does not transform the
-#' predictor the estimate is already on the recorded scale, and \code{xform}
-#' applies to it exactly as it applies to the axis. Where the formula does
-#' transform the predictor the estimate has to be inverted: with the caller's
-#' \code{xform} if one was supplied, which is what it is for, and otherwise by
-#' interpolating on the grid, whose raw and fitted values are both known. The
-#' numerical inverse is what makes the default case correct without the caller
-#' having to know that an inverse was needed.
+#' The map is applied through \code{remap_summary()}, so that a decreasing one
+#' keeps the interval in order and the censoring marks correct.
 #'
 #' @param values A \code{\link[base]{numeric}} vector on the fitted scale.
 #' @param bdat A model frame carrying the \code{bnec_pop} attribute.
@@ -2379,54 +2970,200 @@ control_posterior <- function(object, newdata, epred_fun, x_at = NULL) {
 #'
 #' @return A \code{\link[base]{numeric}} vector on the axis scale.
 #'
-#' @details \code{approx(rule = 2)} clamps an estimate outside the grid to the
-#' nearer end of it rather than returning \code{NA}. That is deliberate: the
-#' return value positions an annotation, and \code{rule = 1} would drop the
-#' annotation with nothing said, which is the failure #160 and #161 report.
-#' Drawn at the axis limit the annotation is visibly at the edge and the printed
-#' estimate beside it gives the value, so the clamp is apparent rather than
-#' silent. Every estimate here is a quantile of a posterior read off that same
-#' grid, so the case arises only where the summary is already censored.
-#'
-#' @importFrom stats approx
 #' @noRd
 to_axis_scale <- function(values, bdat, formula, x_grid_raw,
                           xform = identity) {
   if (!pop_var_is_transformed(bdat, "x_var")) {
-    return(xform(values))
+    return(remap_summary(values, xform, x_grid_raw))
   }
-  if (!identical(xform, identity)) {
-    return(xform(values))
+  if (identical(xform, identity)) {
+    tr <- inline_x_transform(list(bayesnecformula = formula))
+    if (!is.null(tr)) {
+      xform <- recorded_x_map(formula, x_grid_raw, tr)
+    }
   }
-  fitted_grid <- sub_x_transformation(x_grid_raw, formula)
-  keep <- is.finite(fitted_grid) & is.finite(x_grid_raw)
-  if (sum(keep) < 2) {
-    return(values)
+  # Detect a decreasing map on the grid of the scale the values are on.
+  remap_summary(values, xform, sub_x_transformation(x_grid_raw, formula))
+}
+
+#' Whether a map reverses the order of a grid
+#'
+#' @param map A monotone \code{\link[base]{function}}.
+#' @param grid A \code{\link[base]{numeric}} vector on the scale \code{map}
+#' takes values from.
+#'
+#' @return A \code{\link[base]{logical}} value.
+#' @noRd
+map_is_decreasing <- function(map, grid) {
+  grid <- grid[is.finite(grid)]
+  if (length(grid) < 2) {
+    return(FALSE)
   }
-  # Built from `values` rather than as a fresh rep(NA_real_, ...), so that the
-  # attributes ecx() sets travel with the estimate. bind_ecx() reads
-  # attr(ecx_vals, "ecx_val") and assigns it into a data frame, so a stripped
-  # vector made autoplot(x, add_ecx = TRUE) fail with "replacement has length
-  # zero". The two branches above return xform(values), and R's arithmetic
-  # keeps attributes, so only this branch lost them -- which made the failure
-  # specific to an inline-transformed predictor with xform left at its default,
-  # the shape vignette("example1") uses.
-  out <- values
-  out[] <- NA_real_
-  finite_v <- is.finite(values)
-  out[finite_v] <- approx(x = fitted_grid[keep], y = x_grid_raw[keep],
-                          xout = values[finite_v], rule = 2)$y
+  ends <- map(range(grid))
+  # isTRUE(): where the map gives NaN at an end, leave the order unchanged.
+  isTRUE(ends[[1]] > ends[[2]])
+}
+
+#' Put a summarised estimate on another predictor scale
+#'
+#' The counterpart, for a summary, of \code{xform_censoring()}. A summary is
+#' an estimate followed by the lower and upper limits of its interval. Under a
+#' decreasing map the limits exchange, and so do the censoring marks: a draw
+#' beyond the top of the old range lies below the foot of the new one.
+#'
+#' The direction is read from the mapped ends of the grid, not from the
+#' record's bounds, because an uncensored summary has no record but its
+#' interval must still be put in order. The summary is remapped rather than
+#' the draws, so an unmarked entry can differ by one order statistic from the
+#' estimator run with the same map.
+#'
+#' @param values A summarised estimate: the estimate, then the lower and upper
+#' limits of its interval.
+#' @param map A monotone \code{\link[base]{function}} taking \code{values} to
+#' the new scale.
+#' @param grid The prediction grid, on the scale \code{values} are on.
+#'
+#' @return \code{values} on the new scale, with the interval in order and the
+#' record remapped.
+#' @noRd
+remap_summary <- function(values, map, grid) {
+  decreasing <- map_is_decreasing(map, grid)
+  out <- map(values)
+  if (decreasing && length(out) >= 3) {
+    out[2:3] <- out[3:2]
+  }
+  # Remap the record explicitly. Left to travel through the map, it would keep
+  # the old scale's marks, or be dropped by a map that is not arithmetic.
+  cens <- remap_censored_summary(attr(values, "censored_summary"), map,
+                                 decreasing, summary_probs(values))
+  if (decreasing && !is.null(cens) && length(cens$bound) == length(out)) {
+    # A recomputed mark can fall on an entry whose value is a draw. Set every
+    # marked entry to its bound, as summarise_censored() does.
+    out[cens$bound == ">="] <- cens$upper
+    out[cens$bound == "<="] <- cens$lower
+  }
+  attr(out, "censored_summary") <- cens
+  out
+}
+
+#' The probability each entry of a summary is the quantile at
+#'
+#' Read from the names a summary is given: \code{"Estimate"} for the median
+#' of \code{estimates_summary()}, \code{"Q"} followed by a percentage from
+#' \code{clean_names()}, and a percentage followed by \code{"%"} as
+#' \code{quantile()} writes it before \code{clean_names()} is applied. The
+#' record does not keep the probabilities, and the names are the only place
+#' they survive.
+#'
+#' @param values A summarised estimate.
+#'
+#' @return A \code{\link[base]{numeric}} vector, one probability per entry, or
+#' \code{NULL} where any name is missing or of none of those forms.
+#' @noRd
+summary_probs <- function(values) {
+  nms <- names(values)
+  if (is.null(nms)) {
+    return(NULL)
+  }
+  num <- "[0-9]*\\.?[0-9]+(e[-+]?[0-9]+)?"
+  pct <- rep(NA_character_, length(nms))
+  pct[nms == "Estimate"] <- "50"
+  q_form <- grepl(paste0("^Q", num, "$"), nms)
+  pct[q_form] <- sub("^Q", "", nms[q_form])
+  pct_form <- grepl(paste0("^", num, "%$"), nms)
+  pct[pct_form] <- sub("%$", "", nms[pct_form])
+  probs <- as.numeric(pct) / 100
+  if (anyNA(probs)) {
+    return(NULL)
+  }
+  probs
+}
+
+#' The marks a censored summary gives each entry, from the counts alone
+#'
+#' Runs \code{quantile(type = 1)} over a sample holding only the ranks the
+#' record states, \code{-Inf} for each draw below the range, \code{Inf} for
+#' each above it and a finite value for the rest, so the index rule is the one
+#' \code{summarise_censored()} applied and is not rewritten here.
+#'
+#' @param n_below,n_above,n_draws \code{\link[base]{integer}} counts from the
+#' record.
+#' @param probs The probability of each entry.
+#'
+#' @return A \code{\link[base]{character}} vector of marks.
+#' @importFrom stats quantile
+#' @noRd
+marks_from_counts <- function(n_below, n_above, n_draws, probs) {
+  ranked <- c(rep(-Inf, n_below), numeric(n_draws - n_below - n_above),
+              rep(Inf, n_above))
+  q <- quantile(ranked, probs = probs, type = 1, names = FALSE)
+  out <- rep("", length(q))
+  out[q == Inf] <- ">="
+  out[q == -Inf] <- "<="
+  out
+}
+
+#' Put the censoring record of a summary on another predictor scale
+#'
+#' Applies the rule of \code{xform_censoring()} to the record
+#' \code{summarise_censored()} leaves on a summary. Under a decreasing map the
+#' two bounds exchange, and so do the counts above and below.
+#'
+#' The marks are then recomputed from the exchanged counts, not reversed in
+#' place, because a type 1 quantile is not symmetric under reflection where
+#' the number of draws times the probability is a whole number. Where the
+#' probabilities cannot be read from the names, the marks are reversed
+#' instead.
+#'
+#' @param cens The \code{"censored_summary"} attribute of a summary, or
+#' \code{NULL}.
+#' @param map A monotone \code{\link[base]{function}}.
+#' @param decreasing A \code{\link[base]{logical}} value, whether \code{map}
+#' reverses the order of the grid.
+#' @param probs The probability of each entry, from \code{summary_probs()}, or
+#' \code{NULL}.
+#'
+#' @return A record on the new scale, or \code{NULL}.
+#' @noRd
+remap_censored_summary <- function(cens, map, decreasing, probs = NULL) {
+  if (is.null(cens)) {
+    return(NULL)
+  }
+  out <- cens
+  new_upper <- map(cens$upper)
+  new_lower <- map(cens$lower)
+  if (!decreasing) {
+    out$upper <- new_upper
+    out$lower <- new_lower
+    return(out)
+  }
+  out$upper <- new_lower
+  out$lower <- new_upper
+  out$n_above <- cens$n_below
+  out$n_below <- cens$n_above
+  counts <- c(out$n_below, out$n_above, cens$n_draws)
+  if (length(probs) == length(cens$bound) && length(counts) == 3 &&
+      all(is.finite(counts)) && counts[3] >= counts[1] + counts[2]) {
+    out$bound <- marks_from_counts(out$n_below, out$n_above, cens$n_draws,
+                                   probs)
+    return(out)
+  }
+  reversed <- c(">=" = "<=", "<=" = ">=")
+  bound <- cens$bound
+  marked <- nzchar(bound)
+  bound[marked] <- reversed[bound[marked]]
+  if (length(bound) >= 3) {
+    bound[2:3] <- bound[3:2]
+  }
+  out$bound <- unname(bound)
   out
 }
 
 #' Refuse an argument that has been removed, by name
 #'
-#' \code{hormesis_def} was removed from \code{\link{ecx}}, \code{\link{nsec}}
-#' and \code{\link{ecnsec}} when the control became the reference for every
-#' equation (D15 ruling 4). All three take \code{...}, so a call still passing
-#' it would be accepted in silence and the caller would believe they had
-#' selected a reference. Named here so the message says what happened and what
-#' replaced it, rather than "unused argument" or nothing at all.
+#' \code{\link{ecx}}, \code{\link{nsec}} and \code{\link{ecnsec}} take
+#' \code{...}, so a removed argument such as \code{hormesis_def} would
+#' otherwise be accepted and ignored.
 #'
 #' @param dots \code{list(...)} from the calling method.
 #'
@@ -2435,7 +3172,7 @@ to_axis_scale <- function(values, bdat, formula, x_grid_raw,
 check_removed_args <- function(dots) {
   if ("hormesis_def" %in% names(dots)) {
     stop("hormesis_def has been removed. Every ECx, NSEC and ECNSEC is now ",
-         "measured from the control -- the predicted mean at the lowest ",
+         "measured from the control -- the predicted mean at the control ",
          "concentration -- which is what hormesis_def = \"control\" selected. ",
          "There is no longer an option to measure from the maximum of the ",
          "predicted curve. Drop the argument.", call. = FALSE)
@@ -2443,46 +3180,144 @@ check_removed_args <- function(dots) {
   invisible(NULL)
 }
 
+#' Refuse a sig_val that is not a probability strictly between 0 and 1
+#'
+#' @param sig_val The quantile of the control posterior the NSEC reference is
+#' taken at.
+#'
+#' @return \code{NULL}, invisibly. Called for the error.
+#' @noRd
+check_sig_val <- function(sig_val) {
+  if (!is.numeric(sig_val) || length(sig_val) != 1L || is.na(sig_val) ||
+      sig_val <= 0 || sig_val >= 1) {
+    stop("`sig_val` must be one number strictly between 0 and 1: the ",
+         "quantile of the control posterior that the NSEC reference is ",
+         "taken at.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Refuse arguments an estimator does not use
+#'
+#' The estimators take \code{...}, so a misspelt argument would otherwise be
+#' accepted and ignored. Call this after the checks that refuse a named
+#' argument with a message of its own.
+#'
+#' @param dots \code{list(...)} from the calling method.
+#' @param fun The name of the estimator, for the message.
+#' @param allowed Names the method reads from \code{...}.
+#'
+#' @return \code{NULL}, invisibly. Called for the error.
+#' @noRd
+check_unused_dots <- function(dots, fun, allowed = character()) {
+  if (!length(dots)) {
+    return(invisible(NULL))
+  }
+  given <- names(dots)
+  if (is.null(given)) given <- rep("", length(dots))
+  bad <- !nzchar(given) | !given %in% allowed
+  if (any(bad)) {
+    named <- unique(ifelse(nzchar(given[bad]), paste0("`", given[bad], "`"),
+                           "an unnamed argument"))
+    # The class lets a function that passes on its own ... name itself.
+    stop(structure(
+      class = c("bayesnec_unused_args", "error", "condition"),
+      list(message = paste0(fun, "() does not use ",
+                            paste(named, collapse = ", "), ". See ?", fun,
+                            " for its arguments."),
+           call = NULL, args = named)
+    ))
+  }
+  invisible(NULL)
+}
+
+#' Whether a report is the first of its kind in the current estimator call
+#'
+#' The estimators call one another for each equation and observed level. A
+#' report keyed here is made once for the outermost estimator call on the
+#' stack, and again in the next call the user makes.
+#'
+#' @param what A \code{\link[base]{character}} key naming the report.
+#'
+#' @return \code{TRUE} the first time in the call, \code{FALSE} after.
+#' @noRd
+first_in_call <- function(what) {
+  heads <- vapply(sys.calls(), function(cl) {
+    head <- cl[[1]]
+    if (is.call(head) && length(head) == 3 &&
+        as.character(head[[1]]) %in% c("::", ":::")) {
+      head <- head[[3]]
+    }
+    if (is.name(head)) as.character(head) else ""
+  }, character(1))
+  outer <- match(TRUE, heads %in% c("nec", "nsec", "ecx", "ecnsec",
+                                    "exceedance", "summary"))
+  if (is.na(outer)) {
+    return(TRUE)
+  }
+  # Mark the outermost frame with an id rather than keep the frame, which
+  # would hold the fitted object in memory after the call returns.
+  frame <- sys.frame(outer)
+  id <- get0(".bnec_call_id", envir = frame, inherits = FALSE)
+  if (is.null(id)) {
+    id <- (if (is.null(bnec_state$call_id)) 0 else bnec_state$call_id) + 1
+    bnec_state$call_id <- id
+    assign(".bnec_call_id", id, envir = frame)
+  }
+  key <- paste(what, id)
+  if (key %in% bnec_state$reported) {
+    return(FALSE)
+  }
+  bnec_state$reported <- c(utils::tail(bnec_state$reported, 49), key)
+  TRUE
+}
+
+#' Refuse the type argument of ecx() in a call to nsec()
+#'
+#' \code{nsec()} takes \code{...}, so a \code{type} copied from an
+#' \code{ecx()} call would otherwise be accepted and ignored.
+#'
+#' @param dots \code{list(...)} from the calling method.
+#'
+#' @return \code{NULL}, invisibly. Called for the error.
+#' @noRd
+check_nsec_no_type <- function(dots) {
+  if ("type" %in% names(dots)) {
+    stop("nsec() has no `type` argument. An NSEC is the concentration at ",
+         "which the fitted curve falls below the sig_val quantile of the ",
+         "control. Use ecx() for an effect of a given type.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 #' Report the draws whose estimate is not identified
 #'
-#' A no-effect or ECx estimate read off a fitted curve is \code{NA} for any draw
-#' whose curve does not reach the target anywhere in the predictor range (#39,
-#' D15 ruling 3). Those draws are dropped from the summary, so the summary is
-#' censored above the highest concentration in the prediction grid.
-#'
-#' \code{ecx()} and \code{nsec()} build such a posterior and warn as they do it,
-#' naming the target. The paths here read a posterior another function built ---
-#' \code{nec()} reads what \code{expand_nec()} wrote at fit time, and the
-#' \code{\link{bayesnechurdlefit}} methods summarise a vector they have just
-#' assembled --- so without this the censoring would be reported once, when the
-#' fit was constructed, and then not again by any later call that reports a
-#' number derived from it.
+#' A no-effect or ECx estimate has no value for any draw whose curve does not
+#' reach the target within the predictor range, so its summary is censored.
+#' \code{ecx()} and \code{nsec()} warn as they build such a posterior. This
+#' reports it for a path that summarises a posterior built elsewhere, such as
+#' \code{nec()}, which reads what \code{expand_nec()} stored at fit time.
 #'
 #' @param values A \code{\link[base]{numeric}} vector of per-draw estimates.
 #' @param estimate A \code{\link[base]{character}} label naming the quantity.
 #' @param range_label A \code{\link[base]{character}} naming what the two
-#' bounds are the ends of. The default is right wherever the bounds come from
-#' the grid the estimate was read on. Where \code{extrapolate} has replaced
-#' them the bound is the limit the caller named and is somewhere the prediction
-#' range does not reach, so calling it the end of that range would state the
-#' wrong number twice over.
+#' bounds are the ends of. Where \code{extrapolate} has replaced the bounds
+#' they are not the ends of the prediction range, and the caller must say
+#' what they are.
 #'
 #' @return \code{NULL}, invisibly. Called for the warning.
 #' @noRd
 warn_censored_draws <- function(values, estimate = "estimate", n_below = 0,
                                x_from = NULL, cens = attr(values, "censored"),
                                range_label = "prediction range") {
-  # Classed, so that a method which reports its own censoring can muffle the
-  # reports of the calls it makes internally without also muffling anything
-  # else they raise. nec.bayesnechurdlefit() summarises what nec() returned for
-  # each component, so an unclassed warning would be printed once per component
-  # and once for the combination, saying the same thing three times.
+  # Classed, so that a method reporting its own censoring can muffle these
+  # reports from its internal calls and nothing else they raise.
   raise <- function(msg) {
     warning(structure(class = c("bayesnec_censored", "warning", "condition"),
                       list(message = msg, call = NULL)))
   }
   if (is.null(cens)) {
-    # No record: the counts and the wording the release used.
+    # Without a record, report from the count of NA draws.
     n_missing <- sum(is.na(values)) - n_below
     if (n_missing > 0) {
       raise(paste0("The ", estimate, " is not identified for ", n_missing,
@@ -2499,19 +3334,10 @@ warn_censored_draws <- function(values, estimate = "estimate", n_below = 0,
     }
     return(invisible(NULL))
   }
-  # With a record, each report is keyed on the end of the REPORTED scale the
-  # draws lie beyond, taken from the same two fields print_censoring_note()
-  # reads. Keying it on the geometry the search saw -- one set whose curve
-  # never reached the target, one whose curve had already passed it -- put the
-  # two reporters in contradiction wherever a decreasing crf() or xform had
-  # swapped the ends, so that a warning said "censored above" over a note
-  # saying "lie below" about the same draws.
-  #
-  # An NA the record accounts for at neither end could not be computed at all:
-  # an all-NA prediction row, or a posterior a caller has edited. It is
-  # reported on its own rather than folded into one of the two ends, and it is
-  # left out of the denominator, so that every fraction stated here is over the
-  # same sample as the one print_censoring_note() states.
+  # Key each report on the end of the reported scale the draws lie beyond,
+  # read from the same fields as print_censoring_note(), so that the two agree
+  # after a decreasing crf() or xform. An NA the record does not explain is
+  # reported on its own and left out of the denominator, as there.
   unexplained <- is.na(values) & !cens$above & !cens$below
   n_draws <- length(values) - sum(unexplained)
   if (sum(cens$above) > 0) {
@@ -2585,27 +3411,31 @@ ne_label <- function(object) {
 #' \code{plot()} and \code{autoplot()} annotate an EC10. For a gaussian response
 #' they annotate the control-to-minimum span, \code{type = "range"}, rather than
 #' the control-to-zero one: 0 is not a meaningful floor for a response that can
-#' go negative, and an equation with no \code{bot} parameter has no finite
+#' go negative, and a declining equation with no \code{bot} has no finite
 #' asymptote to measure towards under that family either, so \code{"relative"}
 #' is refused for it.
 #'
 #' A \code{type} named by the caller always wins.
 #'
-#' Written once because the two methods had drifted apart: \code{plot()} asked
-#' for the span, under its 2.1.3 name, while \code{ggbnec_data()} took the
-#' \code{ecx()} default, so the same gaussian fit was annotated with two
-#' different quantities depending on which method drew it.
-#'
 #' @param object A \code{\link{bnecfit}}.
 #' @param family The response family name.
 #' @param dots The calling method's \code{list(...)}, forwarded to
 #' \code{\link{ecx}}.
+#' @param xform The caller's predictor transform, or \code{identity} for a
+#' fitted axis.
 #'
 #' @return The \code{\link{ecx}} return value.
 #' @noRd
-plot_ecx <- function(object, family, dots = list()) {
+plot_ecx <- function(object, family, dots = list(), xform = identity) {
+  cache <- getOption("bayesnec.plot_epred_cache")
+  if (!is.null(cache)) {
+    old_mode <- cache$mode
+    cache$mode <- "record"
+    on.exit(cache$mode <- old_mode, add = TRUE)
+  }
   if (!("type" %in% names(dots)) && identical(family, "gaussian")) {
     dots$type <- "range"
   }
-  do.call(ecx, c(list(object), dots))
+  x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
+  do.call(ecx, c(list(object), dots, list(xform = xform, x_scale = x_scale)))
 }

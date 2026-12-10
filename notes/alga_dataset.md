@@ -4,8 +4,10 @@ Supersedes `dataset_usage_plan.md` (2026-08-06), which was written around the
 `beta_ub` family and is wrong in its central claim. Written 2026-08-10.
 
 `alga` ships (`data/alga.rda`), is documented (`man/alga.Rd`) and is built by
-`data-raw/alga.R` from files in the git-ignored `ignore/alga_examples/`. Nothing
-in the package currently uses it. It exists for the `example7` rewrite — see the
+`data-raw/alga.R` from files in the git-ignored `ignore/alga_examples/`. At
+On `predev` at `2a9e6162`, `vignette("example7")` loads it for its case study, `example1`
+describes a fit to one of its cells, and `tests/testthat/test-inits_functions.R`
+uses one of its series as test data. It was built for the `example7` rewrite — see the
 plan on [#189](https://github.com/open-AIMS/bayesnec/pull/189#issuecomment-5235587110).
 
 ## The design
@@ -131,8 +133,9 @@ data exclude.** `beta_ub` was closed on this basis ([#187](https://github.com/op
 The `example7` rewrite: a growth-data case study covering the endpoint definition,
 not flooring negatives, not normalising to the control mean or observed maximum,
 model choice, and a demonstration of the dispersion sub-model. Structure is in the
-[#189 plan comment](https://github.com/open-AIMS/bayesnec/pull/189#issuecomment-5235587110);
-it is blocked on #191.
+[#189 plan comment](https://github.com/open-AIMS/bayesnec/pull/189#issuecomment-5235587110).
+It waited on #191, which PR #192 closed on 2026-08-14, and the rewrite merged
+as PR #243 (#193) on 2026-09-15.
 
 Note `ecx(type = "absolute")` is algebraically `ErCx`, since TG 201 defines
 `%I_r = (µ_C − µ_T)/µ_C`. `type = "relative"` is **not** the ecotoxicological

@@ -1,35 +1,53 @@
-# Internals supporting the disp() term, which lets a family's dispersion
-# parameter vary rather than being held constant across the whole curve.
+# Internals for the disp() term, which lets a family's dispersion parameter
+# vary rather than stay constant across the curve.
 #
 # Two routes, told apart by what disp() is given:
 #
-#   disp(~x)        route (A) -- an ordinary brms distributional formula on the
-#                   predictor. Descriptive: "noise is larger at high dose".
-#   disp("power")   route (B) -- a variance function of the FITTED MEAN. A
-#                   statement about the measurement process rather than about
-#                   the dose axis.
+#   disp(~x)        route (A): an ordinary brms distributional formula on the
+#                   predictor, such as "noise is larger at high dose".
+#   disp("power")   route (B): a variance function of the mean curve. Under
+#                   ogl() the mean it reads is the curve before the group's
+#                   deviation; see disp_curve().
 #
-# The two are near-observationally equivalent for a monotone curve, since mu is
-# then a monotone function of x. They separate under hormesis, or where a
-# design revisits the same mu.
-#
-# Route (B) needs the curve expression written out a second time inside the
-# dispersion formula, because mu is not in scope for another distributional
-# parameter's formula in brms. Only the source is duplicated, not the fitted
-# quantity: the curve parameters are shared, being declared once for the whole
-# formula. bayesnec owns every curve expression in sysdata, so what is awkward
-# by hand is mechanical here -- the same argument that make_hu_block() rests on.
+# Route (B) writes the curve expression a second time inside the dispersion
+# formula, because brms does not put mu in scope for the formula of another
+# distributional parameter. Only the source is duplicated: the curve
+# parameters are declared once and shared by both formulas.
 
-#' Does this family have a free dispersion parameter?
+#' The family whose dispersion parameter a disp() term models
 #'
 #' @param family Either a \code{\link[stats]{family}} object or a family tag.
 #'
-#' @return A \code{\link[base]{logical}}.
+#' @details For a joint two-block family this is the family of the positive
+#' block: \code{Gamma} for \code{hurdle_gamma}, \code{beta} for
+#' \code{zero_inflated_beta}, and the count family for the count hurdles. The
+#' \code{hu} or \code{zi} block is a probability and has no dispersion
+#' parameter. The mapping is read from \code{hurdle_mu_fams}, so that the
+#' family of each positive block is stated in one place.
+#'
+#' The tag is read through \code{canonical_fam_tag()}, because a family taken
+#' from a fit records Gamma as \code{gamma}.
+#' @return A \code{\link[base]{character}} string, the family tag.
+#'
+#' @noRd
+disp_family_tag <- function(family) {
+  fam_tag <- canonical_fam_tag(family)
+  if (is_hurdle_family(fam_tag)) {
+    return(unname(hurdle_mu_fams[[fam_tag]]))
+  }
+  fam_tag
+}
+
+#' Whether a family has a free dispersion parameter
+#'
+#' @param family Either a \code{\link[stats]{family}} object or a family tag.
+#'
+#' @return A \code{\link[base]{logical}}. For a joint two-block family, whether
+#' its positive block has one; see \code{disp_family_tag()}.
 #'
 #' @noRd
 has_disp_par <- function(family) {
-  fam_tag <- if (inherits(family, "family")) family$family else family
-  isTRUE(fam_tag %in% names(disp_dpars))
+  isTRUE(disp_family_tag(family) %in% names(disp_dpars))
 }
 
 #' Name brms gives the dispersion parameter for this family
@@ -37,15 +55,17 @@ has_disp_par <- function(family) {
 #' @param family Either a \code{\link[stats]{family}} object or a family tag.
 #'
 #' @return A \code{\link[base]{character}} string, or \code{NULL} where the
-#' family has no free dispersion parameter.
+#' family has no free dispersion parameter. For a joint two-block family it is
+#' the positive block's parameter, which \pkg{brms} names as it does for the
+#' single-block family: \code{shape} for \code{hurdle_gamma} and
+#' \code{hurdle_negbinomial}, \code{phi} for \code{zero_inflated_beta}.
 #'
 #' @noRd
 disp_dpar <- function(family) {
-  fam_tag <- if (inherits(family, "family")) family$family else family
-  if (!has_disp_par(fam_tag)) {
+  if (!has_disp_par(family)) {
     return(NULL)
   }
-  unname(disp_dpars[[fam_tag]])
+  unname(disp_dpars[[disp_family_tag(family)]])
 }
 
 #' Extract the disp() specification from a bayesnec formula
@@ -80,11 +100,18 @@ parse_disp_term <- function(formula) {
     silent = TRUE
   )
   if (inherits(arg, "try-error")) {
-    stop("Could not parse the disp() term \"", disp_str, "\". A sub-model",
-         " combining a function call with another term, as in",
-         " disp(~s(x) + group), cannot currently be written inline. Compute",
-         " the term in your data first and pass it as a plain variable.",
-         call. = FALSE)
+    # Quote the term as written, not the fragment the split left.
+    full <- deparse1(rhs(formula))
+    start <- regexpr("disp(", full, fixed = TRUE)
+    chars <- strsplit(substring(full, start), "")[[1]]
+    depth <- cumsum((chars == "(") - (chars == ")"))
+    close <- which(depth == 0 & cumsum(chars == "(") > 0)[1]
+    written <- substring(full, start, start + close - 1)
+    stop("Could not parse the disp() term \"", written, "\". Inside disp() a",
+         " function call followed by another term, as in disp(~s(x) + group),",
+         " cannot currently be written inline. Write the call last, as in",
+         " disp(~group + s(x)), or compute the term in your data first and",
+         " pass it as a plain variable.", call. = FALSE)
   }
   if (inherits(arg, "formula") || identical(as.character(arg)[1], "~")) {
     # A one-sided formula, e.g. disp(~x): route (A). Kept as text and rebuilt
@@ -92,10 +119,9 @@ parse_disp_term <- function(formula) {
     # brms to interpret.
     list(route = "A", value = deparse1(as.formula(arg)[[2]]))
   } else {
-    # Resolved in the formula's own environment, so that a variance function
-    # name held in a variable is looked up where the user wrote it rather than
-    # in this frame, whose lexical parent is the package namespace. The same
-    # defect as the crf() model set. See #319.
+    # Evaluate in the formula's own environment, so that a variance function
+    # name held in a variable is found where the user wrote it, not in the
+    # package namespace.
     list(route = "B", value = eval(arg, envir = formula_env(formula)))
   }
 }
@@ -111,22 +137,25 @@ parse_disp_term <- function(formula) {
 #'
 #' @noRd
 check_disp_spec <- function(spec, family, response = NULL) {
-  fam_tag <- if (inherits(family, "family")) family$family else family
-  if (is_hurdle_family(fam_tag)) {
-    stop("A disp() term is not currently supported for the two-block family ",
-         fam_tag, ". Its dispersion parameter belongs to the response block",
-         " alone, and coupling a variance function to one block of a joint fit",
-         " needs a decision about the other that has not been made. Fit the",
-         " response block on its own with bnec_hurdle() if you need this.",
-         call. = FALSE)
+  # A family taken from a fit records Gamma as gamma.
+  fam_tag <- canonical_fam_tag(family)
+  # A two-block family takes the term on its positive block's dispersion
+  # parameter; disp_family_tag() gives the checks below that block's family.
+  #
+  # hurdle_poisson has its own message so that the remedy names
+  # hurdle_negbinomial, where the general message below names negbinomial.
+  if (identical(fam_tag, "hurdle_poisson")) {
+    stop("Family hurdle_poisson has no free dispersion parameter, so there is",
+         " nothing for disp() to model: the variance of its positive counts is",
+         " a deterministic function of their mean. Over-dispersion in the",
+         " positive counts is modelled by family = \"hurdle_negbinomial\",",
+         " whose shape parameter disp() can model.", call. = FALSE)
   }
   if (fam_tag %in% c("zero_inflated_poisson", "zero_inflated_negbinomial")) {
-    # Refused before the has_disp_par() check below, whose message ("no free
-    # dispersion parameter") would be wrong for zero_inflated_negbinomial, which
-    # does have a shape. The reason is different: the parameter belongs to the
-    # count component of a mixture, and what a variance function on it means for
-    # the observed response -- which is a mixture, not that component -- has not
-    # been worked out. See #104.
+    # Refuse before the has_disp_par() check, whose message would be wrong for
+    # zero_inflated_negbinomial, which has a shape. The shape belongs to the
+    # count component of a mixture, so a variance function on it does not
+    # describe the dispersion of the response.
     stop("A disp() term is not currently supported for the zero-inflated count",
          " family ", fam_tag, ". Its dispersion parameter describes the count",
          " component alone, while the response is a mixture of that component",
@@ -144,15 +173,10 @@ check_disp_spec <- function(spec, family, response = NULL) {
          " diagnostic that applies to these families.", call. = FALSE)
   }
   if (spec$route == "B") {
-    # A variance function of the fitted mean is built by substituting the
-    # model's own curve expression into the form. That expression is the linear
-    # predictor on the LINK scale, so it is the mean only under an identity
-    # link. bnec() assigns identity unless the caller wrote a link argument, or
-    # supplied a family it could not read intent from (#256), so this fires on
-    # those two routes. The failure it refuses is silent: under an inverse link
-    # the block computes
-    # log(1/mu) = -log(mu) and the slope is estimated with the wrong sign,
-    # converging cleanly and excluding zero. Refuse rather than fit that.
+    # The curve substituted into the form is the linear predictor on the link
+    # scale, so it is the mean only under an identity link. bnec() assigns
+    # identity unless the caller chose a link. Under an inverse link the slope
+    # is estimated with the wrong sign, and the fit still converges cleanly.
     link <- if (inherits(family, "family")) family$link else "identity"
     if (!identical(link, "identity")) {
       stop("A variance function of the fitted mean needs the mean modelled on",
@@ -177,18 +201,21 @@ check_disp_spec <- function(spec, family, response = NULL) {
            call. = FALSE)
     }
     vf <- disp_functions[[spec$value]]
-    if (!fam_tag %in% vf$families) {
+    # Read against the positive block's family for a two-block family, so that
+    # hurdle_gamma takes the forms Gamma takes and zero_inflated_beta those of
+    # beta, "twosided" included.
+    if (!disp_family_tag(fam_tag) %in% vf$families) {
+      # The list names the two-block families that take the form as well,
+      # found through the family of their positive block.
+      two_block <- names(hurdle_mu_fams)[hurdle_mu_fams %in% vf$families]
       stop("Variance function \"", spec$value, "\" is not valid for the ",
            fam_tag, " family. It applies to: ",
-           paste0(vf$families, collapse = ", "), ".", call. = FALSE)
+           paste0(c(vf$families, two_block), collapse = ", "), ".",
+           call. = FALSE)
     }
-    # Every implemented form takes log(mu), so a fitted mean reaching zero is
-    # undefined rather than merely awkward. Only the gaussian family can put mu
-    # at or below zero: Gamma and negbinomial are positive by construction, and
-    # the beta families live on (0, 1). Testing the response is a proxy for
-    # testing the fitted curve -- a strictly positive response can still be
-    # fitted with a negative lower asymptote -- so this catches the common case
-    # and Stan reports the rest at initialisation.
+    # Forms marked positive_mu take log(mu); loglinear does not. For gaussian,
+    # the response is only a proxy: a fitted curve can cross zero even on a
+    # positive response, which Stan reports at initialisation.
     if (isTRUE(vf$positive_mu) && identical(fam_tag, "gaussian") &&
           !is.null(response) && any(response <= 0, na.rm = TRUE)) {
       stop("Variance function \"", spec$value, "\" takes log(mu), but your",
@@ -203,6 +230,55 @@ check_disp_spec <- function(spec, family, response = NULL) {
     }
   }
   invisible(NULL)
+}
+
+#' The response a disp() term is checked and centred against
+#'
+#' @param data A model frame with the \code{bnec_pop} attribute, as built
+#' by \code{model.frame()} on a \code{\link{bayesnecformula}}.
+#' @param family Either a \code{\link[stats]{family}} object or a family tag.
+#' @param rate_var The \code{rate()} denominator, or \code{NULL}. Defaults to
+#' the one read from \code{data}; \code{wrangle_model_formula()} passes the
+#' read it has already made for its own family check.
+#'
+#' @details The centring constant stands in for a typical fitted mean, so it
+#' is computed on the scale of that mean rather than of the recorded response.
+#' Under the identity link bnec() assigns, brms writes a rate() denominator
+#' multiplicatively, so the mean of a negbinomial fit is a rate, and the mean
+#' of a beta_binomial fit is a proportion of its trials. These are the
+#' divisions fit_bayesnec() makes before building priors. They are made here,
+#' on the formula-building path, so that bnec() and make_brmsformula() build
+#' the same literal.
+#'
+#' A two-block family models the dispersion of its positive block, so only the
+#' positive responses are returned. \code{bnec_hurdle()} gives its growth
+#' component the same response, so a joint fit and \code{bnec_hurdle()} fit
+#' the same variance function.
+#'
+#' \code{wrangle_model_formula()} and the check \code{\link{bnec}} makes before
+#' its model loop both call this, so that the early refusal is the one the
+#' loop would raise.
+#'
+#' @return A \code{\link[base]{numeric}} vector.
+#'
+#' @noRd
+disp_response <- function(data, family,
+                          rate_var = retrieve_var(data, "rate_var")) {
+  y <- retrieve_var(data, "y_var")
+  fam_tag <- if (inherits(family, "family")) family$family else family
+  if (fam_tag %in% c("binomial", "beta_binomial")) {
+    trials <- retrieve_var(data, "trials_var")
+    if (!is.null(trials)) {
+      y <- y / trials
+    }
+  }
+  if (!is.null(rate_var)) {
+    y <- y / rate_var
+  }
+  if (is_hurdle_family(fam_tag)) {
+    y <- y[which(y > 0)]
+  }
+  y
 }
 
 #' Non-linear parameter names introduced by a disp() specification
@@ -228,12 +304,11 @@ disp_pars <- function(spec) {
 #' @return A named \code{\link[base]{numeric}} vector of the constants the
 #' form's expression refers to, or an empty one where it needs none.
 #'
-#' @details The reference is a summary of the RESPONSE standing in for a typical
-#' fitted mean. It only has to be near the data for the centring to do its job,
-#' so a robust summary is preferred to an exact one: the median for the linear
-#' form, and the geometric median for the log forms, which is the median on the
-#' scale the covariate is actually measured on. Both are computed once from the
-#' data and baked into the formula as literals.
+#' @details The reference is a summary of the response standing in for a
+#' typical fitted mean. It only has to be near the data for the centring to
+#' work, so a robust summary is used: the median for the linear form, and the
+#' geometric median for the log forms. Both are computed once from the data
+#' and written into the formula as literals.
 #'
 #' @importFrom stats median
 #'
@@ -252,10 +327,8 @@ disp_centre <- function(spec, response) {
     return(c(REF = signif(median(y), 6)))
   }
   pos <- y[y > 0]
-  # An all-non-positive response cannot reach a log form at all, and
-  # check_disp_spec() has already refused that case for gaussian. Falling back
-  # to 0 (i.e. no centring) keeps this total for the families that cannot get
-  # here rather than erroring twice for the same reason.
+  # check_disp_spec() has already refused a non-positive response where it
+  # matters, so fall back to 0, no centring, rather than raise a second error.
   logref <- if (length(pos)) signif(median(log(pos)), 6) else 0
   out <- c(LOGREF = logref)
   if (grepl("@LOG1MREF@", vf$expr, fixed = TRUE)) {
@@ -271,39 +344,460 @@ disp_centre <- function(spec, response) {
 #' @param spec The output of \code{\link{parse_disp_term}}.
 #' @param family An object of class \code{\link[stats]{family}}.
 #' @param response A \code{\link[base]{numeric}} vector.
+#' @param predictor A \code{\link[base]{numeric}} vector aligned with
+#' \code{response}, or \code{NULL}. Read only for the centre the
+#' \code{"regularizing"} set takes from the replicates.
+#' @param prior_type One of \code{"uninformative"} or \code{"regularizing"}.
+#' @param priors The \code{\link[brms]{brmsprior}} the fit will use, or
+#' \code{NULL}. Read only for the bounds it declares on each slope.
+#' @param rate_response Whether the response was divided by a \code{rate()}
+#' denominator before reaching this function.
+#' @param truncated_response Whether the count likelihood is conditioned on
+#' a positive response by the internal hurdle-growth truncation.
 #'
 #' @return A named \code{\link[base]{list}} of one-dimensional arrays, suitable
 #' for appending to a chain's init list, or an empty list for route (A).
 #'
-#' @details Every slope starts at zero, which is the constant-dispersion model.
-#' This is not cosmetic tidiness: the sign of a slope is tied to the direction
-#' of the mean curve, so a chain that Stan starts in the mirror-image basin
-#' converges to a solution with the curve and the slope both inverted. Leaving
-#' these to Stan's default draw produced an R-hat of 1.85 on the loglinear
-#' regression test, with one chain reporting a slope of the wrong sign. Starting
-#' from the null lets the data choose the direction once, rather than once per
-#' chain.
+#' @details Every slope starts at the mean of its own default prior, truncated
+#' to the bounds of the prior in force and to one prior scale either side of
+#' the prior's centre (\code{slope_start()}). For an unbounded slope that is the
+#' centre of the prior: zero, the constant-dispersion model, or the replicate
+#' slope under the \code{"regularizing"} set. Do not leave these to Stan's
+#' default draw. The sign of a slope is tied to the direction of the mean
+#' curve, so a chain started in the mirror-image basin converges with the
+#' curve and the slope both inverted. One start for every chain lets the data
+#' choose the direction once.
+#'
+#' A bounded slope cannot start at a bound, such as zero for \code{c1} of
+#' \code{"power"}, because Stan maps it to the unconstrained scale through a
+#' logit, which is infinite there. The mean of the truncated prior is strictly
+#' inside any interval of positive width.
+#'
+#' The bounds are read from \code{priors}, so that a slope with a user-supplied
+#' prior starts inside the bounds that prior declares. Without a row for the
+#' slope the default bounds apply.
 #'
 #' @importFrom stats sd
 #'
 #' @noRd
-disp_inits <- function(spec, family, response) {
+disp_inits <- function(spec, family, response, predictor = NULL,
+                       prior_type = "uninformative", priors = NULL,
+                       rate_response = FALSE, truncated_response = FALSE) {
   pars <- disp_pars(spec)
   if (length(pars) == 0) {
     return(list())
   }
-  fam_tag <- if (inherits(family, "family")) family$family else family
-  # the same centres define_disp_prior() uses, so the chains start at the
-  # middle of their own priors rather than somewhere else
+  # Use the centres define_disp_prior() uses, so each chain starts at the
+  # middle of its own prior.
+  c0 <- disp_intercept_centre(family, response)
+  # Build a two-block family's slope priors from its positive block, as
+  # define_prior() does for define_disp_prior(). Do not apply
+  # response_link_scale() here: it is the identity for every family with a
+  # bound or a replicate centre on its slope, and for a beta family it would
+  # rescale a response at a bound, which only the c0 prior reads.
+  slope_y <- response
+  slope_x <- predictor
+  if (is_hurdle_family(family)) {
+    keep <- which(response > 0)
+    slope_y <- response[keep]
+    slope_x <- if (is.null(predictor)) NULL else predictor[keep]
+    # A count hurdle's positive block is zero-truncated. Match define_prior()
+    # so that the chain starts at the centre of the prior.
+    truncated_response <- truncated_response || is_count_hurdle(family)
+  }
+  slopes <- disp_slope_priors(spec, family, slope_y, slope_x,
+                              prior_type = prior_type,
+                              rate_response = rate_response,
+                              truncated_response = truncated_response)
+  out <- lapply(pars, function(p) {
+    if (identical(p, "c0")) {
+      return(as.array(c0))
+    }
+    s <- slopes[[p]]
+    bounds <- prior_in_force_bounds(priors, p, c(s$lb, s$ub))
+    as.array(slope_start(s$centre, s$scale, bounds[1], bounds[2]))
+  })
+  names(out) <- paste0("b_", pars)
+  out
+}
+
+#' The initial value of one dispersion slope
+#'
+#' @param centre,scale The location and scale of the slope's normal prior.
+#' @param lb,ub The bounds of the prior in force, \code{NA} where absent.
+#'
+#' @details The mean of the prior truncated to its bounds and to one
+#' \code{scale} either side of \code{centre}, so that widening a bound does not
+#' move the start: \code{c1} of a \code{Gamma} fit starts at 0.92 whether its
+#' upper bound is 2 or 4. A start further from the centre can put a chain where
+#' the probability of a left-censored observation underflows to zero, and Stan
+#' then refuses the start. Where the window and the bounds do not overlap, the
+#' bounds alone apply.
+#'
+#' @return A \code{\link[base]{numeric}} of length 1, strictly inside the
+#' bounds.
+#'
+#' @noRd
+slope_start <- function(centre, scale, lb, ub) {
+  lb <- if (is.na(lb)) -Inf else lb
+  ub <- if (is.na(ub)) Inf else ub
+  if (!is.finite(lb) && !is.finite(ub)) {
+    return(centre)
+  }
+  lo <- max(lb, centre - scale)
+  hi <- min(ub, centre + scale)
+  if (!(lo < hi)) {
+    lo <- lb
+    hi <- ub
+  }
+  truncated_normal_mean(centre, scale, lo, hi)
+}
+
+#' The bounds a prior declares on one non-linear parameter
+#'
+#' @param priors A \code{\link[brms]{brmsprior}}, or \code{NULL}.
+#' @param nlpar The name of the non-linear parameter.
+#' @param default A \code{\link[base]{numeric}} vector of length 2, the lower
+#' and upper bound to return where \code{priors} has no row for
+#' \code{nlpar}.
+#'
+#' @details A row whose bound is \code{NA} or \code{""} is unbounded on that
+#' side, which is how \code{define_prior()} and a fitted object record an
+#' absent bound respectively; see \code{blank_bounds_to_na()}.
+#'
+#' @return A \code{\link[base]{numeric}} vector of length 2, \code{NA} where
+#' unbounded.
+#'
+#' @noRd
+prior_in_force_bounds <- function(priors, nlpar, default) {
+  if (is.null(priors) || nrow(priors) == 0) {
+    return(default)
+  }
+  pr <- as.data.frame(priors)
+  row <- pr[pr$class == "b" & pr$nlpar == nlpar & !nzchar(pr$coef), ,
+            drop = FALSE]
+  if (nrow(row) == 0) {
+    return(default)
+  }
+  read <- function(v) suppressWarnings(as.numeric(as.character(v[[1]])))
+  c(read(row$lb), read(row$ub))
+}
+
+#' The mean of a normal distribution truncated to an interval
+#'
+#' @param mean,sd The location and scale of the normal distribution.
+#' @param lb,ub The bounds, \code{NA} or infinite where absent.
+#'
+#' @details Returns \code{mean} where neither bound is finite, so that an
+#' unbounded slope starts at the centre of its prior. Where the interval is far
+#' in a tail of the normal, both terms of the closed-form ratio underflow to
+#' zero and the ratio is not finite. The midpoint of the interval is returned
+#' then, or a point one \code{sd} inside a single finite bound.
+#'
+#' @return A \code{\link[base]{numeric}} of length 1, strictly inside the
+#' interval.
+#'
+#' @importFrom stats pnorm dnorm
+#'
+#' @noRd
+truncated_normal_mean <- function(mean, sd, lb, ub) {
+  lb <- if (is.na(lb)) -Inf else lb
+  ub <- if (is.na(ub)) Inf else ub
+  if (!is.finite(lb) && !is.finite(ub)) {
+    return(mean)
+  }
+  a <- (lb - mean) / sd
+  b <- (ub - mean) / sd
+  out <- mean + sd * (dnorm(a) - dnorm(b)) / (pnorm(b) - pnorm(a))
+  if (is.finite(out) && out > lb && out < ub) {
+    return(out)
+  }
+  if (is.finite(lb) && is.finite(ub)) {
+    (lb + ub) / 2
+  } else if (is.finite(lb)) {
+    lb + sd
+  } else {
+    ub - sd
+  }
+}
+
+#' The range of the exponent of a variance function
+#'
+#' @param spec The output of \code{\link{parse_disp_term}}.
+#' @param family An object of class \code{\link[stats]{family}} or a family
+#' tag.
+#'
+#' @details The bounds on \code{c1} of the scale-free forms, by family. Each
+#' allows a variance proportional to \code{mean^b} with \code{b} from -2 to 2,
+#' from a standard deviation inversely proportional to the mean to a constant
+#' coefficient of variation, except \code{negbinomial}, whose \code{b} runs
+#' from 1 to 2. The dispersion parameter is proportional to
+#' \code{mu^c1}, and each family maps that onto the variance through its own
+#' mean-variance relationship:
+#'
+#' \itemize{
+#'   \item \code{Gamma}: the variance is \code{mu^2 / shape}, proportional to
+#'     \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 4.
+#'   \item \code{gaussian}: the variance is \code{sigma^2}, proportional to
+#'     \code{mu^(2 c1)}, so \code{c1} runs from -1 to 1.
+#'   \item \code{negbinomial}: the overdispersion term is \code{mu^2 / shape},
+#'     proportional to \code{mu^(2 - c1)}, so \code{c1} runs from 0 to 1.
+#'     Above 1 that term would grow more slowly than the Poisson part, and the
+#'     curve can then leave the counts with the overdispersion absorbing the
+#'     misfit.
+#'   \item \code{beta} and \code{beta_binomial}: unbounded, because the
+#'     variance already falls at both ends through \code{mu (1 - mu)}.
+#' }
+#'
+#' Keep the end at \code{b = 2}. Beyond it the coefficient of variation rises
+#' with the mean, and the posterior often has a second mode there, with the
+#' curve far from the data and a dispersion small enough to fit low
+#' observations.
+#'
+#' \code{"loglinear"} is unbounded, because its slope is in units of
+#' 1 / response. A two-block family takes the range of its positive block's
+#' family through \code{disp_family_tag()}.
+#'
+#' The bounds are hard bounds, written as \code{lb} and \code{ub} on the prior
+#' row, so that a posterior piling up at a bound shows that the data disagree
+#' with the range.
+#'
+#' @return A named \code{\link[base]{numeric}} vector, \code{lb} and
+#' \code{ub}, with \code{NA} where unbounded.
+#'
+#' @noRd
+disp_slope_bounds <- function(spec, family) {
+  unbounded <- c(lb = NA_real_, ub = NA_real_)
+  if (is.null(spec) || spec$route != "B" ||
+        !isTRUE(disp_functions[[spec$value]]$scale_free)) {
+    return(unbounded)
+  }
+  switch(disp_family_tag(family),
+         Gamma = c(lb = 0, ub = 4),
+         gaussian = c(lb = -1, ub = 1),
+         negbinomial = c(lb = 0, ub = 1),
+         unbounded)
+}
+
+#' The exponent of a variance function read from the replicates
+#'
+#' @param family An object of class \code{\link[stats]{family}} or a family
+#' tag.
+#' @param predictor A \code{\link[base]{numeric}} vector, the predictor.
+#' @param response A \code{\link[base]{numeric}} vector aligned with
+#' \code{predictor}, on the scale of \code{mu}.
+#'
+#' @details The observations at one predictor value share one mean, so their
+#' spread estimates the variance at that mean without a fitted curve. The
+#' slope of each family's dispersion statistic on the log of the group mean
+#' then estimates \code{c1} under \code{"power"}:
+#'
+#' \itemize{
+#'   \item \code{Gamma}: \code{log(mean^2 / var)}, the log of the shape;
+#'   \item \code{gaussian}: \code{log(var) / 2}, the log of \code{sigma};
+#'   \item \code{negbinomial}: \code{log(mean^2 / (var - mean))}, the shape
+#'     implied by the overdispersion term.
+#' }
+#'
+#' A group enters where it holds at least two observations, its mean is
+#' positive and its statistic is finite. A negative binomial group with a
+#' variance at or below its mean has no statistic. Each group is weighted by
+#' \code{n - 1}, because the sampling variance of the log of a sample variance
+#' is close to \code{2 / (n - 1)}. Three groups are needed, so that there is a
+#' residual to show whether a power law describes them at all.
+#'
+#' The groups are the distinct predictor values, pooled over any group-level
+#' term, so their spread includes the variation between groups. A censored
+#' response enters at its recorded value. A non-integer negative binomial
+#' response has no statistic. The caller also excludes a response divided by
+#' a \code{rate()} denominator, and positive-only counts from a zero-truncated
+#' negative binomial likelihood.
+#'
+#' @return A \code{\link[base]{numeric}} of length 1, \code{NA} where the
+#' design has too few replicated groups or the family has no statistic.
+#'
+#' @importFrom stats var
+#'
+#' @noRd
+disp_replicate_slope <- function(family, predictor, response) {
+  fam_tag <- disp_family_tag(family)
+  if (!fam_tag %in% c("Gamma", "gaussian", "negbinomial") ||
+        is.null(predictor) || length(predictor) != length(response)) {
+    return(NA_real_)
+  }
+  ok <- is.finite(predictor) & is.finite(response)
+  y <- response[ok]
+  if (identical(fam_tag, "negbinomial") &&
+        any(abs(y - round(y)) > sqrt(.Machine$double.eps))) {
+    return(NA_real_)
+  }
+  # Split as replicated_group_means() splits, by the distinct values of the
+  # predictor, so that a group here is a group there.
+  groups <- split(y, factor(predictor[ok]))
+  groups <- groups[lengths(groups) > 1]
+  if (length(groups) < 3) {
+    return(NA_real_)
+  }
+  m <- vapply(groups, mean, numeric(1), USE.NAMES = FALSE)
+  v <- vapply(groups, var, numeric(1), USE.NAMES = FALSE)
+  w <- lengths(groups) - 1
+  stat <- suppressWarnings(switch(fam_tag,
+    Gamma = log(m^2 / v),
+    gaussian = log(v) / 2,
+    negbinomial = log(m^2 / (v - m))
+  ))
+  keep <- m > 0 & is.finite(stat)
+  if (sum(keep) < 3) {
+    return(NA_real_)
+  }
+  lx <- log(m[keep])
+  ly <- stat[keep]
+  w <- w[keep]
+  dx <- lx - sum(w * lx) / sum(w)
+  if (sum(w * dx^2) <= 0) {
+    return(NA_real_)
+  }
+  out <- sum(w * dx * ly) / sum(w * dx^2)
+  if (is.finite(out)) out else NA_real_
+}
+
+#' The priors on the slopes of a variance function
+#'
+#' @param spec The output of \code{\link{parse_disp_term}}, route (B).
+#' @param family An object of class \code{\link[stats]{family}} or a family
+#' tag; for a two-block family, the positive block's family or the two-block
+#' tag.
+#' @param response A \code{\link[base]{numeric}} vector, on the scale of
+#' \code{mu}; for a two-block family, the positive responses.
+#' @param predictor A \code{\link[base]{numeric}} vector aligned with
+#' \code{response}, or \code{NULL}.
+#' @param prior_type One of \code{"uninformative"} or \code{"regularizing"}.
+#' @param rate_response Whether the response was divided by a \code{rate()}
+#' denominator. The negative binomial statistic needs count-scale variance.
+#' @param truncated_response Whether the count likelihood is zero-truncated.
+#' The ordinary negative binomial variance formula does not apply to the
+#' positive-only sample.
+#'
+#' @details One statement of each slope's prior, read by
+#' \code{define_disp_prior()} for the prior rows and by \code{disp_inits()} for
+#' the initial values, so that a chain starts inside the bounds its own prior
+#' declares.
+#'
+#' Every slope is \code{normal(centre, scale)}. The scale is 2 for a slope on
+#' \code{log(mu)} and \code{2 / sd(response)} for a slope on \code{mu}.
+#' \code{c1} of a scale-free form takes the bounds \code{disp_slope_bounds()}
+#' gives its family, and \code{c2} of \code{"twosided"} takes none.
+#'
+#' The centre is zero, the family's own mean-variance relationship, except
+#' under \code{prior_type = "regularizing"} on a bounded \code{c1}. There it is
+#' the slope \code{disp_replicate_slope()} reads from the replicates, clamped
+#' into the bounds and rounded to four significant figures, or zero where that
+#' slope cannot be read. The default \code{"uninformative"} set does not read
+#' the replicates, so they enter its fit once, through the likelihood.
+#'
+#' @return A named \code{\link[base]{list}}, one element per slope parameter,
+#' each a list with elements \code{prior} (a \pkg{brms} prior string),
+#' \code{centre}, \code{scale}, \code{lb} and \code{ub}.
+#'
+#' @importFrom stats sd
+#'
+#' @noRd
+disp_slope_priors <- function(spec, family, response, predictor = NULL,
+                              prior_type = "uninformative",
+                              rate_response = FALSE,
+                              truncated_response = FALSE) {
+  vf <- disp_functions[[spec$value]]
+  slopes <- setdiff(vf$pars, "c0")
+  # A slope on log(mu) is dimensionless, so a fixed scale means the same thing
+  # for any response. A slope on mu has units of 1 / response, so its scale is
+  # divided by the spread of the response.
+  scale <- if (isTRUE(vf$scale_free)) 2 else signif(2 / sd(response), 4)
+  bounds <- disp_slope_bounds(spec, family)
+  out <- lapply(slopes, function(p) {
+    lb <- ub <- NA_real_
+    centre <- 0
+    if (identical(p, "c1")) {
+      lb <- bounds[["lb"]]
+      ub <- bounds[["ub"]]
+      # The centre comes from the same observations as the likelihood. Keep the
+      # scale at 2 rather than narrow it, because a slope through a few
+      # replicated groups is uncertain by a large fraction of the range.
+      # A negbinomial rate() response needs the exposure to separate the
+      # Poisson variance from overdispersion, and truncation changes the mean
+      # and variance of positive-only counts, so neither takes this centre.
+      if (identical(prior_type, "regularizing") && is.finite(lb) &&
+            is.finite(ub) &&
+            !((rate_response || truncated_response) &&
+                disp_family_tag(family) == "negbinomial")) {
+        slope <- disp_replicate_slope(family, predictor, response)
+        if (is.finite(slope)) {
+          centre <- signif(min(max(slope, lb), ub), 4)
+        }
+      }
+    }
+    list(prior = paste0("normal(", centre, ", ", scale, ")"),
+         centre = centre, scale = scale, lb = lb, ub = ub)
+  })
+  names(out) <- slopes
+  out
+}
+
+#' Priors for a dispersion parameter modelled on the log scale
+#'
+#' @param response A \code{\link[base]{numeric}} vector, on the link scale.
+#'
+#' @details One statement of where a family's dispersion parameter sits once
+#' brms has put it behind a log link, keyed by family tag. It is read by
+#' \code{define_disp_prior()} for the \code{c0} intercept of a variance
+#' function and by \code{\link{add_level_defaults}} for the per-level
+#' coefficients of a joint refit. Both are the log of the dispersion parameter
+#' at a typical response.
+#'
+#' @return A named \code{\link[base]{character}} vector of prior strings.
+#'
+#' @importFrom stats sd
+#'
+#' @noRd
+disp_intercept_priors <- function(response) {
+  c(
+    gaussian = paste0("normal(", round(log(sd(response)), 3), ", 2)"),
+    # shape is an inverse dispersion for both of these: a CV of 0.1 to 0.5 puts
+    # a Gamma shape between about 4 and 100, i.e. 1.4 to 4.6 on the log scale.
+    Gamma = "normal(2, 2)",
+    negbinomial = "normal(2, 2)",
+    # phi likewise, on the wider scale the PAM fits needed.
+    beta = "normal(4, 3)",
+    beta_binomial = "normal(4, 3)"
+  )
+}
+
+#' The log-scale centre of a family's dispersion parameter
+#'
+#' @param family An object of class \code{\link[stats]{family}} or a family
+#' tag.
+#' @param response A \code{\link[base]{numeric}} vector.
+#'
+#' @details The location of the corresponding entry in
+#' \code{\link{disp_intercept_priors}}, as a number, so that a chain starts at
+#' the middle of its own prior. \code{\link{disp_inits}} and
+#' \code{\link{add_level_defaults}} both read it.
+#'
+#' @return A \code{\link[base]{numeric}} of length one, finite.
+#'
+#' @importFrom stats sd
+#'
+#' @noRd
+disp_intercept_centre <- function(family, response) {
+  # Use the positive block's family for a two-block family. The two-block tag
+  # would fall through to 0, a shape of 1, against a c0 prior centred on 2.
+  fam_tag <- disp_family_tag(family)
   c0 <- switch(fam_tag,
     gaussian = log(sd(response[is.finite(response)])),
     Gamma = 2, negbinomial = 2, beta = 4, beta_binomial = 4, 0)
   if (!is.finite(c0)) {
     c0 <- 0
   }
-  out <- lapply(pars, function(p) as.array(if (identical(p, "c0")) c0 else 0))
-  names(out) <- paste0("b_", pars)
-  out
+  c0
 }
 
 #' Build the dispersion sub-model for a bayesnec equation
@@ -318,20 +812,16 @@ disp_inits <- function(spec, family, response) {
 #' the fit's own predictor name. Defaults to \code{NULL}, which rebuilds it
 #' from the \code{bf_<model>} template.
 #'
-#' @details \strong{The curve is taken from the formula being built, not from
-#' the template}, whenever the caller supplies it. \code{\link{add_formula_glef}}
-#' rewrites the main expression where a group-level deviation is applied
-#' multiplicatively --- \code{bot} becomes \code{bnecbot} (#294), and the whole
-#' curve becomes \code{bnecmu} under \code{ogl()} (#257) --- and rebuilding from
-#' the template discards that, so route (B) modelled the dispersion as a
-#' function of a mean the fit was not using. \code{\link{wrangle_model_formula}}
-#' already adds the dispersion block last for exactly this reason; the rebuild
-#' was what stopped that having any effect.
+#' @details The curve is taken from the formula being built whenever the
+#' caller supplies it, not rebuilt from the template.
+#' \code{\link{disp_curve}} reads it after the group-level blocks are built,
+#' keeping parameter-level deviations such as \code{bnecbot} but excluding
+#' the \code{ogl()} deviation. Rebuilding from the template would discard
+#' those parameter-level effects. \code{\link{wrangle_model_formula}} therefore
+#' adds the dispersion block after the group-level blocks.
 #'
-#' The template remains the fallback for the direct callers in
-#' \code{tests/testthat/test-disp_model.R}, which have no assembled formula to
-#' read a curve from and are testing the variance function rather than the
-#' grouping.
+#' The template is the fallback for direct callers in the tests, which have no
+#' assembled formula to read a curve from.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{nlf} (the block's
 #' formula) and, for route (B), \code{lf} (the parameter formula).
@@ -342,10 +832,9 @@ disp_inits <- function(spec, family, response) {
 make_disp_block <- function(model, spec, dpar, x_var, response = NULL,
                             curve = NULL) {
   if (spec$route == "A") {
-    # The environment is not set here. brms resolves a distributional sub-model
-    # against the top-level brmsformula, not against this one, so
-    # wrangle_model_formula() sets it there instead; measured on
-    # disp(~cent(x)) with cent() defined by the caller. See #319.
+    # Do not set the environment here. brms resolves a distributional
+    # sub-model against the top-level brmsformula, so wrangle_model_formula()
+    # sets it there.
     return(list(nlf = as.formula(paste0(dpar, " ~ ", spec$value)), lf = NULL))
   }
   vf <- disp_functions[[spec$value]]
@@ -384,10 +873,12 @@ make_disp_block <- function(model, spec, dpar, x_var, response = NULL,
 add_disp_block <- function(brms_bf, model, spec, family, x_var,
                            response = NULL) {
   dpar <- disp_dpar(family)
-  # The curve as it now stands, which is the one the fit uses. See
-  # make_disp_block() for what rebuilding it from the template discarded.
+  # Route A does not use the curve. For route B read the assembled curve before
+  # any ogl() deviation. Rebuilding from the template would discard
+  # parameter-level group terms; see make_disp_block().
+  curve <- if (spec$route == "B") disp_curve(brms_bf) else NULL
   db <- make_disp_block(model, spec, dpar, x_var, response,
-                        curve = deparse1(brms_bf$formula[[3]]))
+                        curve = curve)
   if (spec$route == "A") {
     # lf() rather than nlf(): the right-hand side is an ordinary linear
     # predictor in the data, so brms should apply its usual design-matrix
@@ -395,4 +886,300 @@ add_disp_block <- function(brms_bf, model, spec, family, x_var,
     return(brms_bf + lf(db$nlf))
   }
   brms_bf + nlf(db$nlf) + lf(db$lf)
+}
+
+#' A variance function's form with the curve and its constants left open
+#'
+#' @param vf An element of \code{disp_functions}.
+#'
+#' @details \code{@MU@} becomes \code{(.bnec_mu)} and each constant
+#' \code{@NAME@} becomes \code{.bnec_NAME}. Each placeholder matches whatever
+#' expression the fitted formula has in its place.
+#'
+#' @return A \code{\link[base]{call}}.
+#'
+#' @noRd
+disp_form_template <- function(vf) {
+  txt <- gsub("@MU@", "(.bnec_mu)", vf$expr, fixed = TRUE)
+  str2lang(gsub("@([A-Z0-9]+)@", ".bnec_\\1", txt))
+}
+
+#' The centring constants written into a fitted variance function
+#'
+#' @param rhs The right-hand side of a fitted dispersion formula, or
+#' \code{NULL}.
+#' @param vf An element of \code{disp_functions}.
+#'
+#' @return A named \code{\link[base]{numeric}} vector of the constants, named
+#' as in \code{vf$expr} without the \code{@} signs, or \code{NULL} where
+#' \code{rhs} does not have the form of \code{vf}.
+#'
+#' @noRd
+disp_fitted_centre <- function(rhs, vf) {
+  found <- list()
+  match_form <- function(t, e) {
+    if (is.name(t) && startsWith(as.character(t), ".bnec_")) {
+      found[[as.character(t)]] <<- e
+      return(TRUE)
+    }
+    if (!is.call(t)) {
+      return(identical(t, e))
+    }
+    is.call(e) && length(e) == length(t) &&
+      all(vapply(seq_along(t), function(i) match_form(t[[i]], e[[i]]),
+                 logical(1)))
+  }
+  if (is.null(rhs) || !match_form(disp_form_template(vf), rhs)) {
+    return(NULL)
+  }
+  consts <- setdiff(names(found), ".bnec_mu")
+  centre <- vapply(found[consts], function(e) eval(e, baseenv()), numeric(1))
+  names(centre) <- sub("^\\.bnec_", "", consts)
+  centre
+}
+
+#' The dispersion parameter a variance function gives at a stated mean
+#'
+#' @param fit A \code{\link[brms]{brmsfit}} whose formula has a route (B)
+#' \code{disp()} term.
+#' @param spec The output of \code{\link{parse_disp_term}}, route (B).
+#' @param mu A \code{\link[base]{numeric}} vector of means on the response
+#' scale, one per posterior draw, or of length one.
+#'
+#' @details No row of a prediction grid reaches a mean such as \code{bot}, so
+#' the function evaluates the sub-model itself, draw by draw. It reads the
+#' centring constants from the fitted formula, because recomputing them needs
+#' the response exactly as \code{wrangle_model_formula()} saw it. It takes the
+#' inverse link from \code{brmsfamily("negbinomial")}, whose mean accepts every
+#' link \pkg{brms} allows on the shape.
+#'
+#' @return A \code{\link[base]{list}} with elements \code{value}, the
+#' dispersion parameter, one per draw; \code{pars}, the draws of each
+#' parameter of the form; \code{centre}, the constants; and \code{link}, the
+#' name of the shape's link function.
+#'
+#' @importFrom brms as_draws_df brmsfamily
+#'
+#' @noRd
+disp_at_mean <- function(fit, spec, mu) {
+  vf <- disp_functions[[spec$value]]
+  dpar <- disp_dpar(fit$family)
+  template <- disp_form_template(vf)
+  centre <- disp_fitted_centre(fit$formula$pforms[[dpar]][[3]], vf)
+  if (is.null(centre)) {
+    stop("The ", dpar, " formula of this fit does not have the form of",
+         " disp(\"", spec$value, "\"), so the sub-model cannot be evaluated",
+         " at a stated mean.", call. = FALSE)
+  }
+  consts <- paste0(".bnec_", names(centre))
+  vars <- paste0("b_", vf$pars, "_Intercept")
+  drws <- as_draws_df(fit, variable = vars)
+  pars <- lapply(vars, function(v) as.numeric(drws[[v]]))
+  names(pars) <- vf$pars
+  env <- c(pars, list(.bnec_mu = mu), as.list(stats::setNames(centre, consts)))
+  eta <- eval(template, env, baseenv())
+  link <- fit$family[[paste0("link_", dpar)]]
+  list(value = brmsfamily("negbinomial", link = link)$linkinv(eta),
+       pars = pars, centre = centre, link = link)
+}
+
+#' The curve used by a disp() variance function
+#'
+#' @param brms_bf An object of class \code{\link[brms]{brmsformula}}, with every
+#' group-level block already added.
+#'
+#' @details The curve before an \code{ogl()} deviation is applied. Under the
+#' multiplicative form that is the intermediate \code{bnecmu}; under the
+#' additive form, \code{ogl + <curve>}, it is the right-hand side without its
+#' leading \code{ogl}. A parameter-level deviation, \code{(bot | g)} or
+#' \code{pgl(g)}, is part of the curve and is kept.
+#'
+#' Do not read the fitted mean after \code{ogl()}. One deviation would then set
+#' both the mean and the spread of its group. Where the variance rises more
+#' slowly than the mean, a deviation that lowers a group's mean far below its
+#' data also shrinks the Gamma shape until those data are likely again. That
+#' is a second optimum, and chains reach it during warmup. The family's
+#' observation variance still depends on the fitted mean: for a Gamma response
+#' it is the squared fitted mean divided by the shape.
+#'
+#' A joint refit applies its level terms after the dispersion block, so they
+#' leave \code{bnecmu} and the leading \code{ogl} as they are.
+#'
+#' @return A \code{\link[base]{character}} string.
+#'
+#' @noRd
+disp_curve <- function(brms_bf) {
+  if ("bnecmu" %in% names(brms_bf$pforms)) {
+    return("bnecmu")
+  }
+  rhs_txt <- deparse1(brms_bf$formula[[3]])
+  if (!is.null(brms_bf$pforms$ogl)) {
+    # add_formula_glef() prefixes the curve with "ogl + ". A curve with several
+    # sums is left-associated after parsing, so inspect the deparsed prefix.
+    # Refuse a changed structure instead of silently including ogl in disp().
+    if (!startsWith(rhs_txt, "ogl + ")) {
+      stop("The additive ogl() curve must start with ogl +.", call. = FALSE)
+    }
+    rhs_txt <- sub("^ogl \\+ ", "", rhs_txt)
+  }
+  rhs_txt
+}
+
+#' The columns a disp(~...) sub-model names other than the predictor
+#'
+#' @param formula An object of class \code{\link{bayesnecformula}}.
+#' @param x_var The predictor's column names. Defaults to the variables of the
+#' \code{crf()} term.
+#'
+#' @details \pkg{brms} evaluates every distributional parameter when it
+#' predicts, so a column that a \code{disp(~z)} term names must be on every
+#' prediction grid, the expected value included, although the mean does not
+#' involve it. Every reader of that set calls this function. A variance
+#' function, \code{disp("power")}, names no column, and a term on the
+#' predictor alone, \code{disp(~log(x))}, names none other than it.
+#'
+#' @return A \code{\link[base]{character}} vector, empty where there is no such
+#' column.
+#'
+#' @noRd
+disp_covariates <- function(formula, x_var = all.vars(crf_x_call(formula))) {
+  if (is.null(formula)) {
+    return(character(0))
+  }
+  spec <- parse_disp_term(formula)
+  if (is.null(spec) || !identical(spec$route, "A")) {
+    return(character(0))
+  }
+  setdiff(all.vars(str2lang(spec$value)), x_var)
+}
+
+#' The value a disp(~...) column takes on a prediction grid
+#'
+#' @param x The column, as the fitted data hold it.
+#'
+#' @details The first level of a factor, and the median of a numeric column. A
+#' character or logical column takes the first of its sorted values, which is
+#' the level \code{\link[base]{factor}} would put first and so the reference
+#' level \pkg{brms} codes it against. The value cannot change a quantity read
+#' from the mean, because no family a \code{disp(~...)} column is fitted for
+#' has a mean that involves the dispersion parameter. Where the mean does
+#' involve it, \code{check_disp_count_truncation()} refuses the column. For a
+#' predicted reading the value is a placeholder, which the prediction methods
+#' replace; see \code{disp_marginal_draws()}.
+#'
+#' @return A vector of length one, of the class of \code{x}; a factor keeps
+#' every level of \code{x}, because \pkg{brms} builds the design matrix
+#' against the levels the fit was given.
+#'
+#' @importFrom stats median
+#'
+#' @noRd
+disp_fixed_value <- function(x) {
+  if (is.factor(x)) {
+    return(factor(levels(x)[1], levels = levels(x), ordered = is.ordered(x)))
+  }
+  if (is.character(x) || is.logical(x)) {
+    return(sort(unique(x))[1])
+  }
+  median(x)
+}
+
+#' Write and mark the disp(~...) columns of a prediction grid
+#'
+#' @param newdata The grid, holding the predictor and any column the grid sets
+#' itself.
+#' @param data The data the fit was made from, \code{fit$data}.
+#' @param formula An object of class \code{\link{bayesnecformula}}.
+#' @param x_var The predictor's column names.
+#'
+#' @details A column the grid already holds is left as it is: the trials or
+#' \code{rate()} denominator, pinned at 1, and the level factor of a joint
+#' refit. Each added column is named in the attribute
+#' \code{"bnec_disp_placeholders"}, which tells the prediction methods that its
+#' value is a placeholder rather than one a user chose. A fit without such a
+#' column gets no added column and no attribute.
+#'
+#' @return \code{newdata}, with the columns added and marked.
+#'
+#' @noRd
+add_disp_placeholders <- function(newdata, data, formula,
+                                  x_var = all.vars(crf_x_call(formula))) {
+  columns <- setdiff(disp_covariates(formula, x_var), names(newdata))
+  if (length(columns) == 0) {
+    return(newdata)
+  }
+  for (v in columns) {
+    newdata[[v]] <- disp_fixed_value(data[[v]])
+  }
+  attr(newdata, "bnec_disp_placeholders") <- union(
+    attr(newdata, "bnec_disp_placeholders"), columns
+  )
+  newdata
+}
+
+#' Does the reported mean of this fit depend on the negative binomial shape?
+#'
+#' @param formula An object of class \code{\link{bayesnecformula}}.
+#' @param family A \code{\link[stats]{family}} object. A family tag is enough
+#' for \code{hurdle_negbinomial}, but gives \code{FALSE} for a
+#' \code{negbinomial} growth component.
+#'
+#' @details True for the joint \code{hurdle_negbinomial} and for a
+#' \code{negbinomial} growth component of \code{bnec_hurdle()}. Their
+#' positive-count curve, and the joint family's combined curve, are built from
+#' the zero-truncated mean, which depends on the shape.
+#'
+#' @return A \code{\link[base]{logical}}.
+#'
+#' @noRd
+shape_in_reported_mean <- function(formula, family) {
+  fam_tag <- canonical_fam_tag(family)
+  if (identical(fam_tag, "hurdle_negbinomial")) {
+    return(TRUE)
+  }
+  identical(fam_tag, "negbinomial") && inherits(family, "family") &&
+    is_factorised_count_formula(formula, family)
+}
+
+#' Refuse a disp(~...) column on a zero-truncated negative binomial count
+#'
+#' @param formula An object of class \code{\link{bayesnecformula}}.
+#' @param family \code{"negbinomial"}, the default, for a growth component of
+#' \code{bnec_hurdle()}, or \code{"hurdle_negbinomial"}, as a family or its
+#' tag. It changes only the message.
+#'
+#' @details On the routes \code{shape_in_reported_mean()} names, a shape
+#' modelled on a column other than the predictor would make the reported curve
+#' depend on the value a prediction grid gives that column. \code{disp(~x)}
+#' and a variance function are accepted.
+#'
+#' @return \code{invisible(NULL)}, called for its side effect.
+#'
+#' @noRd
+check_disp_count_truncation <- function(formula, family = "negbinomial") {
+  columns <- disp_covariates(formula)
+  if (length(columns) == 0) {
+    return(invisible(NULL))
+  }
+  curve <- if (identical(canonical_fam_tag(family), "hurdle_negbinomial")) {
+    paste0(" on the two-block family hurdle_negbinomial. Its positive-count",
+           " curve, dpar = \"mu\", is the mean of the zero-truncated counts,",
+           " mu / (1 - (shape / (mu + shape))^shape), and its combined curve",
+           " is that mean multiplied by 1 - hu, so both depend on the shape",
+           " parameter.")
+  } else {
+    paste0(" on a negbinomial growth component of bnec_hurdle(). That",
+           " component's curve is the mean of the zero-truncated counts,",
+           " mu / (1 - (shape / (mu + shape))^shape), which depends on the",
+           " shape parameter.")
+  }
+  stop("A disp() term naming ", paste0("\"", columns, "\"", collapse = ", "),
+       " cannot be fitted", curve, " With the shape modelled on ",
+       if (length(columns) == 1) "a column" else "columns",
+       " other than the predictor, the curve and every estimate read from it",
+       " would depend on the value given to ",
+       if (length(columns) == 1) "that column" else "those columns",
+       " when predicting. A disp() term on the predictor, such as disp(~",
+       all.vars(crf_x_call(formula))[1], "), or a variance function, such",
+       " as disp(\"power\"), can be fitted.", call. = FALSE)
 }

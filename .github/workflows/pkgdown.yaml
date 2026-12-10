@@ -1,12 +1,27 @@
-# `predev` is the staging branch the #386 programme merges into while it is
-# under review; it is in both lists so that a pull request into it is checked
-# by the same set as one into `dev`. Remove both entries when `predev` is
-# merged and retired, or this workflow keeps naming a branch that is gone.
+# Only `master` and `dev` publish: `master` to the root, which always shows the
+# CRAN release, and `dev` to /dev/. `predev` is listed for pull requests only,
+# so that a pull request into it builds the site; a push to it publishes nothing.
+#
+# The ignored paths match R-CMD-check.yaml; pkgdown reads none of them.
 on:
   push:
-    branches: [master, dev, predev]
+    branches: [master, dev]
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'hpc/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
   pull_request:
     branches: [master, dev, predev]
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'hpc/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
   workflow_dispatch:
 
 name: pkgdown
@@ -23,6 +38,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # The branch, not the version number, decides where the site is written.
+      PKGDOWN_DEV_MODE: ${{ github.ref_name == 'master' && 'release' || 'devel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,13 +58,11 @@ jobs:
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
-      # `clean: false` is what lets the two sites coexist. A build from `master`
-      # writes docs/ at the root and leaves docs/dev/ untouched; a build from
-      # `dev` writes only docs/dev/ (see `development: mode: auto` in
-      # _pkgdown.yml) and leaves the root untouched. Turning cleaning on would
-      # make whichever branch published last delete the other one.
+      # `clean: false` lets the two sites coexist: a build from `master` writes
+      # the root and leaves dev/ alone, and a build from `dev` writes only dev/.
+      # With cleaning on, whichever branch published last deletes the other site.
       - name: Deploy to GitHub pages 🚀
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (github.ref_name == 'master' || github.ref_name == 'dev')
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           clean: false

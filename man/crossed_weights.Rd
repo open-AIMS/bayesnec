@@ -28,5 +28,18 @@ two fits alone.
 Note this identity is specific to pseudo-BMA. Stacking optimises a different
 objective whose solution is not generally an outer product; obtaining stacked
 crossed weights requires building the full pointwise matrix and is not done
-here.
+here. A fit whose two blocks are both model sets weighted by another method
+is therefore refused. Where one block is a single equation, the table is the
+other block's own weights, and is returned under any method.
+}
+\examples{
+\dontrun{
+library(bayesnec)
+data(nec_data)
+# code a few individuals as having died
+nec_data$y[nec_data$x > 2.5] <- 0
+fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data)
+crossed_weights(fit)
+}
+
 }

@@ -1,7 +1,5 @@
-# The selection itself is tested on a fabricated weights table rather than on a
-# fitted set: pull_out() rebuilds the weighted quantities of the object it
-# returns and takes seconds to do it, and none of the tie, the empty and the
-# non-finite cases can be produced by a real fit anyway.
+# Fabricated weights isolate ties, empty tables and non-finite weights
+# without rebuilding fitted quantities through pull_out().
 mod_stats_frame <- function(model, wi) {
   data.frame(model = model, waic = seq_along(model), wi = wi)
 }
@@ -53,7 +51,7 @@ test_that("a bayesmanecfit yields its best-weighted model as a bayesnecfit", {
   expect_s3_class(best, "bayesnecfit")
   expect_equal(best$model, "nec4param")
   # Identical to naming the model by hand, which is the block this replaces.
-  expect_equal(best, nec4param)
+  expect_equal(best, suppressMessages(pull_out(manec_example, "nec4param")))
 })
 
 test_that("a bayesnecfit is returned unchanged, naming the model it holds", {
@@ -62,7 +60,7 @@ test_that("a bayesnecfit is returned unchanged, naming the model it holds", {
     expect_message("holds the single model nec4param")
 })
 
-test_that("arguments other than the object are refused before anything else", {
+test_that("arguments other than the object are refused before selection", {
   # Refused rather than ignored: honoured on the bayesmanecfit branch and
   # ignored on the bayesnecfit branch, they would make the returned object
   # depend on the class the caller was told not to test for.
@@ -75,7 +73,7 @@ test_that("arguments other than the object are refused before anything else", {
   expect_error(pull_best(manec_example, model = "ecx4param"),
                "`model` cannot be passed here")
   expect_error(pull_best(manec_example, 50), "takes the object and nothing")
-  # Before dispatch, so an unusable object is not what gets reported first.
+  # The default method refuses unused arguments before checking the class.
   expect_error(pull_best(list(a = 1), resolution = 50),
                "takes the object and nothing")
   # And before the selection is reported.
@@ -83,32 +81,24 @@ test_that("arguments other than the object are refused before anything else", {
                         silent = TRUE))
 })
 
-test_that("classes other than the three fitted ones are refused", {
-  expect_error(pull_best(list(a = 1)), "applies to an object of class")
-  expect_error(pull_best(manec_example$mod_stats), "applies to an object")
+test_that("objects outside the supported fit classes are refused", {
+  expect_error(pull_best(list(a = 1)), "applies to a fit of class")
+  expect_error(pull_best(manec_example$mod_stats), "applies to a fit of class")
 })
 
 test_that("a hurdle fit selects within each component", {
-  # Both components are model sets, and the survival set is weighted the other
-  # way round, so each has to be selected from on its own to land where it
-  # does. A component left untouched would still be a bayesmanecfit. Built by
-  # hand from the stored fits: the only elements pull_best() reads are the two
-  # components, and fitting a hurdle pair would take minutes.
+  # Hand-build hurdle components from stored fits and reverse survival
+  # weights to require independent selection. This tests component dispatch
+  # without fitting a new hurdle pair.
   flipped <- manec_example
-  # `wi[]` rather than `wi`: assigning the vector whole would strip the
-  # pseudobma_bb_weights class and the `method` attribute pull_out() reads, and
-  # the fixture would then exercise its unknown-method path rather than the one
-  # a fitted object takes.
+  # Assign wi[] to preserve the pseudobma_bb_weights class and method
+  # attribute, so pull_out() follows the fitted-object weighting path.
   flipped$mod_stats$wi[] <- rev(as.numeric(flipped$mod_stats$wi))
   hurdle <- structure(list(growth = manec_example, survival = flipped,
                            y_var = "y"),
                       class = c("bayesnechurdlefit", "bnecfit"))
-  # The labels are what tells the two components' reports apart, so they are
-  # asserted on the call that is made anyway rather than by calling twice.
-  # capture_messages() rather than nested expect_message() calls: the latter
-  # returns the condition it matched rather than the value of the expression,
-  # so the fit would have to be bound by an assignment written inside the
-  # expectations.
+  # Capture labelled component messages while preserving the returned fit.
+  # Nested expect_message() returns matched conditions, not the fit value.
   msgs <- capture_messages(out <- pull_best(hurdle))
   expect_match(msgs, "Growth component:", all = FALSE)
   expect_match(msgs, "Survival component:", all = FALSE)

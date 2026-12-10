@@ -62,20 +62,30 @@ print.necsummary <- function(x, ...) {
   cat("Object of class bayesnecfit containing the", x$model,
       "model\n\n", sep = " ")
   print(x$brmssummary)
+  # Absent from a necsummary stored before the count was recorded.
+  if (!is.null(x$divergences)) {
+    cat("\nDivergent transitions after warmup: ", x$divergences, "\n", sep = "")
+  }
   cat("\n\n")
   if (x$is_ecx) {
     cat("NB: Model", x$model, "is an ECx model, thus",
         "the NEC estimate is an\n", "   NSEC surrogate.\n", sep = " ")
+  } else if (identical(x$ne_type, "NSEC")) {
+    cat("NB: The nec parameter of ", x$model, " marks where its decline\n",
+        "    term starts. The no-effect estimate is the NSEC read off the\n",
+        "    fitted curve; curve_params() returns the nec parameter.\n",
+        sep = "")
   } else if (identical(x$ne_type, "N(S)EC")) {
-    # Reachable only for a two-block fit whose blocks carry different equation
-    # types, e.g. a threshold response block with a smooth survival block.
-    cat("NB: The two blocks of this fit use a threshold model on one and a\n",
-        "   smooth model on the other, so the combined estimate is a\n",
-        "   combination of a NEC and a NSEC.\n", sep = "")
+    # Reachable only for a two-block fit where one block samples its NEC and
+    # the other uses a smooth or hormesis threshold equation.
+    cat("NB: One block of this fit samples a NEC and the other is read off\n",
+        "    its curve, so the combined estimate is a combination of a NEC\n",
+        "    and an NSEC.\n", sep = "")
   }
   print_mat(x$nec_vals)
   print_censoring_note(attr(x$nec_vals, "censored_summary"),
                        rownames(x$nec_vals)[1])
+  print_nec_prior_boundary(attr(x$nec_vals, "prior_bound_summary"), x$model)
   if (!is.null(x$ecs)) {
     cat("\n\n")
     for (i in seq_along(x$ecs)) {
@@ -89,6 +99,14 @@ print.necsummary <- function(x, ...) {
   print_mat(x$bayesr2)
   cat("\n\n")
   print_failed_models(x$failed_models)
+  print_version(x$bnec_version)
+  div_bad <- divergent_models(x)
+  if (length(div_bad) > 0) {
+    warning(divergence_message(div_bad, x$divergence_cutoff,
+                               x$divergence_draws),
+            "\nConsider refitting with a larger adapt_delta, passed to bnec()",
+            " as control = list(adapt_delta = ...).\n")
+  }
   invisible(x)
 }
 
@@ -108,20 +126,22 @@ print.manecsummary <- function(x, ...) {
   cat(x$family$family, "\n")
   cat(x$family$links, "\n")
   cat("\n")
-  cat("Number of posterior draws per model: ", x$sample_size)
+  cat("Number of draws in model average: ", x$sample_size)
   cat("\n\n")
-  cat("Model weights (Method: ", x$mod_weights_method, "):\n", sep = "")
+  cat("Model weights (Method: ", x$mod_weights_method,
+      leave_out_label(x$mod_weights_leave_out), "):\n", sep = "")
   print_mat(x$mod_weights)
   cat("\n\n")
   neclab <- rownames(x$nec_vals)
   cat("Summary of weighted", neclab, "posterior estimates:\n", sep = " ")
   if (neclab == "N(S)EC") {
-    cat("NB: Model set contains a combination of ECx and NEC\n",
-        "    models, and is therefore a model averaged\n",
-        "    combination of NEC and NSEC estimates.\n", sep = "")
+    cat("NB: Model set combines sampled NEC and curve-read NSEC\n",
+        "    estimates in proportion to model weight.\n", sep = "")
   }
   print_mat(x$nec_vals)
   print_censoring_note(attr(x$nec_vals, "censored_summary"), neclab)
+  print_nec_prior_boundary(attr(x$nec_vals, "prior_bound_summary"),
+                           "model-averaged")
   cat("\n\n")
   if (!is.null(x$ecs)) {
     for (i in seq_along(x$ecs)) {
@@ -133,43 +153,49 @@ print.manecsummary <- function(x, ...) {
   cat("Bayesian R2 estimates:\n")
   print_mat(x$bayesr2)
   cat("\n\n")
+  # Absent from a manecsummary stored before the count was recorded.
+  if (!is.null(x$divergences)) {
+    cat("Divergent transitions after warmup:\n")
+    print(cbind(n_divergent = x$divergences))
+    cat("\n\n")
+  }
   print_failed_models(x$failed_models)
-  # One block covering both axes rather than two independent warnings, per D5
-  # of #148: the sampler question (did this model converge) and the fit
-  # question (does it reproduce the control) feed the same decision about which
-  # candidates belong in the averaged set, so they are read together.
-  #
-  # which() rather than logical indexing on both axes: the issue lists are
-  # FALSE-by-construction now, but a manecsummary stored by an older version
-  # can still carry an NA, and an NA index yields an element named NA --
-  # printing "- NA" as though a model called NA had failed.
+  print_version(x$bnec_version)
+  # Report both axes in one block: convergence and the control fit inform one
+  # decision about which candidates belong in the averaged set.
+  # Use which() rather than logical indexing. A manecsummary stored by an older
+  # version can hold an NA, which would print "- NA" as a failed model.
   rhat_bad <- names(x$rhat_issues)[which(unlist(x$rhat_issues))]
   fit_bad <- if (is.null(x$fit_issues)) {
     character(0)
   } else {
     names(x$fit_issues)[which(unlist(x$fit_issues))]
   }
-  if (length(rhat_bad) > 0 || length(fit_bad) > 0) {
+  div_bad <- divergent_models(x)
+  sampler_bad <- length(rhat_bad) > 0 || length(div_bad) > 0
+  if (sampler_bad || length(fit_bad) > 0) {
     msg <- character(0)
     if (length(rhat_bad) > 0) {
       msg <- c(msg,
                paste0("Rhat > ",
-                      # 1.05 for a stored object with no cutoff recorded: that
-                      # field post-dates the move to 1.01, so an object without
-                      # it was assessed against the old 1.05 grep and reporting
-                      # 1.01 would attribute the wrong threshold to it.
+                      # An object stored without a cutoff was assessed
+                      # against the earlier threshold of 1.05, so report that.
                       if (is.null(x$rhat_cutoff)) 1.05 else x$rhat_cutoff,
                       " (no convergence):
 ",
                       paste0("  -  ", rhat_bad, collapse = "
 ")))
     }
+    if (length(div_bad) > 0) {
+      msg <- c(msg, divergence_message(div_bad, x$divergence_cutoff,
+                                       x$divergence_draws,
+                                       x$mod_weights[names(div_bad), "wi"]))
+    }
     if (length(fit_bad) > 0) {
       msg <- c(msg,
                paste0("control observed/simulated ratio beyond ",
-                      # Same reasoning as rhat_cutoff above: an object stored
-                      # before the field existed cannot report a cutoff it was
-                      # never assessed against, so fall back to the default.
+                      # As for rhat_cutoff above, an object stored without
+                      # the field was assessed against the default.
                       if (is.null(x$fit_ratio_cutoff)) {
                         1.15
                       } else {
@@ -180,16 +206,15 @@ print.manecsummary <- function(x, ...) {
                       paste0("  -  ", fit_bad, collapse = "
 ")))
     }
-    # Deliberately different advice per axis. A model that did not converge is
-    # unusable and should be dropped; a model that converged but reproduces the
-    # control badly is a modelling result, and dropping it silently would hide
-    # what the user most needs to see.
-    tail_txt <- if (length(rhat_bad) > 0 && length(fit_bad) > 0) {
+    # Give different advice per axis. A model that did not converge should be
+    # dropped; a converged model that reproduces the control badly is a result,
+    # and dropping it silently would hide it.
+    tail_txt <- if (sampler_bad && length(fit_bad) > 0) {
       "
-Convergence failures should be dropped (see ?amend or ?screen_models).
+Sampler failures should be dropped (see ?amend or ?screen_models).
 A control mis-fit is a result, not a fault: inspect it with check_fit().
 "
-    } else if (length(rhat_bad) > 0) {
+    } else if (sampler_bad) {
       "
 Consider dropping them (see ?amend or ?screen_models)
 "
@@ -203,6 +228,62 @@ This is a modelling result rather than a fault; inspect with check_fit().
 "), tail_txt, sep = "")
   }
   invisible(x)
+}
+
+#' The models of a summary whose divergent transitions fail its cutoff
+#'
+#' @param x A \code{necsummary} or \code{manecsummary}.
+#'
+#' @return A named \code{\link[base]{numeric}} vector of counts, empty for a
+#' summary stored before the count was recorded.
+#'
+#' @noRd
+divergent_models <- function(x) {
+  n <- x$divergences
+  if (is.null(n)) {
+    return(numeric(0))
+  }
+  draws <- x$divergence_draws
+  if (is.null(draws)) {
+    # A summary stored before the draws were recorded holds a cutoff that is
+    # a count, so compare the count with it. which() drops the NA of a model
+    # not sampled by NUTS.
+    return(n[which(n > x$divergence_cutoff)])
+  }
+  n[divergence_failed(divergent_ratio(n, draws[names(n)]),
+                      x$divergence_cutoff)]
+}
+
+#' The lines of a summary warning that name the divergent models
+#'
+#' @param div_bad A named \code{\link[base]{numeric}} vector of counts, from
+#' \code{divergent_models()}.
+#' @param cutoff The cutoff the counts fail.
+#' @param draws The named retained draws of each model, or \code{NULL} for a
+#' summary stored before they were recorded, whose cutoff is a count.
+#' @param weights The model weight of each model in \code{div_bad}, in the
+#' same order, or \code{NULL} for a single fit.
+#'
+#' @return A \code{\link[base]{character}} string.
+#'
+#' @noRd
+divergence_message <- function(div_bad, cutoff, draws = NULL,
+                               weights = NULL) {
+  if (is.null(draws)) {
+    head <- paste0("Divergent transitions > ", cutoff)
+    detail <- as.character(div_bad)
+  } else {
+    draws <- draws[names(div_bad)]
+    head <- paste0("Divergent transitions > ", format_percent(cutoff, 3),
+                   " of draws")
+    detail <- paste0(div_bad, ", ", format_percent(div_bad / draws), " of ",
+                     draws, " draws")
+  }
+  if (!is.null(weights)) {
+    detail <- paste0(detail, ", model weight ", sprintf("%.2f", weights))
+  }
+  paste0(head, " (see ?check_sampling):\n",
+         paste0("  -  ", names(div_bad), " (", detail, ")", collapse = "\n"))
 }
 
 #' One line in a summary naming the models that did not fit

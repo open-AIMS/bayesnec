@@ -29,8 +29,8 @@ predictions, and over which to extract ECx values. Large values will be
 slower but more precise.}
 
 \item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values against the lowest observed
-concentration (assumed to be the control), to estimate NEC as an
+significance of the predicted posterior values against the control
+concentration, to estimate NEC as an
 interpolated NOEC value from smooth ECx curves.}
 
 \item{loo_controls}{A named \code{\link[base]{list}} whose "fitting"
@@ -46,4 +46,16 @@ the input model object.
 }
 \description{
 Extracts a range of statistics from a \code{\link{prebayesnecfit}} object.
+}
+\examples{
+\donttest{
+library(bayesnec)
+data(manec_example)
+# one equation of the packaged model set, before its statistics are added
+fit <- manec_example$mod_fits[["nec4param"]]
+nec_fit <- expand_nec(fit, fit$bayesnecformula, model = "nec4param",
+                      resolution = 50)
+nec_fit$ne
+}
+
 }

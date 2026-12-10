@@ -7,14 +7,18 @@
 ecx(
   object,
   ecx_val = 10,
-  resolution = 200,
+  resolution = 500,
   posterior = FALSE,
   type = "absolute",
   x_range = NA,
-  xform = identity,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
   prob_vals = c(0.5, 0.025, 0.975),
   ...,
-  dpar = NULL
+  dpar = NULL,
+  pool = NULL,
+  x_control = "own",
+  extrapolate = FALSE
 )
 }
 \arguments{
@@ -30,9 +34,9 @@ Details.}
 \item{resolution}{The number of unique x values over which to find ECx.
 The crossing is located by linear interpolation between the two grid values
 that bracket it, so precision saturates well below the grid spacing.
-Increasing the resolution beyond the default of 200 changed the estimate by
-less than 0.01 percent on the fits tested, and increases the run time
-roughly in proportion.}
+The default is 500 grid values, matching \pkg{toxval}. A finer grid can
+change an interpolated crossing and increases prediction time. With an
+inline predictor transformation the grid is even on the fitted scale.}
 
 \item{posterior}{A \code{\link[base]{logical}} value indicating if the full
 posterior sample of calculated ECx values should be returned instead of
@@ -43,14 +47,22 @@ just the median and 95 credible intervals.}
 
 \item{x_range}{A range of x values over which to consider extracting ECx.}
 
-\item{xform}{A function to apply to the returned estimated concentration
-values.}
+\item{xform}{\code{NULL} or \code{identity} leaves the estimate on
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor on
+its recorded scale. \code{"fitted"} returns it on the scale fitted by
+\code{crf()}. The scales differ only where \code{crf()} transforms the
+predictor inline.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated ECx value. Defaults to 0.5 (median) and 0.025 and
 0.975 (95 percent credible intervals).}
 
-\item{...}{Additional arguments passed to methods.}
+\item{...}{Additional arguments passed to methods. A method refuses any
+argument it does not use.}
 
 \item{dpar}{For a joint two-block fit only (\code{family = "hurdle_gamma"},
 \code{"zero_inflated_beta"}, \code{"hurdle_poisson"} or
@@ -64,46 +76,84 @@ inverted to survival before computing, so ECx keeps its usual meaning of a
 percentage decline from the fitted control value. See Details.
 For the count hurdles, \code{"mu"} is converted to the positive-count mean
 \code{E[Y | Y > 0]} so it matches the growth component returned by
-\code{\link{bnec_hurdle}}.}
+\code{\link{bnec_hurdle}}. With \code{type = "relative"}, \code{"mu"} is
+measured towards the response block's asymptote and \code{"hu"} or
+\code{"zi"} towards the zero block's own \code{bot}, or 0 where its
+equation has none. The combined curve, \code{dpar = NULL}, is refused under
+\code{type = "relative"}, because its asymptote is the product of the two
+blocks' asymptotes rather than a fitted parameter.}
+
+\item{pool}{How observed group levels are combined. \code{"none"} returns
+per-level estimates. \code{"mixture"} gives each posterior draw to one level, in
+proportion to the levels' observation counts, and keeps it at its position,
+so that draw \emph{i} of the mixture comes from posterior iteration
+\emph{i}. Separate fits with different numbers of draws are instead each
+sampled over their full posterior. \code{"mean_estimate"} averages the levels'
+estimates at each draw, and \code{"mean_curve"} estimates from their weighted
+mean curve. A joint fit defaults to \code{"none"}; other fits with spanning group
+terms default to \code{"mixture"}.}
+
+\item{x_control}{\code{"own"} reads each level's control recorded at fitting, or
+its lowest observed concentration for an older fit or one fitted without
+\code{x_control}. \code{"shared"} reads the lowest control across levels;
+a single finite number specifies
+the concentration directly. A control below a level's observations
+extrapolates its curve, and gives a warning unless it is the control
+recorded at fitting. Level controls are recorded in the result's
+\code{x_control} attribute.}
+
+\item{extrapolate}{\code{FALSE}, the default, uses the prediction range.
+A finite upper limit or a pair of finite lower and upper limits extends the
+search grid and marks any unresolved draw as censored at that limit.
+Limits are on the recorded predictor scale. \code{TRUE} and limits that
+narrow the current range are refused. The original grid points and their
+spacing are retained when extension points are appended. The search begins
+at the control, so a lower limit extends it only where the prediction range
+begins above the control. For \code{type = "range"} the lowest response is
+taken over the prediction range before it is extended, so a limit beyond
+the data does not change the estimate.}
 }
 \value{
-A vector containing the estimated ECx value, including upper and
-lower 95\% credible interval bounds.
+The ECx estimate and credible bounds, or with
+\code{posterior = TRUE} one value per draw. A draw censored above the
+search range is \code{Inf}; one censored below it is \code{-Inf}. The
+\code{"censored"} attribute records the bounds and affected draws.
 }
 \description{
 Extracts the predicted ECx value as desired from an object of class
-\code{\link{bayesnecfit}} or \code{\link{bayesnecfit}}.
+\code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}},
+\code{\link{bayesnechurdlefit}}, \code{\link{bayesnecgroupfit}} or
+\code{\link{bayesnecjointfit}}.
 }
 \details{
 \bold{Every ECx is measured from the control.} The control is the
-predicted mean at the lowest concentration in the supplied predictor, taken
-per posterior draw. \code{type} names what the percentage is measured
-\emph{towards}:
+predicted mean at the control concentration, taken per posterior draw: the
+\code{x_control} stated in \code{\link{bnec}}, or else the lowest
+concentration in the supplied predictor. \code{type} names what the
+percentage is measured \emph{towards}:
 
 \itemize{
 \item \code{"absolute"} (the default) --- control to 0.
-\item \code{"relative"} --- control to the equation's theoretical
-asymptote, the \code{bot} parameter where the equation has one and 0
-otherwise. Refused where the equation has no \code{bot} and the family
-is unbounded below, because there is then no finite denominator.
+\item \code{"relative"} --- control to the limit of the expected response
+curve, on the response scale for each posterior draw. This includes
+any \code{ogl()} intercept or observed-level deviation and, for
+zero-inflated counts, the factor \code{1 - zi}. Refused where the
+declining equation has no \code{bot} and the family
+is unbounded below, because there is then no finite denominator. On the
+positive counts of a negative binomial count hurdle the asymptote is
+their zero-truncated mean at \code{mu = bot}, which needs the shape
+there, and the estimate is refused where the shape is modelled by
+\code{disp(~x)}; see \code{\link{bnec}}.
 \item \code{"range"} --- control to the lowest response the curve
 predicts over the predictor range.
 \item \code{"direct"} --- \code{ecx_val} is a response value rather than
 a percentage, and the x value at which the curve reaches it is returned.
 }
 
-\code{"range"} is what \code{"relative"} computed in versions up to
-2.1.3, except that the span was taken from the maximum of the predicted
-curve rather than from the control. The two differ only for a curve whose
-maximum is not at the lowest concentration, which in practice means a
-hormetic one.
-
 Measuring from the control rather than from the maximum of the predicted
 curve is what makes an ECx well defined for a hormesis equation: the target
 response lies below the control, the rising limb lies above it, so the
-curve crosses the target exactly once. The \code{hormesis_def} argument
-selected between those two references and has been removed; the control is
-now always the reference.
+curve crosses the target exactly once.
 
 \code{"absolute"} measures towards 0 even for a family whose support is
 unbounded below. This follows OECD TG 201, whose percent inhibition
@@ -111,8 +161,37 @@ rearranges to the same reference and which permits a value above 100 per
 cent rather than truncating it, so \code{ecx_val} is not capped at 100.
 
 Where the curve does not reach the target anywhere in the predictor range
-the ECx is not identified and \code{NA} is returned, with a warning
-reporting how many draws were affected.
+the ECx is not identified. With \code{posterior = TRUE} the draw is
+\code{Inf}, and a warning reports how many draws were affected.
+
+Where \code{crf()} transforms the predictor inline, as in
+\code{crf(log(concentration))}, the curve is searched on a grid even on
+the fitted scale. The crossing is interpolated there and returned on the
+recorded scale through the inverse. \code{x_scale = "fitted"} returns the
+fitted-scale crossing. A supplied \code{xform} is applied to the crossing
+after \code{x_scale} selects its scale. On the default recorded scale,
+an inline transformation gives a warning naming the inverse already
+applied. Pass \code{x_scale = "fitted"} to transform the fitted-scale
+crossing. If a transformed range endpoint is infinite, as at
+\code{log(0)}, the search keeps the recorded grid because no finite grid
+spans the fitted interval.
+
+With a fitted group term whose levels span concentrations, the control and
+curve are predicted for each observed level with its group deviations.
+Terms whose levels each occur at one concentration are set to zero. The
+level of a spanning term observed at only one concentration is excluded from
+the estimate, with a message naming it. The default estimate mixes the
+remaining observed levels by their observation counts;
+\code{pool = "none"} returns them separately. A grouped or joint fit already
+separates levels and defaults to \code{pool = "none"}.
+
+On a \code{\link{bayesnecjointfit}}, each level of the refit is mixed over
+its own observed group levels. A group term whose values occur in the data
+of more than one level, such as a batch in which two levels were both
+tested, is read at the same value for every level at each posterior draw,
+as often as their observation counts on that term allow. Terms they do not
+share are chosen for each level independently. The levels can therefore be
+contrasted draw by draw, as \code{\link{compare_posterior}} does.
 
 Calls to functions \code{\link{ecx}} and \code{\link{nsec}} and
 \code{\link{compare_fitted}} do not require the same level of flexibility
@@ -148,41 +227,33 @@ that its estimate equals that value; it is recorded as lying beyond it. The
 summary is then censored: the draw keeps its rank and is given no value, so
 a reported quantile that falls among such draws is the end of the prediction
 range rather than a quantile of the draws that did reach the target.
+With \code{posterior = TRUE}, censored draws are returned as \code{Inf}
+or \code{-Inf}, so \code{sort()} and \code{quantile()} retain their
+positions. Attribute \code{"censored"} records their bounds and ends.
 Attribute \code{"censored_summary"} marks which entries those are, and
 states how many draws lie beyond each end and where the ends are. A draw
 whose curve had already passed the target where the range begins is recorded
 at the other end and reported the same way.
 
 Which quantile estimator is used depends on whether anything is censored.
-A posterior with no beyond-range draw is summarised exactly as it was up to
-version 2.1.3, with \code{\link[stats]{quantile}}'s default type 7, which
-interpolates between two adjacent order statistics. Once any draw is
-censored every reported entry becomes an order statistic instead, because a
-value interpolated across a draw that has no value would be one the
-posterior does not support.
-Every entry therefore changes a little when the first draw is censored,
-including entries at the other end of the interval. Keeping the uncensored
-summary bit-identical to the release was preferred to making the two agree
-at the boundary, because every archived analysis is compared against it.
+A posterior with no beyond-range draw is summarised with
+\code{\link[stats]{quantile}}'s default type 7, which interpolates between
+two adjacent order statistics. Once any draw is censored every reported
+entry becomes an order statistic instead, because a value interpolated
+across a draw that has no value would be one the posterior does not
+support. Every entry therefore changes a little when the first draw is
+censored, including entries at the other end of the interval. See
+\code{\link{nec}} for the same treatment of a threshold parameter, where
+the draw does have a value and the operation is right-censoring in the
+ordinary sense.
 
-Up to version 2.1.3 such a draw was deleted and the remaining draws were
-summarised as though nothing had been removed, which reported an estimate
-lower than the quantity it was labelled as, with an interval narrower than
-the posterior supports. See \code{\link{nec}} for the same treatment of a
-threshold parameter, where the draw does have a value and the operation is
-right-censoring in the ordinary sense.
-
-One case is reported less precisely than it was before that change. A draw
-whose curve declines away from the target everywhere --- \code{type =
+A draw whose curve declines away from the target everywhere --- \code{type =
 "direct"} with a response value the curve never attains, and an absolute
 target above a control that is itself negative --- has no such concentration
 at any value of the predictor, not merely none within the range. It is
-reported here as at or beyond the top of the range, which is the treatment
-specification 4.5 gives to every draw the search did not identify; up to
-version 2.1.3 it returned \code{NA}, which said only that the estimate was
-not identified. The censored fraction beside the estimate is what
-distinguishes the two: where it is the whole posterior, no draw reached the
-target.
+reported as at or beyond the top of the range, as is every draw the search
+did not identify. The censored fraction beside the estimate distinguishes
+the two: where it is the whole posterior, no draw reached the target.
 }
 
 \examples{
@@ -196,5 +267,5 @@ ecx(manec_example)
 
 }
 \seealso{
-\code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}
+\code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}, \code{\link{epx}}
 }

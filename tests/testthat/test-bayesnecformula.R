@@ -21,7 +21,7 @@ test_that("bayesnecformula is equivalent to bnf", {
 })
 
 
-# ---- #257, the group-level deviation reaches the brms formula ----------------
+# A group-level deviation reaches the brms formula.
 
 ogl_fixture <- function() {
   set.seed(1)
@@ -53,9 +53,7 @@ test_that("a constrained mean gets the deviation multiplicatively (#257)", {
 })
 
 test_that("an unconstrained mean keeps the additive offset (#257)", {
-  # gaussian is unconstrained, so there is nothing to protect against; #245
-  # measured 0% divergent for exactly this case with the identical curve and
-  # grouping.
+  # Gaussian has an unconstrained mean, so it keeps the additive deviation.
   d <- ogl_fixture()
   f <- bnf(y ~ crf(x, model = "nec3param") + ogl(g))
   bdat <- model.frame(f, data = d, run_par_checks = TRUE)
@@ -94,12 +92,10 @@ test_that("the transformed model is the current model at zero deviation", {
 })
 
 
-# ---- #319, symbols resolve where the user wrote the formula -----------------
+# Resolve symbols where the formula was written.
 
-# Every test below is written inside a function on purpose. At the top level of
-# a test file testthat evaluates in an environment whose parent chain reaches
-# the global environment, which is the one place the defect did not show: a
-# top-level test passed before the fix and would not have caught it.
+# Use function-local bindings: top-level testthat environments can reach
+# the global environment and conceal loss of the formula environment.
 
 test_that("a model set held in a variable resolves from inside a function", {
   fit_set <- function() {
@@ -192,11 +188,8 @@ test_that("get_priors resolves a variable model set from inside a function", {
 })
 
 test_that("the brms formula is built from a locally defined transformation", {
-  # single_model_formula() and wrangle_model_formula() run once per model on
-  # the fitting path, after the model frame is built, so the environment has to
-  # survive both. Asserted here rather than by fitting, which would add a Stan
-  # compilation to the suite for a defect that is fixed before brm() is
-  # reached.
+  # Preserve the environment through both per-model formula builders after
+  # model.frame(). The builders check this before brm(), without sampling.
   build <- function() {
     # square() is defined here for R's model frame and is also a Stan built-in.
     # An arbitrary R helper would still need a Stan definition at fit time.
@@ -220,11 +213,25 @@ test_that("the hurdle component formulas keep the user's environment", {
   expect_identical(build(), c("nec3param", "ecxll3"))
 })
 
+test_that("crf() resolves the survival equation from its formula environment", {
+  build <- function() {
+    growth <- "ecx4param"
+    survival <- c("nec3param", "nec4param")
+    f <- bnf(y ~ crf(log(x), growth, survival = survival))
+    expect_identical(bayesnec:::get_model_from_formula(f), growth)
+    expect_identical(bayesnec:::get_survival_from_formula(f), survival)
+    expect_identical(bayesnec:::get_survival_from_formula(
+      bayesnec:::swap_crf_model(f, "ecxexp")),
+                     survival)
+    expect_null(bayesnec:::get_survival_from_formula(
+      bayesnec:::drop_crf_survival(f)))
+  }
+  build()
+})
+
 test_that("the fitting entry points resolve a character formula", {
-  # bnec(), bnec_group(), bnec_hurdle(), bnec_joint(), get_priors.formula() and
-  # get_priors.character() each pass their own caller's frame down, and that is
-  # the only thing those six lines change. get_priors() is the one of them that
-  # reaches a result without sampling, so it is the one asserted here.
+  # The fitting and prior entry points pass their caller frame. Exercise
+  # get_priors(), which returns a result without sampling.
   build <- function() {
     eqs <- "nec3param"
     get_priors("y ~ crf(x, eqs)", data = nec_data, family = gaussian())
@@ -259,12 +266,9 @@ test_that("a model argument that is not character is named as the cause", {
 })
 
 test_that("the model frame resolves trials() off the global chain", {
-  # The reduced formula keeps trials() as a call and bayesnec does not export
-  # it, so taking the user's environment alone broke every binomial fit under
-  # an installed package. baseenv() as the parent puts both the global
-  # environment and the package namespace off the lookup chain, so this holds
-  # whether or not pkgload::load_all() has exported the internals -- which is
-  # what hid the defect from every local run.
+  # trials() must resolve under an installed package as well as load_all().
+  # Use baseenv() as parent to exclude global and package namespace fallback;
+  # load_all() exporting internals would otherwise conceal the failure.
   d <- nec_data
   d$tr <- 100L
   d$count <- as.integer(round(d$y * 20))
@@ -291,15 +295,11 @@ test_that("a formula whose environment was stripped still builds", {
 })
 
 test_that("a knitted chunk resolves a variable model set", {
-  # The reported failure: vignettes/precompile.R calls knitr::knit() from
-  # inside knit_one(), so a variable assigned in a chunk lands in that frame
-  # and not in the global environment. Reproduced here by knitting from inside
-  # a function for the same reason.
+  # Knit inside a function so chunk variables belong to its frame, matching
+  # the precompile workflow rather than falling back to the global environment.
   skip_if_not_installed("knitr")
-  # echo = FALSE so that the assertion is made on what the chunk returned and
-  # not on the echoed source, which names the equations itself. knitr renders a
-  # failed chunk as text and carries on, so the absence of an error is asserted
-  # as well as the presence of the answer.
+  # Suppress echoed code so equation names must come from the chunk result. Also
+  # reject rendered errors: knitr can include failures as text and continue.
   txt <- c("```{r echo = FALSE}", "eqs <- c(\"nec3param\", \"ecxll3\")",
            "bayesnec:::get_model_from_formula(bayesnec::bnf(y ~ crf(x, eqs)))",
            "```")
@@ -309,4 +309,125 @@ test_that("a knitted chunk resolves a variable model set", {
   out <- knit_one(txt)
   expect_match(out, "ecxll3")
   expect_false(grepl("Error", out, fixed = TRUE))
+})
+
+
+# ---- nested and interaction groupings inside ogl() and pgl() ----------------
+
+# Two factors with b's levels repeated across a's, so that a term on b alone and
+# a term on b within a are different groupings.
+nested_fixture <- function() {
+  set.seed(1)
+  d <- data.frame(x = rep(c(1, 5, 20, 100), each = 12),
+                  a = factor(rep(c("p", "q", "r"), 16)),
+                  b = factor(rep(c("u", "v"), each = 3, length.out = 48)))
+  d$y <- pmin(pmax(stats::rnorm(48, 0.9 - 0.8 * (d$x > 5), 0.05), 0.01), 0.99)
+  d
+}
+
+nested_pforms <- function(f, d = nested_fixture()) {
+  make_brmsformula(bnf(f), data = d, family = Beta(link = "identity"))[[1]]
+}
+
+test_that("ogl() fits a nested grouping rather than its variables", {
+  # Every version up to this one reduced the argument with all.vars(), so
+  # ogl(a/b) and ogl(a:b) both became (1 | a) + (1 | b) without a message.
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + ogl(a/b))
+  expect_identical(deparse1(bfm$pforms$ogl), "ogl ~ 1 + (1 | a) + (1 | a:b)")
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + ogl(a:b))
+  expect_identical(deparse1(bfm$pforms$ogl), "ogl ~ 1 + (1 | a:b)")
+})
+
+test_that("ogl(a + b) remains two separate terms", {
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + ogl(a + b))
+  expect_identical(deparse1(bfm$pforms$ogl), "ogl ~ 1 + (1 | a) + (1 | b)")
+})
+
+test_that("a grouping repeated across ogl() terms is fitted once", {
+  # Passed to brms unexpanded, ogl(a/b) + ogl(a) is (1 | a/b) + (1 | a), which
+  # brms refuses as a duplicated group-level effect.
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + ogl(a/b) + ogl(a))
+  expect_identical(deparse1(bfm$pforms$ogl), "ogl ~ 1 + (1 | a) + (1 | a:b)")
+})
+
+test_that("formula operators expand before repeated groupings are removed", {
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + ogl(a*b) + ogl(a))
+  expect_identical(deparse1(bfm$pforms$ogl),
+                   "ogl ~ 1 + (1 | a) + (1 | b) + (1 | a:b)")
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + ogl(a:(b + c)) +
+                         ogl(a:b), transform(nested_fixture(), c = a))
+  expect_identical(deparse1(bfm$pforms$ogl),
+                   "ogl ~ 1 + (1 | a:b) + (1 | a:c)")
+})
+
+test_that("pgl() puts a nested grouping on every parameter", {
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + pgl(a/b))
+  # top is bounded by a Beta mean, so its deviation is declared on topgl.
+  for (p in c("topgl", "nec", "beta")) {
+    rhs_txt <- deparse1(bfm$pforms[[p]][[3]])
+    expect_match(rhs_txt, "(1 | a) + (1 | a:b)", fixed = TRUE)
+    expect_false(grepl("(1 | b)", rhs_txt, fixed = TRUE))
+  }
+})
+
+test_that("brms reads the expanded ogl() terms as the nested grouping", {
+  d <- nested_fixture()
+  bfm <- nested_pforms(y ~ crf(x, "nec3param") + ogl(a/b), d)
+  gp <- as.data.frame(brms::get_prior(bfm, data = d,
+                                      family = Beta(link = "identity")))
+  groups <- unique(gp$group[gp$class == "sd" & gp$nlpar == "ogl" &
+                              gp$group != ""])
+  expect_setequal(groups, c("a", "a:b"))
+})
+
+
+# Equations that keep no group-level term on a variable.
+
+test_that("an equation with no term on a grouping variable is excluded (#470)", {
+  # ecxexp has neither nec nor ec50, so both terms on batch are left out of it
+  # and it would be fitted as one curve pooled over the batches.
+  f <- bnf(y ~ crf(x, "all") + (nec | batch) + (ec50 | batch))
+  out <- group_term_exclusions(f, c("nec3param", "ecxll3", "ecxexp"))
+  expect_identical(out$model, "ecxexp")
+  expect_match(out$reason, "keeps no group-level term on \"batch\"",
+               fixed = TRUE)
+  expect_match(out$reason, "(nec | batch), (ec50 | batch)", fixed = TRUE)
+})
+
+test_that("an equation that keeps one of the terms is fitted (#470)", {
+  # The partial drop stays: nec3param keeps the term on nec and ecxll3 the
+  # term on ec50, so neither is excluded.
+  f <- bnf(y ~ crf(x, "all") + (nec | batch) + (ec50 | batch))
+  expect_identical(nrow(group_term_exclusions(f, c("nec3param", "ecxll3"))),
+                   0L)
+  # A term naming two parameters counts where the equation has either.
+  f2 <- bnf(y ~ crf(x, "all") + (nec + ec50 | batch))
+  expect_identical(group_term_exclusions(f2, c("ecxll3", "ecxexp"))$model,
+                   "ecxexp")
+})
+
+test_that("an ogl() or pgl() term on the variable counts (#470)", {
+  for (gl in c("ogl(g)", "pgl(g)")) {
+    f <- bnf(paste0("y ~ crf(x, \"ecxexp\") + (nec | g) + ", gl))
+    expect_identical(nrow(group_term_exclusions(f, "ecxexp")), 0L, info = gl)
+  }
+  # A term on another variable does not.
+  f <- bnf(y ~ crf(x, "ecxexp") + (nec | g) + ogl(h))
+  expect_identical(group_term_exclusions(f, "ecxexp")$model, "ecxexp")
+})
+
+test_that("each variable of a nested grouping is read separately (#470)", {
+  # ecxll3 keeps (ec50 | a), which names a alone, so b is held only by the
+  # term on nec, which it leaves out.
+  f <- bnf(y ~ crf(x, "all") + (nec | a/b) + (ec50 | a))
+  out <- group_term_exclusions(f, c("nec3param", "ecxll3"))
+  expect_identical(out$model, "ecxll3")
+  expect_match(out$reason, "on \"b\"", fixed = TRUE)
+  expect_false(grepl("on \"a\"", out$reason, fixed = TRUE))
+})
+
+test_that("a formula with no (par | group) term excludes nothing (#470)", {
+  f <- bnf(y ~ crf(x, "all") + ogl(g) + disp(~x))
+  expect_identical(nrow(group_term_exclusions(f, c("ecxexp", "nec3param"))),
+                   0L)
 })

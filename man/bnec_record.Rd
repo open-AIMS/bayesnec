@@ -17,38 +17,50 @@ names; \code{excluded}, a \code{\link[base]{data.frame}} of the equations
 \code{\link{bnec}} declined to attempt with the reason for each; and
 \code{substitutions}, a \code{\link[base]{data.frame}} of the changes made to
 the response, or \code{NULL} where none were made. \code{requested} is
-partitioned exactly by \code{attempted} and \code{excluded$model}.
+partitioned exactly by \code{attempted} and \code{excluded$model}, with one
+exception. Where the response does not vary, \code{\link{bnec}} fits the
+constant equation "ecxflat" alone whatever was requested: \code{attempted}
+is then "ecxflat", which need not have been requested, and every other
+requested equation is in \code{excluded} with that reason. See the section
+of \code{?bnec} on a response that does not vary.
 
 \code{attempted} is the set \code{\link{bnec}} tried to fit, not the set
 that sampled: an equation that was attempted and failed appears here, and
 for \code{\link{bnec}} and \code{\link{amend}} also in
-\code{\link{failed_models}}. The name was chosen over \code{fitted} for
-that reason. \code{\link[stats]{update}} does not record failures, so an
+\code{\link{failed_models}}. \code{\link[stats]{update}} does not record failures, so an
 equation whose refit failed stays in \code{attempted} and is not reported
 by \code{\link{failed_models}}.
 
-The record is kept through \code{\link[stats]{update}} and
-\code{\link{amend}}. \code{NULL} for an object fitted by a version that
-did not record it.
+The record is kept through \code{\link[stats]{update}},
+\code{\link{amend}}, \code{\link{pull_out}}, \code{\link[base]{c}} and
+\code{+}. \code{\link{pull_out}} lists each equation it does not keep in
+\code{excluded}, with the reason "not kept by pull_out()", as
+\code{\link{amend}} does with the reason "dropped by amend()" for an
+equation it drops. An equation whose failure \code{\link{failed_models}}
+still reports stays in \code{attempted}. \code{\link[base]{c}} and \code{+}
+join the records of the objects they combine. \code{requested} and
+\code{attempted} are the unions of theirs, and an equation attempted in any
+of them is not in \code{excluded}. An equation excluded by more than one of
+them keeps the reason the first gives, as \code{\link[base]{c}} keeps the
+first of two fits of one equation. \code{substitutions} holds the distinct
+rows of theirs. Where any of the objects combined has no record, the result
+has none, because what was done to its part of the request is not known.
+
+\code{NULL} for an object fitted by a version that did not record it.
 }
 \description{
 Reports the candidate set as requested, the candidate set attempted, the
 equations excluded and why, and any substitution made in the response.
 }
 \details{
-\code{\link{bnec}} decides which of the requested equations it will
-not attempt, and \code{check_data()} substitutes values that a family cannot
-represent --- a zero under \code{Gamma} or \code{Beta}, a one under
-\code{Beta}. Both were reported by \code{\link[base]{message}} and then
-discarded, so neither could be recovered from the returned object: only from
-console output, which a knitted document or a call wrapped in
-\code{\link[base]{suppressMessages}} does not keep. The set as requested, the
-set attempted, the reason for the difference, and what was altered in the
-data are exactly what a methods section has to state.
-
-Two of the three substitutions were silent even on the console, so a user
-comparing \pkg{bayesnec} against another engine had no way to see that the
-data had been changed at all.
+\code{\link{bnec}} can decline to attempt some of the requested
+equations, and can substitute values that a family cannot represent --- a
+zero under \code{Gamma} or \code{Beta}, a one under \code{Beta}. Both are
+recorded on the returned object, so they can be recovered where the console
+output was not kept, as in a knitted document or a call wrapped in
+\code{\link[base]{suppressMessages}}. The set as requested, the set
+attempted, the reason for the difference, and what was altered in the data
+are what a methods section has to state.
 }
 \examples{
 \donttest{
@@ -59,5 +71,6 @@ bnec_record(manec_example)
 
 }
 \seealso{
-\code{\link{bnec}}, \code{\link{models}}, \code{\link{check_data}}
+\code{\link{bnec}}, \code{\link{models}},
+\code{\link{bnec_version}}
 }

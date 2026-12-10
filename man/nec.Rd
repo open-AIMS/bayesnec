@@ -8,10 +8,13 @@
 nec(
   object,
   posterior = FALSE,
-  xform = identity,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
   prob_vals = c(0.5, 0.025, 0.975),
   extrapolate = FALSE,
-  ...
+  ...,
+  no_effect = FALSE,
+  pool = NULL
 )
 }
 \arguments{
@@ -22,8 +25,15 @@ nec(
 posterior sample of calculated NEC values should be returned instead of
 just the median and 95\% credible intervals.}
 
-\item{xform}{A function to apply to the returned estimated concentration
-values.}
+\item{xform}{\code{NULL} or \code{identity} leaves the estimate on
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor on
+its recorded scale. \code{"fitted"} returns it on the scale fitted by
+\code{crf()}. The scales differ only where \code{crf()} transforms the
+predictor inline.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated NEC value. Defaults to 0.5 (median) and 0.025 and
@@ -35,29 +45,111 @@ was built on. \code{TRUE} removes the bound at both ends. A single number is
 an upper limit, and a pair of numbers is a lower and an upper limit, in that
 order. See the \emph{Extrapolation} section of \code{\link{nec}}.}
 
-\item{...}{Additional arguments passed to methods. \code{sig_val} and
-\code{resolution} are forwarded to \code{\link{nsec}} where a finite
-\code{extrapolate} limit requires a curve to be re-evaluated, and are
-otherwise unused.}
+\item{...}{Additional arguments passed to methods. \code{sig_val},
+\code{resolution} and \code{x_range} are forwarded to \code{\link{nsec}}
+where an observed group level is read off its curve, and \code{sig_val}
+and \code{resolution} where a finite \code{extrapolate} limit requires a
+curve to be re-evaluated. Otherwise \code{nec} returns the estimate stored
+when the model was fitted, and a message names those it did not use. Any
+other argument is refused.}
+
+\item{no_effect}{For a \code{\link{bayesnecjointfit}} only, a
+\code{\link[base]{logical}} value. \code{FALSE}, the default, returns
+\code{NA} for a smooth equation with no \code{nec} parameter. A monotone
+threshold equation returns its sampled NEC, and a hormesis threshold
+equation returns the NSEC of its fitted curve. \code{TRUE} additionally
+returns the NSEC of each smooth equation. The \code{ne_type} column labels
+every estimate. The other classes reject this argument.}
+
+\item{pool}{How observed group levels are combined. \code{"none"} returns
+per-level estimates. \code{"mixture"} gives each posterior draw to one level, in
+proportion to the levels' observation counts, and keeps it at its position,
+so that draw \emph{i} of the mixture comes from posterior iteration
+\emph{i}. Separate fits with different numbers of draws are instead each
+sampled over their full posterior. \code{"mean_estimate"} averages the levels'
+estimates at each draw. \code{"mean_curve"} is unavailable for a sampled NEC
+parameter. A joint fit defaults to \code{"none"}; other fits with spanning group
+terms default to \code{"mixture"}.}
 }
 \value{
 A vector containing the estimated no-effect value, including upper
 and lower 95\% credible interval bounds (or other interval as specified by
 prob_vals). Where any posterior draw lies beyond the range the model was
 predicted over, that draw keeps its rank in the summary and is given no
-value, so an entry falling among such draws is the end of the prediction
-range rather than a quantile. Attribute \code{"censored_summary"} marks
+finite value, so an entry falling among such draws is the end of the
+prediction range rather than a quantile. With \code{posterior = TRUE},
+draws censored above the range are \code{Inf} and those censored below
+are \code{-Inf}; attribute \code{"censored"} records their bounds.
+Attribute \code{"censored_summary"} marks
 which entries those are and states how many draws lie beyond each end.
+
+Under the default \code{asymptote_observed = TRUE}, the \code{nec} prior is
+bounded at the lowest and highest concentrations tested. Where the data do
+not place the threshold inside that range, much of the posterior can lie
+near a bound, and a credible limit there is set by the prior. Where more
+than 7.5\% of the finite draws of a sampled NEC lie within the outer 5\% of
+its prior range at either end, a message says so and attribute
+\code{"prior_bound_summary"} holds a \code{\link[base]{data.frame}} with one
+row per bounded end. Its columns are the equation (\code{model}), its model
+weight (\code{wi}), \code{parameter}, \code{side}, the bound on the scale of
+the returned estimate (\code{bound}) and on the fitted scale
+(\code{fitted_bound}), and the number (\code{n_near}) and share
+(\code{share}) of \code{n_draws} finite draws within that 5\%. The window is
+measured on the fitted scale, as 5\% of the prior range, or of the
+prediction range where only one end is bounded. On a model set there is a
+row per sampled NEC equation, each from that equation's own draws, and
+\code{attr(, "weighted_share")} gives the model-weighted share at each end,
+which is the share the 7.5\% applies to. On a
+\code{\link{bayesnecgroupfit}} each level's record is kept, with a
+\code{level} column, on the table, and \code{attr(, "weighted_share")} is a
+list of those shares named by level, for the levels fitted as a model set.
+The estimate and its quantiles are
+unchanged. There is no record where the estimate is not a sampled NEC, as
+for an NSEC, a two-block fit with a smooth block or the combined estimate
+of a \code{\link{bayesnechurdlefit}}; where it is read per observed level;
+or with \code{posterior = TRUE} or \code{extrapolate}.
+\code{\link{curve_params}} gives the same record for every sampled
+\code{nec} and \code{ec50} parameter, whatever the share.
 }
 \description{
 Extracts the predicted NEC value as desired from an object of class
 \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
 }
 \details{
-The NEC is a parameter in a threshold model (for example,
-see Fox 2010), and is a true measure
-of No-effect-concentration (the minimum concentration above which an effect
-is predicted to occur.
+The monotone threshold equations are \code{nec3param},
+\code{nec4param}, \code{neclin} and \code{necsigm}. In each, the sampled
+\code{nec} parameter is the last concentration before the fitted response
+declines from its control level (Fox 2010), and \code{nec} returns it as
+the NEC.
+
+The hormesis threshold equations are \code{nechorme}, \code{nechorme4},
+\code{neclinhorme}, \code{nechormepwr}, \code{nechorme4pwr} and
+\code{nechormepwr01}. In each, the \code{nec} parameter is the
+concentration at which the decline term starts. The fitted response there
+can be above the control, and where the slope of the stimulation term
+exceeds the initial rate of decline the curve continues to rise beyond it,
+so the parameter is not a no-effect concentration. \code{nec} returns the
+NSEC of these equations instead: the concentration at which the fitted
+curve, after any rise, falls below the lower \code{sig_val} quantile of the
+fitted control. This extends the NSEC of Fisher and Fox (2023), which was
+defined for monotone curves, to a hormetic curve. The \code{nec} parameter
+remains available through \code{\link{curve_params}}.
+
+Under a fitted group term whose levels span concentrations, the NEC is
+read for each observed level, including its deviation on the parameter.
+Terms whose levels each occur at one concentration are set to zero. The
+level of a spanning term observed at only one concentration is excluded from
+the estimate, with a message naming it. The default mixes the remaining
+observed levels by their observation counts;
+\code{pool = "none"} returns them separately.
+
+On a \code{\link{bayesnecjointfit}}, each level of the refit is mixed over
+its own observed group levels. A group term whose values occur in the data
+of more than one level, such as a batch in which two levels were both
+tested, is read at the same value for every level at each posterior draw,
+as often as their observation counts on that term allow. Terms they do not
+share are chosen for each level independently. The levels can therefore be
+contrasted draw by draw, as \code{\link{compare_posterior}} does.
 
 \bold{What is actually returned depends on the model set.} Despite the
 function name, \code{nec} returns a no-effect estimate of whichever type the
@@ -65,26 +157,70 @@ fitted model(s) support, following the convention set out in Fisher et al.
 (2023):
 
 \itemize{
-\item For a \code{\link{bayesnecfit}} holding a threshold (\code{nec}-type)
-model, the \bold{NEC}: the \code{nec} parameter itself.
+\item For a \code{\link{bayesnecfit}} holding a monotone threshold
+equation, the \bold{NEC}: the \code{nec} parameter itself.
+\item For a \code{\link{bayesnecfit}} holding a hormesis threshold
+equation, the \bold{NSEC} read off the fitted curve, as
+\code{\link{nsec}} reads it. It is computed when the model is fitted,
+with the \code{sig_val} passed to \code{\link{bnec}}, on the grid of
+\code{resolution} points stored with the fit, 1000 by default.
+\code{\link{nsec}} reads it again on a grid of its own
+\code{resolution}, 500 by default, so the two can differ in the last
+figures.
 \item For a \code{\link{bayesnecfit}} holding a smooth (\code{ecx}-type)
-model, which has no threshold parameter, the \bold{NSEC} (Fisher and Fox
-2023) -- the concentration at which the fitted curve falls below a
-reference taken from the \code{sig_val} quantile of the control
-posterior. This is computed when the model is fitted, using the
-\code{sig_val} passed to \code{\link{bnec}}.
+equation, which has no \code{nec} parameter, \code{nec} stops with an
+error. Use \code{\link{nsec}} for its no-effect estimate, the
+\bold{NSEC} (Fisher and Fox 2023): the concentration at which the
+fitted curve falls below a reference taken from the \code{sig_val}
+quantile of the control posterior.
 \item For a \code{\link{bayesmanecfit}} whose model set contains both
-kinds, the weighted posterior mixes NEC draws from the threshold models
-with NSEC draws from the smooth ones, in proportion to the model
-weights. The result is the model-averaged \bold{N(S)EC}, and a message is
-emitted to say so. It is not a pure NEC and should not be reported as
-one.
+kinds, the weighted posterior mixes sampled NEC draws from monotone
+threshold equations with NSEC draws from smooth and hormesis threshold
+equations, in proportion to the model weights. The result is the
+model-averaged \bold{N(S)EC}, and a message is emitted to say so. It is
+not a pure NEC and should not be reported as one.
+\item For a \code{\link{bayesnecjointfit}}, a
+\code{\link[base]{data.frame}} with one row per level of the grouping
+factor, the equation fitted at that level in a \code{model} column and
+the type of the estimate in an \code{ne_type} column. A composed joint
+refit fits one equation per level, so each level's estimate is a NEC or
+an NSEC and never a mixture of the two. \code{no_effect = FALSE}, the
+default, reports a sampled NEC for a monotone threshold equation, a
+curve-read NSEC for a hormesis threshold equation and \code{NA} for a
+smooth equation. \code{no_effect = TRUE} also reports the NSEC of a
+smooth equation. Where every level has a smooth equation and
+\code{no_effect = FALSE}, \code{nec} stops, as it does for a single
+smooth equation.
+The \code{ne_type} column is what a model-averaged N(S)EC cannot report.
+\item For a \code{\link{bayesnecgroupfit}}, a
+\code{\link[base]{data.frame}} with one row per level, each read as
+for the fit held at that level. A level fitted with a single smooth
+equation has no \code{nec} parameter, and its row is \code{NA}. One
+message names those levels and points to \code{\link{nsec}}. Where every
+level is of that kind, or with \code{pool} other than \code{"none"}
+where any is, \code{nec} stops. A level holding a model set always has
+an estimate, of the kind described above.
 }
 
-\code{\link{summary}} labels the estimate NEC, NSEC or N(S)EC accordingly,
-and is the better choice where the type matters, because \code{nec} always
-returns an unlabelled vector. Use \code{\link{nsec}} where a NSEC is wanted
+The result carries attribute \code{"toxicity_estimate"}, \code{"nec"},
+\code{"nsec"} or \code{"n(s)ec"}, which names the type of the estimate and
+is printed with it. \code{\link{summary}} labels the estimate NEC, NSEC or
+N(S)EC in the same way. Use \code{\link{nsec}} where an NSEC is wanted
 from every model regardless of type.
+
+Where \code{crf()} transforms the predictor inline, as in
+\code{crf(log(concentration))}, a sampled \code{nec} parameter is on the
+transformed scale. Without \code{xform} it is returned on the recorded
+scale, a concentration, by the inverse of the transformation. The inverse
+is exact for \code{log}, \code{log10}, \code{log2}, \code{log1p},
+\code{sqrt} and \code{exp} of the predictor, alone or shifted by a
+constant, as in \code{log(concentration + 1)}. For any other
+transformation it is read off the prediction grid by linear interpolation,
+and a draw beyond that grid that is not censored is an error naming the
+remedy. \code{xform = identity} leaves the estimate on the recorded scale.
+Another function is applied to the concentration after the inverse, with
+a warning naming the transformation. Pass \code{x_scale = "fitted"} to
+apply a function to the fitted-scale estimate.
 }
 \section{Capping and dropping}{
 
@@ -95,59 +231,62 @@ bound, which is right-censoring in the ordinary sense. An NSEC or an ECx is
 read off a fitted curve: a draw whose curve never reaches the target has no
 such concentration in the range and may have none at any concentration, so
 the draw is not capped at the bound, it is recorded as lying beyond it. Both
-are reported the same way here, because neither claims a value for the draw.
+are reported the same way in the summary. With \code{posterior = TRUE},
+both return \code{Inf} or \code{-Inf} for a censored draw, which keeps
+its position in \code{sort()} and \code{quantile()}.
 
 Which quantile estimator is used depends on whether anything is censored.
-A posterior with no beyond-range draw is summarised exactly as it was up to
-version 2.1.3, with \code{\link[stats]{quantile}}'s default type 7, which
-interpolates between two adjacent order statistics. Once any draw is
-censored every reported entry becomes an order statistic instead, because a
-value interpolated across a draw that has no value would be one the
-posterior does not support.
-Every entry therefore changes a little when the first draw is censored,
-including entries at the other end of the interval. Keeping the uncensored
-summary bit-identical to the release was preferred to making the two agree
-at the boundary, because every archived analysis is compared against it.
+A posterior with no beyond-range draw is summarised with
+\code{\link[stats]{quantile}}'s default type 7, which interpolates between
+two adjacent order statistics. Once any draw is censored every reported
+entry becomes an order statistic instead, because a value interpolated
+across a draw that has no value would be one the posterior does not
+support. Every entry therefore changes a little when the first draw is
+censored, including entries at the other end of the interval.
 }
 
 \section{Extrapolation}{
 
 \code{extrapolate} chooses the bound the estimate is censored at. It is read
-on the recorded predictor scale, the scale the data were supplied on and the
-scale \code{\link{bnec}} and \code{\link{nsec}} take \code{x_range} on. That
-is neither the scale \code{crf()} fits on nor the scale \code{xform}
-displays, so under \code{crf(log(concentration))} the limit is a
-concentration and not a log concentration.
+on the recorded predictor scale, the scale the data were supplied on, the
+scale \code{\link{bnec}} and \code{\link{nsec}} take \code{x_range} on, and
+the scale the estimate is returned on without \code{xform}. Under
+\code{crf(log(concentration))} the limit is therefore a concentration and
+not a log concentration, whatever \code{xform} is given.
 
 \code{TRUE} removes the bound at both ends. It is accepted only where every
 component of the reported estimate samples a NEC. An NSEC is read off a
 fitted curve and a curve cannot be evaluated on an infinite grid, so where
 any component is an NSEC --- which includes the default \code{\link{bnec}}
 model set, because that set fits equations of both classes --- \code{TRUE}
-is an error naming the finite form. For a single fit the class is the one
-recorded in \code{ne_type}, which takes both blocks of a joint two-block
-fit into account. For a model-averaged set it is read from each equation's
-name, which is where \code{\link{summary}} reads the label it prints, so
-the two cannot disagree about what the set is.
+is an error naming the finite form. A hormesis threshold equation
+contributes an NSEC, so \code{TRUE} is refused for a fit or a set that
+contains one. For a single fit the class is the one recorded in
+\code{ne_type}, which takes both blocks of a joint two-block fit into
+account. For a model-averaged set it is the type recorded for each equation
+when the set was built, from which \code{\link{summary}} also takes the
+label it prints, so the two cannot disagree about what the set is.
 
 A finite limit applies to both classes, by a different route for each. The
 threshold components are compared against it, which requires no further
 computation because every draw of a sampled \code{nec} already has a value.
-The curve-read components are re-evaluated on a grid extended to it, through
-the \code{x_range} argument of \code{\link{nsec}}. That recomputes from the
-stored fit and needs no refit, but it does evaluate the curve once for each
-such equation, at a run time proportional to \code{resolution}. The
-re-evaluation reuses the number of grid points the fit stored unless
-\code{resolution} is given, so over a wider range the grid is proportionally
-coarser, and it reads its control at the lowest observed concentration, so
-its numbers can differ in the last digits from the stored summary.
+The curve-read components are re-evaluated by \code{\link{nsec}}, with its
+\code{extrapolate} argument, on the stored prediction range with points
+appended out to the limit. That recomputes from the stored fit and needs no
+refit, but it does evaluate the curve once for each such equation, at a run
+time proportional to the number of grid points. The re-evaluation reuses
+the \code{sig_val} the fit was built with unless \code{sig_val} is given,
+and the number of grid points the fit stored unless \code{resolution} is
+given. The appended points keep that grid's spacing, so a wider range adds
+points rather than coarsening the grid, and its numbers can differ in the
+last digits from the stored summary.
 
 Two requests re-evaluate nothing and return what \code{extrapolate = FALSE}
 returns: a limit equal to the current bounds, and any limit on a fit with no
 draw beyond either end, where every draw was identified inside the range the
-fit used and a wider grid has none left to identify. An object fitted before
-version 2.2.0 records nothing about which of its draws lie beyond the range,
-so it takes the second of those whatever its draws are, and
+fit used and a wider grid has none left to identify. An object fitted by a
+version before 3.0.0 records nothing about which of its draws lie beyond the
+range, so it takes the second of those whatever its draws are, and
 \code{extrapolate} does nothing to it. Refit it, or rebuild the set with
 \code{\link{amend}}, to extrapolate from it.
 
@@ -159,14 +298,18 @@ the fit or the estimate is built instead.
 Two constraints on the reach of an extrapolation are reported rather than
 corrected. Where the \code{nec} prior stored on the fit is itself bounded at
 the prediction range, the posterior holds no draw beyond that bound and a
-wider limit returns the same truncated posterior; a message states the
-bound. The default prior no longer bounds \code{nec} above, so this applies
-to a fit made before that change, or to a user prior that supplies a bound.
-The lower bound of 0 that a predictor supplied as a concentration still
-takes is reported by the other arm of the same message. And a curve-read
-component is measured from the control, so a lower limit below the lowest
-observed concentration extends the grid without extending the search, and
-those components stay censored at the control.
+wider limit returns the same truncated posterior; where the call
+re-evaluates anything, a message states the bound. The default prior bounds
+\code{nec} to the tested range, so this applies to every fit made under the
+default \code{asymptote_observed = TRUE} of \code{\link{bnec}}:
+\code{extrapolate} reaches above that range only for a fit made under
+\code{asymptote_observed = FALSE}, which lifts the upper bound, or with a
+user prior that sets a wider one. The lower bound at the lowest value tested
+applies under both settings and is reported by the other arm of the same
+message. And a curve-read
+component is measured from the control, so a lower limit below the control
+concentration does not extend its search, and a message states that the
+search begins at the control.
 }
 
 \examples{
@@ -177,7 +320,7 @@ nec(manec_example)
 }
 \references{
 Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-(NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
+(NSEC). Environmental Toxicology and Chemistry, 42(9), 2019--2028.
 doi: 10.1002/etc.5610.
 
 Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -186,7 +329,7 @@ Environmental Assessment and Management. doi: 10.1002/ieam.4809.
 
 Fox DR (2010). A Bayesian Approach for Determining the No Effect
 Concentration and Hazardous Concentration in Ecotoxicology. Ecotoxicology
-and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
+and Environmental Safety, 73(2), 123--131. doi: 10.1016/j.ecoenv.2009.09.012.
 }
 \seealso{
 \code{\link{bnec}}, \code{\link{nsec}}, \code{\link{summary}}

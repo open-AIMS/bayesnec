@@ -1,19 +1,31 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/master/examples
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
-# A push to a branch that has an open pull request fires both `push` and
-# `pull_request`, so an unfiltered trigger ran the four-job matrix twice for
-# every push. With a stacked set of pull requests that is eight runs for one
-# propagated fix, and the queue never drained. Every other workflow here already
-# filters; this one did not.
 #
-# `push` is now limited to the integration branches, and a branch with a pull
-# request is still checked through `pull_request`. Nothing loses coverage: a
-# stacked branch is checked on its own pull request, and again once GitHub
-# retargets that pull request to `dev` as the one below it merges.
+# A branch with a pull request is checked through `pull_request`, so `push`
+# lists only the integration branches; listing more checks each push twice.
 on:
   push:
     branches: [master, dev]
+    # Each path here must also be in `.Rbuildignore`, so that R CMD check never
+    # reads it. `.github/` is build-ignored too, but must stay checked.
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'hpc/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
   pull_request:
+    # `edited` fires when a stacked pull request is retargeted, which changes
+    # the platforms the plan job chooses. The plan job skips every other edit.
+    types: [opened, synchronize, reopened, edited]
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'hpc/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
   # The input lets a dispatch run hold one worker count without editing the tree
   # being measured. Blank leaves TESTTHAT_CPUS unset, so an ordinary push or
   # pull_request run uses testthat's default of two workers.
@@ -26,14 +38,45 @@ on:
 
 # Supersede rather than queue. Pushing a correction to a branch whose check is
 # still running made both run to completion, and only the second was ever read.
+# An edit that leaves the base alone gets a group of its own, so that it cannot
+# cancel a running check.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event.action == 'edited' && !github.event.changes.base && '-edit' || '' }}
   cancel-in-progress: true
 
 name: R-CMD-check
 
 jobs:
+  # R-devel builds every dependency from source unless it restores a cache, and
+  # only a run on or into dev or master finds one. A pull request into predev
+  # drops R-devel, and one into any other branch runs ubuntu release alone.
+  plan:
+    if: github.event.action != 'edited' || github.event.changes.base
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.choose.outputs.matrix }}
+    steps:
+      - id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          macos='{"os": "macOS-latest", "r": "release"}'
+          windows='{"os": "windows-latest", "r": "release"}'
+          devel='{"os": "ubuntu-latest", "r": "devel", "http-user-agent": "release"}'
+          release='{"os": "ubuntu-latest", "r": "release"}'
+          if [ "$EVENT" != pull_request ] || [ "$BASE" = dev ] || [ "$BASE" = master ]; then
+            cells="$macos, $windows, $devel, $release"
+          elif [ "$BASE" = predev ]; then
+            cells="$macos, $windows, $release"
+          else
+            cells="$release"
+          fi
+          echo "matrix=[$cells]" | tee -a "$GITHUB_OUTPUT"
+
   R-CMD-check:
+    needs: plan
+
     runs-on: ${{ matrix.config.os }}
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
@@ -41,12 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config:
-          - {os: macOS-latest,   r: 'release'}
-          - {os: windows-latest, r: 'release'}
-          - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,   r: 'release'}
-          # - {os: ubuntu-latest,   r: 'oldrel-1'}
+        config: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     # The default job timeout is six hours. Two terminations on this repository
     # arrived as a bare exit 143 partway through the test phase with no timing
@@ -54,16 +92,37 @@ jobs:
     # a job that was merely slow. A bound above the longest observed job makes a
     # hang a deterministic event at a known boundary instead. See #328.
     #
-    # The 42-minute maximum this was set against is superseded: #333 measured a
-    # devel job of 72.7 minutes. 90 still clears the routine distribution by
-    # about half again, so it is left alone. See `notes/ci_devel_cancellation.md`.
+    # 90 on every job. The R-devel job was given 120 while it ran its tests
+    # serially; that is undone below, and a cold R-devel dependency install
+    # (about 25 minutes) plus the parallel test phase (32 to 44) fits in 90.
     timeout-minutes: 90
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      R_KEEP_PKG_SOURCE: yes
+      # Not kept on R-devel. P3M has no R-devel binaries, so every dependency is
+      # built from source there, and with R_KEEP_PKG_SOURCE=yes each keeps its
+      # srcrefs. A srcref reaches its package's lazy-load frame, and through
+      # registered S3 methods the frames of loo, rstan and ggplot2, whose
+      # .last_plot holds a fitted model and its compiled Stan environments.
+      # testthat serialises every warning expectation's trace to send it from
+      # a parallel worker, and after test-bnec_hurdle.R and test-bnec_joint.R
+      # had run in the same worker one such payload passed R's 2^31-byte limit
+      # on the base64 text: "gsub: result string is too long". Measured on
+      # R-devel r90591: 696.7 MB with srcrefs kept, 904 KB without. On release
+      # the dependencies are binaries without srcrefs, so it stays "yes" there
+      # and keeps bayesnec's own srcrefs in its tracebacks.
+      R_KEEP_PKG_SOURCE: ${{ matrix.config.r == 'devel' && 'no' || 'yes' }}
 
     steps:
+      # Some ubuntu images hold /tmp in memory. Point R's temporary directory
+      # at the runner's disk, so the compiled Stan models the tests leave there
+      # do not take memory the compiler needs.
+      - name: Put R's temporary files on disk
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/rtmp"
+          echo "TMPDIR=$RUNNER_TEMP/rtmp" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v3
       - uses: r-lib/actions/setup-pandoc@v2-branch
       - uses: r-lib/actions/setup-r@v2-branch
@@ -79,6 +138,11 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
+          # Raised from the default of 1 so that R-devel does not restore the
+          # library it cached while dependencies were built with srcrefs kept;
+          # runs restore a cache by prefix, so an old entry would otherwise be
+          # reused. See R_KEEP_PKG_SOURCE above.
+          cache-version: 2
           extra-packages: |
             rcmdcheck
             BH

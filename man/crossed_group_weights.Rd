@@ -14,10 +14,16 @@ data set, ignoring the factor, as returned by \code{\link{bnec}}. Used to
 answer whether the factor matters at all --- see Details.}
 }
 \value{
-A \code{\link[base]{list}} with the per-level weight vectors, the
-unrestricted best combination and its weight, the diagonal weights over the
-models common to every level, and --- if \code{pooled} was given --- the
-grouped-versus-pooled WAIC comparison.
+A \code{\link[base]{list}} with the per-level weight vectors
+(\code{per_level}); the crossed weight of every combination
+(\code{crossed}), a matrix for two levels and otherwise an array with one
+dimension per level, its dimensions named by level; the unrestricted best
+combination and its weight; the diagonal weights over the models common to
+every level; and --- if \code{pooled} was given --- the
+grouped-versus-pooled comparison. Its \code{criterion} is \code{"waic"},
+with \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}, or
+\code{"looic"}, with \code{looic_grouped}, \code{looic_pooled},
+\code{n_groups} and \code{group}, the grouping left out.
 }
 \description{
 The weight of every combination of per-level models, and the two readings of
@@ -26,13 +32,23 @@ that table which answer different questions.
 \details{
 Levels partition the data disjointly and share no parameters, so
 \code{elpd} is additive across them:
-\code{elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)}. Under pseudo-BMA the crossed
-weight of a combination is proportional to the product of its per-level
-weights, so the whole table follows from the per-level vectors and never has
-to be materialised --- which matters, because with 23 models and \emph{G}
-levels it has \code{23^G} cells.
+\code{elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)}. For pseudo-BMA weights
+computed without the Bayesian bootstrap, the crossed weight of a combination
+is therefore exactly proportional to the product of its per-level weights,
+so the whole table follows from the per-level vectors. It is returned as
+\code{crossed} where it has at most one million cells. With the 24
+equations of the default set and \emph{G} levels it has \code{24^G} cells,
+so that is up to four levels; beyond the limit \code{crossed} is
+\code{NULL}, with a message, and the other elements are computed from the
+per-level vectors.
 
-\bold{This identity is specific to pseudo-BMA}, the package default, and
+The default pseudo-BMA weights use the Bayesian bootstrap, which each level
+applies to its own observations. A combination scored on all levels together
+would resample them jointly, so for the default weights the product of the
+per-level weights that \code{crossed_group_weights()} returns approximates
+that combination's weight rather than equalling it.
+
+The identity is specific to pseudo-BMA, and
 \code{crossed_group_weights()} enforces it rather than assuming it: a fit
 built with any other weighting method is refused, because there is no
 correct crossed table to return for one.
@@ -48,9 +64,11 @@ independently, and will typically assign different equations to different
 levels. That is the direct answer to the question this function exists for:
 whether the functional form of the response changes across levels.
 
-The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, is a
-comparison of \emph{common-form} models: which single equation best describes
-every level. \code{bayesnec} could not answer that before, and it is often
+The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, takes
+the cells of \code{crossed} that name the same equation at every level,
+rescaled to sum to one (\code{diagonal}). It is a comparison of
+\emph{common-form} models: which single equation best describes every
+level. \code{bayesnec} could not answer that before, and it is often
 the question a reader of the analysis actually has.
 
 \bold{Does the factor matter at all?}
@@ -77,6 +95,16 @@ uncertainty attached, which is worth remembering before reading much into a
 small one. Where the values are present the observations are additionally
 checked to line up before anything is computed.
 
+WAIC is computed for each observation, and under a group-level term whose
+levels are each observed at a single concentration it barely depends on the
+shape of the curve
+(see the \code{loo_controls} argument of \code{\link{bnec}}). Where every
+level, and the pooled fit, is a model set weighted by leaving out each level
+of the same grouping, the comparison is made on that score instead, as
+LOOIC (\code{-2} times the elpd), with the groups paired by name for
+\code{se_diff}. Where only some of them are, the comparison stays on WAIC,
+with a warning.
+
 Note this compares the \emph{best} model per level against the \emph{best}
 pooled model, not the model-averaged predictions of either. Model averaging
 is within level by construction, and the averaged predictive density is not
@@ -85,6 +113,10 @@ the weighted sum of the components'.
 \examples{
 \dontrun{
 library(bayesnec)
+data(nec_data)
+nec_data$site <- rep(c("a", "b"), length.out = nrow(nec_data))
+fit <- bnec_group(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data,
+                  group_var = "site")
 crossed_group_weights(fit)
 }
 

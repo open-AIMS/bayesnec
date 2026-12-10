@@ -35,10 +35,15 @@ by the fit.}
 \item{\code{success_models}}{A \code{\link[base]{character}} vector indicating the
 name of the successfully fitted models.}
 
-\item{\code{mod_stats}}{A \code{\link[base]{data.frame}} of model fit statistics.}
+\item{\code{mod_stats}}{A \code{\link[base]{data.frame}} of model fit statistics,
+including \code{elpd}, the expected log predictive density the weights
+\code{wi} were computed from. Attribute \code{"leave_out"} of \code{wi}
+names the grouping each of whose levels that score left out, or is
+\code{"observation"}. See the \code{loo_controls} argument of
+\code{\link{bnec}}.}
 
-\item{\code{sample_size}}{The size of the posterior sample.
-Information on the priors used in the model.}
+\item{\code{sample_size}}{The number of draws in the model-averaged mixture, set to
+the smallest posterior draw count among the component models.}
 
 \item{\code{w_draw_index}}{The realised model-averaging draw: a
 \code{\link[base]{list}} of the row indices kept for each component model.
@@ -52,11 +57,12 @@ from the likelihood, as they do for a single \code{\link[brms]{brmsfit}}.}
 
 \item{\code{w_draw_seed}}{The seed that realised \code{w_draw_index}. Used only
 where the stored index cannot apply: when a caller thins to a different
-number of draws, and for objects saved before version 2.1.3.7, which carry
-neither field and fall back to a fixed seed.}
+number of draws, and for an object saved by an earlier version that carries
+neither field, which falls back to a fixed seed.}
 
 \item{\code{w_ne_posterior}}{The model-weighted posterior estimate of the no-effect
-toxicity estimate.}
+toxicity estimate. Its draws beyond the prediction range are recorded and
+stored as described for \code{ne_posterior} in \code{\link{bayesnecfit}}.}
 
 \item{\code{w_predicted_y}}{The model-weighted predicted values for the observed
 data.}
@@ -64,32 +70,28 @@ data.}
 \item{\code{w_residuals}}{Model-weighted residual values
 (i.e. observed - w_predicted_y).}
 
-\item{\code{w_pred_vals}}{A \code{\link[base]{list}} with a single element
-\code{data}, a \code{\link[base]{data.frame}} of summary model-weighted
+\item{\code{w_pred_vals}}{A \code{\link[base]{list}} with \code{data}, a
+\code{\link[base]{data.frame}} of summary model-weighted
 posterior predicted values over a grid set by \code{resolution} and
-\code{x_range}. Up to and including version 2.1.3.6 it also held
-\code{posterior}, the full \code{sample_size x resolution} matrix of
-weighted draws those summaries came from. Once the per-model matrices were
-dropped that one matrix dominated what remained, so it is no longer stored.
-To obtain it directly, use \code{posterior_epred(x, newdata =
+\code{x_range}, and the \code{observed_levels} and \code{band} flags
+described for \code{pred_vals} in \code{\link{bayesnecfit}}. It does not
+hold the matrix of weighted draws those summaries came from. To obtain it,
+use \code{posterior_epred(x, newdata =
 bnec_newdata(x, resolution = 1000), re_formula = NA)}, which draws from the
-component models in the same weighted proportions. Objects saved before the
-change still carry it and are unaffected.}
+component models in the same weighted proportions where no group term
+spans concentrations. A fit saved before observed-level curves were stored
+retains its earlier values and gives a warning when they are displayed.}
 
 \item{\code{w_ne}}{The summary stats (median and 95\% credibility intervals) of
 w_ne_posterior.}
 
 \item{\code{ne_type}}{A \code{\link[base]{character}} vector indicating the type of
-no-effect toxicity estimate. Where the fitted model(s) are NEC models
-(threshold models, containing a step function) the no-effect estimate is
-a true no-effect-concentration (\code{NEC}, see Fox 2010). Where the fitted
-model(s) are
-smooth ECx models with no step function, the no-effect estimate is a
+no-effect toxicity estimate. A monotone threshold equation contributes its
+sampled no-effect-concentration (\code{NEC}, see Fox 2010). A smooth or
+hormesis threshold equation contributes a curve-read
 no-significant-effect-concentration (\code{NSEC}, see Fisher and Fox 2023).
-In the
-case of a \code{\link{bayesmanecfit}} that contains a mixture of both NEC and
-ECx models, the no-effect estimate is a model averaged combination of the NEC
-and NSEC estimates, and is reported as the \code{N(S)EC}
+A set containing both contributions reports their model-averaged mixture as
+the \code{N(S)EC}
 (see Fisher et al. 2023).}
 }}
 
@@ -99,7 +101,7 @@ Concentration-Response Modeling and Estimation of Toxicity Metrics
 doi:10.18637/jss.v110.i05.
 
 Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-(NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028.
+(NSEC).Environmental Toxicology and Chemistry, 42(9), 2019--2028.
 doi: 10.1002/etc.5610.
 
 Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -108,7 +110,7 @@ Environmental Assessment and Management. doi:10.1002/ieam.4809.
 
 Fox DR (2010). A Bayesian Approach for Determining the No Effect
 Concentration and Hazardous Concentration in Ecotoxicology. Ecotoxicology
-and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
+and Environmental Safety, 73(2), 123--131. doi: 10.1016/j.ecoenv.2009.09.012.
 }
 \seealso{
 \code{\link{bayesnec}},

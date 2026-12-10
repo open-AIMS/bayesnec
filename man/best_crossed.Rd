@@ -12,7 +12,10 @@ best_crossed(object)
 \value{
 A \code{\link[base]{list}} with elements \code{growth},
 \code{survival} (model names) and \code{weight} (the crossed weight of that
-pair).
+pair). Where both blocks are model sets weighted by a method other than
+pseudo-BMA, the pair is each block's highest-weighted equation and
+\code{weight} is \code{NA}, because \code{\link{crossed_weights}} has no
+table for such a fit.
 }
 \description{
 Returns the growth and survival model pair carrying the highest crossed

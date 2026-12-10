@@ -14,8 +14,8 @@ which to list the available models, or a \code{\link[base]{numeric}} vector
 indicating the natural range of values which the models should be able to
 handle (see Details). If missing, all available models and their groups are
 listed when \code{max_pars} is also \code{NULL}. When \code{object} is
-missing and \code{max_pars} is supplied, all available equations are
-considered before applying the limit.}
+missing and \code{max_pars} is supplied, the equations of the "all" group
+are considered before applying the limit.}
 
 \item{max_pars}{An optional positive whole number giving the maximum number
 of curve parameters an equation may contain.}
@@ -31,7 +31,26 @@ The available models are "nec3param", "nec4param", "nechorme",
 "nechorme4", "necsigm", "neclin", "neclinhorme", "nechormepwr",
 "nechorme4pwr", "nechormepwr01", "ecxlin", "ecxexp", "ecxsigm", "ecx4param",
 "ecxwb1", "ecxwb2", "ecxwb1p3", "ecxwb2p3", "ecxll5", "ecxll4", "ecxll3",
-"ecxhormebc4", and "ecxhormebc5".
+"ecxhormebc4", "ecxhormebc5", and "ecxflat".
+
+"ecxflat" is the constant equation: its mean is its one curve parameter,
+"top", at every concentration, so it states that the response did not
+change over the range tested. Its formula is written
+\code{top + 0 * atan(x)} so that the fitted object keeps the predictor. The
+second term is exactly zero for every predictor value, an infinite one
+included. It has no step and no "nec" parameter, so its no-effect estimate
+is an NSEC. The curve of no draw reaches an ECx target, so every ECx it
+gives is reported as censored above the upper end of the prediction range,
+and so is its NSEC in every draw whose level is above the reference. It
+belongs to the "all", "ecx" and "decline" groups and to no other, so the
+default set includes it, and the model weights of a set built from one of
+those groups are computed with a mean that does not change with
+concentration among the candidates. Where its weight is appreciable, its
+censored draws enter the model-averaged ECx and NSEC in proportion to that
+weight.
+\code{\link{bnec}} fits it alone, whatever set was requested, to a bounded
+response with every observation at one bound; see the section of
+\code{?bnec} on a response that does not vary.
 
 To see the model formula and parameters for a specific model use the
 function \code{\link{show_params}}.
@@ -108,13 +127,15 @@ group name does not do is state which equations that check will keep. Code
 that needs the admissible set should ask for it directly, by passing the
 numeric range --- \code{models(c(0, 1))} --- rather than reading a group.
 
-The \code{"bot_free"} group contains the fourteen equations with no
-\code{bot} parameter. It includes the eleven equations in
-\code{"zero_bounded"}, whose fitted mean falls to zero, and the three
+The \code{"bot_free"} group contains fourteen of the fifteen equations of
+the \code{"all"} group with no \code{bot} parameter. It includes the eleven
+equations in \code{"zero_bounded"}, whose fitted mean falls to zero, and the
+three
 linear-decay equations \code{"neclin"}, \code{"neclinhorme"} and
 \code{"ecxlin"}, whose fitted mean is unbounded below. The name therefore
 does not mean that \code{bot} is estimated freely or that every equation in
-the group approaches zero.
+the group approaches zero. The fifteenth, \code{"ecxflat"}, is left out
+because its mean does not change with concentration.
 
 Set \code{max_pars} to restrict the resolved set to equations with no more
 than that number of curve parameters. The limit can be used by itself or

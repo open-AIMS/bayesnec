@@ -13,8 +13,14 @@
 #' \code{\link{bayesnecgroupfit}}.
 #' @param summary A \code{\link[base]{logical}} vector of length 1. Whether to
 #' return the summary table (the default) or the underlying posterior draws.
-#' @param xform A function applied to \code{nec} and \code{ec50}, and to no
-#' other parameter. See Details.
+#' @param xform \code{NULL} or \code{identity} leaves \code{nec} and
+#' \code{ec50} on \code{x_scale}. Any other function is applied to those
+#' parameters on the selected scale. With an inline predictor transformation,
+#' a function on the default recorded scale gives a warning. No other
+#' parameter is transformed; see Details.
+#' @param x_scale \code{"recorded"} (the default) returns \code{nec} and
+#' \code{ec50} on the recorded predictor scale. \code{"fitted"} returns
+#' them on the scale fitted by \code{crf()}.
 #' @param ... Passed to the per-component and per-level calls by the
 #' \code{\link{bayesnechurdlefit}} and \code{\link{bayesnecgroupfit}} methods,
 #' and unused by the other two.
@@ -24,9 +30,10 @@
 #' R-squared. It does not report the parameters of the curve, and for a
 #' \code{\link{bayesmanecfit}} nothing else did either. Those parameters are
 #' what a methods section states alongside the threshold estimates: \code{top}
-#' is the control level the whole curve is referenced to, \code{bot} the
-#' asymptote a \code{"relative"} ECx is measured against, and \code{beta} the
-#' decay rate.
+#' is the control level the whole curve is referenced to, \code{bot} a lower
+#' curve parameter, and \code{beta} the decay rate. A \code{"relative"} ECx
+#' uses the limit of the expected response curve, which can also depend on
+#' the link, an \code{ogl()} term and zero inflation.
 #'
 #' \bold{Only the parameters of the equation are reported.} The family's own
 #' dispersion parameter is \code{\link{dispersion}}'s and \code{summary}'s, and
@@ -45,8 +52,12 @@
 #' not sum to 1 and would sum to something different for the next number. The
 #' model weight is reported beside each row instead, so a reader can see what
 #' share of the model average each curve holds, and no quantity is reported
-#' that the weights do not support. See \code{\link{average_estimates}} for the
-#' estimates that are averaged.
+#' that the weights do not support. The model-averaged estimates are returned
+#' by \code{\link{nec}}, \code{\link{nsec}} and \code{\link{ecx}} on the set.
+#' For a hormesis threshold equation, the \code{nec} parameter is the
+#' concentration at which the decline term starts, and the curve can continue
+#' to rise beyond it. Its no-effect estimate is the NSEC, so the \code{nec}
+#' row here and \code{nec(fit)} answer different questions.
 #'
 #' \code{\link{show_params}} names the parameters of each equation without
 #' fitting anything; this function reports their estimates from a fit.
@@ -61,27 +72,52 @@
 #'
 #' \bold{\code{xform} applies to \code{nec} and \code{ec50} only.} Those two
 #' are measured on the predictor axis, so where \code{crf()} transforms the
-#' predictor inline --- \code{crf(sqrt(x), ...)} --- they are on the
-#' transformed scale, exactly as \code{\link{nec}} and \code{\link{ecx}} are,
-#' and \code{xform} is the inverse that brings them back. Every other
-#' parameter is a response level or a shape parameter and is not on the
-#' predictor axis at all, so \code{xform} is not applied to it. Where the
-#' predictor is transformed inline and \code{xform} was left at
-#' \code{identity}, a message says which parameters are on the transformed
-#' scale.
+#' predictor inline --- \code{crf(sqrt(x), ...)} --- they are sampled on the
+#' transformed scale. Without \code{xform} they are returned on the recorded
+#' scale by the inverse of the transformation, as \code{\link{nec}} returns
+#' the \code{nec} parameter: exactly where the inverse has a closed form, and
+#' otherwise by interpolating on the prediction grid. A draw beyond that grid
+#' then has no value, so it is \code{NA}, the row summarising it is
+#' \code{NA}, and a message names the remedy. \code{xform = identity}
+#' leaves them on the recorded scale. Another function is applied after the
+#' inverse, with a warning naming the transformation. Pass
+#' \code{x_scale = "fitted"} to apply it on the fitted scale. Every other
+#' parameter is a response level or a shape
+#' parameter and is not on the predictor axis at all, so it is returned as
+#' sampled.
+#'
+#' Under the default \code{asymptote_observed = TRUE}, the \code{nec} and
+#' \code{ec50} priors are both bounded at the lowest and highest
+#' concentrations tested. Where the data do not place the parameter inside
+#' that range, a credible limit near a bound is set by the prior. For every
+#' sampled \code{nec} and \code{ec50} row with a bounded prior, the table's
+#' attribute \code{"prior_bound_summary"} gives the number and share of draws
+#' within the outer 5% of the prior range at each bounded end, with the bound
+#' on the scale of the row and on the fitted scale. These are the columns
+#' \code{\link{nec}} describes, and \code{model}, \code{dpar} and
+#' \code{parameter} match the rows of the table. A message names each
+#' parameter for which the share exceeds 7.5%, after multiplying it by the
+#' equation's model weight, as \code{\link{nec}} does on a model set. The
+#' \code{ec50} parameter is not the estimate \code{\link{ecx}} returns with
+#' \code{ecx_val = 50}. That estimate is read off the fitted curve, and its
+#' own \code{"censored_summary"} describes draws whose curve does not cross
+#' within the prediction range.
 #'
 #' @return With \code{summary = TRUE}, a \code{\link[base]{data.frame}} with
 #' columns \code{model}, \code{wi}, \code{dpar}, \code{link}, \code{parameter},
 #' \code{Estimate}, \code{Q2.5} and \code{Q97.5}, ordered by decreasing
-#' \code{wi} and then by the parameter order given above.
+#' \code{wi} and then by the parameter order given above, and with the
+#' \code{"prior_bound_summary"} attribute described in Details. A
+#' \code{\link{bayesnecgroupfit}} adds a \code{level} column to that record.
 #'
 #' \code{Estimate} is the posterior median and the interval is equal-tailed,
 #' which is what \code{\link[brms]{fixef}(robust = TRUE)} reports for the same
-#' fit. For a single-block threshold fit the \code{nec} row is therefore the
-#' same number \code{\link{nec}} returns; for a two-block fit \code{nec()}
-#' returns the combined threshold rather than either block's, and for a
-#' \code{\link{bayesmanecfit}} it returns the model-averaged estimate, neither
-#' of which is a row here.
+#' fit. For a single-block monotone threshold fit the \code{nec} row is the
+#' same number \code{\link{nec}} returns. For a hormesis threshold fit
+#' \code{nec()} returns the NSEC read off the fitted curve, for a two-block
+#' fit it returns the combined threshold rather than either block's, and for
+#' a \code{\link{bayesmanecfit}} it returns the model-averaged estimate. None
+#' of these is a row here.
 #'
 #' \code{wi} is the model weight \code{\link{summary}} reports, under whichever
 #' method the set was weighted by --- pseudo-BMA unless \code{loo_controls}
@@ -93,7 +129,7 @@
 #' \code{"zi"} for a joint two-block fit from
 #' \code{bnec(family = "hurdle_gamma")} or \code{"zero_inflated_beta"}. The two
 #' blocks of such a fit need not use the same equation --- see the
-#' \code{model_survival} argument of \code{\link{bnec}} --- so \code{model}
+#' \code{crf(..., survival = )} term in the formula --- so \code{model}
 #' names each block's own equation, and is \code{NA} for a second block whose
 #' equation cannot be identified from the fitted formula.
 #'
@@ -118,7 +154,7 @@
 #' \code{\link{nec}} and \code{\link{ecx}} on that class.
 #'
 #' @seealso \code{\link{summary}}, \code{\link{show_params}},
-#' \code{\link{nec}}, \code{\link{ecx}}, \code{\link{average_estimates}}
+#' \code{\link{nec}}, \code{\link{ecx}}
 #'
 #' @examples
 #' library(bayesnec)
@@ -128,7 +164,8 @@
 #' curve_params(nec4param)
 #'
 #' @export
-curve_params <- function(object, summary = TRUE, xform = identity, ...) {
+curve_params <- function(object, summary = TRUE, xform = NULL,
+                         x_scale = c("recorded", "fitted"), ...) {
   UseMethod("curve_params")
 }
 
@@ -142,18 +179,22 @@ curve_params <- function(object, summary = TRUE, xform = identity, ...) {
 #' @importFrom chk chk_lgl
 #'
 #' @export
-curve_params.bayesnecfit <- function(object, summary = TRUE, xform = identity,
+curve_params.bayesnecfit <- function(object, summary = TRUE, xform = NULL,
+                                     x_scale = c("recorded", "fitted"),
                                    ...) {
   chk_lgl(summary)
-  check_xform(xform)
-  report_scales(object, xform, paste(object$model, "fit"))
-  # wi is 1 rather than NA: the object holds one equation and is the whole of
-  # the set it describes. An object pulled out of a bayesmanecfit no longer
-  # holds the weight it had there -- pull_out() returns a fit in its own
-  # right -- so reading a weight off it would be reporting a number the object
-  # does not hold.
-  one_fit_params(object$fit, models = dpar_models(object), wi = 1,
-                     summary = summary, xform = xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
+  report_scales(object, paste(object$model, "fit"))
+  # wi is 1, not NA: a fit holds one equation and is the whole of its set. A
+  # fit from pull_out() does not keep the weight it had in its set.
+  out <- one_fit_params(object$fit, models = dpar_models(object), wi = 1,
+                        summary = summary,
+                        xform = recorded_xform(object, xform),
+                        grid_span = function() fitted_grid_span(object))
+  if (summary) {
+    report_param_prior_boundary(attr(out, "prior_bound_summary"))
+  }
+  out
 }
 
 #' @rdname curve_params
@@ -167,39 +208,37 @@ curve_params.bayesnecfit <- function(object, summary = TRUE, xform = identity,
 #'
 #' @export
 curve_params.bayesmanecfit <- function(object, summary = TRUE,
-                                     xform = identity, ...) {
+                                     xform = NULL, x_scale = c("recorded", "fitted"), ...) {
   chk_lgl(summary)
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   mods <- object$success_models
-  # Once for the set, not once per equation. Every model in a bayesmanecfit is
-  # fitted with the same family and the same formula, so the link and the
-  # predictor transformation are properties of the set; reporting them per
-  # equation would print the same paragraph 23 times on the default model set.
-  # No gate is needed to achieve that: the loop below calls
-  # one_fit_params() directly rather than curve_params(), so nothing inside
-  # it reaches report_scales() a second time. The group and hurdle methods do
-  # dispatch curve_params() per level and per component, and those set the gates.
-  report_scales(object$mod_fits[[mods[1]]], xform, "fitted model set")
-  # Ordered by weight, so the equation holding most of the model average is
-  # read first. Which equation a reported parameter belongs to is the whole
-  # content of this table, and the weight is what says how much of the model
-  # average that equation accounts for. Straight to $fit rather than through
-  # pull_out(), which rebuilds predictions and posteriors to reach a brmsfit
-  # already sitting in mod_fits.
+  # Report once for the set, whose equations share a family and a formula. The
+  # loop below calls one_fit_params(), not curve_params(), so it does not
+  # report again.
+  report_scales(object$mod_fits[[mods[1]]], "fitted model set")
+  # One map for the set, read off the set's prediction grid.
+  xform <- recorded_xform(object, xform)
+  # Order by weight. Read $fit directly: pull_out() would rebuild predictions
+  # and posteriors to reach the same brmsfit.
   wi <- model_weights_for(object, mods)
   ord <- order(wi, decreasing = TRUE)
+  grid_span <- function() fitted_grid_span(object)
   out <- lapply(ord, function(i) {
     one_fit_params(object$mod_fits[[mods[i]]]$fit,
                        models = dpar_models(object$mod_fits[[mods[i]]]),
-                       wi = wi[i], summary = summary, xform = xform)
+                       wi = wi[i], summary = summary, xform = xform,
+                       grid_span = grid_span)
   })
   if (!summary) {
     res <- setNames(unlist(out, recursive = FALSE), mods[ord])
     attr(res, "link") <- attr(out[[1]], "link")
     return(res)
   }
+  record <- bind_prior_records(lapply(out, attr, "prior_bound_summary"))
   out <- do.call(rbind, out)
   rownames(out) <- NULL
+  attr(out, "prior_bound_summary") <- record
+  report_param_prior_boundary(record, set = TRUE)
   out
 }
 
@@ -212,31 +251,30 @@ curve_params.bayesmanecfit <- function(object, summary = TRUE,
 #'
 #' @export
 curve_params.bayesnechurdlefit <- function(object, summary = TRUE,
-                                         xform = identity, ...) {
-  # Validated here as well as in the component methods, so that a bad argument
-  # is an error before anything is printed rather than after the delegation
-  # notice.
+                                         xform = NULL,
+                                         x_scale = c("recorded", "fitted"), ...) {
+  # Check the arguments here as well, so that a bad one fails before the
+  # message below is printed.
   chk_lgl(summary)
-  check_xform(xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   message(hurdle_no_combined("curve_params"))
-  # The two components are separate fits with separate families --- growth
-  # takes the family of the non-zero response and survival is bernoulli --- so
-  # each link is reported. Reported here, named by component, rather than left
-  # to the component methods: those name the equation, and the two components
-  # often fit the same one, so two paragraphs would both open "The nec3param
-  # fit was made with" and neither would say which component it described.
+  # Report each component's link here, named by component. The component
+  # methods name the equation, which the two components often share.
   for (cmp in c("growth", "survival")) {
     report_link(fit_links(representative_fit(object[[cmp]])$fit),
                 paste(cmp, "component"))
   }
-  # One formula on one predictor, so the transformation is reported once for
-  # the pair.
-  report_x_transform(representative_fit(object$growth), xform,
-                     "fitted hurdle pair")
-  quiet <- options(bayesnec.link_reported = TRUE,
-                   bayesnec.xform_reported = TRUE)
+  quiet <- options(bayesnec.link_reported = TRUE)
   on.exit(options(quiet), add = TRUE)
-  hurdle_delegate(object, curve_params, summary = summary, xform = xform, ...)
+  list(growth = with_prior_bound_label(
+         "growth component",
+         curve_params(object$growth, summary = summary, xform = xform, x_scale = x_scale, ...)
+       ),
+       survival = with_prior_bound_label(
+         "survival component",
+         curve_params(object$survival, summary = summary, xform = xform,
+           x_scale = x_scale, ...)
+       ))
 }
 
 #' @rdname curve_params
@@ -246,48 +284,44 @@ curve_params.bayesnechurdlefit <- function(object, summary = TRUE,
 #'
 #' @export
 curve_params.bayesnecgroupfit <- function(object, summary = TRUE,
-                                        xform = identity, ...) {
+                                        xform = NULL, x_scale = c("recorded", "fitted"), ...) {
   chk_lgl(summary)
-  check_xform(xform)
-  # Every level is fitted with the same family and the same formula --- see
-  # bnec_group(), which chooses the family once and fits one formula at every
-  # level --- so both the link and the predictor transformation are reported
-  # once for the group rather than once per level.
-  report_scales(representative_fit(object$fits[[1]]), xform, "fitted group")
-  quiet <- options(bayesnec.link_reported = TRUE,
-                   bayesnec.xform_reported = TRUE)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
+  # Every level shares one family, so report once for the group.
+  report_scales(representative_fit(object$fits[[1]]), "fitted group")
+  quiet <- options(bayesnec.link_reported = TRUE)
   on.exit(options(quiet), add = TRUE)
-  out <- group_lapply(object, curve_params, summary = summary, xform = xform,
-                      ...)
+  out <- lapply(seq_along(object$fits), function(i) {
+    with_prior_bound_label(
+      paste("Level", object$levels[i]),
+      curve_params(object$fits[[i]], summary = summary, xform = xform, x_scale = x_scale, ...)
+    )
+  })
+  names(out) <- object$levels
   if (!summary) {
     return(out)
   }
-  # One table with a level column, matching nec() and ecx() on this class
-  # rather than returning a list the caller has to bind themselves. Safe here
-  # in a way group_estimate_table() is not: the per-level results are already
-  # data frames with named columns, so there are no positions to mislabel.
+  record <- bind_prior_records(lapply(out, attr, "prior_bound_summary"),
+                               object$levels)
+  # Bind into one table with a level column, as nec() and ecx() do on this
+  # class. The per-level results already have named columns, so rbind() cannot
+  # mislabel them.
   out <- do.call(rbind, lapply(seq_along(out), function(i) {
     cbind(data.frame(level = object$levels[i], stringsAsFactors = FALSE),
           out[[i]])
   }))
   rownames(out) <- NULL
+  attr(out, "prior_bound_summary") <- record
   out
 }
 
 #' The parameters of the concentration-response equations, in reporting order
 #'
 #' \code{expand_nec()} holds the same eight names in another order, as
-#' \code{extract_par_order()}, because the elements it extracts are appended to
-#' the \code{\link{bayesnecfit}} in that order. The two are separate
-#' definitions and are held in step by an \code{expect_setequal()} in
-#' \code{test-curve_params.R}, not by one reading the other: a parameter added
-#' for a new equation has to be added to both, and the test is what says so.
-#'
-#' Fixed rather than derived from \code{\link{show_params}} so that the row
-#' order of the table is a property of this function and not of the order in
-#' which a \code{\link[brms]{brmsformula}} happens to list its terms. Every
-#' parameter of every one of the 23 equations appears in this vector; an
-#' equation contributes the subset it estimates.
+#' \code{extract_par_order()}. A parameter added for a new equation must be
+#' added to both; \code{test-curve_params.R} checks that they agree. The order
+#' here is the row order of the table, whatever order a
+#' \code{\link[brms]{brmsformula}} lists its terms in.
 #'
 #' @return A \code{\link[base]{character}} vector.
 #' @noRd
@@ -332,21 +366,11 @@ x_scale_par_names <- function() {
   c("nec", "ec50")
 }
 
-#' @noRd
-check_xform <- function(xform) {
-  if (!inherits(xform, "function")) {
-    stop("xform must be a function.", call. = FALSE)
-  }
-  invisible(NULL)
-}
-
 #' The model weight of each named equation
 #'
-#' Matched on the \code{model} column rather than on the row names of
-#' \code{mod_stats}. The row names arrive incidentally --- \code{expand_manec()}
-#' picks them up from the dispersion matrix it binds --- so a set whose frame
-#' reached this function without them would report every weight as \code{NA}
-#' with nothing said.
+#' Matched on the \code{model} column, not the row names of \code{mod_stats},
+#' which \code{expand_manec()} sets only incidentally. Without them every
+#' weight would be \code{NA}.
 #'
 #' @param object A \code{\link{bayesmanecfit}}.
 #' @param mods A \code{\link[base]{character}} vector of equation names.
@@ -393,17 +417,11 @@ fit_dpars <- function(family) {
 #' The equation fitted in each block of a fit
 #'
 #' The response block's equation is recorded on the object. The second block's
-#' is not: \code{model_survival} is passed to \code{fit_bayesnec()} and never
-#' stored, and \code{recover_prebayesnecfit()} rebuilds a fit from named
-#' elements that do not include the survival equation. It is recovered from
-#' the fitted formula instead, which cannot go stale through \code{c()},
-#' \code{+}, \code{\link{amend}} or \code{update()}.
-#'
-#' Returns \code{NA} for a block whose expression matches no equation, so an
-#' equation is named only where it has been identified. Reporting the response
-#' block's name for both --- what this did before the second block was
-#' separated out --- labelled the survival rows with an equation that need not
-#' have the parameters they hold, which a reader has no way to detect.
+#' is stored nowhere, so it is recovered from the fitted formula, which stays
+#' correct through \code{c()}, \code{+}, \code{\link{amend}} and
+#' \code{update()}. A block whose expression matches no equation gives
+#' \code{NA} rather than the response block's equation, which need not have
+#' the parameters the second block holds.
 #'
 #' @param object A \code{\link{bayesnecfit}} or \code{prebayesnecfit}.
 #'
@@ -422,12 +440,10 @@ dpar_models <- function(object) {
 
 #' Which equation a second block was built from
 #'
-#' \code{add_hu_block()} writes the block as \code{<dpar> ~ 1 - (<equation with
-#' its parameters prefixed and the predictor substituted>)}, deterministically
-#' from the equation name, so regenerating each candidate and comparing the
-#' deparsed expression identifies it exactly. Comparing the set of parameters
-#' instead would not: \code{ecx4param}, \code{ecxwb1} and \code{ecxwb2} all
-#' estimate \code{top}, \code{bot}, \code{beta} and \code{ec50}.
+#' \code{add_hu_block()} builds the block deterministically from the equation
+#' name, so regenerating each candidate and comparing the deparsed expression
+#' identifies it exactly. Comparing parameter sets would not: \code{ecx4param},
+#' \code{ecxwb1} and \code{ecxwb2} estimate the same four.
 #'
 #' @param object A \code{\link{bayesnecfit}} or \code{prebayesnecfit}.
 #' @param dpar A \code{\link[base]{character}} naming the block.
@@ -498,20 +514,15 @@ fit_links <- function(fit) {
 #' @param prefix The \pkg{brms} distributional parameter prefix, \code{""} for
 #' the mean block.
 #'
-#' @details Read from the draws rather than from \code{\link[brms]{fixef}}
-#' because \code{summary = FALSE} has to return the draws \code{xform} was
-#' applied to, and because \code{xform} need not be monotone --- for one that
-#' is not, a quantile of the transformed draws is not the transform of the
-#' quantile, and summarising first would give a different number with nothing
-#' said. For a monotone \code{xform} the two agree to the interpolation
-#' \code{\link[stats]{quantile}} does between order statistics.
+#' @details Read from the draws, not from \code{\link[brms]{fixef}}, because
+#' \code{xform} need not be monotone: a quantile of transformed draws is then
+#' not the transform of the quantile. \code{summary = FALSE} also returns the
+#' draws \code{xform} was applied to.
 #'
-#' The column name is matched in full rather than by prefix. Prefix matching
-#' would make \code{b_top_Intercept} of a hurdle fit also match
-#' \code{b_hutop_Intercept}, which is the defect \code{extract_pars()} records.
-#' A group-level term on a parameter leaves the population-level
-#' \code{b_<par>_Intercept} in place and adds \code{sd_} and \code{r_} entries,
-#' which are not curve parameters and are not matched here.
+#' Column names are matched in full. A prefix match would make
+#' \code{b_top_Intercept} also match \code{b_hutop_Intercept} in a hurdle fit.
+#' The \code{sd_} and \code{r_} entries of a group-level term are not curve
+#' parameters and are not matched.
 #'
 #' @return A draws-by-parameter \code{\link[base]{matrix}}, with zero columns
 #' where the block estimates none of them.
@@ -549,20 +560,45 @@ select_curve_cols <- function(draws, prefix = "") {
 #' names, one per distributional parameter.
 #' @param wi A \code{\link[base]{numeric}} model weight.
 #' @param summary A \code{\link[base]{logical}} value.
-#' @param xform A function.
+#' @param xform A function, from \code{recorded_xform()}.
+#' @param grid_span As for \code{prior_bound_rows()}.
+#' @param draws_for A function of the block prefix returning that block's
+#' draws-by-parameter matrix. One level of a joint refit supplies its own,
+#' because its coefficients are not named \code{b_<parameter>_Intercept}.
+#' @param nlpar_for A function of the block prefix and a parameter name
+#' returning the \pkg{brms} non-linear parameter its prior is set on.
 #'
-#' @return A \code{\link[base]{data.frame}}, or a
-#' \code{\link[base]{list}} of one draws matrix.
+#' @return A \code{\link[base]{data.frame}} with attribute
+#' \code{"prior_bound_summary"}, or a \code{\link[base]{list}} of one draws
+#' matrix.
 #'
 #' @noRd
-one_fit_params <- function(fit, models, wi, summary, xform) {
+one_fit_params <- function(fit, models, wi, summary, xform,
+                           grid_span = function() NA_real_,
+                           draws_for = function(prefix) {
+                             curve_param_draws(fit, prefix)
+                           },
+                           nlpar_for = function(prefix, par) {
+                             paste0(prefix, par)
+                           }) {
   dpars <- fit_dpars(fit$family)
   links <- fit_links(fit)
+  records <- list()
   blocks <- lapply(names(dpars), function(d) {
-    draws <- curve_param_draws(fit, dpars[[d]])
+    draws <- draws_for(dpars[[d]])
     report_absent_params(colnames(draws), models[[d]], d)
+    # Read the prior bounds before the map: both are on the fitted scale.
+    if (summary) {
+      records[[d]] <<- param_prior_boundary(fit, draws, dpars[[d]],
+                                            models[[d]], wi, d, grid_span,
+                                            xform, nlpar_for)
+    }
+    # A draw a grid-read inverse cannot place is NA, with a message, so that
+    # one equation's ec50 beyond the grid does not stop the whole table.
     for (p in intersect(colnames(draws), x_scale_par_names())) {
-      draws[, p] <- xform(draws[, p])
+      draws[, p] <- map_draws(draws[, p], xform,
+                              what = paste(p, "of", models[[d]]),
+                              refuse = FALSE)
     }
     draws
   })
@@ -587,8 +623,15 @@ one_fit_params <- function(fit, models, wi, summary, xform) {
     if (ncol(b) == 0) {
       return(NULL)
     }
-    ests <- t(vapply(colnames(b), function(p) estimates_summary(b[, p]),
-                     numeric(3)))
+    # A sampled parameter has no NA draw except one map_draws() could not
+    # place, and a summary that dropped it would be biased.
+    ests <- t(vapply(colnames(b), function(p) {
+      if (anyNA(b[, p])) {
+        c(Estimate = NA_real_, Q2.5 = NA_real_, Q97.5 = NA_real_)
+      } else {
+        estimates_summary(b[, p])
+      }
+    }, numeric(3)))
     data.frame(model = unname(models[[d]]), wi = wi, dpar = d,
                link = unname(links[[d]]), parameter = colnames(b), ests,
                row.names = NULL, stringsAsFactors = FALSE,
@@ -600,6 +643,34 @@ one_fit_params <- function(fit, models, wi, summary, xform) {
     # shape rather than NULL so that rbind over a set does not drop a column.
     out <- empty_params_table()
   }
+  attr(out, "prior_bound_summary") <- bind_prior_records(records)
+  out
+}
+
+#' Bind prior-bound records, with a level column where levels are given
+#' @param records A \code{\link[base]{list}} of records or \code{NULL}s.
+#' @param levels The level of each record, or \code{NULL}.
+#' @return A \code{\link[base]{data.frame}}, or \code{NULL}. Where levels are
+#' given, \code{attr(, "weighted_share")} is a list named by level holding the
+#' \code{"weighted_share"} of each level that has one, because \code{rbind()}
+#' drops it.
+#' @noRd
+bind_prior_records <- function(records, levels = NULL) {
+  shares <- NULL
+  if (!is.null(levels)) {
+    shares <- stats::setNames(lapply(records, attr, "weighted_share"), levels)
+    shares <- shares[!vapply(shares, is.null, logical(1))]
+    records <- lapply(seq_along(records), function(i) {
+      if (is.null(records[[i]])) {
+        return(NULL)
+      }
+      cbind(data.frame(level = levels[i], stringsAsFactors = FALSE),
+            records[[i]])
+    })
+  }
+  out <- do.call(rbind, records)
+  if (!is.null(out)) rownames(out) <- NULL
+  if (!is.null(out) && length(shares) > 0) attr(out, "weighted_share") <- shares
   out
 }
 
@@ -613,13 +684,10 @@ empty_params_table <- function() {
 
 #' Say so where an equation's parameter is not in the draws
 #'
-#' A parameter absent from the posterior is absent from the table, and a table
-#' of parameter estimates that quietly omits one is the failure this function
-#' exists to remove. No route through \code{\link{bnec}} is known to produce a
-#' fit missing one --- a \code{constant()} prior leaves a zero-variance column
-#' rather than no column, which is what makes \code{\link{rhat}} exclude it
-#' (#244) --- so this is a guard rather than a repair, and it names what is
-#' missing rather than guessing why.
+#' A parameter absent from the posterior would otherwise be left out of the
+#' table with no message. No route through \code{\link{bnec}} is known to
+#' produce such a fit, so this is a guard: it names what is missing without
+#' guessing why.
 #'
 #' @param found A \code{\link[base]{character}} vector of parameters in the
 #' draws.
@@ -643,68 +711,24 @@ report_absent_params <- function(found, model, dpar) {
   invisible(NULL)
 }
 
-#' Report the scales the parameters are on
+#' Report the scale the parameters are on
 #'
-#' Two scales are easy to read a number off without noticing, and they are
-#' gated separately because they are properties of different things. The link
-#' belongs to the family, and a model set and a group share one family while
-#' the two components of a \code{\link{bayesnechurdlefit}} do not. The inline
-#' transformation belongs to the formula, which all three share. Each gate is
-#' set by the method that dispatches \code{\link{curve_params}} more than once,
-#' after it has reported for itself, so the paragraph is printed once rather
-#' than once per equation, level or component. The same device
-#' \code{ecx.bayesmanecfit()} uses for the \code{"relative"} rename warning.
+#' The link is reported under the option \code{bayesnec.link_reported},
+#' because a model set and a group share one family while the two components
+#' of a \code{\link{bayesnechurdlefit}} do not. A method that dispatches
+#' \code{\link{curve_params}} more than once reports for itself and then sets
+#' the option, so that the message prints once.
 #'
 #' @param object A \code{\link{bayesnecfit}} or \code{prebayesnecfit}.
-#' @param xform The function the caller supplied.
-#' @param what A \code{\link[base]{character}} noun phrase naming what was
-#' fitted, used as the subject of the message.
-#'
-#' @return \code{NULL}, invisibly. Called for the messages.
-#' @noRd
-report_scales <- function(object, xform, what) {
-  if (!isTRUE(getOption("bayesnec.link_reported", FALSE))) {
-    report_link(fit_links(object$fit), what)
-  }
-  report_x_transform(object, xform, what)
-  invisible(NULL)
-}
-
-#' Say so where the predictor is transformed inside the formula
-#'
-#' \code{\link{bnec}} assigns \code{link = "identity"}, so the link is rare
-#' and is reported in a column as well. A predictor transformed inline by
-#' \code{crf()} is common and is reported only here, so the message is raised
-#' whenever \code{xform} was left at \code{identity} --- a caller who supplied
-#' one has already inverted the transformation and does not need telling.
-#'
-#' @param object A \code{\link{bayesnecfit}} or \code{prebayesnecfit}.
-#' @param xform The function the caller supplied.
 #' @param what A \code{\link[base]{character}} noun phrase naming what was
 #' fitted, used as the subject of the message.
 #'
 #' @return \code{NULL}, invisibly. Called for the message.
-#'
-#' @importFrom stats model.frame
 #' @noRd
-report_x_transform <- function(object, xform, what) {
-  if (isTRUE(getOption("bayesnec.xform_reported", FALSE))) {
-    return(invisible(NULL))
+report_scales <- function(object, what) {
+  if (!isTRUE(getOption("bayesnec.link_reported", FALSE))) {
+    report_link(fit_links(object$fit), what)
   }
-  if (!identical(xform, identity)) {
-    return(invisible(NULL))
-  }
-  bdat <- tryCatch(model.frame(object$bayesnecformula, object$fit$data),
-                   error = function(e) NULL)
-  if (is.null(bdat) || !pop_var_is_transformed(bdat, "x_var")) {
-    return(invisible(NULL))
-  }
-  x_pos <- which(names(attr(bdat, "bnec_pop")) == "x_var")
-  message("The ", what, " transforms its predictor inline as ",
-          names(bdat)[x_pos], ", so nec and ec50 are on that transformed ",
-          "scale, as the values nec() and ecx() return are. Pass the inverse ",
-          "as xform to read them as concentrations. top, bot and the shape ",
-          "parameters are not on the predictor axis and are unaffected.")
   invisible(NULL)
 }
 

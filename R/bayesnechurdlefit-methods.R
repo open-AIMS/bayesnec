@@ -1,15 +1,9 @@
 # Methods for bayesnechurdlefit, the paired object returned by bnec_hurdle().
 #
-# Almost every method takes a `which` argument selecting one of the three
-# curves the model describes. It defaults to "combined" throughout: the
-# combined endpoint is the reason for fitting a hurdle model at all -- a user
-# who only wanted the components would fit them separately with bnec() and not
-# reach for this wrapper.
-#
-# Methods fall into two groups. Those that describe a curve compute it from
-# both components ("implement"); those that describe a *fit* -- convergence
-# diagnostics, priors, the underlying brmsfit -- have no combined analogue and
-# return one result per component ("delegate").
+# Most methods take `which`, defaulting to "combined", to select one of the
+# three curves. Methods that describe a curve compute it from both components;
+# methods that describe a fit, such as diagnostics and priors, return one
+# result per component.
 
 #' @noRd
 hurdle_check_which <- function(which) {
@@ -34,12 +28,17 @@ hurdle_no_combined <- function(what) {
 #' @param x_range A range of predictor values to predict over.
 #' @param newdata An optional \code{\link[base]{data.frame}} of predictor
 #' values. When supplied, \code{resolution} and \code{x_range} are ignored.
-#' @param ... Unused.
+#' @param re_formula Optional group-effects setting passed to both components.
+#' @param ... Passed to each component posterior method, including
+#' \code{ndraws} and \code{draw_ids}.
 #'
 #' @details The combined curve is the product of the growth curve and the
 #' probability of survival, i.e. the expected response per individual
 #' \emph{exposed}. Draws are paired by row, which is valid because the two
 #' posteriors are independent -- see \code{\link{bnec_hurdle}}.
+#' Without \code{newdata}, a group term spanning concentrations is predicted
+#' for its observed levels and mixed by their observation counts. A level
+#' observed at one concentration is excluded.
 #'
 #' @return A \code{\link[base]{matrix}} with draws as rows and predictor
 #' values as columns.
@@ -51,18 +50,21 @@ hurdle_no_combined <- function(what) {
 #' @export
 posterior_epred.bayesnechurdlefit <- function(object, which = "combined",
                                               resolution = 1000, x_range = NA,
-                                              newdata = NULL, ...) {
+                                              newdata = NULL,
+                                              re_formula = NULL, ...) {
   which <- hurdle_check_which(which)
   if (is.null(newdata)) {
     return(hurdle_component_preds(object, resolution = resolution,
-                                  x_range = x_range)[[which]])
+                                  x_range = x_range,
+                                  re_formula = re_formula, ...)[[which]])
   }
-  # A supplied grid must be honoured rather than regenerated, or callers that
-  # build their own -- compare_fitted() among them -- get a different number of
-  # columns than the x vector they are about to pair it with. The two
-  # components share the same predictor term, so one grid serves both.
-  g <- posterior_epred(object$growth, newdata = newdata, re_formula = NA)
-  s <- posterior_epred(object$survival, newdata = newdata, re_formula = NA)
+  # Use a supplied grid as given: a caller such as compare_fitted() pairs its
+  # columns with its own x vector. Both components share the predictor term.
+  re_formula <- if (is.null(re_formula)) NA else re_formula
+  g <- posterior_epred(object$growth, newdata = newdata,
+                       re_formula = re_formula, ...)
+  s <- posterior_epred(object$survival, newdata = newdata,
+                       re_formula = re_formula, ...)
   n <- min(nrow(g), nrow(s))
   g <- g[seq_len(n), , drop = FALSE]
   s <- s[seq_len(n), , drop = FALSE]
@@ -98,7 +100,7 @@ fitted.bayesnechurdlefit <- function(object, which = "combined",
   chk_lgl(robust)
   chk_numeric(probs)
   preds <- posterior_epred(object, which = which, resolution = resolution,
-                           x_range = x_range)
+                           x_range = x_range, ...)
   if (!summary) {
     return(preds)
   }
@@ -110,7 +112,7 @@ fitted.bayesnechurdlefit <- function(object, which = "combined",
 #' Generates posterior draws of the response for a
 #' \code{\link{bayesnechurdlefit}}
 #'
-#' @inheritParams fitted.bayesnechurdlefit
+#' @inheritParams posterior_epred.bayesnechurdlefit
 #'
 #' @details For \code{which = "combined"} this simulates from the two-part
 #' process itself rather than summarising a mean curve: a survival outcome is
@@ -128,19 +130,30 @@ fitted.bayesnechurdlefit <- function(object, which = "combined",
 #' @export
 posterior_predict.bayesnechurdlefit <- function(object, which = "combined",
                                                 resolution = 1000,
-                                                x_range = NA, ...) {
+                                                x_range = NA, newdata = NULL,
+                                                re_formula = NA, ...) {
   which <- hurdle_check_which(which)
-  nd <- hurdle_newdata_pair(object, resolution = resolution, x_range = x_range)
+  nd <- if (is.null(newdata)) {
+    hurdle_newdata_pair(object, resolution = resolution, x_range = x_range)
+  } else {
+    if (!is.data.frame(newdata)) {
+      stop("newdata for a bayesnechurdlefit must be a data frame.",
+           call. = FALSE)
+    }
+    list(growth = newdata, survival = newdata)
+  }
   if (which == "growth") {
     return(posterior_predict(object$growth, newdata = nd$growth,
-                             re_formula = NA))
+                             re_formula = re_formula, ...))
   }
   if (which == "survival") {
     return(posterior_predict(object$survival, newdata = nd$survival,
-                             re_formula = NA))
+                             re_formula = re_formula, ...))
   }
-  g <- posterior_predict(object$growth, newdata = nd$growth, re_formula = NA)
-  s <- posterior_epred(object$survival, newdata = nd$survival, re_formula = NA)
+  g <- posterior_predict(object$growth, newdata = nd$growth,
+                         re_formula = re_formula, ...)
+  s <- posterior_epred(object$survival, newdata = nd$survival,
+                       re_formula = re_formula, ...)
   n <- min(nrow(g), nrow(s))
   g <- g[seq_len(n), , drop = FALSE]
   s <- s[seq_len(n), , drop = FALSE]
@@ -167,7 +180,7 @@ predict.bayesnechurdlefit <- function(object, which = "combined",
                                       probs = c(0.025, 0.975), ...) {
   chk_lgl(summary)
   preds <- posterior_predict(object, which = which, resolution = resolution,
-                             x_range = x_range)
+                             x_range = x_range, ...)
   if (!summary) {
     return(preds)
   }
@@ -209,6 +222,7 @@ hurdle_newdata_pair <- function(object, resolution = 1000, x_range = NA) {
 #' @param x An object of class \code{\link{bayesnechurdlefit}}.
 #' @param resolution The number of unique predictor values.
 #' @param x_range A range of predictor values.
+#' @param ... Unused; other arguments are refused.
 #'
 #' @return A \code{\link[base]{data.frame}}.
 #'
@@ -216,12 +230,40 @@ hurdle_newdata_pair <- function(object, resolution = 1000, x_range = NA) {
 #'
 #' @export
 bnec_newdata.bayesnechurdlefit <- function(x, resolution = 100,
-                                           x_range = NA) {
+                                           x_range = NA, ...) {
+  check_unused_dots(list(...), "bnec_newdata")
   object <- x
   # Taken from the survival component, which sees every row and therefore the
   # full exposed predictor range; the growth component stops short of any
   # concentration where nothing survived.
-  bnec_newdata(object$survival, resolution = resolution, x_range = x_range)
+  newdata <- bnec_newdata(object$survival, resolution = resolution,
+                          x_range = x_range)
+  hurdle_disp_placeholders(newdata, object)
+}
+
+#' The growth component's disp(~...) columns on a hurdle fit's grid
+#'
+#' @param newdata A grid built from the survival component.
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#'
+#' @details A grid built from the survival formula, which has no \code{disp()}
+#' term, lacks the columns the growth term names, and \pkg{brms} would stop on
+#' it. The columns are added at the growth component's fixed values and marked
+#' as placeholders, as \code{prediction_grid()} does for a single fit.
+#'
+#' @return \code{newdata}, unchanged where the growth component's formula has
+#' no such column.
+#'
+#' @noRd
+hurdle_disp_placeholders <- function(newdata, object) {
+  if (length(disp_covariates(object$formula)) == 0) {
+    return(newdata)
+  }
+  growth <- object$growth
+  if (inherits(growth, "bayesmanecfit")) {
+    growth <- growth$mod_fits[[1]]
+  }
+  add_disp_placeholders(newdata, growth$fit$data, object$formula)
 }
 
 #' Extracts the predicted NSEC value from a \code{\link{bayesnechurdlefit}}
@@ -233,7 +275,19 @@ bnec_newdata.bayesnechurdlefit <- function(x, resolution = 100,
 #' \code{"growth"} or \code{"survival"}.
 #' @param posterior Should the full posterior be returned instead of a summary?
 #'
-#' @return A vector containing the estimated NSEC value and credible bounds.
+#' @details Without \code{x_range}, every NSEC, growth included, is searched
+#' for over the whole concentration series, the survival component's range, and
+#' is reported as censored at its top where the curve has not reached the
+#' reference by the highest concentration tested. \code{extrapolate} extends
+#' that range. See \code{\link{ecx.bayesnechurdlefit}} for the reasoning.
+#' For a group term spanning concentrations, each observed level pairs its
+#' growth and survival predictions before the endpoint is read. A level
+#' observed at one concentration is excluded. \code{pool} and
+#' \code{x_control} use the same rules as for a single fit.
+#'
+#' @return The NSEC estimate and credible bounds, or one value per draw
+#' with \code{posterior = TRUE}. Censored draws are \code{Inf} above the
+#' search range and \code{-Inf} below it.
 #'
 #' @importFrom stats quantile
 #' @importFrom chk chk_logical
@@ -241,68 +295,112 @@ bnec_newdata.bayesnechurdlefit <- function(x, resolution = 100,
 #' @method nsec bayesnechurdlefit
 #'
 #' @export
-nsec.bayesnechurdlefit <- function(object, sig_val = 0.01, resolution = 200,
+nsec.bayesnechurdlefit <- function(object, sig_val = NULL, resolution = 500,
                                    x_range = NA,
-                                   xform = identity,
+                                   xform = NULL, x_scale = c("recorded", "fitted"),
                                    prob_vals = c(0.5, 0.025, 0.975),
                                    extrapolate = FALSE, ...,
-                                   posterior = FALSE, which = "combined") {
+                                   posterior = FALSE, which = "combined",
+                                   pool = NULL, x_control = "own") {
   check_component_arg(list(...), object)
   check_removed_args(list(...))
-  chk_logical(posterior)
-  if (!inherits(xform, "function")) {
-    stop("xform must be a function.")
+  check_nsec_no_type(list(...))
+  check_unused_dots(list(...), "nsec")
+  sig_val <- recorded_expand_args(list(object$growth, object$survival),
+                                  sig_val = sig_val)$sig_val
+  check_sig_val(sig_val)
+  check_resolution(resolution)
+  chk_flag(posterior)
+  if (!is.null(pool)) validate_pool(pool, "nsec")
+  which <- hurdle_check_which(which)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
+  if (is.null(object$observed_group)) {
+    spec <- observed_level_spec(object)
+    if (!is.null(spec)) {
+      result <- estimate_observed_levels(
+        object, spec, "nsec",
+        function(level, control_value, range_override) {
+          nsec(level, sig_val = sig_val, resolution = resolution,
+               x_range = range_override, xform = xform, x_scale = x_scale,
+               prob_vals = prob_vals, extrapolate = extrapolate,
+               posterior = TRUE, which = which, pool = "none",
+               x_control = control_value)
+        }, pool, posterior, prob_vals, x_control, x_range,
+        curve_args = list(sig_val = sig_val, resolution = resolution,
+                          xform = xform, x_scale = x_scale, prob_vals = prob_vals,
+                          extrapolate = extrapolate, which = which)
+      )
+      attr(result, "component") <- which
+      return(result)
+    }
   }
-  # As in nsec.bayesnecfit: extrapolate resolves into the grid the curve is
-  # searched on, and adds to x_range the refusal to narrow and the refusal of
-  # an infinite limit.
-  lims <- extrapolate_limits(extrapolate,
-                             searched_or_stored_bounds(object, x_range),
-                             "NSEC")
-  if (!is.null(lims)) {
-    report_curve_read_lower_limit(object, lims)
-    x_range <- c(lims$lower, lims$upper)
+  lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
+                                   "NSEC")
+  at <- curve_search_start(object, x_control)
+  report_curve_read_lower_limit(extrapolate, lims, at,
+                                curve_start_label(object, x_control))
+  preds <- if (is.null(lims)) {
+    hurdle_component_preds(object, resolution = resolution,
+                           x_range = x_range, x_control = x_control,
+                           fitted_grid = TRUE)
+  } else {
+    hurdle_component_preds(object, resolution = resolution,
+                           x_range = x_range, x_control = x_control,
+                           grid_limits = lims, fitted_grid = TRUE)
   }
-  preds <- hurdle_component_preds(object, resolution = resolution,
-                                  x_range = x_range)
-  p_samples <- preds[[hurdle_check_which(which)]]
-  # The control is read at the lowest observed concentration rather than at the
-  # first column of the grid, so supplying x_range does not change the reference
-  # and therefore the estimate, exactly as in nsec.bayesnecfit. See D15 ruling 2.
-  reference <- quantile(preds$control[[hurdle_check_which(which)]], sig_val)
-  out <- nsec_from_posterior(p_samples, reference, preds$x, control_x(object),
-                             preds$control[[hurdle_check_which(which)]])
+  p_samples <- preds[[which]]
+  axis <- if (!is.null(inline_x_transform(object))) {
+    inline_curve_axis(object, preds$x, xform)
+  }
+  x_vec <- if (is.null(axis)) preds$x else axis$x
+  at_axis <- if (is.null(axis)) at else axis$at(at)
+  # The control is read at the control concentration, not the first grid
+  # column, so x_range does not change the reference.
+  reference <- quantile(preds$control[[which]], sig_val)
+  out <- nsec_from_posterior(p_samples, reference, x_vec, at_axis,
+                             preds$control[[which]])
+  at_control <- attr(out, "at_control")
   below <- attr(out, "below_range")
   above <- is.na(out) & !below
   searched_from <- attr(out, "x_searched_from")
   attr(out, "n_below_range") <- NULL
   attr(out, "below_range") <- NULL
+  attr(out, "at_control") <- NULL
   attr(out, "x_searched_from") <- NULL
-  out <- hurdle_xform_x(object, out)
-  # The lower bound is the point the search started from, not the foot of the
-  # grid: those differ wherever the grid reaches below the control, and it is
-  # the search start a below-range draw is known to lie beneath. Built on the
-  # recorded grid, the scale the search ran on, and remapped onto the fitted
-  # scale, which swaps the two ends under a decreasing crf().
-  cens <- xform_censoring(
-    censoring_record(max(preds$x), searched_from, above, below),
-    function(value) hurdle_xform_x(object, value)
-  )
-  if (inherits(xform, "function")) {
-    out <- xform(out)
-    cens <- xform_censoring(cens, xform)
+  # The lower bound is where the search started, not the foot of the grid,
+  # which can reach below the control. Build the record on the recorded grid,
+  # then remap it: a decreasing crf() swaps its two ends.
+  cens <- censoring_record(max(x_vec), searched_from, above, below)
+  if (!is.null(axis)) {
+    out <- map_draws(out, axis$map, cens, "NSEC")
+    if (is.null(xform)) out[at_control] <- at
+    cens <- xform_censoring(cens, axis$map)
+  } else if (!returns_recorded(object, xform)) {
+    out <- hurdle_xform_x(object, out)
+    cens <- xform_censoring(cens, function(value) {
+      hurdle_xform_x(object, value)
+    })
+    if (!is.null(xform)) {
+      out <- xform(out)
+      cens <- xform_censoring(cens, xform)
+    }
   }
   attr(out, "censored") <- cens
-  # After xform, as in ecx.bayesnecfit and nsec.bayesnecfit: the bound the
-  # report names and the numbers the caller is about to read are then on one
-  # scale.
+  # After xform, so that the bound the warning names is on the scale of the
+  # numbers returned.
   warn_censored_draws(out, "NSEC", cens = cens)
   estimate <- summarise_censored(out, prob_vals, cens)
   names(estimate) <- clean_names(estimate)
   attr(estimate, "toxicity_estimate") <- "nsec"
-  attr(estimate, "component") <- hurdle_check_which(which)
+  attr(estimate, "component") <- which
   attr(out, "toxicity_estimate") <- "nsec"
-  if (!posterior) estimate else out
+  effect <- as.numeric((preds$control[[which]] - reference) /
+                         preds$control[[which]] * 100)
+  effect[at_control] <- 0
+  attr(estimate, "ecnsec_relativeP") <-
+    stats::quantile(effect, probs = prob_vals, na.rm = TRUE)
+  attr(out, "ecnsec_relativeP") <- effect
+  if (!posterior) estimate else censored_infinite(out)
 }
 
 #' Back-transform predictor values through any function applied inside crf()
@@ -328,7 +426,8 @@ hurdle_xform_x <- function(object, out) {
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #' @param ... Passed to \code{\link{nec}} and \code{\link{ecx}} for each
 #' component, so that \code{xform} in particular applies to every estimate in
-#' the table.
+#' the table. \code{x_range} is the exception: it is passed to
+#' \code{\link{ecx}} only, and must be given by its full name. See Details.
 #' @param ecx Should ECx estimates be included? Defaults to \code{FALSE}.
 #' @param ecx_vals The ECx levels to report.
 #'
@@ -338,6 +437,26 @@ hurdle_xform_x <- function(object, out) {
 #' mixture (Fisher et al. 2023). The combined estimate is the smaller of the
 #' two component estimates per posterior draw, so it is a pure NEC only where
 #' both components are; see \code{\link{nec.bayesnechurdlefit}}.
+#'
+#' With \code{ecx = TRUE}, every ECx row is read over the prediction grid
+#' stored with the survival component, which covers the whole concentration
+#' series. This is the range \code{\link{ecx.bayesnechurdlefit}} reads every
+#' curve over by default, so each row agrees with a bare \code{\link{ecx}}
+#' call for the same curve. A growth ECx above the highest concentration at
+#' which anything survived is reported as a value, as it is by
+#' \code{\link{ecx}}. Where the survival component stores no grid, the rows
+#' are read over the grid \code{\link{ecx}} builds by default. An \code{x_range}
+#' supplied in \code{...} replaces those grids for all three curves, and sets
+#' the grid of the ECx rows only. \code{x_range = NULL} leaves
+#' \code{\link{ecx}} to build its own grid, as it does where a component
+#' stores none. The argument must be given by its full name, because an
+#' abbreviation can be ignored without a message.
+#'
+#' \code{x_range} is not passed to \code{\link{nec}}, because each no-effect
+#' estimate is read from the posterior stored when its component was fitted,
+#' and is censored at the bound of the prediction grid stored then. To report a
+#' no-effect estimate beyond that bound, supply \code{extrapolate}, which is
+#' passed to \code{\link{nec}}.
 #'
 #' @return An object of class \code{hurdlesummary}.
 #'
@@ -355,48 +474,54 @@ summary.bayesnechurdlefit <- function(object, ..., ecx = FALSE,
                                       ecx_vals = c(10, 50, 90)) {
   chk_lgl(ecx)
   chk_numeric(ecx_vals)
+  xform <- summary_ecx_xform(list(...))
+  x_scale <- summary_ecx_x_scale(list(...))
+  resolved <- resolve_estimator_xform(object, xform, x_scale)
+  if (!is.null(attr(resolved, "bayesnec_recorded_xform"))) {
+    old <- options(bayesnec.recorded_xform_warned = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
+  warn_stale_ne_type(object)
+  # The dots go to nec() and, with ecx = TRUE, to ecx(), so look for
+  # posterior = TRUE as each of them will match it.
+  check_summary_posterior(nec, c(list(which = "combined"), list(...)))
   ecs <- NULL
   if (ecx) {
-    # On the grid the two component fits were predicted over, not the range of
-    # the data. ecx() rebuilds its own grid when x_range is absent, so the ECx
-    # block described a different range from the no-effect estimates printed
-    # directly above it, and those are now marked with the end they are
-    # censored at. See the same argument in summary.bayesnecfit.
-    #
-    # The intersection of the two component grids rather than their union,
-    # because that is the stretch both curves are defined over and it is the
-    # range combine_censored_min() names when it bounds the combined no-effect
-    # estimate. Growth is fitted on survivors only, so its grid stops short of
-    # any concentration where nothing survived, and the union would reach past
-    # the combined endpoint. NULL where a component has no stored grid, which
-    # leaves ecx() to build its own as before.
-    hurdle_range <- hurdle_summary_range(object)
+    check_summary_ecx_posterior(list(...))
+    # Read every ECx row over the survival component's stored grid, the whole
+    # concentration series, so that the rows match the no-effect estimates
+    # above them. NULL, where there is no stored grid, lets ecx() build one.
+    # The x_range formal takes a caller's x_range out of `...`, so ecx() does
+    # not receive it twice. It follows `...`, so it matches only the full name.
+    ecx_row <- function(w, v, ..., x_range = hurdle_summary_range(object)) {
+      if (is.null(x_range)) {
+        ecx(object, ecx_val = v, which = w, ...)
+      } else {
+        ecx(object, ecx_val = v, which = w, x_range = x_range, ...)
+      }
+    }
     ecs <- lapply(c("combined", "growth", "survival"), function(w) {
-      out <- lapply(ecx_vals, function(v) {
-        if (is.null(hurdle_range)) {
-          ecx(object, ecx_val = v, which = w, ...)
-        } else {
-          ecx(object, ecx_val = v, which = w, x_range = hurdle_range, ...)
-        }
-      })
+      out <- lapply(ecx_vals, function(v) ecx_row(w, v, ...))
       names(out) <- paste0("ec", ecx_vals)
       out
     })
     names(ecs) <- c("combined", "growth", "survival")
   }
-  # nec() warns once per call that a mixed model set yields an N(S)EC rather
-  # than a NEC, which would be repeated up to six times here. The table labels
-  # every estimate by type, so the message is redundant and is suppressed.
+  # Suppress nec()'s N(S)EC message: the table labels every estimate by type.
+  # nec_row() drops x_range, which cannot change a no-effect estimate read
+  # from the stored posterior; it sets the grid of the ECx rows only.
+  nec_row <- function(w, ..., x_range) {
+    without_stale_ne_warning(suppressMessages(nec(object, which = w, ...)))
+  }
   nes <- lapply(c("combined", "growth", "survival"), function(w) {
-    suppressMessages(nec(object, which = w, ...))
+    nec_row(w, ...)
   })
   names(nes) <- c("combined", "growth", "survival")
   mods <- function(f) {
     if (inherits(f, "bayesmanecfit")) names(f$mod_fits) else f$model
   }
-  # ne_type is what distinguishes a NEC from a NSEC or a mixture of the two,
-  # and each component carries its own. The combined estimate is the smaller of
-  # the two per draw, so it is a pure NEC only when both components are.
+  # The combined estimate is the smaller of the two per draw, so it is a NEC
+  # only where both components' ne_type is NEC.
   ne_type_of <- function(f) {
     if (is.null(f$ne_type)) NA_character_ else f$ne_type
   }
@@ -422,13 +547,15 @@ summary.bayesnechurdlefit <- function(object, ..., ecx = FALSE,
   }
   out <- list(
     n_exposed = object$n_exposed, n_dead = object$n_dead,
-    growth_family = growth_fit$family$family,
+    # brms records Gamma() as "gamma". Print the tag bnec_hurdle() reported.
+    growth_family = canonical_fam_tag(growth_fit$family$family),
     growth_models = mods(object$growth),
     survival_models = mods(object$survival),
     ne = nes, ne_types = ne_types, ecs = ecs,
     growth_averaged = inherits(object$growth, "bayesmanecfit"),
     survival_averaged = inherits(object$survival, "bayesmanecfit"),
-    failed_models = failed_models(object)
+    failed_models = failed_models(object),
+    bnec_version = bnec_version(object)
   )
   allot_class(out, "hurdlesummary")
 }
@@ -444,10 +571,8 @@ print.hurdlesummary <- function(x, ...) {
       paste0(x$growth_models, collapse = ", "), "\n")
   cat("  survival : bernoulli --",
       paste0(x$survival_models, collapse = ", "), "\n\n")
-  # Directly under the model lists rather than at the foot of the summary as in
-  # the other two print methods: a hurdle fit runs two model sets, so this is
-  # the line that explains why either list above is shorter than it was asked
-  # for, and it is only useful next to them.
+  # Directly under the model lists, unlike the other print methods, because it
+  # explains why either list is shorter than requested.
   print_failed_models(x$failed_models)
   # One matrix rather than one line per component: a per-line cat() prefix puts
   # the label above the column headings rather than beside the values.
@@ -456,19 +581,16 @@ print.hurdlesummary <- function(x, ...) {
   tp <- x$ne_types[names(x$ne)]
   rownames(ne_mat) <- ifelse(is.na(tp), names(x$ne),
                              paste0(names(x$ne), " (", tp, ")"))
-  # rbind() keeps the numbers and drops every attribute, so the marks that say
-  # which entries are the end of the prediction range rather than a quantile
-  # are collected and attached by hand. Without this a censored estimate
-  # printed here as a bare number while nec() on the same object returned it
-  # marked, which is the disagreement #395 exists to remove.
+  # rbind() drops the censoring marks, so collect and attach them again, or a
+  # censored estimate would print here as a bare number.
   attr(ne_mat, "censored_summary") <- row_censoring(x$ne)
   print_mat(ne_mat)
   print_row_censoring_notes(attr(ne_mat, "censored_summary"),
                             rownames(ne_mat))
   if (any(x$ne_types != "NEC", na.rm = TRUE)) {
-    cat("\nNSEC values appear where a model set contains smooth (ECx) models,",
-        "which\ncarry no threshold parameter; N(S)EC is a model-averaged",
-        "combination\nof the two (Fisher et al. 2023).\n")
+    cat("\nNSEC values come from smooth or hormesis threshold equations;",
+        "N(S)EC\ncombines sampled NEC and curve-read NSEC estimates",
+        "(Fisher et al. 2023).\n")
   }
   if (!is.null(x$ecs)) {
     cat("\nECx estimates\n")
@@ -483,16 +605,16 @@ print.hurdlesummary <- function(x, ...) {
                               rownames(ec_mat))
   }
   cat("\nThe combined endpoint is the expected response per individual",
-      "exposed,\ni.e. growth * survival. Use which = to select a component.\n")
+      "exposed,\ni.e. growth * survival. Use which = to select a component.\n\n")
+  print_version(x$bnec_version)
   invisible(x)
 }
 
 # ---------------------------------------------------------------------------
 # Delegating methods
 #
-# These describe a model *fit* rather than a curve. The combined endpoint is
-# not a fit -- it is derived from two -- so there is nothing to return for it,
-# and each yields one element per component instead.
+# These describe a model fit, and the combined endpoint is not one, so each
+# returns one element per component.
 # ---------------------------------------------------------------------------
 
 #' @noRd
@@ -550,6 +672,7 @@ check_chains.bayesnechurdlefit <- function(x, ...) {
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #' @param filename Optional filename to save plots to.
 #' @param ask Should the user be prompted between plots?
+#' @param ... Unused; other arguments are refused.
 #'
 #' @return A named \code{\link[base]{list}}.
 #'
@@ -557,7 +680,8 @@ check_chains.bayesnechurdlefit <- function(x, ...) {
 #'
 #' @export
 check_priors.bayesnechurdlefit <- function(object, filename = NA,
-                                           ask = TRUE) {
+                                           ask = TRUE, ...) {
+  check_unused_dots(list(...), "check_priors")
   message(hurdle_no_combined("check_priors"))
   hurdle_delegate(object, check_priors, filename = filename, ask = ask)
 }
@@ -581,13 +705,27 @@ model.frame.bayesnechurdlefit <- function(formula, ...) {
        survival = model.frame(formula$survival, ...))
 }
 
+#' Formulas of both hurdle components
+#'
+#' @param x A \code{bayesnechurdlefit}.
+#' @param ... Passed to each component's formula method.
+#' @param model One equation in each component, or \code{NULL} for all.
+#' @return A named list with \code{growth} and \code{survival}. Each entry
+#' is a \code{bayesnecformula} for a single fit, or a named list of those
+#' formulas by equation for a model set.
+#' @method formula bayesnechurdlefit
+#' @export
+formula.bayesnechurdlefit <- function(x, ..., model = NULL) {
+  list(growth = group_model_method(x$growth, model, stats::formula, ...),
+       survival = group_model_method(x$survival, model, stats::formula, ...))
+}
+
 
 # ---------------------------------------------------------------------------
 # Model-set operations
 #
-# All delegate to both components. The pair must stay in step: an object whose
-# growth and survival fits describe different data, or different model sets
-# than the user thinks, is worse than no method at all.
+# Each applies to both components, which must stay in step: their fits must
+# describe the same data.
 # ---------------------------------------------------------------------------
 
 #' @noRd
@@ -610,23 +748,27 @@ hurdle_rewrap <- function(object, growth, survival) {
 #' \code{\link{bnec}} will drop it from that component only, and the sets will
 #' legitimately differ.
 #'
+#' An argument that is not supplied is taken by each component from its own
+#' fit, as \code{\link{amend}} describes. The growth component therefore keeps
+#' the whole concentration series as its \code{x_range}, which
+#' \code{\link{bnec_hurdle}} gave it.
+#'
 #' @return An object of class \code{\link{bayesnechurdlefit}}.
 #'
 #' @method amend bayesnechurdlefit
 #'
 #' @export
 amend.bayesnechurdlefit <- function(object, drop, add, loo_controls,
-                                    x_range = NA, resolution = 1000,
-                                    sig_val = 0.01, priors,
-                                    prior_type = "uninformative",
-                                    asymptote_observed = TRUE,
-                                    timeout = Inf,
-                                    predictor_scale = "auto") {
-  predictor_scale <- validate_predictor_scale(predictor_scale)
-  # A factorised hurdle fit is amended growth first and survival second. The
-  # growth data omit deaths, so validate against the complete stored predictor
-  # before either component can be refitted. See #317.
-  validate_predictor_scale(predictor_scale, hurdle_raw_data(object)$x)
+                                    x_range = NULL, resolution = NULL,
+                                    sig_val = NULL, priors, prior_type = NULL,
+                                    asymptote_observed = NULL, timeout = Inf,
+                                    predictor_scale = NULL) {
+  if (!is.null(predictor_scale)) {
+    predictor_scale <- validate_predictor_scale(predictor_scale)
+    # Validate against the whole stored predictor before either component is
+    # refitted: the growth data omit deaths, and growth is amended first.
+    validate_predictor_scale(predictor_scale, hurdle_raw_data(object)$x)
+  }
   args <- list(x_range = x_range, resolution = resolution, sig_val = sig_val,
                prior_type = prior_type,
                asymptote_observed = asymptote_observed,
@@ -646,16 +788,144 @@ amend.bayesnechurdlefit <- function(object, drop, add, loo_controls,
                 amend_part(object$survival, "survival"))
 }
 
-#' Updates both components of a \code{\link{bayesnechurdlefit}}
+#' Refuse a component's new response where it is at a bound of its refit
+#' family in every observation
 #'
-#' @inheritParams update.bnecfit
+#' @param part One component of a \code{\link{bayesnechurdlefit}}: a
+#' \code{\link{bayesnecfit}} or a \code{\link{bayesmanecfit}}.
+#' @param data The data that component's refit is given.
+#' @param family The validated family passed to \code{update()}, or
+#' \code{NULL}.
+#' @param subject The subject of the message, naming the component.
+#' @param flat_remedy How to fit \code{ecxflat} to the component; see
+#' \code{check_response_at_bound()}.
+#'
+#' @details Makes the check \code{check_update_data()} makes per model, once
+#' for a whole component, so that both components are checked before either
+#' is refitted. A component fitted with \code{ecxflat} alone passes, as there.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+check_refit_bound <- function(part, data, family = NULL, subject = NULL,
+                              flat_remedy = NULL) {
+  fits <- recover_prebayesnecfit(part)
+  bdat <- model.frame(extract_formula(fits[[1]]), data = data,
+                      run_par_checks = TRUE)
+  # First, as in check_update_data(): model.frame() drops a row with a missing
+  # value, and the bound would otherwise be read without it.
+  check_complete_cases(bdat)
+  check_response_at_bound(bdat, refit_family(fits[[1]]$fit$family, family),
+                          subject = subject, model = names(fits),
+                          flat_remedy = flat_remedy)
+}
+
+#' The growth component a hurdle \code{update()} refits
+#'
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#' @param family The validated family passed to \code{update()}, or
+#' \code{NULL}.
+#'
+#' @details Checks a supplied family as \code{\link{bnec_hurdle}} checks
+#' \code{family_growth}, and against the stored growth formula as
+#' \code{\link{update.bnecfit}} checks it. Gives the growth formulas
+#' \code{trunc(lb = 1)} where it is a count family and removes it where it is
+#' not. Without a family the stored formulas are kept, and a growth component
+#' that holds the truncation still needs the \pkg{brms} version
+#' \code{bnec_hurdle} needs.
+#'
+#' @return The growth component, a \code{\link{bayesnecfit}} or a
+#' \code{\link{bayesmanecfit}}, for \code{update()} to refit.
+#'
+#' @noRd
+hurdle_refit_growth <- function(object, family = NULL) {
+  growth <- object$growth
+  fits <- recover_prebayesnecfit(growth)
+  if (is.null(family)) {
+    truncated <- vapply(fits, function(m) {
+      is_factorised_count_formula(m$bayesnecformula, m$fit$family)
+    }, logical(1))
+    if (any(truncated)) {
+      check_count_truncation_support()
+    }
+    return(growth)
+  }
+  check_hurdle_growth_family(family)
+  # Before check_hurdle_count_growth(), the order bnec_hurdle() checks in, so
+  # that both routes refuse a disp() term on poisson with the same message.
+  for (m in fits) {
+    check_refit_family(m$bayesnecformula, m$fit$family, family)
+  }
+  check_hurdle_count_growth(object$formula, family)
+  set_hurdle_growth_truncation(growth, is_hurdle_count_growth(family))
+}
+
+#' Set the count-hurdle truncation on every equation of a growth component
+#'
+#' @param part The growth component of a \code{\link{bayesnechurdlefit}}: a
+#' \code{\link{bayesnecfit}} or a \code{\link{bayesmanecfit}}.
+#' @param truncate Whether each response should hold \code{trunc(lb = 1)}.
+#'
+#' @details Rewrites both formulas of each equation. \pkg{brms} refits from the
+#' one stored in the \code{brmsfit}, and the \pkg{bayesnec} methods read the
+#' truncation off the other.
+#'
+#' @return \code{part}, rewritten.
+#'
+#' @noRd
+set_hurdle_growth_truncation <- function(part, truncate) {
+  set_one <- function(m) {
+    m$bayesnecformula[[2]] <- hurdle_truncation_lhs(lhs(m$bayesnecformula),
+                                                    truncate)
+    attr(m$bayesnecformula, "bayesnec_internal_truncation") <-
+      if (truncate) TRUE
+    m$fit$formula$formula[[2]] <- hurdle_truncation_lhs(
+      m$fit$formula$formula[[2]], truncate
+    )
+    m
+  }
+  if (is_bayesmanecfit(part)) {
+    part$mod_fits <- lapply(part$mod_fits, set_one)
+  } else {
+    part <- set_one(part)
+  }
+  part
+}
+
+#' Updates both components of a \code{\link{bayesnechurdlefit}}
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #' @param newdata Optional new data. Split into the two component datasets the
 #' same way \code{\link{bnec_hurdle}} does, so zeros continue to denote the
 #' hurdle rather than being modelled as small responses, and checked the same
-#' way: a row that is both zero and censored is refused here as it is at
-#' construction.
+#' way. A response that is not numeric, holds a missing or negative value, or
+#' has no zero or no value above zero is refused with the message
+#' \code{bnec_hurdle} gives, as is a row that is both zero and censored.
+#' Each component is refitted with the family it was fitted
+#' with, as \code{\link{update.bnecfit}} describes. Both components are checked
+#' against their families before either is refitted, so new data that put the
+#' growth component at a bound in every observation, such as a \code{Beta}
+#' growth component of 1 throughout, are refused, naming that component.
+#' @param recompile As for \code{\link{update.bnecfit}}.
+#' @param x_range As for \code{\link{update.bnecfit}}. A \code{NULL} inherits
+#' the recorded range, or follows the whole new concentration series where
+#' \code{bnec_hurdle} was given no range.
+#' @param ... Further arguments passed to \code{\link{update.bnecfit}} for
+#' each component. A \code{family} is passed to the growth component only.
+#' The survival component is always refitted as \code{bernoulli}. The growth
+#' family is checked as \code{\link{bnec_hurdle}} checks
+#' \code{family_growth}, before either component is refitted. A family
+#' \code{bnec_hurdle} refuses for the growth component, such as
+#' \code{hurdle_gamma}, is refused. So is a family the growth component's
+#' \code{disp()} term cannot be refitted under, as \code{\link{update.bnecfit}}
+#' describes, such as \code{poisson}. A \code{poisson} or \code{negbinomial}
+#' family needs \pkg{brms} 2.23.2 or later, and the growth component is then
+#' refitted with the zero-truncated likelihood \code{bnec_hurdle} uses.
+#' An argument that is not supplied, such as \code{x_range}, is taken by each
+#' component from its own fit, as \code{\link{update.bnecfit}} describes.
+#' Where \code{newdata} is supplied and \code{bnec_hurdle} was given no
+#' \code{x_range}, the growth component is predicted over the whole
+#' concentration series of \code{newdata}, as \code{bnec_hurdle} predicts it.
 #'
 #' @return An object of class \code{\link{bayesnechurdlefit}}.
 #'
@@ -664,34 +934,97 @@ amend.bayesnechurdlefit <- function(object, drop, add, loo_controls,
 #' @method update bayesnechurdlefit
 #'
 #' @export
-update.bayesnechurdlefit <- function(object, newdata = NULL, ...) {
+update.bayesnechurdlefit <- function(object, newdata = NULL, recompile = NULL,
+                                     x_range = NULL, ...) {
+  # Take `family` out of `...`, so that the growth family never reaches the
+  # survival component. Forward `...` unchanged to the growth component:
+  # update.bnecfit() reads the link the caller wrote off the unevaluated call.
+  update_survival <- function(..., family) {
+    update(object$survival, recompile = recompile, x_range = x_range, ...)
+  }
+  if (!is.null(newdata)) {
+    y <- newdata[[object$y_var]]
+    if (is.null(y)) {
+      stop("\"newdata\" must contain the response column \"", object$y_var,
+           "\".", call. = FALSE)
+    }
+    check_hurdle_response(y, object$y_var)
+    # Check newdata for rows that are both zero and censored, as bnec_hurdle()
+    # checks its data.
+    check_hurdle_cens(check_hurdle_aterms(object$formula), newdata, y,
+                      object$y_var)
+  }
+  # A supplied family is the growth component's. It is read here for its tag
+  # only; update.bnecfit() validates it again, with its link.
+  supplied <- if ("family" %in% ...names()) {
+    validate_family(list(...)[["family"]])
+  }
+  growth <- hurdle_refit_growth(object, supplied)
   if (is.null(newdata)) {
-    return(hurdle_rewrap(object, update(object$growth, ...),
-                         update(object$survival, ...)))
+    return(hurdle_rewrap(
+      object, update(growth, newdata = NULL, recompile = recompile,
+                       x_range = x_range, ...),
+      update_survival(newdata = NULL, ...)
+    ))
   }
-  y <- newdata[[object$y_var]]
-  if (is.null(y)) {
-    stop("\"newdata\" must contain the response column \"", object$y_var,
-         "\".", call. = FALSE)
-  }
-  # The zero-vs-censored invariant belongs to the data, not to the fit, so it
-  # has to be re-checked against newdata. Without this a row that is both zero
-  # and censored is dropped from the growth refit and coded as a death in the
-  # survival refit, silently -- the confusion the construction-time check in
-  # bnec_hurdle() exists to prevent.
-  check_hurdle_cens(check_hurdle_aterms(object$formula), newdata, y,
-                    object$y_var)
+  growth_data <- newdata[y > 0, , drop = FALSE]
   surv_data <- newdata
   surv_data[[".alive"]] <- as.integer(y > 0)
-  out <- hurdle_rewrap(
-    object,
-    update(object$growth, newdata = newdata[y > 0, , drop = FALSE], ...),
-    update(object$survival, newdata = surv_data, ...)
+  # Check both components before either is refitted, naming the component
+  # rather than the generated .alive column.
+  check_refit_bound(
+    growth, growth_data, supplied,
+    subject = paste0("The growth component of the response \"", object$y_var,
+                     "\" (its ", sum(y > 0), " non-zero values)"),
+    flat_remedy = hurdle_growth_flat_remedy()
   )
+  check_refit_bound(
+    object$survival, surv_data,
+    subject = paste0("The survival component of the response \"",
+                     object$y_var, "\" (", sum(y == 0), " deaths of ",
+                     length(y), ")")
+  )
+  # Refit in turn, growth first, rather than inside hurdle_rewrap(), whose
+  # argument evaluation would set the order.
+  series <- hurdle_growth_series(object, newdata, x_range)
+  growth <- update(growth, newdata = growth_data, recompile = recompile,
+                    x_range = inherit_arg(series, x_range, NULL), ...)
+  survival <- update_survival(newdata = surv_data, ...)
+  out <- hurdle_rewrap(object, growth, survival)
   out$data <- newdata
   out$n_exposed <- length(y)
   out$n_dead <- sum(y == 0)
   out
+}
+
+#' The x_range a hurdle update() predicts the growth component over
+#'
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#' @param newdata The new data, whole.
+#' @param x_range The range the caller supplied, or \code{NULL}.
+#'
+#' @details \code{\link{bnec_hurdle}} predicts the growth component over the
+#' concentration series unless the caller supplied an \code{x_range}, which it
+#' passes to both components. The survival component's record therefore holds
+#' \code{NA} where the growth component's holds the series.
+#'
+#' @return The range of the series in \code{newdata}, on the recorded scale,
+#' or \code{NULL} where the caller passes an \code{x_range} or
+#' \code{bnec_hurdle} was given one.
+#'
+#' @importFrom stats model.frame
+#'
+#' @noRd
+hurdle_growth_series <- function(object, newdata, x_range = NULL) {
+  if (!is.null(x_range)) {
+    return(NULL)
+  }
+  supplied <- attr(object$survival, "bnec_expand_args")$x_range
+  if (!is.null(supplied) && !all(is.na(supplied))) {
+    return(NULL)
+  }
+  frame <- model.frame(object$formula, data = newdata)
+  range(newdata[[attr(frame, "bnec_pop")[["x_var"]]]])
 }
 
 #' @noRd
@@ -729,29 +1062,11 @@ c.bayesnechurdlefit <- function(x, ...) {
                 do.call(c, lapply(objects, `[[`, "survival")))
 }
 
-#' Combines two \code{\link{bayesnechurdlefit}} objects
-#'
-#' @param e1 An object of class \code{\link{bayesnechurdlefit}}.
-#' @param e2 An object of class \code{\link{bayesnechurdlefit}}.
-#'
-#' @return An object of class \code{\link{bayesnechurdlefit}}.
-#'
-#' @method + bayesnechurdlefit
-#'
-#' @export
-`+.bayesnechurdlefit` <- function(e1, e2) {
-  hurdle_check_pair(list(e1, e2))
-  hurdle_rewrap(e1, e1$growth + e2$growth, e1$survival + e2$survival)
-}
-
 # ---------------------------------------------------------------------------
 # Plotting
 #
-# The default shows the combined endpoint alone, because that is what the
-# hurdle model exists to estimate. which = "all" adds the two components as
-# separate panels rather than overlaying them: growth is in response units and
-# survival is a probability, so a single pair of axes would mean two y-scales,
-# which misleads about relative magnitude.
+# which = "all" draws the components as separate panels: growth is in
+# response units and survival is a probability, so they share no y-axis.
 # ---------------------------------------------------------------------------
 
 #' @noRd
@@ -759,23 +1074,32 @@ hurdle_check_plot_which <- function(which) {
   match.arg(which, c("combined", "growth", "survival", "all"))
 }
 
+# The title of each curve, named by the `which` value that selects it. The
+# panels of a joint two-block fit use the same titles.
+hurdle_panel_names <- c(combined = "Response per individual exposed",
+                        growth = "Response of survivors",
+                        survival = "Probability of survival")
+
 #' Raw observed data underlying a \code{\link{bayesnechurdlefit}}
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#' @param recorded \code{FALSE}, the default, returns the predictor as
+#' \code{crf()} transforms it, the scale the model is fitted on. \code{TRUE}
+#' returns the column \code{crf()} names, the scale the plots and the
+#' prediction grid are on.
 #'
 #' @return A \code{\link[base]{data.frame}} with columns \code{x} and \code{y}.
 #'
 #' @importFrom stats terms
 #'
 #' @noRd
-hurdle_raw_data <- function(object) {
-  x_str <- grep("crf(", labels(terms(object$formula)), fixed = TRUE,
-                value = TRUE)
-  x_expr <- str2lang(eval(parse(text = x_str)))
-  # enclos is the stored formula's environment rather than eval()'s default of
-  # parent.frame(), which is a frame inside the namespace. A predictor written
-  # as crf(sq(x), ...) with sq() defined by the user resolves only through the
-  # formula's own environment. See #319.
+hurdle_raw_data <- function(object, recorded = FALSE) {
+  x_expr <- crf_x_call(object$formula)
+  if (recorded) {
+    x_expr <- as.name(all.vars(x_expr)[1])
+  }
+  # Evaluate in the formula's environment, not eval()'s default, so that a
+  # user's function in crf(sq(x), ...) resolves.
   data.frame(x = eval(x_expr, object$data,
                       enclos = formula_env(object$formula)),
              y = object$data[[object$y_var]])
@@ -786,9 +1110,10 @@ hurdle_raw_data <- function(object) {
 #' @noRd
 hurdle_panel <- function(object, which, resolution, x_range) {
   preds <- hurdle_component_preds(object, resolution = resolution,
-                                  x_range = x_range)
+                                  x_range = x_range, levels = FALSE)
   p <- preds[[which]]
-  raw <- hurdle_raw_data(object)
+  # On the recorded scale, as preds$x is.
+  raw <- hurdle_raw_data(object, recorded = TRUE)
   if (which == "survival") {
     # The observed analogue of a survival curve is the proportion non-zero at
     # each predictor value, not the individual responses.
@@ -802,10 +1127,41 @@ hurdle_panel <- function(object, which, resolution, x_range) {
        lo = apply(p, 2, quantile, 0.025),
        up = apply(p, 2, quantile, 0.975),
        raw = raw,
-       ylab = switch(which,
-                     combined = "Response per individual exposed",
-                     growth = "Response of survivors",
-                     survival = "Probability of survival"))
+       ylab = hurdle_panel_names[[which]])
+}
+
+#' The map the hurdle plots apply to the points and the curve
+#'
+#' \code{xform}, except where \code{crf()} transforms the predictor inline. The
+#' points and the grid are then left on the recorded scale, as the
+#' \code{\link{bayesnecfit}} plots leave them.
+#'
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#' @param xform The function the caller supplied, or \code{NULL}.
+#'
+#' @return A \code{\link[base]{function}}.
+#' @noRd
+hurdle_axis_xform <- function(object, xform) {
+  if (is.null(xform) ||
+      (!is.null(inline_x_transform(object)) &&
+       is.null(attr(xform, "bayesnec_recorded_xform")))) {
+    return(identity)
+  }
+  xform
+}
+
+#' The xform a hurdle plot gives nec() for its no-effect line
+#'
+#' The plot and \code{nec()} use the same resolved \code{xform}, including
+#' a function marked for the recorded scale.
+#'
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#' @param xform The function the caller supplied, or \code{NULL}.
+#'
+#' @return A \code{\link[base]{function}}, or \code{NULL}.
+#' @noRd
+hurdle_ne_axis_map <- function(object, xform) {
+  xform
 }
 
 #' Plots a \code{\link{bayesnechurdlefit}}
@@ -819,7 +1175,9 @@ hurdle_panel <- function(object, which, resolution, x_range) {
 #' \code{TRUE}.
 #' @param resolution The number of unique predictor values to predict over.
 #' @param x_range A range of predictor values to plot over.
-#' @param xform A function to apply to the predictor.
+#' @param xform \code{NULL}, the default, or a function applied to the
+#' recorded predictor and no-effect line. With an inline transformation,
+#' the function gives a warning naming the inverse already applied.
 #' @param ylab Y axis label. Defaults to a label describing \code{which}.
 #' @param xlab X axis label.
 #'
@@ -829,6 +1187,14 @@ hurdle_panel <- function(object, which, resolution, x_range) {
 #' separate panels; they are not overlaid because the growth curve is in
 #' response units and the survival curve is a probability, so sharing one pair
 #' of axes would misrepresent their relative magnitude.
+#'
+#' Where \code{crf()} transforms the predictor inline, as
+#' \code{crf(log(concentration))} does, the observed points, the curve and the
+#' no-effect line are drawn on the recorded scale, the scale the prediction
+#' grid is built on, as \code{\link{plot}} draws a \code{\link{bayesnecfit}}.
+#' The line is the estimate \code{\link{nec}} returns by default, which is on
+#' that scale. A supplied \code{xform} is applied to the recorded axis and
+#' no-effect estimate.
 #'
 #' @return A plot.
 #'
@@ -842,14 +1208,13 @@ hurdle_panel <- function(object, which, resolution, x_range) {
 #' @export
 plot.bayesnechurdlefit <- function(x, ..., which = "combined", CI = TRUE,
                                    add_nec = TRUE, resolution = 1000,
-                                   x_range = NA, xform = identity,
+                                   x_range = NA, xform = NULL,
                                    ylab = NULL, xlab = "Predictor") {
   which <- hurdle_check_plot_which(which)
   chk_lgl(CI)
   chk_lgl(add_nec)
-  if (!inherits(xform, "function")) {
-    stop("xform must be a function.")
-  }
+  check_xform(xform)
+  xform <- resolve_estimator_xform(x, xform, "recorded")
   panels <- if (which == "all") {
     c("combined", "growth", "survival")
   } else {
@@ -859,10 +1224,17 @@ plot.bayesnechurdlefit <- function(x, ..., which = "combined", CI = TRUE,
     old_par <- par(mfrow = c(1, length(panels)))
     on.exit(par(old_par), add = TRUE)
   }
+  axis_x <- hurdle_axis_xform(x, xform)
+  if (add_nec) {
+    # Check only the components the panels read.
+    warn_stale_ne_type(if (identical(panels, "growth") ||
+                             identical(panels, "survival")) x[[panels]] else x)
+    ne_map <- hurdle_ne_axis_map(x, xform)
+  }
   for (w in panels) {
     p <- hurdle_panel(x, w, resolution, x_range)
-    xv <- xform(p$x)
-    plot(xform(p$raw$x), p$raw$y, pch = 16, cex = 1.5,
+    xv <- axis_x(p$x)
+    plot(axis_x(p$raw$x), p$raw$y, pch = 16, cex = 1.5,
          col = adjustcolor(1, alpha.f = 0.25),
          ylab = if (is.null(ylab)) p$ylab else ylab, xlab = xlab,
          ylim = range(c(p$raw$y, p$lo, p$up), na.rm = TRUE), ...)
@@ -872,23 +1244,70 @@ plot.bayesnechurdlefit <- function(x, ..., which = "combined", CI = TRUE,
     }
     lines(xv, p$est)
     if (add_nec) {
-      ne <- xform(nec(x, which = if (w == "combined") "combined" else w))
+      # Give nec() the map rather than apply it to the summary, so that a
+      # decreasing map keeps the interval and its censoring marks in order.
+      # Suppress its messages, which describe the estimate, not the figure.
+      ne <- without_stale_ne_warning(
+        suppressMessages(nec(x, which = w, xform = ne_map))
+      )
       abline(v = ne, col = "red", lty = c(1, 3, 3))
+      ne_tag <- attr(ne, "toxicity_estimate")
+      ne_tag <- if (is.null(ne_tag)) "N(S)EC" else toupper(ne_tag)
       legend("topright", bty = "n", lty = 1, col = "red",
-             legend = paste0("N(S)EC: ", signif(ne[1], 2), " (",
-                             signif(ne[2], 2), "-", signif(ne[3], 2), ")"))
+             legend = paste0(ne_tag, ": ", bound_prefix(ne, 1),
+                             signif(ne[[1]], 2), " (", bound_prefix(ne, 2),
+                             signif(ne[[2]], 2), "-", bound_prefix(ne, 3),
+                             signif(ne[[3]], 2), ")"))
     }
   }
   invisible(x)
 }
 
+#' Refuse an argument a hurdle plot would ignore
+#'
+#' The hurdle plot methods take every argument they use as a formal after
+#' \code{...}, so what reaches \code{...} is unused. \code{dpar} is left to
+#' \code{check_plot_dpar()}, whose message names the remedy.
+#'
+#' @param dots The calling method's \code{list(...)}.
+#' @param what The function name, as \code{"autoplot"}.
+#'
+#' @return \code{NULL}, invisibly, or an error.
+#' @noRd
+hurdle_check_plot_dots <- function(dots, what) {
+  nms <- names(dots)
+  if (is.null(nms)) {
+    nms <- rep("", length(dots))
+  }
+  unused <- unique(nms[nzchar(nms) & nms != "dpar"])
+  if (length(unused) > 0) {
+    stop(what, "() on a bayesnechurdlefit does not use ",
+         paste0("`", unused, "`", collapse = ", "), ". See ?", what,
+         ".bayesnechurdlefit for the arguments it takes.", call. = FALSE)
+  }
+  if (any(!nzchar(nms))) {
+    stop(what, "() on a bayesnechurdlefit takes every argument after the",
+         " fit by name, as in `which = \"all\"`.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 #' Data underlying a \code{\link{bayesnechurdlefit}} plot
 #'
 #' @param x An object of class \code{\link{bayesnechurdlefit}}.
-#' @param add_nec Unused; retained for consistency with the generic.
-#' @param add_ecx Unused; retained for consistency with the generic.
-#' @param xform A function to apply to the predictor.
-#' @param ... Unused.
+#' @param add_nec,add_ecx \code{FALSE}, the default. The data hold no
+#' estimates, so \code{TRUE} is refused: read the estimates with
+#' \code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them
+#' with \code{autoplot()}.
+#' @param xform \code{NULL}, the default, or a function to apply to the
+#' predictor on the scale \code{x_scale} selects. With an inline predictor
+#' transformation, a function on the default recorded scale gives a warning.
+#' @param x_scale \code{"recorded"} (the default) or \code{"fitted"}.
+#' The fitted option returns the predictor on the scale transformed inside
+#' \code{crf()}, with breaks in attribute \code{"x_axis"} labelled in
+#' recorded units.
+#' @param ... Not used. \code{dpar} is refused, so select a curve with
+#' \code{which}, and any other argument is refused as well.
 #' @param which Which curve(s) to return. See \code{\link{plot}}.
 #' @param resolution The number of unique predictor values.
 #' @param x_range A range of predictor values.
@@ -899,23 +1318,71 @@ plot.bayesnechurdlefit <- function(x, ..., which = "combined", CI = TRUE,
 #' @method ggbnec_data bayesnechurdlefit
 #'
 #' @export
-ggbnec_data.bayesnechurdlefit <- function(x, add_nec = TRUE, add_ecx = FALSE,
-                                          xform = identity, ...,
-                                          which = "combined",
-                                          resolution = 1000, x_range = NA) {
+ggbnec_data.bayesnechurdlefit <- function(x, add_nec = FALSE,
+                                          add_ecx = FALSE, xform = NULL, ...,
+                                          which = "combined", resolution = 1000,
+                                          x_range = NA,
+                                          x_scale = c("recorded", "fitted")) {
   which <- hurdle_check_plot_which(which)
+  chk_lgl(add_nec)
+  chk_lgl(add_ecx)
+  if (add_nec || add_ecx) {
+    stop("ggbnec_data() on a bayesnechurdlefit returns the curves and the",
+         " observations only, so it cannot add the estimates `add_nec` and",
+         " `add_ecx` ask for. Read them with nec() or ecx() and `which`, or",
+         " draw them with autoplot(x, nec = TRUE, ecx = TRUE).",
+         call. = FALSE)
+  }
+  check_xform(xform)
+  check_plot_dpar(list(...), x)
+  hurdle_check_plot_dots(list(...), "ggbnec_data")
+  x_scale <- plot_x_scale(x, x_scale, xform)
+  xform <- resolve_estimator_xform(x, xform, x_scale)
   panels <- if (which == "all") {
     c("combined", "growth", "survival")
   } else {
     which
   }
+  axis_x <- hurdle_axis_xform(x, xform)
+  if (x_scale == "fitted") {
+    grid <- plot_fitted_grid(x, resolution = resolution, x_range = x_range)
+    growth_grid <- newdata_eval(x$growth, resolution = resolution,
+                                x_range = range(grid$recorded))$newdata
+    x_var <- inline_x_transform(x)$variable
+    growth_grid[[x_var]] <- grid$recorded
+    g <- posterior_epred(x$growth, newdata = growth_grid, re_formula = NA)
+    s <- posterior_epred(x$survival, newdata = grid$newdata,
+                         re_formula = NA)
+    n <- min(nrow(g), nrow(s))
+    g <- g[seq_len(n), , drop = FALSE]
+    s <- s[seq_len(n), , drop = FALSE]
+    preds <- list(growth = g, survival = s, combined = g * s)
+    raw_all <- hurdle_raw_data(x, recorded = TRUE)
+  }
   curve <- list()
   raw <- list()
   for (w in panels) {
-    p <- hurdle_panel(x, w, resolution, x_range)
-    curve[[w]] <- data.frame(panel = p$ylab, x = xform(p$x), y = p$est,
+    if (x_scale == "fitted") {
+      observed <- raw_all
+      if (w == "survival") {
+        obs <- survival_by_x(observed$x, observed$y)
+        observed <- data.frame(x = obs$x, y = obs$y)
+      } else if (w == "growth") {
+        observed <- observed[observed$y > 0, , drop = FALSE]
+      }
+      p <- list(x = grid$x,
+                est = apply(preds[[w]], 2, median),
+                lo = apply(preds[[w]], 2, quantile, 0.025),
+                up = apply(preds[[w]], 2, quantile, 0.975),
+                raw = observed,
+                ylab = hurdle_panel_names[[w]])
+      p$raw$x <- as.numeric(sub_x_transformation(p$raw$x, x$formula))
+    } else {
+      p <- hurdle_panel(x, w, resolution, x_range)
+    }
+    curve[[w]] <- data.frame(panel = p$ylab, x = axis_x(p$x), y = p$est,
                              lo = p$lo, up = p$up)
-    raw[[w]] <- data.frame(panel = p$ylab, x = xform(p$raw$x), y = p$raw$y)
+    raw[[w]] <- data.frame(panel = p$ylab, x = axis_x(p$raw$x), y = p$raw$y)
   }
   curve <- do.call(rbind, curve)
   raw <- do.call(rbind, raw)
@@ -923,7 +1390,38 @@ ggbnec_data.bayesnechurdlefit <- function(x, add_nec = TRUE, add_ecx = FALSE,
   lev <- unique(curve$panel)
   curve$panel <- factor(curve$panel, levels = lev)
   raw$panel <- factor(raw$panel, levels = lev)
-  list(curve = curve, raw = raw)
+  out <- list(curve = curve, raw = raw)
+  if (x_scale == "fitted") {
+    attr(out, "x_axis") <- plot_x_axis(raw_all$x, x$formula)
+  }
+  out
+}
+
+hurdle_plot_estimate <- function(object, which, kind, xform, ecx_val) {
+  x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
+  if (kind == "nec") {
+    return(suppressMessages(nec(object, which = which, xform = xform, x_scale = x_scale)))
+  }
+  suppressMessages(ecx(object, which = which, ecx_val = ecx_val,
+                       xform = xform, x_scale = x_scale))
+}
+
+hurdle_estimate_data <- function(object, panels, kind, xform, ecx_val,
+                                 panel_names, panel_levels) {
+  values <- lapply(panels, function(w) {
+    hurdle_plot_estimate(object, w, kind, xform, ecx_val)
+  })
+  bounds <- lapply(values, function(value) {
+    cens <- attr(value, "censored_summary")
+    if (is.null(cens)) rep("", length(value)) else cens$bound
+  })
+  bound <- unlist(bounds, use.names = FALSE)
+  line <- rep(c(1, 2, 2), length(panels))
+  line[bound != ""] <- 3
+  data.frame(panel = factor(rep(panel_names[panels], each = 3),
+                            levels = panel_levels),
+             estimate = as.numeric(unlist(values)), line = line,
+             bound = bound)
 }
 
 #' Creates a \pkg{ggplot2} plot of a \code{\link{bayesnechurdlefit}}
@@ -932,9 +1430,18 @@ ggbnec_data.bayesnechurdlefit <- function(x, add_nec = TRUE, add_ecx = FALSE,
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #' @param CI Should credible intervals be drawn? Defaults to \code{TRUE}.
+#' @param nec Should the no-effect estimate and its credible limits be drawn
+#' on each panel? A bound is marked at the plotted range. Defaults to
+#' \code{TRUE}.
+#' @param ecx Should an ECx estimate and its credible limits be drawn on each
+#' panel? A bound is marked at the plotted range. Defaults to \code{FALSE}.
+#' @param ecx_val The percentage effect for \code{ecx}; defaults to 10.
 #' @param xlab X axis label.
 #' @param ylab Y axis label. Defaults to \code{NULL}, which labels each panel
 #' by what it shows.
+#' @param point_alpha The opacity factor for the observation points, a single
+#' number from 0 to 1. It multiplies the existing opacity of the first colour of
+#' the current R palette. Defaults to 0.25.
 #'
 #' @details As for \code{\link{plot}}, the default is the combined endpoint
 #' alone and \code{which = "all"} facets rather than overlays, because the
@@ -952,11 +1459,23 @@ ggbnec_data.bayesnechurdlefit <- function(x, add_nec = TRUE, add_ecx = FALSE,
 #' @export
 autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
                                        CI = TRUE, resolution = 1000,
-                                       x_range = NA, xform = identity,
-                                       xlab = "Predictor", ylab = NULL) {
+                                       x_range = NA, xform = NULL,
+                                       xlab = "Predictor", ylab = NULL,
+                                       point_alpha = 0.25,
+                                       x_scale = c("recorded", "fitted"),
+                                       nec = TRUE, ecx = FALSE, ecx_val = 10) {
+  which <- hurdle_check_plot_which(which)
+  check_plot_dpar(list(...), object)
+  hurdle_check_plot_dots(list(...), "autoplot")
   chk_lgl(CI)
+  check_point_alpha(point_alpha)
+  chk_lgl(nec)
+  chk_lgl(ecx)
+  check_xform(xform)
+  x_scale <- plot_x_scale(object, x_scale, xform)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   dat <- ggbnec_data(object, which = which, resolution = resolution,
-                     x_range = x_range, xform = xform)
+                     x_range = x_range, xform = xform, x_scale = x_scale)
   p <- ggplot(dat$curve, aes(x = .data$x, y = .data$y))
   if (CI) {
     p <- p + geom_ribbon(aes(ymin = .data$lo, ymax = .data$up),
@@ -964,7 +1483,7 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
   }
   p <- p +
     geom_point(data = dat$raw, aes(x = .data$x, y = .data$y),
-               colour = adjustcolor(1, alpha.f = 0.25), size = 1.6) +
+               colour = adjustcolor(1, alpha.f = point_alpha), size = 1.6) +
     geom_line(linewidth = 0.7) +
     labs(x = xlab, y = if (is.null(ylab)) NULL else ylab) +
     theme_classic()
@@ -973,10 +1492,57 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
   } else if (is.null(ylab)) {
     p <- p + labs(y = levels(dat$curve$panel)[1])
   }
+  axis <- attr(dat, "x_axis")
+  if (!is.null(axis)) {
+    p <- p + scale_x_continuous(breaks = axis$breaks,
+                                labels = axis$labels)
+  }
+  panels <- if (which == "all") c("combined", "growth", "survival") else which
+  panel_names <- hurdle_panel_names
+  est_xform <- if (x_scale == "fitted") identity else
+    hurdle_ne_axis_map(object, xform)
+  if (nec) {
+    ne_data <- hurdle_estimate_data(object, panels, "nec", est_xform,
+                                    ecx_val, panel_names,
+                                    levels(dat$curve$panel))
+    p <- p + geom_vline(data = ne_data,
+                        aes(xintercept = .data$estimate,
+                            linetype = factor(.data$line)),
+                        colour = "grey50", linewidth = 0.5,
+                        show.legend = FALSE)
+    ne_bounds <- unique(ne_data[ne_data$bound != "",
+                                c("panel", "estimate", "bound")])
+    if (nrow(ne_bounds) > 0) {
+      p <- p + geom_text(data = ne_bounds,
+                         aes(x = .data$estimate, y = Inf,
+                             label = .data$bound),
+                         colour = "grey50", vjust = 1.2, size = 3,
+                         show.legend = FALSE)
+    }
+  }
+  if (ecx) {
+    ec_data <- hurdle_estimate_data(object, panels, "ecx", est_xform,
+                                    ecx_val, panel_names,
+                                    levels(dat$curve$panel))
+    p <- p + geom_vline(data = ec_data,
+                        aes(xintercept = .data$estimate,
+                            linetype = factor(.data$line)),
+                        colour = "dodgerblue4", linewidth = 0.5,
+                        show.legend = FALSE)
+    ec_bounds <- unique(ec_data[ec_data$bound != "",
+                                c("panel", "estimate", "bound")])
+    if (nrow(ec_bounds) > 0) {
+      p <- p + geom_text(data = ec_bounds,
+                         aes(x = .data$estimate, y = Inf,
+                             label = .data$bound),
+                         colour = "dodgerblue4", vjust = 2.5, size = 3,
+                         show.legend = FALSE)
+    }
+  }
   p
 }
 
-#' Extracts ECx corresponding to an NSEC from a
+#' Extracts the percent effect at each draw's own NSEC from a
 #' \code{\link{bayesnechurdlefit}}
 #'
 #' @inheritParams ecnsec
@@ -987,89 +1553,149 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
 #' @param posterior Should the full posterior be returned instead of a summary?
 #'
 #' @details \code{type = "absolute"} (the default) and \code{"range"} are
-#' defined here and invert the \code{\link{ecx}} reference construction under
-#' the same \code{type}. \code{"relative"} is refused, as it is by
+#' defined here. \code{"relative"} is refused, as it is by
 #' \code{\link{ecx}} for this class: a two-block fit has no single \code{bot}
 #' parameter to measure towards. \code{"direct"} is refused because it names a
 #' response value rather than a percentage.
+#'
+#' Without \code{x_range}, every curve is searched over the whole concentration
+#' series, as in \code{\link{ecx.bayesnechurdlefit}}. The range sets the
+#' lowest predicted response that \code{type = "range"} measures towards.
+#' For a group term spanning concentrations, each observed level pairs its
+#' growth and survival predictions before the percentage is read. A level
+#' observed at one concentration is excluded. \code{pool} and
+#' \code{x_control} use the same rules as for a single fit.
 #'
 #' @return A vector of estimates.
 #'
 #' @method ecnsec bayesnechurdlefit
 #'
 #' @export
-ecnsec.bayesnechurdlefit <- function(object, nsec, resolution = 200,
+ecnsec.bayesnechurdlefit <- function(object, ..., resolution = 500,
                                      x_range = NA,
-                                     type = "absolute", xform = identity,
-                                     prob_vals = c(0.5, 0.025, 0.975), ...,
-                                     posterior = FALSE, which = "combined") {
+                                     type = "absolute", sig_val = NULL,
+                                     prob_vals = c(0.5, 0.025, 0.975),
+                                     posterior = FALSE, which = "combined",
+                                     pool = NULL, x_control = "own",
+                                     extrapolate = FALSE) {
   which <- hurdle_check_which(which)
-  check_removed_args(list(...))
-  type <- validate_ecx_type(type, match.call())
+  check_ecnsec_dots(list(...))
+  sig_val <- recorded_expand_args(list(object$growth, object$survival),
+                                  sig_val = sig_val)$sig_val
+  check_sig_val(sig_val)
+  check_resolution(resolution)
+  chk_flag(posterior)
+  if (!is.null(pool)) validate_pool(pool, "ecnsec")
+  # "relative" is refused below, so it is not warned about.
+  type <- validate_ecx_type(type, match.call(), warn = FALSE)
   if (identical(type, "direct")) {
     stop("type = \"direct\" names a response value rather than a ",
          "percentage, so there is no percent effect for ecnsec to report. ",
          "Use type = \"absolute\" (the default) or \"range\".", call. = FALSE)
   }
   if (identical(type, "relative")) {
-    # Refused for the same reason ecx.bayesnechurdlefit refuses it: the
-    # combined endpoint is a product of two equations and has no single fitted
-    # asymptote to measure towards. See D15 ruling 6.
+    # Refused for the reason ecx.bayesnechurdlefit() gives.
     stop("type = \"relative\" is not defined for a hurdle fit, whose ",
          "asymptote is not a single fitted parameter. Use ",
          "type = \"absolute\" or type = \"range\".", call. = FALSE)
   }
-  preds <- hurdle_component_preds(object, resolution = resolution,
-                                  x_range = x_range)
-  p_samples <- preds[[which]]
-  # ecnsec asks: what percentage effect does a given predictor value
-  # correspond to? Read off the same curve everything else uses, and inverted
-  # from the same reference construction ecx uses under the same type, so that
-  # the two answer the same question of the same curve. The version this
-  # replaces was the absolute form written out, applied whatever type was
-  # supplied, and it took the control from the grid's first column rather than
-  # from the lowest observed concentration. See D15 rulings 2 and 5.
-  control <- preds$control[[which]]
-  floor_draws <- switch(type,
-                        absolute = 0,
-                        range = apply(p_samples, 1, min, na.rm = TRUE))
-  at_nsec <- p_samples[, which.min(abs(preds$x - nsec))]
-  out <- (control - at_nsec) / (control - floor_draws) * 100
-  if (inherits(xform, "function")) {
-    out <- xform(out)
+  if (identical(type, "absolute")) {
+    result <- nsec(object, sig_val = sig_val, resolution = resolution,
+                   x_range = x_range, extrapolate = extrapolate,
+                   prob_vals = prob_vals, posterior = TRUE, pool = pool,
+                   x_control = x_control, which = which)
+    return(ecnsec_from_nsec(result, posterior, prob_vals))
   }
-  estimate <- quantile(out, probs = prob_vals, na.rm = TRUE)
+  if (is.null(object$observed_group)) {
+    spec <- observed_level_spec(object)
+    if (!is.null(spec)) {
+      result <- estimate_observed_levels(
+        object, spec, "ecnsec",
+        function(level, control_value, range_override) {
+          ecnsec(level, resolution = resolution,
+                 x_range = range_override, extrapolate = extrapolate,
+                 type = type, sig_val = sig_val,
+                 prob_vals = prob_vals, posterior = TRUE, which = which,
+                 pool = "none", x_control = control_value)
+        }, pool, posterior, prob_vals, x_control, x_range,
+        curve_args = list(sig_val = sig_val, resolution = resolution,
+                          extrapolate = extrapolate,
+                          type = type, prob_vals = prob_vals,
+                          which = which)
+      )
+      attr(result, "component") <- which
+      return(result)
+    }
+  }
+  lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
+                                   "ECNSEC")
+  # The grid ecx() and nsec() read, so that all three read one curve.
+  preds <- if (is.null(lims)) {
+    hurdle_component_preds(object, resolution = resolution,
+                           x_range = x_range, x_control = x_control)
+  } else {
+    hurdle_component_preds(object, resolution = resolution,
+                           x_range = x_range, x_control = x_control,
+                           grid_limits = lims)
+  }
+  p_samples <- preds[[which]]
+  # Use the same control quantile as nsec() for this component.
+  control <- preds$control[[which]]
+  original <- if (is.null(preds$original)) TRUE else preds$original
+  floor_draws <- switch(
+    type,
+    absolute = 0,
+    range = apply(p_samples[, original, drop = FALSE], 1, min, na.rm = TRUE)
+  )
+  reference <- stats::quantile(control, sig_val)
+  search_preds <- preds
+  axis <- NULL
+  if (!is.null(inline_x_transform(object))) {
+    search_preds <- if (is.null(lims)) {
+      hurdle_component_preds(object, resolution = resolution,
+                             x_range = x_range, x_control = x_control,
+                             fitted_grid = TRUE)
+    } else {
+      hurdle_component_preds(object, resolution = resolution,
+                             x_range = x_range, x_control = x_control,
+                             grid_limits = lims, fitted_grid = TRUE)
+    }
+    axis <- inline_curve_axis(object, search_preds$x, NULL)
+  }
+  x_search <- if (is.null(axis)) search_preds$x else axis$x
+  at <- curve_search_start(object, x_control)
+  at_search <- if (is.null(axis)) at else axis$at(at)
+  crossing <- nsec_from_posterior(search_preds[[which]], reference, x_search,
+                                  at_search, control)
+  out <- (control - reference) / (control - floor_draws) * 100
+  out[attr(crossing, "at_control")] <- 0
+  above <- (is.na(crossing) & !attr(crossing, "below_range")) | out > 100
+  draws <- ecnsec_range_result(out, above, TRUE, prob_vals)
+  estimate <- summarise_censored(draws, prob_vals)
   names(estimate) <- clean_names(estimate)
   attr(estimate, "component") <- which
-  if (!posterior) estimate else out
+  if (!posterior) estimate else draws
 }
 
-#' The predictor range both blocks of a two-block fit were predicted over
+#' The prediction grid a hurdle summary reads its ECx rows over
 #'
-#' The intersection of the two component grids. A component is a
-#' \code{\link{bayesnecfit}} or a \code{\link{bayesmanecfit}} depending on
-#' whether \code{crf()} named one equation or a set, and the two classes store
-#' their grid under different names -- \code{pred_vals} and \code{w_pred_vals}
-#' -- so reading one of them alone returns \code{NULL} for the commoner case
-#' and \code{range()} of nothing is \code{c(Inf, -Inf)}.
+#' The grid stored with the survival component, the whole concentration series,
+#' which a bare \code{\link{ecx}} also reads. A \code{\link{bayesmanecfit}}
+#' stores it in \code{w_pred_vals} and a \code{\link{bayesnecfit}} in
+#' \code{pred_vals}, so both are read.
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #'
 #' @return A \code{\link[base]{numeric}} vector of length 2, or \code{NULL}
-#' where either component has no stored grid.
+#' where the survival component has no stored grid.
 #' @noRd
 hurdle_summary_range <- function(object) {
-  grid_of <- function(x) {
-    out <- x$w_pred_vals$data$x
-    if (is.null(out)) {
-      out <- x$pred_vals$data$x
-    }
-    out
+  x <- object$survival$w_pred_vals$data$x
+  if (is.null(x)) {
+    x <- object$survival$pred_vals$data$x
   }
-  g <- grid_of(object$growth)
-  s <- grid_of(object$survival)
-  if (is.null(g) || is.null(s) || !length(g) || !length(s)) {
+  if (is.null(x) || !length(x)) {
     return(NULL)
   }
-  c(max(min(g), min(s)), min(max(g), max(s)))
+  c(min(x), max(x))
 }

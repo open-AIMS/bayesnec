@@ -2,37 +2,83 @@
 % Please edit documentation in R/bnec_joint.R
 \name{bnec_joint}
 \alias{bnec_joint}
-\title{Refit a factorised hurdle model as a single joint fit}
+\alias{bnec_joint.default}
+\alias{bnec_joint.bayesnechurdlefit}
+\alias{bnec_joint.bayesnecgroupfit}
+\title{Refit a factorised model as a single joint fit}
 \usage{
-bnec_joint(object, model = NULL, model_survival = NULL, formula = NULL, ...)
+bnec_joint(object, ...)
+
+\method{bnec_joint}{default}(object, ...)
+
+\method{bnec_joint}{bayesnechurdlefit}(
+  object,
+  formula = NULL,
+  ...,
+  prior_type = NULL,
+  asymptote_observed = NULL,
+  predictor_scale = NULL,
+  x_control = NULL
+)
+
+\method{bnec_joint}{bayesnecgroupfit}(
+  object,
+  formula = NULL,
+  disp_by_level = TRUE,
+  ...,
+  prior_type = NULL,
+  asymptote_observed = NULL,
+  predictor_scale = NULL,
+  x_control = NULL
+)
 }
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}} returned by
-\code{\link{bnec_hurdle}}.}
+\code{\link{bnec_hurdle}}, or of class \code{\link{bayesnecgroupfit}}
+returned by \code{\link{bnec_group}}.}
 
-\item{model}{An optional \code{\link[base]{character}} string naming the
-equation for the response block. Defaults to the highest-weighted growth
-model in \code{object}.}
-
-\item{model_survival}{An optional \code{\link[base]{character}} string naming
-the equation for the survival block. Defaults to the highest-weighted
-survival model in \code{object}.}
+\item{...}{Further arguments passed to \code{\link[brms]{brm}}.}
 
 \item{formula}{An optional \code{\link{bayesnecformula}} to fit instead of
 the one held in \code{object}. Supply this to add structure the factorised
-fit cannot carry, for example a group-level term. The \code{crf} model
-argument is overwritten by \code{model} either way.}
+fit cannot include, for example a group-level term. A single equation in
+\code{crf()} is fitted at every level of a grouped fit. For a hurdle fit,
+\code{crf(..., survival = )} names the survival equation. A set or group
+selects the highest-weighted equation among those fitted in \code{object}.
+Without \code{formula}, the highest-weighted equation is chosen for each
+block or level from the full set in \code{object}. A supplied formula must
+contain \code{crf()} and keep the response variable and predictor expression
+used in \code{object}. It may change other terms, including leaving out
+\code{cens()}.}
 
-\item{...}{Further arguments passed to \code{\link{bnec}}.}
+\item{prior_type, asymptote_observed, predictor_scale}{The arguments of
+\code{\link{bnec}} that build the default priors. Each defaults to the value
+\code{object} was fitted with, and to the \code{\link{bnec}} default where
+\code{object} does not record it, as a fit made by an earlier version of
+\pkg{bayesnec} does not. Each must be named in full.}
+
+\item{x_control}{The control concentration on the recorded predictor scale.
+Defaults to the value recorded by the factorised fit.}
+
+\item{disp_by_level}{A \code{\link[base]{logical}}. Should the family's
+dispersion parameter also take a separate value per level? Defaults to
+\code{TRUE}. Grouped fits only; refused for a hurdle fit.}
 }
 \value{
-An object of class \code{\link{bayesnecfit}}.
+For a \code{\link{bayesnechurdlefit}}, an object of class
+\code{\link{bayesnecfit}}; for a \code{\link{bayesnecgroupfit}}, an object
+of class \code{\link{bayesnecjointfit}}.
 }
 \description{
-Takes the model combination favoured by \code{\link{crossed_weights}} and
-refits it as one \code{\link{bnec}} model with a two-block
+Takes what a factorised fit favoured and refits it as one model expressing
+structure the factorisation could not. For a
+\code{\link{bayesnechurdlefit}} that is the model combination
+\code{\link{crossed_weights}} favours, refitted with a two-block
 (\code{hurdle_gamma}, \code{zero_inflated_beta}, \code{hurdle_poisson} or
-\code{hurdle_negbinomial}) family.
+\code{hurdle_negbinomial}) family. For a \code{\link{bayesnecgroupfit}} it
+is the equation each level favours, composed into one model in which every
+curve parameter takes a separate value per level of the grouping factor,
+estimated in a single posterior.
 }
 \details{
 \bold{Why refit at all}
@@ -52,14 +98,121 @@ combinations can be compared from two fits; choose a combination from
 shared structure. Model averaging happens in the first step, because the
 joint route can only average over the response block.
 
-\bold{What is carried over}
+\bold{Inputs from the earlier fit}
 
 The response variable, predictor and data are taken from \code{object}, and
 the family follows the growth component: \code{hurdle_gamma} where that was
 fitted as a Gamma, \code{zero_inflated_beta} where it was a Beta, and the
 corresponding count hurdle where it was Poisson or negative binomial.
-Nothing else transfers -- priors, control arguments and the like are
-defaults again unless passed through \code{...}.
+A left-censored survivor in a Gamma growth component is refitted as an
+interval from zero to its recorded bound. This conditions its response on
+known survival, as the factorised fit does. The recorded response stays
+positive in the returned data and in the package's checks and plots.
+The corresponding zero-inflated Beta joint refit is refused, because Stan
+fails to initialise when it evaluates the beta CDF at zero with sampled
+shape parameters. The factorised fit remains available. Supplying a
+\code{formula} without \code{cens()} instead fits those values as exact
+observations at their recorded bounds.
+For either class, the default priors are built with the
+\code{prior_type}, \code{asymptote_observed} and \code{predictor_scale}
+\code{object} was fitted with, unless those arguments are supplied. A grouped
+fit made with \code{asymptote_observed = FALSE} is therefore refitted under
+the same declaration, and the recorded control concentration is used again.
+A curve parameter that takes a separate value in each level or hurdle block
+takes the prior that level or block was fitted with: the default built on
+its own observations, or the prior supplied to the earlier fit. A
+dispersion given a value per level likewise takes that level's prior, on
+the scale of the dispersion itself rather than its logarithm. A parameter
+shared across the levels, and a term new in the joint model, take the
+default built on the pooled data. A \code{prior} supplied here takes
+precedence over all of these; on the composed grouped route it names the
+tagged parameters, such as \code{topCuLv1}. brms control arguments use
+their defaults again unless supplied.
+
+Each chain starts from a different posterior draw of the earlier fit, for
+every parameter the earlier fit also estimated. A parameter with no
+counterpart there, such as a new group-level term, keeps its usual initial
+value, as does any element whose draw falls outside a bound of the joint
+model. A supplied \code{init} takes precedence. It is refused where the
+grouped levels favour different equations, because the joint model renames
+their parameters. The returned object's \code{init_source} records the
+source draw at each level or hurdle block, the elements mapped and kept,
+and any values excluded by a joint bound.
+
+A \code{disp()} term in the formula held in \code{object} is kept, and in
+the joint model it applies to the dispersion parameter of the positive
+block. The variance function is written in the component mean \code{mu} of
+that block and centred on the positive responses, as it is for the growth
+component, so the joint model fits the same variance function (see
+\code{\link{bnec}}). A \code{formula} supplied here replaces the held one,
+so a \code{disp()} term is fitted only where it is written in that formula.
+A negative binomial growth component fitted with a \code{disp()} term is
+refitted as a \code{hurdle_negbinomial} whose shape follows the same
+sub-model.
+
+\bold{The joint refit of a grouped fit}
+
+\code{\link{bnec_group}} fits each level of a factor separately, and a
+group-level term such as \code{ogl()} or \code{(nec | site)} pools the
+levels towards a common curve. Neither fits one model in which every level
+has its own curve parameters estimated together, which is what this route
+adds. Where the levels share a parameter, through a group-level term in
+\code{formula} or through \code{disp_by_level = FALSE}, their posteriors are
+dependent, and a contrast between two levels is taken between their draws
+from the same posterior iteration, as \code{\link{compare_posterior}} takes
+it. Under the defaults the levels share no parameter,
+so their posteriors are independent, as they are in a
+\code{\link{bnec_group}} fit. With no shared term and the default
+arguments, the joint model has the likelihood and priors of the separate
+fits, so its estimates differ from theirs by Monte Carlo error alone, with
+one exception. Where every level fits the same equation, brms cannot bound
+one coefficient at a time, so each curve parameter is bounded by the union
+of the levels' bounds rather than by each level's own.
+
+Each level is fitted the equation its own model weights favour, which is the
+\code{\link{bayesnecgroupfit}} analogue of what \code{\link{best_crossed}}
+does for a hurdle fit: that function returns the best growth equation and
+the best survival equation separately, and the two blocks of one joint
+hurdle model then carry different equations. One \pkg{brms} model can carry
+a different functional form per level, because the mean is arbitrary
+arithmetic over data columns and parameters: each level's equation is
+multiplied by an indicator that is one on that level's rows and zero
+elsewhere, and the terms are summed.
+
+Where every level favours the same equation the sum reduces to that equation
+with each parameter's \code{~ 1} replaced by \code{~ 0 + <group_var>}, which
+is dummy coding of the factor onto the curve, and that is what is built.
+A supplied formula naming one equation in \code{crf()} fits that equation
+at every level, giving the same reduced form.
+
+A group-level term cannot be added to a refit whose levels chose different
+equations, because the levels then share no parameter for it to be written
+on. Name one equation in \code{crf()} to fit it everywhere, which is the form
+such a term applies to.
+
+\code{disp_by_level} decides whether the family's dispersion parameter is
+also estimated per level. \code{FALSE} shares one dispersion across the
+levels, which is the model for a measurement error that is a property of the
+assay rather than of the level.
+
+\code{\link{ecx}}, \code{\link{nsec}}, \code{\link{nec}},
+\code{\link{ecnsec}} and \code{\link{exceedance}} on the returned object
+give one row per level, and \code{\link{autoplot}} draws one panel per
+level. \code{\link{ecx}}, \code{\link{nsec}}, \code{\link{ecnsec}} and
+\code{\link{exceedance}} return the \code{\link[base]{data.frame}} a
+\code{\link{bayesnecgroupfit}} returns, and \code{\link{nec}} adds columns
+naming each level's equation and the type of its estimate. Each level is
+estimated on its own prediction grid, so the estimate for a level is read
+off that level's curve alone.
+
+The returned \code{\link{bayesnecjointfit}} has the other methods of a
+\code{\link{bayesnecfit}} as well, such as \code{summary()},
+\code{plot()}, \code{\link{check_fit}}, \code{\link{rhat}} and
+\code{update()}, each returning one result per level where it returns one
+per fit; \code{\link{bayesnecjointfit}} lists them. \code{\link{amend}},
+\code{\link{pull_out}}, \code{c()} and \code{+} stop on it with a message
+naming what to use instead, because each of its levels has one equation
+and it is not a model set.
 }
 \examples{
 \dontrun{
@@ -73,10 +226,17 @@ fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
 fit_j <- bnec_joint(fit)
 # the same pair with a group-level effect the factorisation cannot carry
 fit_r <- bnec_joint(fit, formula = y ~ crf(x, "nec3param") + (nec | tank))
+
+# a grouped fit, refitted as one model with a value per level
+data(nec_data)
+nec_data$site <- factor(rep(c("a", "b"), length.out = nrow(nec_data)))
+fits <- bnec_group(y ~ crf(x, c("nec3param", "nec4param")),
+                   data = nec_data, group_var = "site")
+joint <- bnec_joint(fits)
 }
 
 }
 \seealso{
-\code{\link{bnec_hurdle}}, \code{\link{crossed_weights}},
-\code{\link{best_crossed}}, \code{\link{bnec}}
+\code{\link{bnec_hurdle}}, \code{\link{bnec_group}},
+\code{\link{crossed_weights}}, \code{\link{best_crossed}}, \code{\link{bnec}}
 }

@@ -1,3 +1,5 @@
+skip_unless_full_suite()
+
 # Count hurdles use two independent blocks only when every zero is known to be
 # structural. Their positive count block is therefore fitted on Y >= 1.
 
@@ -140,7 +142,8 @@ test_that("joint hurdle block predictions use the documented scales", {
   hu <- matrix(c(0.1, 0.7), nrow = 1)
   combined <- matrix(c(1.2, 0.8), nrow = 1)
   local_mocked_bindings(
-    posterior_epred = function(object, newdata, re_formula, dpar = NULL) {
+    posterior_epred = function(object, newdata, re_formula, dpar = NULL,
+                               draw_ids = NULL) {
       if (is.null(dpar)) combined else switch(dpar, mu = mu, shape = shape,
                                               hu = hu)
     },
@@ -172,6 +175,47 @@ test_that("the internal count truncation preserves existing aterms", {
   one_model <- bayesnec:::single_model_formula(out, "nec3param")
   expect_true(isTRUE(attr(one_model, "bayesnec_internal_truncation")))
   expect_no_error(check_formula(one_model, dat))
+})
+
+test_that("the count truncation is set and removed on a response (#503)", {
+  with_both <- quote(y | cens(cens) + trunc(lb = 1))
+  expect_identical(bayesnec:::hurdle_truncation_lhs(with_both, FALSE),
+                   quote(y | cens(cens)))
+  expect_identical(bayesnec:::hurdle_truncation_lhs(quote(y | cens(cens)),
+                                                    TRUE), with_both)
+  # Setting it twice gives one trunc().
+  expect_identical(bayesnec:::hurdle_truncation_lhs(with_both, TRUE),
+                   with_both)
+  expect_identical(
+    bayesnec:::hurdle_truncation_lhs(quote(y | trunc(lb = 1)), FALSE),
+    quote(y)
+  )
+  expect_identical(bayesnec:::hurdle_truncation_lhs(quote(y), FALSE),
+                   quote(y))
+})
+
+test_that("the count truncation is set on every equation of a set (#503)", {
+  on <- bayesnec:::set_hurdle_growth_truncation(manec_example, TRUE)
+  expect_identical(names(on$mod_fits), names(manec_example$mod_fits))
+  for (m in on$mod_fits) {
+    expect_true(isTRUE(attr(m$bayesnecformula,
+                            "bayesnec_internal_truncation")))
+    expect_identical(deparse1(formula.tools::lhs(m$bayesnecformula)),
+                     "y | trunc(lb = 1)")
+    expect_identical(deparse1(m$fit$formula$formula[[2]]),
+                     "y | trunc(lb = 1)")
+    # brms marks the formula as non-linear in its attributes.
+    expect_true(isTRUE(attr(m$fit$formula$formula, "nl")))
+  }
+  expect_identical(bayesnec:::set_hurdle_growth_truncation(on, TRUE), on)
+  # Removing it restores the set as fitted.
+  expect_identical(bayesnec:::set_hurdle_growth_truncation(on, FALSE),
+                   manec_example)
+  one <- bayesnec:::set_hurdle_growth_truncation(nec4param, TRUE)
+  expect_identical(deparse1(one$fit$formula$formula[[2]]),
+                   "y | trunc(lb = 1)")
+  expect_identical(bayesnec:::set_hurdle_growth_truncation(one, FALSE),
+                   nec4param)
 })
 
 test_that("factorised count hurdles refuse censoring before fitting", {
@@ -300,7 +344,9 @@ test_that("relative count-hurdle asymptotes use the positive-count scale", {
   )
 })
 
-test_that("count asymptotes apply a non-identity mean link first", {
+test_that("count asymptotes take the asymptote on the mean scale", {
+  # ecx_asymptote() applies the inverse link, so the asymptote arrives on the
+  # mean scale and is not transformed again.
   bot_eta <- log(c(0.5, 2))
   expected <- as.numeric(
     bayesnec:::hurdle_positive_mean(exp(bot_eta), "poisson")
@@ -311,7 +357,7 @@ test_that("count asymptotes apply a non-identity mean link first", {
   )
   expect_equal(
     bayesnec:::count_positive_asymptote(
-      joint, "mu", bot_eta, data.frame(x = 0)
+      joint, "mu", bayesnec:::mean_scale(joint, bot_eta), data.frame(x = 0)
     ),
     expected
   )
@@ -324,17 +370,18 @@ test_that("count asymptotes apply a non-identity mean link first", {
   )
   expect_equal(
     bayesnec:::count_positive_asymptote(
-      factorised, NULL, bot_eta, data.frame(x = 0)
+      factorised, NULL, bayesnec:::mean_scale(factorised, bot_eta),
+      data.frame(x = 0)
     ),
     expected
   )
-  # An equation without bot tends to zero on the link scale, hence to one on
-  # the mean scale under a log link.
+  # An equation without bot that a log link allows is linear on the log
+  # scale, so its mean tends to 0.
+  expect_equal(bayesnec:::mean_scale(factorised, 0), 1)
   expect_equal(
-    bayesnec:::count_positive_asymptote(
-      factorised, NULL, 0, data.frame(x = 0)
-    ),
-    as.numeric(bayesnec:::hurdle_positive_mean(1, "poisson"))
+    bayesnec:::count_positive_asymptote(factorised, NULL, 0,
+                                        data.frame(x = 0)),
+    as.numeric(bayesnec:::hurdle_positive_mean(0, "poisson"))
   )
 })
 
@@ -370,7 +417,8 @@ test_that("count asymptotes support brms-specific mean links", {
     ))
     expect_equal(
       bayesnec:::count_positive_asymptote(
-        case$object, case$dpar, bot_eta, data.frame(x = 0)
+        case$object, case$dpar, bayesnec:::mean_scale(case$object, bot_eta),
+        data.frame(x = 0)
       ),
       expected
     )
@@ -397,7 +445,7 @@ test_that("model-averaged count asymptotes retain their draw pairing", {
   local_mocked_bindings(
     as_draws_df = function(x) data.frame(draw = seq_along(asymptote)),
     pull_draw_index = function(...) draw_index,
-    pull_out = function(object, model) parts[[model]],
+    pull_out = function(object, model, ...) parts[[model]],
     ecx_asymptote = function(object, type) asymptote,
     .package = "bayesnec"
   )

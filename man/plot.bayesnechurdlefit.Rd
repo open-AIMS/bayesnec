@@ -12,7 +12,7 @@
   add_nec = TRUE,
   resolution = 1000,
   x_range = NA,
-  xform = identity,
+  xform = NULL,
   ylab = NULL,
   xlab = "Predictor"
 )
@@ -34,7 +34,9 @@
 
 \item{x_range}{A range of predictor values to plot over.}
 
-\item{xform}{A function to apply to the predictor.}
+\item{xform}{\code{NULL}, the default, or a function applied to the
+recorded predictor and no-effect line. With an inline transformation,
+the function gives a warning naming the inverse already applied.}
 
 \item{ylab}{Y axis label. Defaults to a label describing \code{which}.}
 
@@ -53,4 +55,12 @@ model exists to estimate. \code{which = "all"} adds the two components as
 separate panels; they are not overlaid because the growth curve is in
 response units and the survival curve is a probability, so sharing one pair
 of axes would misrepresent their relative magnitude.
+
+Where \code{crf()} transforms the predictor inline, as
+\code{crf(log(concentration))} does, the observed points, the curve and the
+no-effect line are drawn on the recorded scale, the scale the prediction
+grid is built on, as \code{\link{plot}} draws a \code{\link{bayesnecfit}}.
+The line is the estimate \code{\link{nec}} returns by default, which is on
+that scale. A supplied \code{xform} is applied to the recorded axis and
+no-effect estimate.
 }

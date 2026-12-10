@@ -304,3 +304,148 @@ which PR to read; nothing here restates one.
 Release tiers were revised in the #227 pass: `2.1.4` is everything through the
 feature work, **`2.2.0` is the factor covariate release**, and the short-lived
 `2.3.0` tier is gone.
+
+---
+
+# The backlog run
+
+Started after 2026-09-26. Records only what GitHub cannot: an item stopped or
+skipped, and why, and where the run finished. The procedure is `00_protocol.md`
+and the order `01_work_queue.md`, which was deleted once both runs had finished;
+`git show 023e6806:notes/implementation/01_work_queue.md` prints it.
+
+- 2026-09-26 19:45 AEST. Precompile smoke test: `example2b` as job 914152 from
+  `predev` at `efce694a`, completed in 40 s, "Precompiled without error", output
+  identical to the committed `example2b.Rmd`. The HPC path works; the container
+  on the cluster matches `hpc/image.lock`.
+- 2026-09-26 19:50 AEST. RF renewed the VPN connection; it closes near 18:00 AEST
+  on 2026-09-27. Cut-offs moved to 10:00 (store refit) and 16:00 (precompile).
+- 2026-09-26 21:25 AEST. The local full test suites of items 1 to 3 deadlocked:
+  after 36 to 85 minutes every testthat worker slept on a socket read with its
+  CPU time unchanged over 45 s, at machine load 0.3. Killed by PID. The
+  protocol now runs touched test files serially against an installed build and
+  leaves the full suite to CI.
+- 2026-09-26 20:55 AEST. #418 recorded in `notes/incomplete_design_fits.md`
+  (`528f0667`).
+- 2026-09-26, item 6. #403 stopped: D21 cannot be implemented as written. The
+  geometric mean of a censored and an identified draw has a per-draw bound
+  below the grid limit, and `summarise_censored()` holds one bound per end.
+  Options and measurements are on #403; the ruling is to be made with #421. The
+  comparison half of #404 went ahead in item 6.
+- 2026-09-26, item 3. The lower-end extension of D20 was tried in two forms and
+  reverted after review; the lower end is #421. Item 3 implements D20 at the
+  upper end only.
+- 2026-09-26 23:20 to 2026-09-27 01:20 AEST. The orchestrating session hit a
+  usage limit and paused for about two hours. Nothing was lost; merges resumed
+  at 01:21.
+- 2026-09-27 01:25 AEST. PR #402 passes all five checks at `fc2e7e8c` but is
+  open; its preconditions (the #382 plan document, the PR body's base line, an
+  issue for #388's open questions) are not done. The run does not merge it.
+- 2026-09-27 03:50 AEST. #431's ubuntu-devel job was cancelled after 59 min with
+  no newer push and a 90-minute limit, which is the unexplained termination
+  `notes/ci_devel_cancellation.md` records. It was re-run alone and passed, and
+  the PR merged.
+- 2026-09-27 04:00 to 06:20 AEST. A second usage-limit pause of the
+  orchestrating session.
+- 2026-09-27 06:25 AEST. PR #402 still unmerged (head `fc2e7e8c`), so the
+  `example8` store refit is not started and `example8` is left out of the
+  precompile, as §4 provides. Seventeen issues were filed for defects found
+  during the run: #435 to #451.
+- 2026-09-27 06:30 AEST. Full precompile submitted to the AIMS HPC as job 914176,
+  nine array tasks (`example1`, `example2b`, `example2`, `example3`, `example4`,
+  `example5`, `example6`, `example7`, `example9`), from `predev` at `a806fb7c`.
+  `example8` is left out because PR #402 has not merged. The two items still
+  open at submission, #452 (#410 joint families) and #453 (#419 `ecxflat`),
+  change no vignette's output, so the rendered vignettes are current for the
+  whole list. Collect with `./hpc/precompile-hpc.sh --fetch <names>` from a
+  worktree with `hpc/local.conf`; the VPN connection closes near 18:00 AEST.
+- 2026-09-27 08:55 AEST. The list is finished: every item is merged into
+  `predev` except #403, stopped for RF's ruling with #421. #453 failed its first
+  check run on all four platforms (seven errors in `test-censoring.R`: the new
+  `nec`-parameter test read a fitted `brms` object the structural hurdle fixtures
+  do not hold); fixed in `77a72e67` and merged on a green re-run.
+- 2026-09-27 08:10 AEST. Precompile tasks 1 to 6 (`example1` to `example5`,
+  `example2b`) collected and committed on branch `precompile-backlog-run`
+  (`1fb714ab`). `example2b` and `example5` were unchanged. Tasks 7 to 9
+  (`example6`, `example7`, `example9`) still running one at a time.
+- 2026-09-27 09:49 AEST. Precompile job 914176 finished: all nine tasks
+  `COMPLETED`, exit 0. `example7` took 38 s because it transcribes its figures
+  from the `negative-response-conventions` compendium and fits nothing.
+  Tasks 7 to 9 collected at 09:55 and opened with tasks 1 to 6 as #454 into
+  `predev`. No rendered file contains a local path.
+- 2026-09-27 10:59 AEST. #454 merged. The run is finished. Open for RF: #403
+  with #421; the `hurdle_negbinomial` `disp()` decision (#410); the departures
+  listed on #453; PR #402 and, after it, the `example8` store refit and render.
+
+## Second run
+
+Times are AWST (+0800).
+
+- 2026-09-28 20:50. Items S1 (#402), S2 (#442), S3 (#444) and S5 (#439) were
+  started in the worktrees `bayesnec-run/s1-402`, `s2`, `s3` and `s5`.
+- 2026-09-28 21:20. RF, through session bayesnec-05, stopped the run after
+  those four items. No other item was started, and nothing was merged or
+  opened against `dev`. bayesnec-05 merges the pull requests into `predev`.
+- 2026-09-28 21:30. The run was asked to push at once for a shutdown, so the
+  local tests and reviews were stopped and each branch was committed and
+  pushed. A correction followed: the shutdown is at about 05:30 on 2026-09-29.
+  The 42 test files the stop had cut short were then run to completion, each
+  against an installed build of its branch, one file per `Rscript` process
+  with `NOT_CRAN=true` and `TESTTHAT_PARALLEL=false`. All 42 passed. Every
+  item was then reviewed independently.
+
+| item | pull request | branch | head | state at handover |
+|---|---|---|---|---|
+| S1 (#382, #388) | #402 | `issue-382-example8-group-terms` | `e7e0fbe5` | ready |
+| S2 (#442) | #455 | `issue-442-binomial-trials` | `51ffe1d1` | ready |
+| S3 (#444) | #456 | `issue-444-autoplot-plot-false` | `b8ccbc96` | ready |
+| S5 (#439) | #457 | `issue-439-summary-ecx-args` | `54c2dfbf` | draft, for RF's decision on #439 |
+
+- S1. `predev` at `ffacf942` was merged into the branch in `972c6f9b`. The
+  merge resolved eight conflicting files, and the plan documents were brought
+  up to the code under D38. The review of the merge found five gaps where the
+  joint refit meets what `predev` added. They were fixed in five commits:
+  `exceedance()` on a joint refit, a non-syntactic grouping variable, the plan
+  documents, the `ecnsec()` documentation and a test of the dispersion keying.
+  A second review of those fixes found that a dummy-coded refit did not find a
+  level whose label brms renames, such as `"Site A"`: `nec()` stopped and
+  `ecx(type = "relative")` measured towards 0. The coefficient is now found by
+  its position among the levels (`d5ea012c`). A further finding was left as it is, because the PR states its order on
+  purpose: `nec()` on a grouped fit prints the scale message before refusing
+  `no_effect`. The local branch in the worktree is `s1-402-review-fixes`. The
+  main checkout holds `issue-382-example8-group-terms` at the older
+  `15214d22`, behind `origin`. Still to do after the merge: close #382 and
+  #388 by hand, refit the `example8` store, and port the version check into
+  `grouping-structures/shim/fit_store_body.R`.
+- S2. The review found nothing blocking. Two comments naming the wrong callers
+  of the flatness report were corrected.
+- S3. The review found nothing blocking.
+- S5. With `xform`, `summary()` prints the ECx rows on the recorded scale and
+  the no-effect row on the fitted scale, with the scale message suppressed. The
+  decision is posted on #439, option A recommended: apply `xform` to the
+  no-effect row, as the hurdle summary does.
+
+Defects found by the reviews outside the four items, recorded here at the time
+rather than filed as issues. All six are fixed on `predev`, by the pull request
+named after each:
+
+- `check_priors.bayesmanecfit()` (`R/check_priors.R:85-104`) leaves the
+  device's new-page prompt at `FALSE`, whatever it was before, and restores
+  nothing on error. Fixed by PR #460 (#459).
+- The inherited `@return` of `autoplot()` says a ggplot object is returned.
+  With `multi_facet = FALSE` a list is returned. Fixed by PR #460 (#459).
+- `bnec_hurdle()` accepts `binomial` and `beta_binomial` for its growth
+  component. The growth fit then asks for a `trials()` term, and
+  `bnec_hurdle()` refuses one. Fixed by PR #460 (#459), which refuses both.
+- `summary.bayesnechurdlefit()` passes its logical `ecx` argument to
+  `dots_xform()` where the generic was meant. The scale message is therefore
+  raised even when `xform` is supplied. Fixed by PR #457 (#439).
+- `summary(ecx = TRUE, posterior = TRUE)` on a single fit or a set prints
+  columns of `NA` with no censoring note (#457; settled with #439). Fixed by
+  PR #457, which refuses `posterior = TRUE` in `summary()`.
+- `exceedance()` discards `no_effect` without a message under
+  `estimate = "nsec"` or `"ecx"`, on every class, where `ecx_val` under a
+  non-ECx estimate is refused (`check_exceedance_args()`). Fixed by PR #460
+  (#459), which refuses it.
+
+Items S4 and S6 to S19 of the queue were not started.

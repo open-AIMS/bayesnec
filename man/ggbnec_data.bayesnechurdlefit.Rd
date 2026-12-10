@@ -6,31 +6,41 @@
 \usage{
 \method{ggbnec_data}{bayesnechurdlefit}(
   x,
-  add_nec = TRUE,
+  add_nec = FALSE,
   add_ecx = FALSE,
-  xform = identity,
+  xform = NULL,
   ...,
   which = "combined",
   resolution = 1000,
-  x_range = NA
+  x_range = NA,
+  x_scale = c("recorded", "fitted")
 )
 }
 \arguments{
 \item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{add_nec}{Unused; retained for consistency with the generic.}
+\item{add_nec, add_ecx}{\code{FALSE}, the default. The data hold no
+estimates, so \code{TRUE} is refused: read the estimates with
+\code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them
+with \code{autoplot()}.}
 
-\item{add_ecx}{Unused; retained for consistency with the generic.}
+\item{xform}{\code{NULL}, the default, or a function to apply to the
+predictor on the scale \code{x_scale} selects. With an inline predictor
+transformation, a function on the default recorded scale gives a warning.}
 
-\item{xform}{A function to apply to the predictor.}
-
-\item{...}{Unused.}
+\item{...}{Not used. \code{dpar} is refused, so select a curve with
+\code{which}, and any other argument is refused as well.}
 
 \item{which}{Which curve(s) to return. See \code{\link{plot}}.}
 
 \item{resolution}{The number of unique predictor values.}
 
 \item{x_range}{A range of predictor values.}
+
+\item{x_scale}{\code{"recorded"} (the default) or \code{"fitted"}.
+The fitted option returns the predictor on the scale transformed inside
+\code{crf()}, with breaks in attribute \code{"x_axis"} labelled in
+recorded units.}
 }
 \value{
 A \code{\link[base]{list}} of two \code{\link[base]{data.frame}}s,

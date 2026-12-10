@@ -22,9 +22,18 @@ CRAN release. `R-CMD-check.yaml` runs on push only for those two branches, and
 every other branch is checked through its pull request instead, so a push to a
 branch with no pull request open is not checked.
 
-A fix that has to be propagated through a stack of branches queues two workflow
-runs per branch on a repository that runs one job at a time. Merge it down the
-whole stack first, then push once. Never call `gh pr merge --delete-branch` on
+`predev` stages work for RF's review before it is merged into `dev`, and never
+publishes the pkgdown site. The root of the site always shows the CRAN release,
+published from `master`, and `/dev/` shows `dev`; the pkgdown workflow chooses
+the location from the branch, not the version number. Read predev's vignettes
+and articles in a local render, as described under "Reading a rendered
+vignette", and never send a reviewer a site URL for predev content.
+
+Each push to a branch with an open pull request starts an `R-CMD-check` run and
+cancels any run still in progress on that pull request. Changing the pull
+request's base does the same, so retarget a stacked pull request only after its
+check has finished. Runs on different pull requests proceed in parallel. Merge a
+fix down the whole stack of branches first, then push once. Never call `gh pr merge --delete-branch` on
 the base of a stacked pull request: deleting the base closes the dependent pull
 request, and it cannot be reopened until the branch is restored.
 
@@ -46,14 +55,35 @@ edits. Parallel work needs `git worktree`.
 
 The vignettes are R Markdown, which is the exception to the global rule against
 it: they are package vignettes built by `knitr`, and Quarto is not a vignette
-engine here. Each `vignettes/exampleN.Rmd` is generated from the `.Rmd.orig`
-beside it by `vignettes/precompile.R`, so that a CRAN build renders stored output
-rather than fitting models. Edit the `.Rmd.orig`; an edit to the `.Rmd` is lost
-at the next precompile.
+engine here. Each `.Rmd` is generated from the `.Rmd.orig` beside it by
+`vignettes/precompile.R`, so that a build renders stored output rather than
+fitting models. Edit the `.Rmd.orig`; an edit to the `.Rmd` is lost at the next
+precompile.
+
+Only `example1`, `example2`, `example2b` and `example3` ship with the package,
+in `vignettes/`. `example4` to `example10` are pkgdown articles in
+`vignettes/articles/`, which `.Rbuildignore` keeps out of the tarball (D49). A
+shipped vignette links to an article by its website address, because the
+article is not installed; pages on the site link to each other by relative
+address. Render an article with `Rscript vignettes/precompile.R exampleN`.
 
 A precompiled vignette embeds whatever the render printed. A home directory, a
 library path or compiler output reaches CRAN in the built vignette, so check the
 rendered `.Rmd` for them before committing it.
+
+A vignette describes the version it ships with. It names no version or issue
+number and does not say what changed. Changes since the last CRAN release go in
+`NEWS.md`, and development history stays on the pull request or issue. A figure
+computed outside the build names the commit it ran on. Only a CRAN release
+number means anything to a user: the development numbers in `DESCRIPTION` were
+never released. Where a vignette follows a published paper that the package has
+since departed from, it says so once, citing the paper, without a version
+number.
+
+The article `vignettes/articles/bayesnec-v3.Rmd` is the one exception: it
+compares 2.1.3.1 with 3.0.0 for users upgrading. It is generated from a Quarto
+report kept outside the package, which reads stored fits of both versions, so
+an edit to the `.Rmd` or its `v3-fig-*.png` figures is lost at the next build.
 
 ### Reading a rendered vignette
 
@@ -61,7 +91,7 @@ The committed `.Rmd` already holds every chunk's output as text, so rendering it
 fits nothing and takes seconds:
 
 ```r
-rmarkdown::render("vignettes/example9.Rmd",
+rmarkdown::render("vignettes/articles/example9.Rmd",
                   output_file = "example9_20260917-0725.html",
                   output_dir = "<main checkout>/ignore/vignette_preview")
 ```
@@ -102,6 +132,11 @@ Three things are worth repeating here because each one fails quietly.
 skipping nearly every assertion, because the fitting tests are wrapped in
 `skip_on_cran()`.
 
+Routine `devtools::test()` and `R CMD check` runs skip files guarded by
+`skip_unless_full_suite()`. Set `BAYESNEC_FULL_TESTS=true` for
+the full local suite. `notes/running_the_test_suite.md` gives the installed-build
+command and the current split.
+
 `devtools::load_all()` attaches internal functions as well as exported ones, so
 a change that depends on an unexported function being visible passes under
 `load_all()` and fails under `R CMD check`. Confirm a fix against an installed
@@ -119,6 +154,30 @@ measurements and the pointers, not a second copy of the argument. Planning
 documents follow section 13 of the global file and live in `notes/tasks/` as a
 `-human.md` and `-claude.md` pair.
 
+[`notes/comment_reasoning/README.md`](notes/comment_reasoning/README.md)
+indexes the rules, evidence and qualifications retained from the comment
+cleanup under #484. Historical measurements describe the runs that produced
+them; the current implementation and tests determine what is supported now.
+
+## NEWS.md
+
+Everything above the last released section is one entry for the next
+release, stating the net change since `master`. Edit that entry; do not
+append to it.
+
+- Revise the existing bullet for a feature when a pull request changes it.
+  Add a bullet only for a change no bullet yet describes.
+- A fix to something added after `master` is not a bug fix. Rewrite the
+  feature's bullet to describe it as it now works. List a bug fix only where
+  the defect is present on `master`.
+- Write a bullet for a user upgrading from the last release: what changes for
+  their code or results, and what to write instead. Leave mechanism,
+  measurements and history to the help page, vignette or pull request, and
+  point to it. Put issue numbers in parentheses at the end.
+- Do not add a version heading. The heading changes only at release.
+
+A pull request that changes no user-visible behaviour changes no NEWS.
+
 ## The reference library
 
 The papers behind this package and the training material are in
@@ -133,10 +192,37 @@ describes the arrangement.
 ## Naming the models in prose
 
 Section 12 rule 6 of the global file applies with these specifics. `bayesnec`
-has 23 model equations and ten of them are NEC models, so "the nec model" never
-identifies one: name `nec3param`, `nec4param` or `nechorme`. Distinguish the
-equations whose names begin `nec`, the `nec` parameter they estimate, and
-`mod_groups$nec`, the group of equations. The same care applies to `ecx`.
+has 24 model equations, all of them in the `all` group, and ten of them are NEC
+models, so "the nec model" never identifies one: name `nec3param`, `nec4param`
+or `nechorme`. `ecxflat`, the constant equation, is an ECx-type equation in the
+`ecx` group with no `nec` parameter, so its no-effect estimate is an NSEC.
+Distinguish the equations whose names begin `nec`, the `nec` parameter they
+estimate, and `mod_groups$nec`, the group of equations. The same care applies
+to `ecx`.
+
+## Agreement with `toxval`
+
+`toxval` has its own `ecx()` and `nsec()`, with methods for `bayesnec` fits, and
+`bayesnec` keeps its own (D46 in `notes/implementation/03_decisions.md`). RF
+develops both and keeps their results in agreement.
+
+The comparison with `toxval` applies only to a change that edits `ecx()`,
+`nsec()`, `nec()` or `ecnsec()`, or an internal function they call, and that
+changes a value they return for the same fitted object. Compare such a change
+with `toxval` under matching options before it merges. Record the result, and
+whether `toxval` is to follow, on a `toxval` issue. `toxval` has no `nec()`
+yet, so a change confined to `nec()` needs the comparison only once `toxval`
+has one.
+
+No other change needs the comparison, and a session that has not edited those
+functions does not consider it. This includes changes to fitting, priors, model
+weights, `summary()`, `autoplot()` and documentation, even where they change
+the estimates. Such a change alters the fitted object, and `toxval` computes
+its estimates from that same object. A new message or refusal changes no
+returned value, so it needs no comparison either.
+
+Both packages export `ecx()` and `nsec()`, and the one attached last masks the
+other without a warning. With both attached, call each with its package prefix.
 `bayesnec` and `brms` are packages; `bnec()` and `brm()` are functions.
 
 ## Modelling gotchas
@@ -144,72 +230,79 @@ equations whose names begin `nec`, the `nec` parameter they estimate, and
 Traps found in this package's behaviour. Check them before comparing a
 `bayesnec` fit against anything else, or reimplementing one.
 
-### The identity link forced on every family
+### Default and explicitly chosen links
 
-`bayesnec::validate_family()` sets `link = "identity"` for *every* family it
-accepts, so that `top`, `bot` and `nec` stay on the natural response scale and
-remain directly interpretable. Several `brms` families default to something
-else — `Beta()` and `binomial()` default to **logit**, `Gamma()` to **inverse**,
-`poisson()` to **log**.
+`bnec()` assigns the identity link when the caller names a family without
+choosing a link, for example `family = "Beta"` or `family = Beta()`. An explicit
+supported link is honoured, as in `Beta(link = "logit")`. A supplied variable
+holding a family object retains that object's links. The supported mean links
+are `identity`, `log` and `logit`; see `R/validate_family.R` and
+`tests/testthat/test-validate_family.R`.
 
-**Consequence:** a `bnec()` fit and a hand-rolled `brms::brm()` fit of the
-"same" model are *different models* unless you pass the link explicitly. With
-the default logit link a non-linear concentration-response curve is fitted to
-the *logit* of the mean, not the mean — a curve spanning 0.04–0.70 becomes a
-mean spanning only 0.51–0.67, which is a catastrophic misspecification that
-still samples cleanly and reports healthy R-hat.
+With the identity link, the curve's `top` and `bot` parameters are on the
+response scale. With a log or logit link they are on the linear-predictor
+scale. The `nec` parameter is on the fitted concentration scale, including
+any transformation in `crf()`; it is not a response-scale parameter.
 
-**Rule:** when writing raw `brms` code to compare against, replicate, or
-prototype for `bayesnec`, always pass the link explicitly:
+Several `brms` families have different default links: `Beta()` and
+`binomial()` use logit, `Gamma()` uses inverse, and `poisson()` uses log.
+A comparison or replication with `brms::brm()` must specify the link recorded
+in the fitted object. For a `bnec()` fit using its default identity link:
 
 ```r
 brm(..., family = Beta(link = "identity"))   # not Beta()
 ```
 
-Symptom to watch for: one family beating another by an implausibly large
-`elpd_diff` (tens to hundreds of units on a small dataset). Before believing
-any such result, check that every model in the comparison uses the same link.
+Passing the same curve expression to `brm()` with its default logit link
+changes a curve spanning 0.04–0.70 into a response mean spanning about
+0.51–0.67. Good sampler diagnostics do not detect that change of model.
+Check the fitted links before interpreting a large difference in `elpd_diff`.
 
-This behaviour is documented in the JSS paper, so it does not need repeating in
-the package docs — it is recorded here only so the mistake is not repeated.
+### The scale of a returned estimate
 
-### Estimates and plot data on different scales
+Where the formula transforms the predictor inline, as in
+`crf(log(concentration), ...)`, every estimator returns the **recorded** scale
+by default (`x_scale = "recorded"`). This covers `nec()`, `nsec()`,
+`ecx()`, `curve_params()`, `exceedance()` and the `summary()` rows, and matches
+`autoplot()` and `ggbnec_data()`. `x_scale = "fitted"` returns a
+concentration-valued estimate on the **fitted** scale. `xform = NULL` and
+`xform = identity` both leave the estimate on the scale `x_scale` selects, and
+any other function passed as `xform` is applied on that scale. `epx()` uses
+`x_scale` differently: it states the scale of the concentration `x` the caller
+supplies, not the scale of a returned value. `ecnsec()` returns the percent
+effect at each draw's own NSEC and has neither argument.
 
-Where the formula transforms the predictor — `crf(sqrt(concentration), ...)` —
-the two halves of the output are on different scales:
+For an inline transformation, `ecx()` and `nsec()` search a grid evenly spaced
+on the fitted scale, whichever scale they return. On the recorded scale they
+map the crossing back through the inverse of the transformation. Where the
+fitted range is not finite, as for `log()` with a zero concentration, the grid
+is evenly spaced on the recorded scale instead.
 
-- `nec()`, `nsec()` and `ecx()` return values on the **transformed** scale.
-  Supply the inverse to get them back: `ecx(fit, xform = function(x) x^2)`.
-- `autoplot()` and `ggbnec_data()` return `x` on the **recorded** scale, having
-  back-transformed it already.
+Applying the inverse to the default output transforms twice: `exp(nec(fit))` on
+a `crf(log(x))` fit exponentiates a concentration, with no warning. Passing the
+inverse as `xform` on the default recorded scale also transforms twice; it
+gives a warning that names the inverse already applied and suggests
+`x_scale = "fitted"`. In 2.1.3.1 `xform` was applied on the fitted scale and
+the inverse was the correct idiom, so code written against that release needs
+checking. Code that compares with `toxval` or with a hand-written fit on the
+fitted scale passes `x_scale = "fitted"`.
 
-**Consequence:** placing axis breaks at `sqrt(breaks)` crams every label into
-the left sixth of the axis, and reporting `nec()` without `xform` gives the
-square root of a concentration labelled as a concentration. Neither produces a
-warning.
-
-**Rule:** back-transform estimates with `xform`. Apply axis spacing with
-`scale_x_continuous(transform = "sqrt")` to the untransformed plot data, never
-by transforming the breaks.
-
-`autoplot()`'s own *NEC* annotation does **not** need suppressing. An earlier
-version of this rule said to pass `nec = FALSE` because the annotation was drawn
-on the fitted scale and would contradict a back-transformed table. Measured on
-`dev` at `1ef66e15`, on the `example9` simazine fit with `crf(log(concentration))`:
-`ggbnec_data()` returns `nec_vals` of 4.34 against `nec(fit, xform = exp)` of
-4.3425, so the annotation is on the recorded scale and agrees with the table.
-`to_axis_scale()` inverts numerically on the prediction grid where no `xform`
-was supplied. The figure is internally consistent; what disagrees is the figure
-against the estimators, which is #299.
+Take estimates at their default, and pass `x_scale = "fitted"` to read the
+fitted scale. Apply axis spacing with `scale_x_continuous(transform = "sqrt")`
+to the untransformed plot data, never by transforming the breaks.
 
 ### `dispersion()` on a model average
 
-`bayesnec::dispersion()` expects a `bayesnecfit`. Called on a `bayesmanecfit`
-it stops with "argument is not a valid model". There is no need to call it per
-equation either: `summary(fit)$mod_weights` already carries
-`dispersion_Estimate`, `dispersion_Q2.5` and `dispersion_Q97.5` for the
-families the test applies to. Recomputing requires a `posterior_predict()` draw
-for every equation in the set.
+`bayesnec::dispersion()` accepts a `bayesmanecfit` and computes the statistic
+separately for each equation. With `summary = FALSE` it returns a named list
+of posterior vectors; with `summary = TRUE` it returns a data frame with one
+row per equation. It does not define one dispersion statistic for the model
+average. See `R/dispersion.R` and `tests/testthat/test-dispersion.R`.
+
+`summary(fit)$mod_weights` already includes `dispersion_Estimate`,
+`dispersion_Q2.5` and `dispersion_Q97.5` for the families the test applies to.
+Use those stored results when sufficient: calling `dispersion()` again
+simulates posterior predictions for each applicable equation.
 
 ### The placement of a new data refusal
 
@@ -222,7 +315,7 @@ models fit successfully, try using bnec with a single model ... or check
 argument is a set, so this is the common path, not an edge case.
 
 Measured on R 4.6.1: a two-model set with one `NA` printed the refusal twice and
-then that message; the default 23-model set would print it 23 times.
+then that message; the default 24-model set would print it 24 times.
 
 **Rule:** a check that is a property of the data and the formula together, fixed
 for the whole call, is raised in `bnec()` before the model loop, and kept in
@@ -246,13 +339,29 @@ the names, because a position indexes whatever subset the frame was built from,
 which for one level of a `bnec_group()` call is not a row of the data the user
 supplied.
 
+### Model weights are pseudo-BMA
+
+`bayesnec` weights the equations of a model set by pseudo-BMA unless the caller
+names another method in `loo_controls`. `bnec()` sets
+`loo_controls$weights$method = "pseudobma"` when none is given
+(`R/helpers.R:1075`), and every function that assembles a set resolves to the
+same default (`?bnec`, the `loo_controls` argument). Stacking is used only where
+a user asks for it, and `crossed_group_weights()` refuses a set weighted by it,
+because the crossed table of a grouped fit does not factorise under stacking.
+
+Write "model weight", or "pseudo-BMA weight" where the method matters, when
+describing a set's weights. "Stacking weight" names a method the package does
+not use by default, and reads as a claim about how the average was formed. The
+error reached this file and the global one, and from them a vignette figure
+axis and a planning conversation, before RF corrected it on 2026-09-26.
+
 ### Diagnostics against the weight an equation carries
 
 In a model-averaged set every equation is fitted, including ones whose shape
 suits the data badly. Such an equation fails the over-dispersion test whatever
 the data are doing, because the residual variation its curve cannot account for
 is counted as dispersion, and it is often the one the sampler struggles with as
-well. It is given almost no stacking weight for the same reason, so a check it
+well. It is given almost no model weight for the same reason, so a check it
 fails says something about that curve and nothing about the model-averaged
 estimates.
 

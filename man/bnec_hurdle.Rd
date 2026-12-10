@@ -4,14 +4,7 @@
 \alias{bnec_hurdle}
 \title{Fit a factorised hurdle (or zero-inflated) concentration-response model}
 \usage{
-bnec_hurdle(
-  formula,
-  data,
-  model_survival = NULL,
-  family_growth = NULL,
-  predictor_scale = "auto",
-  ...
-)
+bnec_hurdle(formula, data, family_growth = NULL, predictor_scale = "auto", ...)
 }
 \arguments{
 \item{formula}{Either a \code{\link[base]{character}} string defining an
@@ -20,18 +13,14 @@ R formula or an actual \code{\link[stats]{formula}} object. See
 values in it are taken to mean the individual did not survive. A
 \code{cens()} aterm is allowed for continuous growth families. It is refused
 for count growth families because \pkg{brms} does not combine left censoring
-with zero truncation correctly. Other aterms are refused; see Details.}
+with zero truncation correctly. Other aterms are refused; see Details. A
+\code{disp()} term applies to the growth component only; see Details.}
 
 \item{data}{A \code{\link[base]{data.frame}} containing the data to use with
 the \code{formula}. Every unit that entered the experiment must be present,
 with \code{0} recorded for those that gave no response. Rows omitted rather
 than zeroed cannot be distinguished from ones never run, and would be read
 as a smaller experiment rather than as zeros.}
-
-\item{model_survival}{An optional \code{\link[base]{character}} vector naming
-the model or model group to use for the survival component. Defaults to
-whatever \code{crf} specifies in \code{formula}, i.e. the same set as the
-response component.}
 
 \item{family_growth}{A \code{\link[stats]{family}} function for the response
 of the non-zero subset. Defaults to \code{NULL}, in which case it is chosen
@@ -41,7 +30,9 @@ positive continuous response, \code{Beta} for one bounded on (0, 1), and
 two-block family (\code{hurdle_gamma}, \code{zero_inflated_beta}) is refused,
 because \code{bnec_hurdle} is itself the two-part model, and so are the
 zero-inflated count families, which are mixtures rather than hurdles -- see
-\code{\link{bnec}}. For \code{poisson} and \code{negbinomial}, the positive
+\code{\link{bnec}}. \code{binomial} and \code{beta_binomial} are refused as
+well: each needs the number of trials in a \code{trials()} term, and
+\code{bnec_hurdle} takes none. For \code{poisson} and \code{negbinomial}, the positive
 subset is fitted with the corresponding zero-truncated likelihood. The
 truncation is added internally because every row in that subset is known to
 be positive; it is not a user-selectable response transformation. This path
@@ -153,6 +144,34 @@ makes \pkg{brms} subtract the truncation normaliser from an unconditioned
 cumulative probability, which can yield a likelihood contribution greater
 than one. \code{bnec_hurdle} therefore refuses \code{cens()} with a count
 growth family before fitting.
+
+\bold{Non-constant dispersion}
+
+A \code{disp()} term in \code{formula} models the dispersion parameter of
+the growth component, as it does for \code{\link{bnec}}; see
+\code{\link{bayesnecformula}}. It is removed from the survival component,
+whose \code{\link[brms]{bernoulli}} likelihood has no dispersion parameter.
+The parameters of the dispersion sub-model belong to the growth component
+alone, so the factorisation described above still holds. The term is checked
+against \code{family_growth} before either component is fitted, so a
+specification that family cannot take is refused before anything is
+sampled: any \code{disp()} term on a \code{poisson} growth component, for
+example, or \code{disp("twosided")} on a \code{Gamma} one. A variance
+function such as \code{disp("power")} is written in the mean of the growth
+component as \pkg{brms} parameterises it. For a count growth family that is
+the mean of the untruncated distribution, not the mean of the positive
+counts that \pkg{bayesnec} reports.
+
+A \code{disp(~z)} term naming a column other than the predictor is refused
+for a \code{negbinomial} growth component, before either component is
+fitted. The curve of that component is the mean of the positive counts,
+\code{mu / (1 - (shape / (mu + shape))^shape)}, which depends on the shape
+parameter, so with the shape modelled on \code{z} the curve and every
+estimate read from it would depend on the value \code{z} is given when
+predicting. On a \code{Gamma} or \code{Beta} growth component the term is
+fitted, and \code{z} is treated on a prediction grid as
+\code{\link{bayesnecformula}} describes, with the values a predicted
+reading takes drawn from the survivors the growth component is fitted to.
 }
 \examples{
 \dontrun{

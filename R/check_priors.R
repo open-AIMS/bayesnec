@@ -9,10 +9,15 @@
 #' @param ask Should the user be asked to hit enter for next page? Defaults to
 #' \code{TRUE}. Only relevant if \code{object} is of class
 #' \code{\link{bayesmanecfit}}.
+#' @param ... Class-specific arguments, including \code{level} for a
+#' \code{bayesnecgroupfit}.
 #'
 #' @seealso \code{\link{bnec}}
 #'
-#' @return A plot of the prior and posterior parameter probability densities.
+#' @return For a \code{\link{bayesnecfit}}, a \code{\link[ggplot2]{ggplot}} of
+#' the prior and posterior probability densities of each parameter. For a
+#' \code{\link{bayesmanecfit}}, a named list of plots by equation is returned
+#' invisibly after the plots are printed or written to \code{filename}.
 #'
 #' @examples
 #' \dontrun{
@@ -22,7 +27,7 @@
 #' }
 #'
 #' @export
-check_priors <- function(object, filename = NA, ask = TRUE) {
+check_priors <- function(object, filename = NA, ask = TRUE, ...) {
   UseMethod("check_priors")
 }
 
@@ -43,12 +48,28 @@ check_priors <- function(object, filename = NA, ask = TRUE) {
 #' @noRd
 #'
 #' @export
-check_priors.bayesnecfit <- function(object, filename = NA, ask = TRUE) {
+check_priors.bayesnecfit <- function(object, filename = NA, ask = TRUE, ...) {
+  check_unused_dots(list(...), "check_priors")
   if (!is.na(filename)) {
     chk_character(filename)
   }
-  brms_fit <- object$fit
-  all_pars <- rownames(brms::fixef(brms_fit))
+  prior_posterior_plot(object$fit, rownames(brms::fixef(object$fit)))
+}
+
+#' Plot the prior and posterior densities of some parameters of a brmsfit
+#'
+#' @param brms_fit A \code{\link[brms]{brmsfit}}.
+#' @param all_pars Population-level parameter names, as the row names of
+#' \code{\link[brms]{fixef}} give them.
+#'
+#' @return A \code{\link[ggplot2]{ggplot}}.
+#'
+#' @importFrom ggplot2 ggplot geom_density facet_wrap scale_fill_manual theme_bw labs
+#' @importFrom brms hypothesis
+#' @importFrom rlang .data
+#'
+#' @noRd
+prior_posterior_plot <- function(brms_fit, all_pars) {
   all_data <- vector(mode = "list", length = length(all_pars))
   for (i in seq_along(all_pars)) {
     hyp <- hypothesis(brms_fit, paste0(all_pars[i], " = 0"))
@@ -77,29 +98,40 @@ check_priors.bayesnecfit <- function(object, filename = NA, ask = TRUE) {
 #' @inherit check_priors examples return
 #'
 #' @importFrom ggplot2 ggtitle
-#' @importFrom grDevices devAskNewPage pdf
+#' @importFrom grDevices devAskNewPage pdf dev.cur dev.list dev.off
 #'
 #' @noRd
 #'
 #' @export
-check_priors.bayesmanecfit <- function(object, filename = NA, ask = TRUE) {
+check_priors.bayesmanecfit <- function(object, filename = NA, ask = TRUE,
+                                      ...) {
+  check_unused_dots(list(...), "check_priors")
   if (!is.na(filename)) {
     chk_character(filename)
   }
+  # Leave the devices as they were found, even when a plot stops the call:
+  # close the PDF on exit, and restore the page prompt, as autoplot() does.
   if (!is.na(filename)) {
     pdf(file = paste(filename, ".pdf", sep = ""), onefile = TRUE,
         width = 12, height = 4)
+    pdf_dev <- dev.cur()
+    on.exit(if (pdf_dev %in% dev.list()) dev.off(pdf_dev), add = TRUE)
   } else {
+    default_ask <- devAskNewPage()
+    on.exit(devAskNewPage(default_ask), add = TRUE)
     devAskNewPage(ask = ask)
   }
-  for (m in seq_len(length(object$mod_fits))) {
-    out_plot <- check_priors(object = pull_out(object, model = names(object$mod_fits)[m])) +
-      ggtitle(names(object$mod_fits)[m])
+  plots <- lapply(names(object$mod_fits), function(model) {
+    fit <- object$mod_fits[[model]]$fit
+    out_plot <- prior_posterior_plot(fit, rownames(brms::fixef(fit))) +
+      ggtitle(model)
     print(out_plot)
-  }
+    out_plot
+  })
+  names(plots) <- names(object$mod_fits)
   if (!is.na(filename)) {
-    dev.off()
+    dev.off(pdf_dev)
     message("Probability density plots saved to file ", filename, ".pdf")
   }
-  devAskNewPage(ask = FALSE)
+  invisible(plots)
 }

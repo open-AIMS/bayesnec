@@ -62,7 +62,10 @@ if [ -n "$workers" ]; then
   esac
 fi
 
-mapfile -t available < <(cd vignettes && ls -1 *.Rmd.orig | sed 's/\.Rmd\.orig$//')
+# Vignettes are in vignettes/ and pkgdown articles in vignettes/articles/; both
+# are named by their stem.
+mapfile -t available < <(for f in vignettes/*.Rmd.orig vignettes/articles/*.Rmd.orig; do
+  if [ -f "$f" ]; then basename "$f" .Rmd.orig; fi; done)
 [ "${#available[@]}" -gt 0 ] || {
   echo "no vignettes/*.Rmd.orig here. Run this from the repository root." >&2
   exit 1; }
@@ -85,7 +88,7 @@ for v in "${args[@]}"; do
   found=0
   for a in "${available[@]}"; do [ "$a" = "$v" ] && found=1 && break; done
   if [ "$found" -eq 0 ]; then
-    echo "no vignettes/$v.Rmd.orig on this branch." >&2
+    echo "no $v.Rmd.orig in vignettes/ or vignettes/articles/ on this branch." >&2
     echo "Available: ${available[*]}" >&2
     exit 1
   fi
@@ -177,8 +180,18 @@ fi
 # and stage it under that name -- output that looks valid and is not. The
 # job-local library is shared in the same way. The array is submitted at %1, so
 # a full run is a long time to leave that window open.
-running=$(ssh -o BatchMode=yes "$HOST" "bash -lc 'module load slurm >/dev/null 2>&1; \
-  squeue -h -u \$USER -n bnec-precompile -o %A'" || true)
+# PRECOMPILE_ALONGSIDE=1 runs beside a queued job, but only in a directory and a
+# Stan cache of its own, because those two are what the refusal protects.
+if [ -n "${PRECOMPILE_ALONGSIDE:-}" ]; then
+  [ "$DEST" != "/export/scratch/${HOST%%@*}/bayesnec-precompile" ] &&
+    [ -n "${BAYESNEC_STAN_CACHE:-}" ] || {
+    echo "PRECOMPILE_ALONGSIDE needs its own DEST and BAYESNEC_STAN_CACHE." >&2
+    exit 1; }
+  running=""
+else
+  running=$(ssh -o BatchMode=yes "$HOST" "bash -lc 'module load slurm >/dev/null 2>&1; \
+    squeue -h -u \$USER -n bnec-precompile -o %A'" || true)
+fi
 if [ -n "$running" ]; then
   echo "a precompile job is already queued or running on $HOST:" >&2
   echo "  $(echo "$running" | tr '\n' ' ')" >&2
@@ -299,6 +312,12 @@ echo "==> submitting $n task(s)"
 if [ -n "${BAYESNEC_FIT_STORE:-}" ]; then
   echo "    fit store: $BAYESNEC_FIT_STORE"
   exports="$exports,BAYESNEC_FIT_STORE=$BAYESNEC_FIT_STORE"
+fi
+if [ -n "${BAYESNEC_STAN_CACHE:-}" ]; then
+  exports="$exports,BAYESNEC_STAN_CACHE=$BAYESNEC_STAN_CACHE"
+fi
+if [ -n "${BAYESNEC_QUANTISE_FIGURES:-}" ]; then
+  exports="$exports,BAYESNEC_QUANTISE_FIGURES=$BAYESNEC_QUANTISE_FIGURES"
 fi
 export_arg="--export=$exports"
 JOB=$(ssh "$HOST" "bash -lc 'cd $DEST && chmod +x hpc/run.precompile && \

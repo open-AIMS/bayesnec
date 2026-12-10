@@ -7,11 +7,13 @@
 \method{nec}{bayesnechurdlefit}(
   object,
   posterior = FALSE,
-  xform = identity,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
   prob_vals = c(0.5, 0.025, 0.975),
   extrapolate = FALSE,
   which = "combined",
-  ...
+  ...,
+  pool = NULL
 )
 }
 \arguments{
@@ -21,8 +23,15 @@
 posterior sample of calculated NEC values should be returned instead of
 just the median and 95\% credible intervals.}
 
-\item{xform}{A function to apply to the returned estimated concentration
-values.}
+\item{xform}{\code{NULL} or \code{identity} leaves the estimate on
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor on
+its recorded scale. \code{"fitted"} returns it on the scale fitted by
+\code{crf()}. The scales differ only where \code{crf()} transforms the
+predictor inline.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated NEC value. Defaults to 0.5 (median) and 0.025 and
@@ -37,14 +46,29 @@ order. See the \emph{Extrapolation} section of \code{\link{nec}}.}
 \item{which}{Which component to return: \code{"combined"} (the default),
 \code{"growth"} or \code{"survival"}.}
 
-\item{...}{Additional arguments passed to methods. \code{sig_val} and
-\code{resolution} are forwarded to \code{\link{nsec}} where a finite
-\code{extrapolate} limit requires a curve to be re-evaluated, and are
-otherwise unused.}
+\item{...}{Additional arguments passed to methods. \code{sig_val},
+\code{resolution} and \code{x_range} are forwarded to \code{\link{nsec}}
+where an observed group level is read off its curve, and \code{sig_val}
+and \code{resolution} where a finite \code{extrapolate} limit requires a
+curve to be re-evaluated. Otherwise \code{nec} returns the estimate stored
+when the model was fitted, and a message names those it did not use. Any
+other argument is refused.}
+
+\item{pool}{How observed group levels are combined. \code{"none"} returns
+per-level estimates. \code{"mixture"} gives each posterior draw to one level, in
+proportion to the levels' observation counts, and keeps it at its position,
+so that draw \emph{i} of the mixture comes from posterior iteration
+\emph{i}. Separate fits with different numbers of draws are instead each
+sampled over their full posterior. \code{"mean_estimate"} averages the levels'
+estimates at each draw. \code{"mean_curve"} is unavailable for a sampled NEC
+parameter. A joint fit defaults to \code{"none"}; other fits with spanning group
+terms default to \code{"mixture"}.}
 }
 \value{
 A vector containing the estimated no-effect value, including upper
-and lower credible interval bounds.
+and lower credible interval bounds, or one value per draw with
+\code{posterior = TRUE}. Censored draws are \code{Inf} above the
+search range and \code{-Inf} below it.
 }
 \description{
 Extracts the predicted NEC value from a \code{\link{bayesnechurdlefit}}
@@ -58,28 +82,51 @@ for one and inside the range for the other. Such a limit is refused, and
 the refusal names which component raised it.
 
 The combined no-effect concentration is
-\code{pmin(ne_growth, ne_survival)} evaluated per posterior draw. Below both
-thresholds the growth curve sits at \code{top} and the survival curve at its
-own control value, so their product is flat; it departs that plateau at
-whichever threshold binds first.
+\code{pmin(ne_growth, ne_survival)} evaluated per posterior draw, on the
+scale the model was fitted on. If both components use monotone threshold
+equations, their product is flat below both thresholds and departs that
+plateau at the smaller one. With a smooth or hormesis threshold equation,
+the minimum is a componentwise no-effect estimate; the NSEC of the combined
+response curve can differ. The minimum, and the rule for censored draws
+below, apply on the fitted scale, and the result is then returned on the
+scale \code{xform} names. Under a decreasing transformation in
+\code{crf()}, such as \code{crf(I(-x))}, the smaller fitted-scale value is
+the larger of the two recorded values.
+An \code{xform} changes the scale the value is reported on, not which
+component estimate determines it.
 
-\bold{The combined estimate is therefore the smaller of the two, and reduces
-to the growth estimate whenever growth is the more sensitive endpoint} --
+A component draw beyond the top of its prediction range is known only to
+exceed that limit. Both components are predicted over the whole
+concentration series, so they share their limits, unless a fit made before
+that rule stores a growth range ending at the last concentration with
+survivors. Where the limits differ and one component is known only to
+exceed its limit while the other is estimated above that limit, the
+combined draw is not identified. It is reported as beyond the top of the
+range, at the smaller of the two components' upper limits, which is true
+of every such draw.
+
+\bold{The combined estimate therefore reduces to the growth estimate
+whenever growth is the more sensitive endpoint} --
 which it usually is, since a contaminant that kills has generally slowed
 growth at a lower concentration first. This is not a defect of the
-combination but a property of thresholds: a threshold marks where an effect
-\emph{begins}, and the combined effect begins as soon as either process
-does. Where the two components differ is in the \emph{magnitude} of effect
+combination: the minimum selects the more sensitive component's estimate.
+Where the two components differ is in the \emph{magnitude} of effect
 above that point, which is what \code{\link{ecx}} measures. Use
 \code{ecx(which = "combined")} rather than this function where the question
 is what the hurdle model adds over a survivors-only analysis.
 
-As for \code{\link{nec}} on any fit, what is returned is a NEC only where
-the underlying model(s) are threshold models. A component whose model set
-contains smooth (\code{ecx}-type) models contributes NSEC draws instead, and
-the combination is then an N(S)EC; a message is emitted in that case and
-\code{summary} labels each component. \code{\link{nsec}} with
-\code{which = "combined"} is the alternative that reads a single value off
-the combined curve itself rather than taking the minimum of two component
-estimates, and it does not reduce to the growth value.
+As for \code{\link{nec}} on any fit, what is returned is a sampled NEC only
+where the underlying equations are monotone threshold models. A component
+whose model set contains smooth or hormesis threshold equations contributes
+NSEC draws instead. A combination of NEC and NSEC draws is labelled N(S)EC;
+a message is emitted and \code{summary} labels each component. A component
+fitted to a single smooth equation, such as \code{ecx4param}, contributes
+the NSEC draws stored when it was fitted, although \code{nec()} refuses
+that equation fitted on its own with \code{\link{bnec}}. Only the component
+or components that \code{which} names are computed, so
+\code{which = "growth"} reads nothing from the survival component.
+\code{\link{nsec}} with \code{which = "combined"} is the alternative that
+reads a single value off the combined curve itself rather than taking the
+minimum of two component estimates, and it does not reduce to the growth
+value.
 }

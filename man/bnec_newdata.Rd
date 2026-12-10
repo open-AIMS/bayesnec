@@ -4,20 +4,40 @@
 \alias{bnec_newdata}
 \title{bnec_newdata}
 \usage{
-bnec_newdata(x, resolution = 100, x_range = NA)
+bnec_newdata(x, resolution = 100, x_range = NA, ...)
 }
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}.}
+\code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}, or of class
+\code{\link{bayesnecjointfit}} as returned by \code{\link{bnec_joint}}.}
 
 \item{resolution}{A \code{\link[base]{numeric}} vector of length 1 indicating
 the number of x values over which to predict values.}
 
 \item{x_range}{A \code{\link[base]{numeric}} vector of length 2 indicating
 the range of x values over which to make predictions.}
+
+\item{...}{Class-specific arguments, including \code{level} for a
+\code{bayesnecgroupfit}.}
 }
 \value{
 A \code{\link[base]{data.frame}} to be used in predictions.
+Ordinary and hurdle fits give \code{resolution} rows. A
+\code{bayesnecjointfit} gives that many rows per level, with the level
+varying slowest. A \code{bayesnecgroupfit} gives one grid per level, as a
+data frame with a leading \code{level} column when schemas match or a
+named list otherwise. Selecting one grouped level gives one data frame.
+
+Where the formula has a \code{disp(~...)} term naming a column other than
+the predictor, the data frame holds that column at one fixed value, the
+first level of a factor or the median of a numeric column, and names it in
+the attribute \code{"bnec_disp_placeholders"}. The value is the one the
+fitted curve and the estimates are read at, and the mean does not depend on
+it. \code{\link{posterior_predict}} and \code{\link{predict}} treat a
+column named there as a placeholder, and draw its value for each posterior
+draw from the data the fit was made from; see
+\code{\link{posterior_predict}}. A column whose values have been changed
+from the placeholder is used as given.
 }
 \description{
 Create a dataset for predictions

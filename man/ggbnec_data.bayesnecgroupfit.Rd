@@ -8,9 +8,12 @@
   x,
   add_nec = TRUE,
   add_ecx = FALSE,
-  xform = identity,
+  xform = NULL,
   ...,
-  group = NULL
+  group = NULL,
+  x_scale = c("recorded", "fitted"),
+  which = "combined",
+  add_nsec = FALSE
 )
 }
 \arguments{
@@ -21,11 +24,20 @@
 
 \item{add_ecx}{Should ECx values be added to the plot? Defaults to FALSE.}
 
-\item{xform}{A function to apply to the returned estimated concentration
-values.}
+\item{xform}{\code{NULL}, the default, or a function. Where \code{crf()}
+does not transform the predictor inline, a function is applied to the
+predictor and to the estimates. Where it does, the predictor is on the
+recorded scale, and the estimates are those \code{\link{nec}},
+\code{\link{ecx}} and \code{\link{nsec}} return by default, which are on
+that scale. A function
+other than \code{identity} is then applied to the recorded predictor and
+estimates, with a warning naming the inverse already applied.}
 
-\item{...}{Additional arguments to be passed to \code{\link{ecx}}. By
-default, function \code{\link{ecx}} returns EC10.}
+\item{...}{Additional arguments to be passed to \code{\link{ecx}} and
+\code{\link{nsec}} when their marks are requested. \code{ecx_val} and
+\code{type} apply only to ECx; \code{sig_val} applies only to NSEC. By
+default, function \code{\link{ecx}} returns EC10. \code{dpar} is refused:
+select a block with \code{which}.}
 
 \item{group}{An optional character string naming a categorical variable in
 the data supplied to \code{\link{bnec}}. When supplied, its values are
@@ -35,12 +47,29 @@ fit represents the grouping: either the fitted formula includes it as a
 group-level variable, or independently fitted \code{bayesnecgroupfit}
 panels use it. A
 \code{bayesnecgroupfit} returns its fitted grouping variable automatically.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor in
+supplied units. \code{"fitted"} returns the scale transformed inside
+\code{crf()} and attaches \code{"x_axis"}, a list of fitted-scale breaks
+and labels in supplied units. A fitted axis cannot be combined with a
+non-identity \code{xform}.}
+
+\item{which}{For a \code{\link{bayesnecfit}} with a two-block family, the
+curve or curves to return: \code{"combined"} (the default),
+\code{"growth"}, \code{"survival"} or \code{"all"}, as described for
+\code{\link{autoplot}}. Every other class and family has one curve, and
+refuses any value but \code{"combined"}.}
+
+\item{add_nsec}{Should NSEC values be added to the plot? Defaults to FALSE.}
 }
 \value{
 A \code{\link[base]{data.frame}}. When \code{group} is supplied, or
-\code{x} is a \code{bayesnecgroupfit}, the frame includes a \code{group}
-column and a \code{"group_var"} attribute. A \code{bayesnecgroupfit} also
-includes a \code{panel} column containing the level fitted in each panel.
+\code{x} is a \code{bayesnecgroupfit} or a \code{bayesnecjointfit}, the
+frame includes a \code{group} column and a \code{"group_var"} attribute.
+Those two classes also include a \code{panel} column containing the level
+drawn in each panel. For a \code{bayesnecfit} with a two-block family, the
+\code{panel} column holds the title of the curve each row belongs to, a
+factor whose levels follow \code{which}.
 }
 \description{
 Creates the data.frame for plotting a grouped set of fits

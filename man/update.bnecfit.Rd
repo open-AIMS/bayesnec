@@ -9,9 +9,9 @@
   object,
   newdata = NULL,
   recompile = NULL,
-  x_range = NA,
-  resolution = 1000,
-  sig_val = 0.01,
+  x_range = NULL,
+  resolution = NULL,
+  sig_val = NULL,
   loo_controls,
   force_fit = FALSE,
   ...
@@ -30,49 +30,45 @@ model should be recompiled. If \code{NULL} (the default), \code{update}
 tries to figure out internally, if recompilation is necessary. Setting it to
 \code{FALSE} will cause all Stan code changing arguments to be ignored.}
 
-\item{x_range}{A range of predictor values over which to consider extracting
-ECx.}
+\item{x_range, resolution, sig_val}{As for \code{\link{bnec}}. Each is taken
+from \code{object} unless supplied, and is the \code{\link{bnec}} default
+where \code{object} records none, as an object fitted by an earlier version
+of \pkg{bayesnec} does not. An \code{x_range} of \code{NA}, the default of
+\code{\link{bnec}}, follows the range of \code{newdata}.}
 
-\item{resolution}{The length of the predictor vector used for posterior
-predictions, and over which to extract ECx values. Large values will be
-slower but more precise.}
+\item{loo_controls}{As for \code{\link{bnec}}. An element not named is
+taken from \code{object}, as \code{\link{amend}} describes.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values against the lowest observed
-concentration (assumed to be the control), to estimate NEC as an
-interpolated NOEC value from smooth ECx curves.}
-
-\item{loo_controls}{A named \code{\link[base]{list}} of two elements
-("fitting" and/or "weights"), each being a named \code{\link[base]{list}}
-containing the desired arguments to be passed on to \code{\link[brms]{loo}}
-(via "fitting") or to \code{\link[loo]{loo_model_weights}} (via "weights").
-If no \code{method} is named in "weights", \pkg{bayesnec} sets the
-\code{method} argument of \code{\link[loo]{loo_model_weights}} to
-"pseudobma", whichever function assembles the model set.
-\code{\link{amend}} and \code{update} operate on an existing set and keep
-the method that set was built with, unless the caller names another.
-\code{\link{pull_out}} takes no weighting method at all: it reports and
-ignores one given in "weights" and always keeps the set's own.
-\code{\link[base]{c}} and \code{+} take no \code{loo_controls} argument;
-see \code{\link{c.bnecfit}} for how they decide the method. See
-?\code{\link[loo]{loo_model_weights}} for further info.}
-
-\item{force_fit}{Should model truly be updated in case either
-\code{newdata} of a new family is provided?}
+\item{force_fit}{Whether to refit where \code{family} names a family or
+link that differs from the one the model was fitted with. New data alone
+never require it.}
 
 \item{...}{Further arguments to \code{\link[brms]{brm}}.}
 }
 \value{
-An object of class \code{\link{bnecfit}}. If one single model is
-returned, then also an object of class \code{\link{bayesnecfit}}; otherwise,
-if multiple models are returned, also an object of class
-\code{\link{bayesmanecfit}}.
+On a \code{bayesnecfit} or \code{bayesmanecfit}, a refitted
+\code{bayesnecfit} if one equation succeeds or a \code{bayesmanecfit}
+if several succeed. The abstract \code{bnecfit} method raises an error
+naming any other class.
 }
 \description{
 Update an object of class \code{\link{bnecfit}} as fitted by function
 \code{\link{bnec}}.
 }
 \details{
+The models are refitted with the family they were fitted with
+unless \code{family} is supplied. No family is read off \code{newdata}, so
+new data alone never change the family and never require
+\code{force_fit = TRUE}. The new data are checked against the requirements
+of the family the refit uses, as \code{\link{bnec}} checks its data. A value
+at a boundary that family excludes, such as a zero for \code{Gamma} or a 1
+for \code{beta}, is shifted off it, and the shift is reported and stored in
+the fit's \code{\link{bnec_record}} where it has one. A value the family
+admits is passed on as recorded, so a \code{gaussian} fit keeps an exact 1
+and a joint \code{hurdle_gamma} fit keeps its zeros. A bounded response at
+one of its bounds in every observation is refused before any model is
+refitted, unless the fit is of the constant equation \code{ecxflat} alone.
+
 A \code{family} passed through \code{...} is read exactly as
 \code{\link{bnec}} reads it: the link is assigned by \pkg{bayesnec} unless
 the caller writes one, an unsupported link is refused before any model is
@@ -80,6 +76,21 @@ refitted, and the validated family is the one \pkg{brms} receives. See the
 \emph{The link} section of \code{\link{bnec}}. Supplying a family that
 differs from the fitted one requires \code{force_fit = TRUE}, because the
 priors carried over from the original fit were built for the original family.
+Without it the call is refused before the data are checked, so nothing is
+reported as shifted.
+Families are compared by name and links, so \code{Gamma(link = "identity")}
+supplied for a Gamma fit is not a change of family.
+
+A family the stored formula cannot describe is refused before any model is
+refitted, whether or not \code{force_fit} is set. A \code{disp()} term is
+checked against it as \code{\link{bnec}} checks it, so \code{poisson} is
+refused for a fit with a \code{disp()} term. A family that names its
+dispersion parameter differently from the fitted one is refused as well,
+such as \code{gaussian}, whose parameter is \code{sigma}, for a \code{Beta}
+fit, whose parameter is \code{phi}. So is a change that adds or removes the
+second block of a two-block family such as \code{hurdle_gamma}. Fit such a
+model with \code{\link{bnec}}. New data are checked against a variance
+function in \code{disp()} as \code{\link{bnec}} checks its data.
 }
 \examples{
 \dontrun{
@@ -89,9 +100,9 @@ data(manec_example)
 # stanfit DSO, so need to recompile here
 smaller_manec <- update(manec_example, chains = 2, iter = 50,
                         recompile = TRUE)
-# original `manec_example` is fit with a Gaussian
-# change to Beta distribution by adding newdata with original `nec_data$y`
-# function will throw informative message.
+# original `manec_example` is fit with a Gaussian. Refitting it to the
+# original `nec_data$y` with a Beta distribution changes the family, so it
+# requires `force_fit = TRUE`, and a message says the priors may not suit it.
 beta_manec <- update(manec_example, newdata = nec_data, recompile = TRUE,
                      chains = 2, iter = 50,
                      family = Beta(link = "identity"), force_fit = TRUE)

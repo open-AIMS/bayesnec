@@ -8,15 +8,45 @@
 \alias{curve_params.bayesnecgroupfit}
 \title{Curve parameter estimates from a fitted model}
 \usage{
-curve_params(object, summary = TRUE, xform = identity, ...)
+curve_params(
+  object,
+  summary = TRUE,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
+  ...
+)
 
-\method{curve_params}{bayesnecfit}(object, summary = TRUE, xform = identity, ...)
+\method{curve_params}{bayesnecfit}(
+  object,
+  summary = TRUE,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
+  ...
+)
 
-\method{curve_params}{bayesmanecfit}(object, summary = TRUE, xform = identity, ...)
+\method{curve_params}{bayesmanecfit}(
+  object,
+  summary = TRUE,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
+  ...
+)
 
-\method{curve_params}{bayesnechurdlefit}(object, summary = TRUE, xform = identity, ...)
+\method{curve_params}{bayesnechurdlefit}(
+  object,
+  summary = TRUE,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
+  ...
+)
 
-\method{curve_params}{bayesnecgroupfit}(object, summary = TRUE, xform = identity, ...)
+\method{curve_params}{bayesnecgroupfit}(
+  object,
+  summary = TRUE,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
+  ...
+)
 }
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecfit}},
@@ -26,8 +56,15 @@ curve_params(object, summary = TRUE, xform = identity, ...)
 \item{summary}{A \code{\link[base]{logical}} vector of length 1. Whether to
 return the summary table (the default) or the underlying posterior draws.}
 
-\item{xform}{A function applied to \code{nec} and \code{ec50}, and to no
-other parameter. See Details.}
+\item{xform}{\code{NULL} or \code{identity} leaves \code{nec} and
+\code{ec50} on \code{x_scale}. Any other function is applied to those
+parameters on the selected scale. With an inline predictor transformation,
+a function on the default recorded scale gives a warning. No other
+parameter is transformed; see Details.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns \code{nec} and
+\code{ec50} on the recorded predictor scale. \code{"fitted"} returns
+them on the scale fitted by \code{crf()}.}
 
 \item{...}{Passed to the per-component and per-level calls by the
 \code{\link{bayesnechurdlefit}} and \code{\link{bayesnecgroupfit}} methods,
@@ -37,15 +74,18 @@ and unused by the other two.}
 With \code{summary = TRUE}, a \code{\link[base]{data.frame}} with
 columns \code{model}, \code{wi}, \code{dpar}, \code{link}, \code{parameter},
 \code{Estimate}, \code{Q2.5} and \code{Q97.5}, ordered by decreasing
-\code{wi} and then by the parameter order given above.
+\code{wi} and then by the parameter order given above, and with the
+\code{"prior_bound_summary"} attribute described in Details. A
+\code{\link{bayesnecgroupfit}} adds a \code{level} column to that record.
 
 \code{Estimate} is the posterior median and the interval is equal-tailed,
 which is what \code{\link[brms]{fixef}(robust = TRUE)} reports for the same
-fit. For a single-block threshold fit the \code{nec} row is therefore the
-same number \code{\link{nec}} returns; for a two-block fit \code{nec()}
-returns the combined threshold rather than either block's, and for a
-\code{\link{bayesmanecfit}} it returns the model-averaged estimate, neither
-of which is a row here.
+fit. For a single-block monotone threshold fit the \code{nec} row is the
+same number \code{\link{nec}} returns. For a hormesis threshold fit
+\code{nec()} returns the NSEC read off the fitted curve, for a two-block
+fit it returns the combined threshold rather than either block's, and for
+a \code{\link{bayesmanecfit}} it returns the model-averaged estimate. None
+of these is a row here.
 
 \code{wi} is the model weight \code{\link{summary}} reports, under whichever
 method the set was weighted by --- pseudo-BMA unless \code{loo_controls}
@@ -57,7 +97,7 @@ whole of its own set.
 \code{"zi"} for a joint two-block fit from
 \code{bnec(family = "hurdle_gamma")} or \code{"zero_inflated_beta"}. The two
 blocks of such a fit need not use the same equation --- see the
-\code{model_survival} argument of \code{\link{bnec}} --- so \code{model}
+\code{crf(..., survival = )} term in the formula --- so \code{model}
 names each block's own equation, and is \code{NA} for a second block whose
 equation cannot be identified from the fitted formula.
 
@@ -93,9 +133,10 @@ dispersion, the weighted no-effect estimate and the per-equation Bayesian
 R-squared. It does not report the parameters of the curve, and for a
 \code{\link{bayesmanecfit}} nothing else did either. Those parameters are
 what a methods section states alongside the threshold estimates: \code{top}
-is the control level the whole curve is referenced to, \code{bot} the
-asymptote a \code{"relative"} ECx is measured against, and \code{beta} the
-decay rate.
+is the control level the whole curve is referenced to, \code{bot} a lower
+curve parameter, and \code{beta} the decay rate. A \code{"relative"} ECx
+uses the limit of the expected response curve, which can also depend on
+the link, an \code{ogl()} term and zero inflation.
 
 \bold{Only the parameters of the equation are reported.} The family's own
 dispersion parameter is \code{\link{dispersion}}'s and \code{summary}'s, and
@@ -114,8 +155,12 @@ the whole set, so the weights of the rows contributing to one number would
 not sum to 1 and would sum to something different for the next number. The
 model weight is reported beside each row instead, so a reader can see what
 share of the model average each curve holds, and no quantity is reported
-that the weights do not support. See \code{\link{average_estimates}} for the
-estimates that are averaged.
+that the weights do not support. The model-averaged estimates are returned
+by \code{\link{nec}}, \code{\link{nsec}} and \code{\link{ecx}} on the set.
+For a hormesis threshold equation, the \code{nec} parameter is the
+concentration at which the decline term starts, and the curve can continue
+to rise beyond it. Its no-effect estimate is the NSEC, so the \code{nec}
+row here and \code{nec(fit)} answer different questions.
 
 \code{\link{show_params}} names the parameters of each equation without
 fitting anything; this function reports their estimates from a fit.
@@ -130,14 +175,36 @@ message names any that is not the identity.
 
 \bold{\code{xform} applies to \code{nec} and \code{ec50} only.} Those two
 are measured on the predictor axis, so where \code{crf()} transforms the
-predictor inline --- \code{crf(sqrt(x), ...)} --- they are on the
-transformed scale, exactly as \code{\link{nec}} and \code{\link{ecx}} are,
-and \code{xform} is the inverse that brings them back. Every other
-parameter is a response level or a shape parameter and is not on the
-predictor axis at all, so \code{xform} is not applied to it. Where the
-predictor is transformed inline and \code{xform} was left at
-\code{identity}, a message says which parameters are on the transformed
-scale.
+predictor inline --- \code{crf(sqrt(x), ...)} --- they are sampled on the
+transformed scale. Without \code{xform} they are returned on the recorded
+scale by the inverse of the transformation, as \code{\link{nec}} returns
+the \code{nec} parameter: exactly where the inverse has a closed form, and
+otherwise by interpolating on the prediction grid. A draw beyond that grid
+then has no value, so it is \code{NA}, the row summarising it is
+\code{NA}, and a message names the remedy. \code{xform = identity}
+leaves them on the recorded scale. Another function is applied after the
+inverse, with a warning naming the transformation. Pass
+\code{x_scale = "fitted"} to apply it on the fitted scale. Every other
+parameter is a response level or a shape
+parameter and is not on the predictor axis at all, so it is returned as
+sampled.
+
+Under the default \code{asymptote_observed = TRUE}, the \code{nec} and
+\code{ec50} priors are both bounded at the lowest and highest
+concentrations tested. Where the data do not place the parameter inside
+that range, a credible limit near a bound is set by the prior. For every
+sampled \code{nec} and \code{ec50} row with a bounded prior, the table's
+attribute \code{"prior_bound_summary"} gives the number and share of draws
+within the outer 5\% of the prior range at each bounded end, with the bound
+on the scale of the row and on the fitted scale. These are the columns
+\code{\link{nec}} describes, and \code{model}, \code{dpar} and
+\code{parameter} match the rows of the table. A message names each
+parameter for which the share exceeds 7.5\%, after multiplying it by the
+equation's model weight, as \code{\link{nec}} does on a model set. The
+\code{ec50} parameter is not the estimate \code{\link{ecx}} returns with
+\code{ecx_val = 50}. That estimate is read off the fitted curve, and its
+own \code{"censored_summary"} describes draws whose curve does not cross
+within the prediction range.
 }
 \examples{
 library(bayesnec)
@@ -149,5 +216,5 @@ curve_params(nec4param)
 }
 \seealso{
 \code{\link{summary}}, \code{\link{show_params}},
-\code{\link{nec}}, \code{\link{ecx}}, \code{\link{average_estimates}}
+\code{\link{nec}}, \code{\link{ecx}}
 }

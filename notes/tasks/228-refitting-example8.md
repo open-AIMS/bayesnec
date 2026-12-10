@@ -1,12 +1,20 @@
 # Re-fitting example8
 
+Status, 2026-09-26: the measurements below stand; five statements about the
+state of the code do not. "The open pull request" is PR #228, merged 2026-09-17.
+The `expand_manec()` question attributed to #380 was fixed by PR #385. The grouped
+fits are no longer unscreened: PR #383 fixed #376 and `example8.Rmd.orig` now
+screens them, although the rendered `example8.Rmd` still contains the old sentence.
+The environment line under "Left alone" is resolved, since `check_formula()` is
+now wrapped in `invisible()`. The `R/helpers.R` line references are out of date.
+
 What the vignette's fits require, and what each re-run established. Two re-runs
 have happened: the change to a log axis, and the change to `bnec()`'s sampling
 defaults that followed review.
 
 ## The current source
 
-`vignettes/example8.Rmd.orig` is an introduction to the three group-level
+`vignettes/articles/example8.Rmd.orig` is an introduction to the three group-level
 syntaxes followed by three case studies, one per dataset. Every figure is on a
 log concentration axis. The two coral endpoints are fitted on
 `crf(log(diuron_adj), ...)`, where `diuron_adj` substitutes 0.1 µg/L for the
@@ -106,7 +114,7 @@ the herbicide call to Stan's 0.8.
 
 ## The log-axis run
 
-`vignettes/example8.Rmd.orig` draws every figure on a log concentration axis
+`vignettes/articles/example8.Rmd.orig` draws every figure on a log concentration axis
 and fits the two coral endpoints on `crf(log(diuron_adj), ...)`. Six of the
 nine fit calls were already on `crf(log(...))` and are unchanged. The
 `lum31` and `herbicide` datasets contain no zero concentration; `coral_colour`

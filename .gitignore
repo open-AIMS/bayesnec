@@ -73,3 +73,7 @@ data-raw/lum31/
 
 # Stray run logs at the top level.
 *.log
+
+# testthat writes these when a test fails.
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds

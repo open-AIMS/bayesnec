@@ -1,7 +1,4 @@
-# #244: sample_priors() looks a prior's distribution name up in the same
-# hard-coded sampling table make_inits() uses, so any prior set containing a
-# constant() prior made the whole call error -- a user could not inspect the
-# prior set they had just written a fixed parameter into.
+# A constant prior must return its fixed value beside other priors' draws.
 
 const_prior_set <- function(lb = c("", ""), ub = c("", "")) {
   data.frame(
@@ -17,7 +14,6 @@ test_that("sample_priors returns the fixed value for a constant prior", {
   expect_setequal(names(out), c("b_top", "b_bot"))
   expect_length(out$b_bot, 100)
   expect_true(all(out$b_bot == 0))
-  # the other parameters are still drawn from their own distributions
   expect_gt(length(unique(out$b_top)), 50)
 })
 
@@ -33,9 +29,7 @@ test_that("a constant prior does not stop the plot being drawn", {
   expect_s3_class(sample_priors(const_prior_set(), n_samples = 50), "ggplot")
 })
 
-# #244: plot = NA is documented as the option that returns the draws, but the
-# guard tested `!plot %in% c("ggplot", "base")`, and `NA %in% ...` is FALSE, so
-# the documented value was rejected and there was no route to the values at all.
+# plot = NA must return draws without opening a plotting device.
 
 test_that("plot = NA returns the draws rather than erroring", {
   out <- sample_priors(const_prior_set(), n_samples = 20, plot = NA)
@@ -49,8 +43,7 @@ test_that("plot still rejects a value that is neither NA nor a known option", {
     sample_priors(const_prior_set(), n_samples = 20, plot = "nonsense"),
     "plot must be NA"
   )
-  # NULL and a length-2 value reached `if` with something that is not a single
-  # TRUE/FALSE, and failed with an R internals message rather than this one.
+  # Reject non-scalar options before they reach an if condition.
   expect_error(
     sample_priors(const_prior_set(), n_samples = 20, plot = NULL),
     "plot must be NA"
@@ -62,10 +55,7 @@ test_that("plot still rejects a value that is neither NA nor a known option", {
   )
 })
 
-# #302: the sampling table was written out at each of the three places that
-# needed it, so a distribution present at one was absent at the others, and an
-# unrecognised name reached fcts[[dist]](...) as NULL and failed with "attempt
-# to apply non-function", naming neither the prior nor the distribution.
+# Sampling and initialisation must recognise the same prior distributions.
 
 test_that("lognormal priors can be sampled and drawn from", {
   ps <- data.frame(
@@ -77,7 +67,6 @@ test_that("lognormal priors can be sampled and drawn from", {
   out <- sample_priors(ps, n_samples = 200, plot = NA)
   expect_setequal(names(out), c("b_top", "b_nec"))
   expect_length(out$b_nec, 200)
-  # a lognormal is strictly positive, and the bounds are respected
   expect_true(all(out$b_nec > 0 & out$b_nec <= 10))
 })
 
@@ -90,4 +79,62 @@ test_that("an unsupported prior distribution is named in the error", {
                "cauchy")
   expect_error(sample_priors(ps, n_samples = 10, plot = NA),
                "gamma, normal, beta, uniform, lognormal")
+})
+
+# brms stores an absent bound as "" in a fitted object's prior.
+
+test_that("a blank bound in a stored prior is read as absent", {
+  stored <- data.frame(
+    prior = "lognormal(0, 1)", class = "b", coef = "", group = "", resp = "",
+    dpar = "", nlpar = "nec", lb = "0.5", ub = "", stringsAsFactors = FALSE
+  )
+  out <- sample_priors(stored, n_samples = 200, plot = NA)
+  expect_length(out$b_nec, 200)
+  expect_true(all(out$b_nec > 0.5))
+})
+
+test_that("a prior with no draw inside its bounds is named in the error", {
+  ps <- data.frame(
+    prior = "normal(0, 1)", class = "b", coef = "", group = "", resp = "",
+    dpar = "", nlpar = "top", lb = "10", ub = "11", stringsAsFactors = FALSE
+  )
+  expect_error(sample_priors(ps, n_samples = 100, plot = NA),
+               "prior on top, normal\\(0, 1\\), fell inside its bounds")
+})
+
+test_that("a single bounded draw is returned as drawn", {
+  # A bound that removes almost none of the prior leaves the draw almost as
+  # the unbounded call makes it; the truncation rescales it slightly.
+  ps <- data.frame(
+    prior = "normal(5, 1)", class = "b", coef = "", group = "", resp = "",
+    dpar = "", nlpar = "top", lb = c("0", NA), ub = NA_character_,
+    stringsAsFactors = FALSE
+  )
+  bounded <- sample_priors(ps[1, ], n_samples = 1, plot = NA)
+  unbounded <- sample_priors(ps[2, ], n_samples = 1, plot = NA)
+  expect_equal(bounded$b_top, unbounded$b_top, tolerance = 1e-5)
+  expect_gt(bounded$b_top, 1)
+})
+
+test_that("a tightly bounded prior returns new draws inside its bounds", {
+  # Resampling the retained draws returns duplicates once few survive the
+  # bounds. Each prior here keeps well under 1% of its mass.
+  ps <- data.frame(
+    prior = c("normal(0, 1)", "gamma(2, 1)", "beta(2, 2)", "lognormal(0, 1)",
+              "uniform(0, 10)", "normal(0, 1)"),
+    class = "b", coef = "", group = "", resp = "", dpar = "",
+    nlpar = c("a", "b", "c", "d", "e", "f"),
+    lb = c("2", "6", "0.9", "5", "4.9", ""),
+    ub = c("2.05", "6.1", "0.95", "5.2", "5.1", "-2.5"),
+    stringsAsFactors = FALSE
+  )
+  out <- sample_priors(ps, n_samples = 500, plot = NA)
+  lb <- as.numeric(ps$lb)
+  ub <- as.numeric(ps$ub)
+  for (j in seq_along(out)) {
+    expect_length(out[[j]], 500)
+    expect_false(anyDuplicated(out[[j]]) > 0, info = names(out)[j])
+    if (!is.na(lb[j])) expect_true(all(out[[j]] >= lb[j]), info = names(out)[j])
+    expect_true(all(out[[j]] <= ub[j]), info = names(out)[j])
+  }
 })

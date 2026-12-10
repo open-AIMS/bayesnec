@@ -9,14 +9,14 @@ mod_groups <- list(nec = c("nec3param", "nec4param", "nechorme",
                    ecx = c("ecx4param", "ecxlin", "ecxexp", "ecxsigm",
                            "ecxwb1", "ecxwb2", "ecxwb1p3", "ecxwb2p3",
                            "ecxll5", "ecxll4", "ecxll3", "ecxhormebc4",
-                           "ecxhormebc5"),
+                           "ecxhormebc5", "ecxflat"),
                    all = c("nec3param", "nec4param", "nechorme", "nechorme4",
                            "necsigm", "neclin", "neclinhorme",
                            "nechormepwr", "nechorme4pwr", "nechormepwr01",
                            "ecxlin", "ecxexp", "ecxsigm", "ecx4param",
                            "ecxwb1", "ecxwb2", "ecxwb1p3", "ecxwb2p3",
                            "ecxll5", "ecxll4", "ecxll3", "ecxhormebc4",
-                           "ecxhormebc5"),
+                           "ecxhormebc5", "ecxflat"),
                    bot_free = c("nec3param", "nechorme", "necsigm", "neclin",
                                 "neclinhorme", "nechormepwr", "ecxlin",
                                 "ecxexp", "ecxsigm", "ecxwb1p3", "ecxwb2p3",
@@ -29,7 +29,7 @@ mod_groups <- list(nec = c("nec3param", "nec4param", "nechorme",
                                "neclin",
                                "ecxlin", "ecxexp", "ecxsigm", "ecx4param",
                                "ecxwb1", "ecxwb2", "ecxwb1p3", "ecxwb2p3",
-                               "ecxll5", "ecxll4", "ecxll3"),
+                               "ecxll5", "ecxll4", "ecxll3", "ecxflat"),
                    hormesis = c("nechorme", "nechorme4", "neclinhorme", 
                                 "nechormepwr", "nechorme4pwr", "nechormepwr01", 
                                 "ecxhormebc4", "ecxhormebc5"))
@@ -273,8 +273,8 @@ bf_ecxwb2p3 <- brms::bf(y ~ 0 + (top - 0) * (1 - exp(-exp(-exp(beta) *
                         ec50 + top + beta ~ 1,
                         nl = TRUE)
 # ecxll5
-bf_ecxll5 <- brms::bf(y ~ bot + (top - bot) / (1 + exp(exp(beta) *
-                        (x - ec50))) ^ exp(f),
+bf_ecxll5 <- brms::bf(y ~ bot + (top - bot) *
+                        exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50)))),
                       bot + top + beta + ec50 + f ~ 1,
                       nl = TRUE)
 # ecxll4
@@ -300,6 +300,29 @@ bf_ecxhormebc4 <- brms::bf(y ~ 0 + (top - 0 + exp(slope) * x) /
                              (1 + exp(exp(beta) * (x - ec50))),
                            top + beta + ec50 + slope ~ 1,
                            nl = TRUE)
+
+################
+# CONSTANT MODEL
+################
+# ecxflat: a mean that does not change with concentration, with `top` as its
+# only curve parameter. It has no step and no nec parameter, so its no-effect
+# estimate is an NSEC. It is in the "all", "ecx" and "decline" groups and no
+# other. It has no bot but belongs in neither bot_free nor zero_bounded,
+# because its mean does not decline.
+#
+# The `0 * atan(x)` term is not decoration. brms builds the model data from the
+# variables the non-linear formula names, and a formula of `top` alone names no
+# predictor, so the fitted object's data would hold no predictor column and
+# every function that reads the predictor back from it -- the prediction grid,
+# the control value, the plots -- would fail. atan() rather than x itself,
+# because the prediction grid can hold an infinite predictor: an x_range
+# reaching 0 under crf(log(x)) puts -Inf at its foot, where 0 * x is NaN and
+# the NSEC search then stopped in quantile(). atan() is finite on the whole
+# extended line, so the product is exactly 0 wherever the predictor is not NaN,
+# and the mean is exactly top.
+bf_ecxflat <- brms::bf(y ~ top + 0 * atan(x),
+                       top ~ 1,
+                       nl = TRUE)
 
 ##################
 #PREDICT FUNCTIONS
@@ -327,7 +350,8 @@ pred_functions <- list(nec3param = pred_nec3param,
                        ecxll4 = pred_ecxll4,
                        ecxll3 = pred_ecxll3,
                        ecxhormebc4 = pred_ecxhormebc4,
-                       ecxhormebc5 = pred_ecxhormebc5)
+                       ecxhormebc5 = pred_ecxhormebc5,
+                       ecxflat = pred_ecxflat)
 
 ####################
 # SAVE INTERNAL DATA
@@ -381,6 +405,8 @@ usethis::use_data(
   bf_ecxhormebc5,
   #ecxhormebc4
   bf_ecxhormebc4,
+  #ecxflat
+  bf_ecxflat,
   pred_functions,
   internal = TRUE, overwrite = TRUE
 )

@@ -3,24 +3,49 @@
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
-#' @param sig_val Probability value to use as the lower quantile to test
-#' significance of the predicted posterior values.
+#' @param sig_val Probability value for the control posterior quantile used as
+#' the NSEC reference. Unless supplied, it is taken from the fitted object;
+#' the default is 0.01 where the object records none.
 #' @param resolution The number of unique x values over which to find NSEC.
 #' The crossing is located by linear interpolation between the two grid values
 #' that bracket it, so precision saturates well below the grid spacing.
-#' Increasing the resolution beyond the default of 200 changed the estimate by
-#' less than 0.01 percent on the fits tested, and increases the run time
-#' roughly in proportion.
-#' @param xform A function to apply to the returned estimated concentration
-#' values.
+#' The default is 500 grid values, matching \pkg{toxval}. A finer grid can
+#' change an interpolated crossing and increases prediction time. With an
+#' inline predictor transformation the grid is even on the fitted scale.
+#' @param xform \code{NULL} or \code{identity} leaves the estimate on
+#' \code{x_scale}. Any other function is applied to the estimate on the
+#' selected scale. With an inline predictor transformation, a function on
+#' the default recorded scale gives a warning; see Details.
+#' @param x_scale \code{"recorded"} (the default) returns the predictor on
+#' its recorded scale. \code{"fitted"} returns it on the scale fitted by
+#' \code{crf()}. The scales differ only where \code{crf()} transforms the
+#' predictor inline.
 #' @param x_range A range of x values over which to consider extracting NSEC.
+#' @param pool How observed group levels are combined. `"none"` returns
+#' per-level estimates. `"mixture"` gives each posterior draw to one level, in
+#' proportion to the levels' observation counts, and keeps it at its position,
+#' so that draw \emph{i} of the mixture comes from posterior iteration
+#' \emph{i}. Separate fits with different numbers of draws are instead each
+#' sampled over their full posterior. `"mean_estimate"` averages the levels'
+#' estimates at each draw, and `"mean_curve"` estimates from their weighted
+#' mean curve. A joint fit defaults to `"none"`; other fits with spanning group
+#' terms default to `"mixture"`.
+#' @param x_control `"own"` reads each level's control recorded at fitting, or
+#' its lowest observed concentration for an older fit or one fitted without
+#' \code{x_control}. `"shared"` reads the lowest control across levels;
+#' a single finite number specifies
+#' the concentration directly. A control below a level's observations
+#' extrapolates its curve, and gives a warning unless it is the control
+#' recorded at fitting. Level controls are recorded in the result's
+#' \code{x_control} attribute.
 #' @param prob_vals A vector indicating the probability values over which to
 #' return the estimated NSEC value. Defaults to 0.5 (median) and 0.025 and
 #' 0.975 (95 percent credible intervals).
 #' @param extrapolate The bound beyond which the estimate is reported as
 #' censored. \code{FALSE}, the default, censors at the ends of the prediction
 #' grid. A single number is an upper limit, and a pair of numbers is a lower
-#' and an upper limit, in that order; the grid is extended to reach them.
+#' and an upper limit, in that order; points are appended while the original
+#' grid points and their spacing are retained.
 #' \code{TRUE} is refused here, because every NSEC is read off a fitted curve.
 #' See the \emph{Extrapolation} section of \code{\link{nsec}}.
 #' @param dpar For a joint two-block fit only (\code{family = "hurdle_gamma"},
@@ -36,52 +61,92 @@
 #' For the count hurdles, \code{"mu"} is converted to the positive-count mean
 #' \code{E[Y | Y > 0]} so it matches the growth component returned by
 #' \code{\link{bnec_hurdle}}.
-#' @param ... Further arguments to pass to class specific methods.
+#' @param ... Further arguments to pass to class specific methods. A method
+#' refuses any argument it does not use.
+#' @param posterior A \code{\link[base]{logical}} value indicating if the full
+#' posterior sample of calculated NSEC values should be returned instead of
+#' just the median and 95 credible intervals.
 #'
 #' @details NSEC is no-effect toxicity metric that estimates the concentration 
-#' at which the modeled mean response is statistically indistinguishable from 
+#' at which the modelled mean response is statistically indistinguishable from
 #' the mean control response. See the detailed derivation in
 #' Fisher and Fox (2023).
+#'
+#' With a fitted group term whose levels span concentrations, the reference
+#' and curve are predicted for each observed level with its group deviations.
+#' Terms whose levels each occur at one concentration are set to zero. The
+#' level of a spanning term observed at only one concentration is excluded from
+#' the estimate, with a message naming it. The default estimate mixes the
+#' remaining observed levels by their observation counts;
+#' \code{pool = "none"} returns them separately. A grouped or joint fit already
+#' separates levels and defaults to \code{pool = "none"}.
+#'
+#' On a \code{\link{bayesnecjointfit}}, each level of the refit is mixed over
+#' its own observed group levels. A group term whose values occur in the data
+#' of more than one level, such as a batch in which two levels were both
+#' tested, is read at the same value for every level at each posterior draw,
+#' as often as their observation counts on that term allow. Terms they do not
+#' share are chosen for each level independently. The levels can therefore be
+#' contrasted draw by draw, as \code{\link{compare_posterior}} does.
 #' 
 #' The reference is the \code{sig_val} quantile of the control posterior,
-#' the control being the predicted mean at the lowest concentration in the
-#' supplied predictor. That holds for every equation, hormetic ones included:
-#' the \code{hormesis_def} argument selected between the control and the
-#' maximum of the predicted curve and has been removed, because a target
-#' below the control is crossed exactly once whatever the curve does above it.
+#' the control being the predicted mean at the control concentration: the
+#' \code{x_control} stated in \code{\link{bnec}}, or else the lowest
+#' concentration in the supplied predictor. That holds for every equation,
+#' hormetic ones included, because a target below the control is crossed
+#' exactly once whatever the curve does above it.
+#' For a hormesis threshold equation, \code{\link{nec}} uses this NSEC as its
+#' no-effect estimate. Its \code{nec} parameter, the concentration at which
+#' the decline term starts, remains available through
+#' \code{\link{curve_params}}.
 #'
-#' The attached \code{ecnsec} attribute is the percent effect at the NSEC,
+#' Where \code{crf()} transforms the predictor inline, as in
+#' \code{crf(log(concentration))}, the curve is searched on a grid even on
+#' the fitted scale. The crossing is interpolated there and returned on the
+#' recorded scale through the inverse. \code{x_scale = "fitted"} returns the
+#' fitted-scale crossing. A supplied \code{xform} is applied to the crossing
+#' after \code{x_scale} selects its scale. On the default recorded scale,
+#' an inline transformation gives a warning naming the inverse already
+#' applied. Pass \code{x_scale = "fitted"} to transform the fitted-scale
+#' crossing. If a transformed range endpoint is infinite, as at
+#' \code{log(0)}, the search keeps the recorded grid because no finite grid
+#' spans the fitted interval.
+#'
+#' The attribute \code{ecnsec_relativeP} is the percent effect at the NSEC,
 #' defined as \code{\link{ecx}} defines it under \code{type = "absolute"}:
-#' the decline from the control towards zero. Up to 2.1.3 it was measured
-#' against the fitted range and computed by three different formulas that
-#' agreed only for a monotonic curve.
+#' the decline from the control towards zero. It is the same quantity returned
+#' by \code{\link{ecnsec}} for the same options. It is zero where the NSEC is
+#' the control concentration, and negative where a draw's control is below
+#' the reference and its NSEC is a later crossing: the response there exceeds
+#' that draw's own control.
 #'
-#' Two consequences follow from the reference being a quantile of the control
-#' posterior. A \code{sig_val} share of the draws have a control at or below the
-#' reference, and each of those reaches it at the control itself, so the control
-#' concentration is that draw's NSEC. Fisher and Fox (2023) report the same
-#' behaviour: the lower credible bound of the NSEC is the lowest concentration
-#' whenever \code{sig_val} is above the quantile the bound is read at, 0.025
-#' under the default \code{prob_vals}. And the crossing is sought at or above the
-#' control, so extending \code{x_range} below the data does not place an estimate
-#' at a concentration lower than any tested.
+#' The reference is a quantile of the control posterior, so some draws start
+#' at or below it. A draw with a later decreasing crossing takes that crossing.
+#' Without one, it takes the control concentration unless its response first
+#' changes away from the effect and later rises above the reference. Such a
+#' draw shows no decreasing effect in the searched range and is censored there.
+#' The crossing is sought at or above the control, so extending \code{x_range}
+#' below the data does not place an estimate below any tested concentration.
 #'
-#' Two limits on that. The value is the lowest \emph{observed} concentration,
-#' where Fisher and Fox (2023) report zero concentration, which they reach by
-#' extrapolating the fitted curve below the data. The two agree where the control
-#' of the design is a true zero and the predictor is untransformed; otherwise the
-#' bound reported here is the control rather than the 0 of their Table 3, and a
-#' transformed predictor returns it on the transformed scale like any other
-#' estimate. And it applies where the prediction grid begins at the control. Where
+#' Two limits on that. The value is the control concentration, which is the
+#' lowest \emph{observed} concentration unless \code{\link{bnec}} was given
+#' \code{x_control}. Fisher and Fox (2023) report zero concentration, which
+#' they reach by extrapolating the fitted curve below the data. The two agree
+#' where the control is 0 and the predictor is untransformed; otherwise the
+#' bound reported here is the control rather than the 0 of their Table 3. And
+#' it applies where the prediction grid begins at the control. Where
 #' \code{x_range} begins at a higher concentration, a draw already at or below
 #' the reference at the first grid point reached it somewhere below the range
 #' asked for, which is not identified within that range: such a draw returns
-#' \code{NA} and is reported with those that never reach the reference.
+#' \code{-Inf} with \code{posterior = TRUE} and is reported as lying at or
+#' below the start of the range.
 #'
 #' Where a draw's curve does not reach the reference at any tested concentration
 #' its NSEC is above the highest concentration in the prediction grid. Such a
-#' draw returns \code{NA} and is excluded from the summary, which is therefore
-#' censored above that concentration, and a warning reports how many draws were
+#' draw returns \code{Inf} with \code{posterior = TRUE}, keeps its rank
+#' in the summary and is given no finite value,
+#' so the summary is censored above that concentration, as the \emph{Capping
+#' and dropping} section describes, and a warning reports how many draws were
 #' affected. Extending \code{x_range} will estimate it, at the price of reading
 #' the curve where there are no data.
 #' 
@@ -110,10 +175,13 @@
 #' the \pkg{brms} distributional parameter. Supplying one where the other is
 #' expected is an error rather than silently ignored.
 #'
-#' @seealso \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
+#' @seealso \code{\link{epx}}, \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
 #'
 #' @return A vector containing the estimated NSEC value, including upper and
-#' lower 95% credible interval bounds.
+#' lower 95% credible interval bounds, or with \code{posterior = TRUE} the
+#' value for each posterior draw. Censored draws are \code{Inf} above the
+#' search range and \code{-Inf} below it; attribute \code{"censored"}
+#' records their bounds and positions.
 #'
 #' @section Capping and dropping:
 #' A draw whose curve does not reach the target anywhere in the prediction
@@ -123,43 +191,42 @@
 #' summary is then censored: the draw keeps its rank and is given no value, so
 #' a reported quantile that falls among such draws is the end of the prediction
 #' range rather than a quantile of the draws that did reach the target.
+#' With \code{posterior = TRUE}, censored draws are returned as \code{Inf}
+#' or \code{-Inf}, so \code{sort()} and \code{quantile()} retain their
+#' positions. Attribute \code{"censored"} records their bounds and ends.
 #' Attribute \code{"censored_summary"} marks which entries those are, and
 #' states how many draws lie beyond each end and where the ends are. A draw
 #' whose curve had already passed the target where the range begins is recorded
 #' at the other end and reported the same way.
 #'
 #' Which quantile estimator is used depends on whether anything is censored.
-#' A posterior with no beyond-range draw is summarised exactly as it was up to
-#' version 2.1.3, with \code{\link[stats]{quantile}}'s default type 7, which
-#' interpolates between two adjacent order statistics. Once any draw is
-#' censored every reported entry becomes an order statistic instead, because a
-#' value interpolated across a draw that has no value would be one the
-#' posterior does not support.
-#' Every entry therefore changes a little when the first draw is censored,
-#' including entries at the other end of the interval. Keeping the uncensored
-#' summary bit-identical to the release was preferred to making the two agree
-#' at the boundary, because every archived analysis is compared against it.
-#'
-#' Up to version 2.1.3 such a draw was deleted and the remaining draws were
-#' summarised as though nothing had been removed, which reported an estimate
-#' lower than the quantity it was labelled as, with an interval narrower than
-#' the posterior supports. See \code{\link{nec}} for the same treatment of a
-#' threshold parameter, where the draw does have a value and the operation is
-#' right-censoring in the ordinary sense.
+#' A posterior with no beyond-range draw is summarised with
+#' \code{\link[stats]{quantile}}'s default type 7, which interpolates between
+#' two adjacent order statistics. Once any draw is censored every reported
+#' entry becomes an order statistic instead, because a value interpolated
+#' across a draw that has no value would be one the posterior does not
+#' support. Every entry therefore changes a little when the first draw is
+#' censored, including entries at the other end of the interval. See
+#' \code{\link{nec}} for the same treatment of a threshold parameter, where
+#' the draw does have a value and the operation is right-censoring in the
+#' ordinary sense.
 #'
 #' @section Extrapolation:
 #' \code{extrapolate} chooses the bound the estimate is censored at, on the
-#' same predictor scale as \code{x_range} and the data, not the scale
-#' \code{crf()} fits on and not the scale \code{xform} displays.
+#' same predictor scale as \code{x_range}, the data and the estimate returned
+#' without \code{xform}, not the scale \code{crf()} fits on.
 #'
 #' \code{TRUE} asks for no bound at either end, and is an error here whatever
 #' the fit is. An NSEC is the concentration at which a fitted curve reaches a
 #' reference, so reading one means evaluating that curve on a grid, and no grid
 #' reaches infinity. Name a finite limit instead.
 #'
-#' A finite limit extends the grid the curve is searched on and then censors
-#' there, so \code{extrapolate} does through a checked argument what
-#' \code{x_range} does through an unchecked one: a limit inside the current
+#' A finite limit appends points to the grid the curve is searched on, at the
+#' grid's own spacing, and then censors there. The points of the unextended
+#' grid are kept, so an estimate inside the data is read off the same points
+#' as without \code{extrapolate}. Widening \code{x_range} to the same limit
+#' instead spreads \code{resolution} points over the wider range, so its grid
+#' is coarser and its estimates can differ slightly. A limit inside the current
 #' range is an error rather than a silent tightening, because it would report
 #' an estimate as censored at a value the fit had no trouble identifying. Use
 #' \code{x_range} to narrow the range.
@@ -174,17 +241,18 @@
 #' so both have to be cleared. \code{\link{nec}} measures against that stored
 #' grid alone, having no \code{x_range} of its own, so the two agree on a fit
 #' whose grid reaches beyond the data and can differ on one whose grid stops
-#' short of it.
+#' short of it. For each observed level of a group term the range is that
+#' level's own, from its control to its highest concentration.
 #'
-#' A lower limit extends the grid but not the search. The reference is a
-#' quantile of the control posterior, so the control is where the search
+#' A lower limit below the control does not extend the search. The reference
+#' is a quantile of the control posterior, so the control is where the search
 #' begins, and a draw already past the reference there has no identifiable
 #' crossing at any lower concentration. Such a limit is accepted, and a message
-#' states that the estimate stays censored at the control.
+#' states that the search begins at the control.
 #'
 #' @references
 #' Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
+#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019--2028.
 #' doi: 10.1002/etc.5610.
 #'
 #' @examples
@@ -196,14 +264,14 @@
 #' }
 #'
 #' @export
-# dpar sits after `...` for the same reason as in ecx(): it matches the methods,
-# and naming it here is what puts it in \usage. Methods that have no use for it
-# (nsec.drc, nsec.brmsfit) absorb it through their own `...`.
-nsec <- function(object, sig_val = 0.01, resolution = 200,
+# posterior and dpar follow `...` to match the methods and appear in \usage.
+nsec <- function(object, sig_val = NULL, resolution = 500,
                  x_range = NA,
-                 xform = identity, prob_vals = c(0.5, 0.025, 0.975),
+                 xform = NULL,
+                 x_scale = c("recorded", "fitted"), prob_vals = c(0.5, 0.025, 0.975),
                  extrapolate = FALSE, ...,
-                 dpar = NULL) {
+                 posterior = FALSE, dpar = NULL, pool = NULL,
+                 x_control = "own") {
   UseMethod("nsec")
 }
 
@@ -219,107 +287,126 @@ nsec <- function(object, sig_val = 0.01, resolution = 200,
 #' 
 #' @importFrom stats quantile
 #' @importFrom brms as_draws_df posterior_epred
-#' @importFrom chk chk_logical chk_numeric
+#' @importFrom chk chk_flag
 #' 
 #' @noRd
 #'
 #' @export
-nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 200,
+nsec.bayesnecfit <- function(object, sig_val = NULL, resolution = 500,
                              x_range = NA,
-                             xform = identity, prob_vals = c(0.5, 0.025, 0.975),
+                             xform = NULL,
+                             x_scale = c("recorded", "fitted"),
+                             prob_vals = c(0.5, 0.025, 0.975),
                              extrapolate = FALSE, ...,
-                             posterior = FALSE, dpar = NULL) {
+                             posterior = FALSE, dpar = NULL, pool = NULL,
+                             x_control = "own") {
   check_component_arg(list(...), object)
   check_removed_args(list(...))
-  chk_numeric(sig_val)
-  chk_numeric(resolution)
-  chk_logical(posterior)
-  if (length(sig_val)>1) {
-    stop("You may only pass one sig_val")  
-  }
-  if(!inherits(xform, "function")) { 
-    stop("xform must be a function.")}  
+  check_nsec_no_type(list(...))
+  check_unused_dots(list(...), "nsec")
+  sig_val <- recorded_expand_args(list(object), sig_val = sig_val)$sig_val
+  check_sig_val(sig_val)
+  check_resolution(resolution)
+  chk_flag(posterior)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
   if (length(prob_vals) < 3 | prob_vals[1] < prob_vals[2] |
       prob_vals[1] > prob_vals[3] | prob_vals[2] > prob_vals[3]) {
     stop("prob_vals must include central, lower and upper quantiles,",
          " in that order.")
   }
-  # extrapolate resolves into x_range, because the grid is the only thing an
-  # NSEC can be extended over: the estimate is read off a curve and the curve
-  # is read off the grid. What extrapolate adds over x_range is the refusal to
-  # narrow and the refusal of an infinite limit, both of which a bare x_range
-  # accepts silently.
-  lims <- extrapolate_limits(extrapolate,
-                             searched_or_stored_bounds(object, x_range),
-                             "NSEC")
-  if (!is.null(lims)) {
-    report_curve_read_lower_limit(object, lims)
-    x_range <- c(lims$lower, lims$upper)
+  if (!is.null(pool)) validate_pool(pool, "nsec")
+  if (is.null(object$observed_group)) {
+    level_spec <- observed_level_spec(object)
+    if (!is.null(level_spec)) {
+      return(estimate_observed_levels(
+        object, level_spec, "nsec",
+        function(level, control_value, range_override) {
+          nsec(level, sig_val = sig_val, resolution = resolution,
+               x_range = range_override, xform = xform, x_scale = x_scale,
+               prob_vals = prob_vals, extrapolate = extrapolate,
+               posterior = TRUE, dpar = dpar, pool = "none",
+               x_control = control_value)
+        },
+        pool, posterior, prob_vals, x_control, x_range,
+        curve_args = list(sig_val = sig_val, resolution = resolution,
+                          xform = xform, x_scale = x_scale, prob_vals = prob_vals,
+                          dpar = dpar, extrapolate = extrapolate)
+      ))
+    }
   }
-  newdata_list <- newdata_eval(
-    object, resolution = resolution, x_range = x_range
-  )
-  # dpar selects one block of a two-block (hurdle / zero-inflated) fit, exactly
-  # as in ecx(). The default (NULL) leaves the behaviour posterior_epred always
-  # gave: the positive-part mean times (1 - hu) for such a family, the single
-  # mean curve otherwise. The zero-probability block is inverted to survival
-  # first, so that the NSEC is
-  # read off a declining curve and "decline from control" keeps its usual
-  # meaning.
-  epred_fun <- function(nd) joint_hurdle_epred(object, nd, dpar)
-  p_samples <- epred_fun(newdata_list$newdata)
+  prepared <- if (is.null(object$batched_prediction)) {
+    prepare_estimator_curve(object, "nsec", resolution, x_range, x_control,
+                            extrapolate)
+  } else {
+    object$batched_prediction$prepared
+  }
+  control_reading <- prepared$control_reading
+  newdata_list <- prepared$newdata_list
+  # dpar selects one block of a two-block fit, as in ecx(). NULL gives the
+  # positive-part mean times (1 - hu) for a two-block family, and the mean
+  # curve otherwise. The zero-probability block is inverted to survival first,
+  # so that the NSEC is read off a declining curve.
+  prediction <- if (is.null(object$batched_prediction)) {
+    curve_control_prediction(
+      object, newdata_list$newdata, dpar,
+      if (is.null(object$re_formula)) NA else object$re_formula,
+      control_reading$value
+    )
+  } else {
+    object$batched_prediction$prediction
+  }
+  p_samples <- prediction$curve
   x_vec <- newdata_list$x_vec
-  # The control posterior is read at the lowest observed concentration rather
-  # than at the first column of the grid, so that supplying x_range does not
-  # change the reference and therefore the estimate. See D15 ruling 2.
-  control <- control_posterior(object, newdata_list$newdata, epred_fun)
+  axis <- if (!is.null(inline_x_transform(object))) {
+    inline_curve_axis(object, x_vec, xform)
+  }
+  if (!is.null(axis)) x_vec <- axis$x
+  # Read the control at the control concentration, not the first grid column,
+  # so that x_range does not change the reference.
+  control <- prediction$control
   reference <- quantile(control, sig_val)
-  # ecnsec is the percent effect at the NSEC, defined exactly as ecx defines
-  # it and defaulting to the same reference: the decline from the control to
-  # zero. The three formulas this replaces measured the decline against the
-  # fitted range instead, and disagreed with each other. See toxval#49 and
-  # D15 ruling 5.
-  ecnsecP <- as.numeric((control - reference) / control * 100)
-  ecnsec <- quantile(ecnsecP, probs = prob_vals, na.rm = TRUE)
-  # The hormesis branch that stood here switched the reference to the maximum
-  # of the predicted curve when hormesis_def was "max". The control is now
-  # always the reference, so the branch selects nothing and hormesis_def has
-  # been removed. See D15 rulings 1 and 4.
-  x_control <- control_x(object)
-  nsec_out <- nsec_from_posterior(p_samples, reference, x_vec, x_control,
+  # The control is the reference whether or not the curve shows hormesis.
+  control_axis <- if (is.null(axis)) control_reading$value else
+    axis$at(control_reading$value)
+  nsec_out <- nsec_from_posterior(p_samples, reference, x_vec,
+                                  control_axis,
                                   control)
-  # The two classes of draw that return NA are opposite statements about where
-  # the estimate is, and one message for both would say of each the thing that
-  # is true of the other. Counted before sub_x_transformation(), which returns a
-  # bare value.
+  at_control <- attr(nsec_out, "at_control")
+  ecnsecP <- as.numeric((control - reference) / control * 100)
+  ecnsecP[at_control] <- 0
+  ecnsec <- quantile(ecnsecP, probs = prob_vals, na.rm = TRUE)
+  # Draws above and below the range return NA for opposite reasons, so each
+  # class has its own warning. Count them before the transformations below,
+  # which need not keep the attributes.
   below <- attr(nsec_out, "below_range")
   n_below <- sum(below)
   searched_from <- attr(nsec_out, "x_searched_from")
   above <- is.na(nsec_out) & !below
   n_above <- sum(above)
-  nsec_out <- sub_x_transformation(nsec_out, object$bayesnecformula)
-  # The record is built here rather than read off the fit, because nsec() works
-  # on a grid the caller may have changed through x_range. Its lower bound is
-  # the point the search started from, which is what a below-range draw is
-  # known to lie beneath, and not min(x_vec): the two differ wherever the grid
-  # reaches below the control. It is built on the recorded scale, the scale the
-  # search ran on, and remapped onto the fitted scale, which swaps the two ends
-  # under a decreasing crf(). See the same construction in ecx.bayesnecfit.
-  cens <- xform_censoring(
-    censoring_record(max(x_vec), searched_from, above, below),
-    function(value) sub_x_transformation(value, object$bayesnecformula)
-  )
-  # xform reaches the censoring bounds as well as the estimates, and the
-  # warnings follow both, so that a bound is on the scale the caller reads the
-  # estimate on. See the same reordering in ecx.bayesnecfit.
-  if (inherits(xform, "function")) {
-    nsec_out <- xform(nsec_out)
-    cens <- xform_censoring(cens, xform)
+  # Build the censoring record here, since x_range may differ from the fit's
+  # grid. Its lower bound is where the search started, not min(x_vec): they
+  # differ wherever the grid reaches below the control. It is built on the
+  # recorded scale and remapped, which swaps the ends under a decreasing crf().
+  cens <- censoring_record(max(x_vec), searched_from, above, below)
+  if (!is.null(axis)) {
+    nsec_out <- map_draws(nsec_out, axis$map, cens, "NSEC")
+    if (is.null(xform)) nsec_out[at_control] <- control_reading$value
+    cens <- xform_censoring(cens, axis$map)
+  } else if (!returns_recorded(object, xform)) {
+    to_fitted <- function(value) {
+      sub_x_transformation(value, object$bayesnecformula)
+    }
+    nsec_out <- to_fitted(nsec_out)
+    cens <- xform_censoring(cens, to_fitted)
+    # Apply xform to the censoring bounds as well, so that the warnings report
+    # them on the caller's scale.
+    if (!is.null(xform)) {
+      nsec_out <- xform(nsec_out)
+      cens <- xform_censoring(cens, xform)
+    }
   }
-  # The end each class is named at comes from the record's own flag rather than
-  # from a local variable, so that a decreasing crf() or xform reports each set
-  # of draws at the end of the reported scale they actually lie beyond, and does
-  # so where draws sit at both ends at once.
+  # Take each end from the record's own flag, so that a decreasing crf() or
+  # xform names the end each set of draws actually lies beyond.
   if (n_above > 0) {
     warning("The ", object$model, " curve does not fall below the control's ",
             sig_val, " quantile anywhere in the predictor range for ",
@@ -336,12 +423,11 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 200,
             " draws. The NSEC is censored at ", below_at,
             ", which this x_range does not cover.", call. = FALSE)
   }
-  # sub_x_transformation() returns the vector with its attributes, so the three
-  # nsec_from_posterior() left for the warnings would otherwise reach the caller,
-  # and only on this class: the bayesmanecfit path subsets by draw index and
-  # drops them. The censoring record replaces them and is meant to travel.
+  # Drop the attributes nsec_from_posterior() left for the warnings, which the
+  # transformation keeps. The censoring record replaces them.
   attr(nsec_out, "n_below_range") <- NULL
   attr(nsec_out, "below_range") <- NULL
+  attr(nsec_out, "at_control") <- NULL
   attr(nsec_out, "x_searched_from") <- NULL
   attr(nsec_out, "censored") <- cens
   nsec_estimate <- summarise_censored(unlist(nsec_out), prob_vals, cens)
@@ -357,7 +443,7 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 200,
   if (!posterior) {
     nsec_estimate
   } else {
-    nsec_out
+    censored_infinite(nsec_out)
   }
 }
 
@@ -376,66 +462,75 @@ nsec.bayesnecfit <- function(object, sig_val = 0.01, resolution = 200,
 #' @noRd
 #'
 #' @export
-nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 200,
+nsec.bayesmanecfit <- function(object, sig_val = NULL, resolution = 500,
                                x_range = NA,
-                               xform = identity, prob_vals = c(0.5, 0.025, 0.975),
+                               xform = NULL,
+                               x_scale = c("recorded", "fitted"),
+                               prob_vals = c(0.5, 0.025, 0.975),
                                extrapolate = FALSE, ...,
-                               posterior = FALSE, dpar = NULL) {
+                               posterior = FALSE, dpar = NULL, pool = NULL,
+                               x_control = "own") {
   check_component_arg(list(...), object)
   check_removed_args(list(...))
-  if (length(sig_val)>1) {
-    stop("You may only pass one sig_val")
+  check_nsec_no_type(list(...))
+  check_unused_dots(list(...), "nsec")
+  sig_val <- recorded_expand_args(list(object), sig_val = sig_val)$sig_val
+  check_sig_val(sig_val)
+  check_resolution(resolution)
+  chk_flag(posterior)
+  xform <- resolve_estimator_xform(object, xform, x_scale)
+  if (!is.null(pool)) validate_pool(pool, "nsec")
+  x_control <- model_set_control(object, x_control)
+  first <- object$mod_fits[[1]]
+  finish <- model_set_control_recorder(first, x_control)
+  if (identical(pool, "none") &&
+      !is.null(observed_level_spec(first))) {
+    return(finish(model_set_level_estimates(
+      object, "nsec",
+      function(f) nsec(f, sig_val = sig_val, resolution = resolution,
+                       x_range = x_range, xform = xform, x_scale = x_scale,
+                       prob_vals = prob_vals, extrapolate = extrapolate,
+                       posterior = TRUE, dpar = dpar, pool = "none",
+                       x_control = x_control),
+      posterior, prob_vals
+    )))
   }
-  # Resolved once for the set and passed down as x_range, so that every
-  # component is searched over one grid. Resolving it again inside each
-  # component call would measure each limit against that component's own
-  # range.
-  lims <- extrapolate_limits(extrapolate,
-                             searched_or_stored_bounds(object, x_range),
-                             "NSEC")
-  if (!is.null(lims)) {
-    report_curve_read_lower_limit(object, lims)
-    x_range <- c(lims$lower, lims$upper)
-  }
+  # Refuse a bad limit once for the set. Each equation reads the limit as
+  # given, and once_level_note() below prints its lower-limit message once.
+  curve_extrapolate_limits(extrapolate, object, x_range, x_control, "NSEC")
   sample_size <- object$sample_size
-  # The same weighted index every other quantity on this object uses, rather
-  # than a fresh unseeded sample() here. Two things follow. The model-averaged
-  # NSEC stops moving between calls -- and it was the lower bound, the end a
-  # protective concentration is read off, that moved most. And the NSEC and its
-  # ecnsec are drawn with one index instead of two independent ones, so a pair
-  # is now the same posterior draw of the same model rather than two unrelated
-  # ones. Which draws are kept is unchanged in kind, and each NSEC is still read
-  # off its own model's curve exactly as before, so this settles nothing about
-  # what those curves are anchored to (#19). See #216.
+  # Use the weighted draw index the rest of the object uses, not a fresh
+  # sample(): the estimate is then the same on every call, and each NSEC and
+  # its ecnsec come from the same draw.
   draw_index <- pull_draw_index(object, names(object$mod_fits), sample_size)
-  # A closure rather than positional dispatch through sapply(), for the reason
-  # given in ecx.bayesmanecfit: the previous form silently dropped any argument
-  # not named in the positional list, dpar included.
+  # A closure passes every argument by name. Positional dispatch through
+  # sapply() would drop any argument it did not list, dpar included.
   sample_nsec <- function(x) {
     mod <- names(object$mod_fits)[x]
-    target <- suppressMessages(pull_out(object, model = mod))
+    target <- pull_equation(object, mod)
     out <- nsec(target, sig_val = sig_val, resolution = resolution,
-                x_range = x_range, xform = xform, prob_vals = prob_vals,
-                posterior = TRUE, dpar = dpar)
+                x_range = x_range, xform = xform, x_scale = x_scale, prob_vals = prob_vals,
+                extrapolate = extrapolate,
+                posterior = TRUE, dpar = dpar, pool = pool,
+                x_control = x_control)
     idx <- draw_index[[mod]]
     sample_out <- out[idx]
     attr(sample_out, "ecnsec_relativeP") <-
       attributes(out)$ecnsec_relativeP[idx]
-    # Subsetting drops the record, so the share of it that belongs to these
-    # draws is rebuilt here. Without this a single fit and the
-    # one-model average of it would report the same quantity two different
-    # ways, and pull_out() would change a number without changing a model.
+    # Subsetting drops the censoring record, so rebuild it for these draws.
+    # Otherwise a fit and its one-equation average would report differently.
     attr(sample_out, "censored") <-
       subset_censoring(attr(out, "censored"), idx)
     sample_out
   }
-  to_iter <- seq_len(length(object$success_models))
-  nsec_out <- lapply(to_iter, sample_nsec)
+  to_iter <- unname(which(lengths(draw_index[names(object$mod_fits)]) > 0L))
+  nsec_out <- once_level_note(lapply(to_iter, sample_nsec))
   ecnsecP <- unlist(lapply(nsec_out, 
                     FUN = function(p){attributes(p)$ecnsec_relativeP}))
   ecnsec <- quantile(ecnsecP, probs = prob_vals, na.rm = TRUE)
   cens <- concat_censoring(lapply(nsec_out, attr, "censored"),
-                           vapply(nsec_out, length, integer(1)))
+                           vapply(nsec_out, length, integer(1)),
+                           unlist(lapply(nsec_out, as.numeric)))
   nsec_out <- unlist(lapply(nsec_out, as.numeric))
   attr(nsec_out, "censored") <- cens
   nsec_estimate <- summarise_censored(nsec_out, prob_vals, cens)
@@ -449,292 +544,8 @@ nsec.bayesmanecfit <- function(object, sig_val = 0.01, resolution = 200,
   attr(nsec_estimate, "ecnsec_relativeP") <- ecnsec
   attr(nsec_out, "ecnsec_relativeP") <-  ecnsecP
   if (!posterior) {
-    nsec_estimate
+    finish(nsec_estimate)
   } else {
-    nsec_out
+    finish(censored_infinite(nsec_out))
   }
-}
-
-#' @inheritParams nsec
-#'
-#' @param object An object of class \code{\link{brmsfit}} returned by
-#' \code{\link{brms}}.
-#' @param posterior A \code{\link[base]{logical}} value indicating if the full
-#' posterior sample of calculated NSEC values should be returned instead of
-#' just the median and 95 credible intervals.
-#' @param x_var A character indicating the name of the predictor (x) data in object
-#' @param group_var A character indicating the name of the grouping variable in object
-#' @param by_group A logical indicating if nsec values should be returned for 
-#' each level in group_var, or marginalised across all groups.
-#' @param horme Logical indicating if hormesis is evident.
-#' 
-#' @importFrom stats quantile
-#' @importFrom dplyr bind_cols
-#' @importFrom brms as_draws_df posterior_epred
-#' @importFrom chk chk_logical chk_numeric
-#' 
-#' @noRd
-#'
-#' @export
-nsec.brmsfit <- function(object, sig_val = 0.01, resolution = 200,    
-                         x_range = NA,
-                         xform = identity, prob_vals = c(0.5, 0.025, 0.975),
-                         extrapolate = FALSE, ..., 
-                         posterior = FALSE,
-                         x_var, 
-                         group_var = NA, 
-                         by_group = FALSE,
-                         horme = FALSE){
-  chk_numeric(sig_val)
-  chk_numeric(resolution)
-  chk_logical(posterior)
-  if (length(sig_val)>1) {
-    stop("You may only pass one sig_val")  
-  }
-  if(!inherits(xform, "function")) { 
-    stop("xform must be a function.")}  
-  if (length(prob_vals) < 3 | prob_vals[1] < prob_vals[2] |
-      prob_vals[1] > prob_vals[3] | prob_vals[2] > prob_vals[3]) {
-    stop("prob_vals must include central, lower and upper quantiles,",
-         " in that order.")
-  }
-  if (missing(x_var)) {
-    stop("x_var must be supplied for a brmsfit object.")    
-  }  
-  check_no_extrapolate(extrapolate, "brmsfit")
-  if (by_group & is.na(group_var)){
-    stop("You must specify a group_by variable if you want values returned by groups.")
-  }
-  
-  col_names <- colnames(object$data)
-  if(max(grepl(x_var, col_names))==0) {
-    stop("Your suplied x_var is not contained in the object data.frame")
-  }
-  if(!is.na(group_var)){
-    if(max(grepl(group_var, col_names))==0) {
-      stop("Your suplied group_var is not contained in the object data.frame")
-    }     
-  }
- 
-  if(is.na(x_range)){
-    x_range = range(object$data[x_var])
-  }
-  x_vec <- seq(min(x_range), max(x_range), length=resolution)
-
-  if(is.na(group_var)){
-    pred_dat <- data.frame(x_vec)
-    names(pred_dat) <- x_var
-    
-    p_samples <- try(posterior_epred(object, newdata = pred_dat, re_formula = NA),
-                     silent = TRUE)
-    if (class(p_samples)[1] == "try-error"){
-      stop(paste(attributes(p_samples)$condition, "Do you need to specify a group_var variable?", sep=""))
-    }
-    control <- p_samples[, 1]
-    reference <- quantile(control, sig_val)
-    ecnsecP <- as.numeric((control - reference) / control * 100)
-    ecnsec <- quantile(ecnsecP, probs = prob_vals, na.rm = TRUE)
-    nsec_out <- nsec_from_posterior(p_samples, reference, x_vec, min(x_vec),
-                                    control)
-
-  } else {
-    groups <-  unlist(unique(object$data[group_var]))
-    out_vals <- lapply(groups, FUN = function(g){
-      dat_list <- list(x_vec, g) 
-      names(dat_list) <- c(x_var, group_var)
-      pred_dat <- expand.grid(dat_list)
-      
-      p_samples <- posterior_epred(object, newdata = pred_dat, re_formula = NA)
-      control <- p_samples[, 1]
-      reference <- quantile(control, sig_val)
-      ecnsecP <- as.numeric((control - reference) / control * 100)
-      ecnsec <- quantile(ecnsecP, probs = prob_vals, na.rm = TRUE)
-      nsec_out <- nsec_from_posterior(p_samples, reference, x_vec, min(x_vec),
-                                      control)
-      nsec_out <- unlist(nsec_out)
-      attr(nsec_out, "ecnsec_relativeP") <- ecnsec
-      nsec_out
-    })
-    ecnsec <- lapply(out_vals, 
-                     FUN = function(p){attributes(p)$ecnsec_relativeP})
-    names(ecnsec) <- groups
-  }
-  
-  if(by_group & posterior & !is.na(group_var)){
-    names(out_vals) <- groups
-    out_vals <- out_vals |> bind_cols() |> 
-      pivot_longer(everything(), names_to = group_var, values_to = "NSEC")
-    attr(out_vals, "ecnsec_relativeP") <- ecnsec
-  }
-  
-  if(by_group & !posterior & !is.na(group_var)){   
-    names(out_vals) <- groups
-    out_vals <- lapply(out_vals, quantile, probs = prob_vals) |> 
-      bind_rows(.id = group_var)
-    names(out_vals) <- clean_names(out_vals)
-    attr(out_vals, "ecnsec_relativeP") <- ecnsec
-  }
-  
-  if(!by_group & posterior & !is.na(group_var)){
-    out_vals <- as.numeric((unlist(out_vals)))
-    attr(out_vals, "ecnsec_relativeP") <- ecnsec
-  }
-  
-  if(!by_group & !posterior & !is.na(group_var)){   
-    out_vals <- quantile(unlist(out_vals), probs = prob_vals)
-    names(out_vals) <- clean_names(out_vals)
-    attr(out_vals, "ecnsec_relativeP") <- ecnsec
-  }
-  
-  if(posterior & is.na(group_var)){ 
-    out_vals <- unlist(nsec_out)
-    # below_range is the per-draw vector nsec_from_posterior() adds for the
-    # censoring record. This method builds no record -- it has no
-    # bayesnecformula to take a bound from, and it summarises with quantile()
-    # and no na.rm, so a beyond-range draw raises an error here rather than
-    # being deleted in silence -- so the vector it would otherwise return is
-    # dropped. The n_below_range and x_searched_from this method has always
-    # returned are left alone: they are not this branch's to change.
-    attr(out_vals, "below_range") <- NULL
-    attr(out_vals, "ecnsec_relativeP") <- ecnsecP
-  }
-  
-  if(!posterior & is.na(group_var)){   
-    
-    out_vals <- quantile(unlist(nsec_out), probs = prob_vals)
-    attr(out_vals, "ecnsec_relativeP") <- ecnsec
-    names(out_vals) <- clean_names(out_vals)
-  }
-  
-  attr(out_vals, "resolution") <- resolution
-  attr(out_vals, "sig_val") <- sig_val
-  attr(out_vals, "toxicity_estimate") <- "nsec"
-
-  return(out_vals)
-}
-
-#' @inheritParams nsec
-#'
-#' @param object An object of class \code{\link{drc}} returned by
-#' \code{\link{drc}}.
-#' @param x_var A character indicating the name of the predictor (x) data in object
-#' each level in group_var, or marginalised across all groups.
-#' @param horme Logical indicating if hormesis is evident. Not currently implemented.
-#' @param curveid A character indicating the name of the grouping variable in object
-#' 
-#' @importFrom chk chk_logical chk_numeric
-#' 
-#' @noRd
-#'
-#' @export
-nsec.drc <- function(object, sig_val = 0.01, resolution = 200,
-                     x_range = NA,
-                     xform = identity, prob_vals = c(0.5, 0.025, 0.975),
-                     extrapolate = FALSE, ...,
-                     x_var,
-                     horme = FALSE,
-                     curveid = NA) {
-  check_no_extrapolate(extrapolate, "drc")
-  chk_numeric(sig_val)
-  chk_numeric(resolution)
-  
-  if (length(sig_val)>1) {
-    stop("You may only pass one sig_val")  
-  }
-  if(!inherits(xform, "function")) { 
-    stop("xform must be a function.")}  
-  if (length(prob_vals) < 3 | prob_vals[1] < prob_vals[2] |
-      prob_vals[1] > prob_vals[3] | prob_vals[2] > prob_vals[3]) {
-    stop("prob_vals must include central, lower and upper quantiles,",
-         " in that order.")
-  }
-
-  if(is.na(x_range)){
-    x_range = range(object$data[x_var])
-  }
-  x_vec <- seq(min(x_range), max(x_range), length=resolution)
-  
-  if(is.na(curveid)){
-    pred_dat <- data.frame(x_vec)
-    names(pred_dat) <- x_var
-  
-    p_samples <- suppressWarnings(predict(object, newdata = pred_dat,
-                      interval = "confidence", level = prob_vals[3]-prob_vals[2]))
-    # check curve goes down
-    if (p_samples[1, "Prediction"]<p_samples[2, "Prediction"]){
-      stop("nsec can currently only be estimated for curves that represent an overall decreasing function")
-    }
-      
-    # calculate the reference level
-    ref_dat <- data.frame(min(x_vec))
-    colnames(ref_dat) <- colnames(x_vec)
-    reference <- suppressWarnings(predict(object, newdata = ref_dat,
-                         interval = "confidence" , 
-                         level = 1-(sig_val*2))["Lower"])
-    control <- p_samples[1, "Prediction"]
-    ecnsec <- as.numeric((control - reference) / control * 100)
-    # p_samples holds the fitted curve and its two confidence limits rather than
-    # posterior draws, and the reference is the control's lower limit at
-    # level = 1 - 2 * sig_val while the curves are drawn at
-    # prob_vals[3] - prob_vals[2]. The lower curve therefore begins at or below
-    # the reference for any sig_val at or above half the excluded probability --
-    # 0.025 under the default prob_vals -- and returned NA for those. The
-    # crossing of a curve that begins on the reference is the control, which is
-    # what x_start supplies. drc is not a dependency of this package, so no test
-    # covers this method; the interval this construction builds is not from
-    # Fisher and Fox (2023), whose frequentist NSEC is the fitted-mean crossing
-    # alone. See #325.
-    nsec_out <- apply(p_samples, 2, function(col) {
-      crossing_x(col, reference, x_vec, x_start = min(x_vec))
-    })
-    if (inherits(xform, "function")) {
-      xform(nsec_out)
-    } 
-    out_vals <- as.numeric(unlist(nsec_out))
-    attr(out_vals, "ecnsec_relativeP") <- ecnsec
-  } else {
-    groups <-  unlist(unique(object$data[, 4]))
-    out_vals <- lapply(groups, FUN = function(g){
-      dat_list <- list(x_vec, g) 
-      names(dat_list) <- c(x_var, curveid)
-      pred_dat <- expand.grid(dat_list)
-
-      p_samples <- suppressWarnings(predict(object, newdata = pred_dat,
-                                            interval = "confidence", level = prob_vals[3]-prob_vals[2]))
-      # check curve goes down
-      if (p_samples[1, "Prediction"]<p_samples[2, "Prediction"]){
-        stop("nsec can currently only be estimated for curves that represent an overall decreasing function")
-      }
-      
-      # calculate the reference level
-      ref_dat <- data.frame(min(x_vec))
-      colnames(ref_dat) <- colnames(x_vec)
-      reference <- suppressWarnings(predict(object, newdata = ref_dat,
-                                            interval = "confidence" , 
-                                            level = 1-(sig_val*2))["Lower"])
-      control <- p_samples[1, "Prediction"]
-      ecnsec <- as.numeric((control - reference) / control * 100)
-      # x_start as in the branch above, for the same reason.
-      nsec_out <- apply(p_samples, 2, function(col) {
-        crossing_x(col, reference, x_vec, x_start = min(x_vec))
-      })
-
-      if (inherits(xform, "function")) {
-        nsec_out <- xform(nsec_out)
-      }
-      attr(nsec_out, "ecnsec_relativeP") <- ecnsec
-      nsec_out
-    })  
-    names(out_vals) <- groups
-    ecnsec <- do.call("rbind", lapply(out_vals, FUN = function(x){attributes(x)$ecnsec_relativeP}))
-    out_vals <- do.call("rbind", out_vals) 
-    attr(out_vals, "ecnsec_relativeP") <- ecnsec
-  }
-
-  nsec_estimate <- out_vals
-  attr(nsec_estimate, "resolution") <- resolution
-  attr(nsec_estimate, "sig_val") <- sig_val
-  attr(nsec_estimate, "toxicity_estimate") <- "nsec"
-  nsec_estimate
-  
 }

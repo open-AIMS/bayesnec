@@ -3,17 +3,22 @@
 Measurements for [#39](https://github.com/open-AIMS/bayesnec/issues/39)
 (*Improve speed and precision of ecx and nsec functions using uniroot.all*),
 with a bearing on [#166](https://github.com/open-AIMS/bayesnec/issues/166).
-Nothing here has been implemented; this is evidence for that issue.
+
+The defect is fixed. PR #281 locates every `ecx()`, `nsec()` and `ecnsec()`
+crossing by linear interpolation between the bracketing grid values, in
+`crossing_x()` (`R/ecx.R`), and PR #292 then lowered the default `resolution`
+to 200. The default is 500 on `predev` at `2a9e6162`. #39 closed on 2026-09-08. The measurements below were made before the
+fix, and the functions and line numbers they name no longer exist.
 
 ## The short version
 
-The zero-crossing treatment reached `nsec` but not `ecx`.
+Before PR #281, the zero-crossing treatment reached `nsec` but not `ecx`.
 
 * `nsec_fct()` (`R/nsec.R:258`) locates the crossing with
   `modelbased::zero_crossings()` and linearly interpolates between the
   bracketing grid points. NSEC is therefore insensitive to `resolution`.
 * `ecx_x_absolute()`, `ecx_x_relative()` and `ecx_x_direct()`
-  (`R/ecx.R:321` onward) still take `x_vec[min_abs(y - ecx_y)]` — the nearest
+  (`R/ecx.R:321` onward) took `x_vec[min_abs(y - ecx_y)]` — the nearest
   point on the grid, no interpolation. ECx is therefore resolution-dependent
   and does not converge cleanly.
 
@@ -73,8 +78,10 @@ is the dominant term in the memory these functions use.
   `uniroot.all` and that the second root is usually the wanted one. `nsec_fct`
   carries the same exposure today.
 * Relatedly, the hormesis `modify_posterior()` block in `ecx.bayesnecfit()` is
-  commented out (`R/ecx.R:165-169`), so hormesis handling in `ecx` is currently
-  inert whatever is done about interpolation.
+  commented out (`R/ecx.R:165-169`), so hormesis handling in `ecx` was inert
+  whatever was done about interpolation. PR #281 removed the block and
+  `hormesis_def`: every ECx is now measured from the control, and a target below
+  the control is crossed once, past the rising limb of a hormetic curve.
 * All three `ecx_x_*` variants need the same treatment, and the no-crossing
   fallback must keep returning `max(x_vec)`.
 * **#166 bounds what interpolation can achieve.** `zero_crossings()` finds

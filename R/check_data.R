@@ -1,19 +1,10 @@
-#' on_rational_grid
+#' Whether every value is k / n for one integer n up to max_n
 #'
-#' Are all values expressible as k / n for a single small integer n?
-#'
-#' Genuine proportion data derived from counts (survival, fertilisation,
-#' bleaching scores) lies on such a grid; a continuous response divided by a
-#' continuous maximum does not. This is the discriminator that makes the
-#' divided-by-maximum check usable: without it the check fires on up to 38% of
-#' simulated genuine count proportions, purely because one replicate happened
-#' to record every individual as alive. With it the false positive rate is zero
-#' in both the simulation and the real-data sweep (see
-#' notes/normalisation_detection.md).
-#'
-#' The cost is that a count proportion that really was divided by its own
-#' maximum stays on a rational grid and is therefore missed. That is the safe
-#' direction to fail for a diagnostic message.
+#' Proportions derived from counts lie on such a grid, and a continuous
+#' response divided by a continuous maximum does not.
+#' \code{check_normalisation()} uses it so that a count proportion with every
+#' individual alive in one replicate is not reported as divided by its
+#' maximum. A count proportion that was divided by its maximum is missed.
 #'
 #' @noRd
 on_rational_grid <- function(y, max_n = 100, tol = 1e-8) {
@@ -31,21 +22,13 @@ on_rational_grid <- function(y, max_n = 100, tol = 1e-8) {
 
 #' check_normalisation
 #'
-#' Detect a response that has been normalised to a quantity estimated from the
-#' dataset being analysed, and say why that is a problem.
+#' Report a response normalised to a quantity estimated from the same data:
+#' divided by the observed maximum, which leaves a maximum of exactly 1 at one
+#' observation, or by the control mean, which leaves a mean of exactly 1 at the
+#' lowest predictor value.
 #'
-#' Two practices leave an exact arithmetic trace:
-#'
-#' A. divided by the observed maximum -- the maximum is exactly 1 and exactly
-#'    one observation attains it, because \code{v / max(v)} is exactly 1 in
-#'    floating point at the maximum and nowhere else.
-#' B. divided by the control mean -- the mean of the observations at the lowest
-#'    predictor value is exactly 1.
-#'
-#' Messages rather than warnings: neither is fatal, both are recoverable by
-#' refitting the raw response, and the user may have a reason. They are emitted
-#' from \code{\link{bnec}} rather than \code{check_data} so that they fire once
-#' per call rather than once per model in a set.
+#' Raises messages, not warnings. Call it from \code{\link{bnec}}, not
+#' \code{check_data}, so that it reports once per call, not once per model.
 #'
 #' @noRd
 check_normalisation <- function(data) {
@@ -89,33 +72,17 @@ check_normalisation <- function(data) {
 }
 
 
-#' The generalised linear model whose variance function is a family's own
+#' The generalised linear model used for the flatness contrast
 #'
-#' The contrast at the top of the series is tested under the mean-variance
-#' relationship the fit itself assumes, so that the standard error it is judged
-#' against is the one the family implies. The quasi-likelihood families supply
-#' that variance function exactly for every row but two: \code{quasipoisson} is
-#' linear in the mean where the negative binomial variance is quadratic, and
-#' \code{quasibinomial} absorbs a beta-binomial over-dispersion as a constant
-#' multiplier only where the number of trials is constant within a level.
-#' Neither is remedied by a parametric fit at this size, because the shape
-#' parameter of a negative binomial or a beta-binomial is not identified by two
-#' levels of a handful of replicates, and a pre-fit advisory message that
-#' reports its own convergence failure is worse than one that is slightly
-#' conservative.
-#'
-#' The \code{log} link is written out for the Gamma and count rows. The
-#' \code{inverse} link \code{stats::Gamma()} takes by default reverses the sign
-#' of the contrast, so a declining response would be tested as a rising one.
-#'
-#' The Beta row is the one that looks as though it needs a beta regression. Its
-#' variance is \code{mu (1 - mu) / (1 + phi)}, which is \code{mu (1 - mu)} times
-#' a constant, and that is what \code{quasibinomial} fits; the precision
-#' parameter reappears as the estimated dispersion.
-#'
-#' The zero-inflated count families are not two-block families here, so the
-#' check runs on their whole response and the extra zeros are carried by the
-#' estimated dispersion.
+#' The contrast uses each family's variance function where possible.
+#' \code{quasipoisson} approximates the negative binomial's quadratic variance
+#' with one proportional to the mean. \code{quasibinomial} absorbs
+#' beta-binomial over-dispersion as a constant only when trials are constant
+#' across the observations compared. Their shape parameters are unreliable
+#' with few replicates at the two levels. The beta variance is
+#' \code{mu (1 - mu)} times a constant.
+#' The Gamma and count rows need the log link: the inverse link that
+#' \code{stats::Gamma()} takes by default reverses the contrast's sign.
 #'
 #' @param family Either a \code{\link[stats]{family}} object or a family tag.
 #'
@@ -150,16 +117,10 @@ flatness_spec <- function(family) {
 
 #' The blocks of a response the flatness contrast is computed on
 #'
-#' A two-block family is split into the response of the individuals past the
-#' hurdle and the survival that put them there, because the two describe
-#' different curves and either can be the one that has not flattened.
-#'
-#' The survival block is built from the raw counts rather than from the
-#' proportions \code{survival_by_x()} returns, which are clamped to
-#' \code{[eps, 1 - eps]} so that Stan can fit them under an identity link. It
-#' holds one proportion per predictor value, so there is no replication within
-#' a level anywhere in it, and its information comes instead from the number of
-#' individuals behind each proportion.
+#' A hurdle family is split into the response past the hurdle and the
+#' survival, since either can be the curve that has not flattened. The survival
+#' block is built from the raw counts, not from \code{survival_by_x()}, whose
+#' proportions are clamped to \code{[eps, 1 - eps]}.
 #'
 #' @param x A \code{\link[base]{numeric}} predictor.
 #' @param y A \code{\link[base]{numeric}} response.
@@ -182,11 +143,9 @@ flatness_blocks <- function(x, y, trials, denominator, family) {
     alive <- vapply(ux, function(z) sum(y[x == z] > 0), numeric(1))
     mu_spec <- flatness_spec(hurdle_mu_family(family))
     mu_block <- list(x = parts$mu$x, y = parts$mu$y, spec = mu_spec)
-    # Unreachable today: make_brmsformula() refuses a rate() term for anything
-    # but poisson and negbinomial, so no hurdle fit has a denominator. Attached
-    # anyway, because the mu block of a count hurdle has a count spec whose
-    # offset is TRUE, and leaving it off would put that block's contrast on
-    # counts rather than rates the day a rate() hurdle is allowed.
+    # No hurdle fit has a rate() denominator yet: make_brmsformula() refuses
+    # one. Attach it anyway, since a count hurdle's spec has an offset and the
+    # contrast would otherwise be on counts, not rates.
     if (isTRUE(mu_spec$offset)) {
       mu_block$denominator <- denominator[y > 0]
     }
@@ -206,10 +165,9 @@ flatness_blocks <- function(x, y, trials, denominator, family) {
   }
   block <- list(x = x, y = y, spec = spec)
   if (identical(spec$kind, "matrix")) {
-    # A binomial family with no trials() term is refused by check_data(), which
-    # runs after this report. Nothing is said here, so that the refusal is what
-    # the user sees rather than a report that the contrast could not be
-    # computed.
+    # bnec() and bnec_group() refuse a missing trials() term before this
+    # report. A direct call returns nothing here, since a report would name the
+    # symptom rather than the missing term.
     if (is.null(trials)) {
       return(list())
     }
@@ -222,15 +180,30 @@ flatness_blocks <- function(x, y, trials, denominator, family) {
   list(response = block)
 }
 
+#' Mean response at one predictor value for a flatness block
+#'
+#' @param block One element of \code{\link{flatness_blocks}}.
+#' @param value The predictor value whose mean is needed.
+#' @return The observed mean, or \code{NA_real_} if the block has no row there.
+#' @noRd
+flatness_level_mean <- function(block, value) {
+  at <- is.finite(block$x) & block$x == value
+  if (!any(at)) return(NA_real_)
+  if (identical(block$spec$kind, "matrix")) {
+    sum(block$successes[at]) / sum(block$trials[at])
+  } else if (isTRUE(block$spec$offset) && !is.null(block$denominator)) {
+    sum(block$y[at]) / sum(block$denominator[at])
+  } else {
+    mean(block$y[at])
+  }
+}
+
 #' Test one block for a decline between its two highest predictor values
 #'
-#' The two levels are compared by analysis of deviance rather than by the Wald
-#' statistic \code{summary.glm()} prints. The two agree exactly for a gaussian
-#' response, where both are the two-sample t test, and the deviance test is the
-#' one that survives the separation the survival block routinely produces: a
-#' series running from every individual alive to none alive gives a Wald
-#' standard error of several thousand and a p-value near a half, which would
-#' miss the clearest incomplete design there is.
+#' Compares the two levels by analysis of deviance, not by the Wald statistic
+#' \code{summary.glm()} prints. The Wald test fails under the separation the
+#' survival block often shows, with every individual alive at one level and
+#' none at the other.
 #'
 #' @param block One element of \code{\link{flatness_blocks}}.
 #' @param alpha The one-sided significance level.
@@ -238,9 +211,9 @@ flatness_blocks <- function(x, y, trials, denominator, family) {
 #' whole series rather than over the two levels being compared.
 #'
 #' @return A \code{\link[base]{list}} with element \code{status}, one of
-#' "skipped" (fewer than two predictor values), "failed" (the contrast could
-#' not be computed) or "tested", and for "tested" the p-value, the two levels
-#' and the mean at each.
+#' "skipped" (fewer than two predictor values or an observed zero floor),
+#' "failed" (the contrast could not be computed) or "tested", and for
+#' "tested" the p-value, the two levels and the mean at each.
 #'
 #' @importFrom stats glm relevel pf pchisq as.formula
 #'
@@ -254,13 +227,10 @@ flatness_contrast <- function(block, alpha = 0.05, pool_dispersion = TRUE) {
   }
   upper <- ux[length(ux)]
   lower <- ux[length(ux) - 1]
-  # The dispersion is estimated from the two levels being compared, because for
-  # every family here but gaussian the variance depends on the mean: one
-  # estimated over a whole declining series is pulled up by the high-mean
-  # levels and overstates the variance at the top, which is where the rule has
-  # to work. bnec() fits a single sigma for a gaussian response unless a disp()
-  # term is supplied, so pooling there is the assumption the fit itself makes,
-  # and the caller passes in which of the two it is.
+  # Estimate the dispersion from the two levels compared: for every family but
+  # gaussian the variance depends on the mean, so a whole-series estimate
+  # overstates it at the top. A gaussian fit with no disp() term has one sigma,
+  # so pool_dispersion pools it there.
   pool <- isTRUE(pool_dispersion) && identical(spec$family$family, "gaussian")
   keep <- if (pool) is.finite(x) else x %in% c(lower, upper)
   if (identical(spec$kind, "matrix")) {
@@ -278,84 +248,46 @@ flatness_contrast <- function(block, alpha = 0.05, pool_dispersion = TRUE) {
     if (any(!is.finite(denominator) | denominator <= 0)) {
       return(list(status = "failed"))
     }
-    # An offset rather than a divided response, which keeps the counts integral
-    # and puts the contrast on the rate scale. #389 refuses a rate() written as
-    # an expression, so the denominator is a bare column and this is the same
-    # exposure the fit uses.
+    # An offset keeps the counts integral and puts the contrast on the rate
+    # scale, with the same exposure column the fit uses.
     offset_term <- log(denominator)
   }
   x_keep <- x[keep]
   if (!all(c(lower, upper) %in% x_keep)) {
     return(list(status = "failed"))
   }
+  # Exact zero is the observed floor for counts and trial responses.
+  bounded_below <- identical(spec$kind, "matrix") ||
+    spec$family$family %in% c("binomial", "quasipoisson")
+  upper_response <- if (identical(spec$kind, "matrix")) {
+    block$successes[keep][x_keep == upper]
+  } else {
+    response[x_keep == upper]
+  }
+  if (bounded_below && all(upper_response == 0)) {
+    return(list(status = "skipped"))
+  }
   # Only the binomial row holds its dispersion fixed. The count rows are mapped
   # to quasipoisson, so poisson never reaches here as itself.
   estimates_dispersion <- !identical(spec$family$family, "binomial")
   ux_keep <- sort(unique(x_keep))
   replicated <- max(tabulate(match(x_keep, ux_keep))) > 1
-  # A binomial or beta-binomial design with one row per concentration falls
-  # back to a fixed dispersion rather than being passed over.
-  #
-  # Those two rows are mapped to quasibinomial, whose dispersion needs
-  # replication, so the replication rule below would pass over one composite
-  # sample per dilution with twenty individuals scored in it --- the ordinary
-  # whole effluent binomial layout, and the design this rule exists for. The
-  # identical counts reaching this function as the survival block of a hurdle
-  # fit are tested, so the same data would give two answers depending on which
-  # family declared them.
-  #
-  # The denominator is known here, so the information is the individuals rather
-  # than the replication, exactly as it is for the hu block. The fallback
-  # trades the over-dispersion estimate for a test that exists at all, which is
-  # the same trade the hu block makes for the same reason. Where replication is
-  # present quasibinomial is kept, because over-dispersion between replicate
-  # vessels is real and worth accounting for.
-  #
-  # One consequence is stated rather than left implicit: a beta_binomial
-  # response with no replication is tested under a model that assumes no
-  # over-dispersion, on a family whose declaration says to expect it, so the
-  # test is anti-conservative there, and by more than the fallback's other
-  # rows. Measured on a flat top, four levels of twenty trials, one row at
-  # each, 4000 replicates: binomial reports on 0.058 and beta_binomial at an
-  # intra-class correlation of 0.1 on 0.184, against the nominal 0.05. The
-  # alternative was to pass the design over, which reports on none of the
-  # designs that are genuinely incomplete, and a rate of 0.184 on a message
-  # whose only consequence is to prompt the user is the better of the two. It
-  # is stated in NEWS and is an audit item for #391 beside the varying-trials
-  # rate.
+  # Without replication, a binomial or beta-binomial block falls back to a
+  # fixed dispersion rather than being passed over: quasibinomial needs
+  # replication, and one sample of many individuals per concentration is the
+  # common binomial design. For a beta-binomial response, which is
+  # over-dispersed, the test is then anti-conservative.
   if (estimates_dispersion && identical(spec$kind, "matrix") && !replicated) {
     spec$family <- binomial()
     estimates_dispersion <- FALSE
   }
-  # A block carrying too little information at the two levels is passed over in
-  # silence, and what counts as information differs by family.
-  #
-  # Where the dispersion is estimated it is replication: a factor fit with one
-  # observation per predictor value is saturated, so no dispersion can be
-  # estimated and no contrast is defined. That is the ordinary shape of a
-  # continuous predictor rather than a defect in the design --- the package's
-  # own nec_data has 100 distinct predictor values in 100 rows, and every
-  # vignette fits it --- so reporting would put an advisory on the documented
-  # example of the package.
-  #
-  # Where it is fixed it is the number of individuals behind each level. One
-  # observation per level is informative where each carries twenty individuals
-  # and is not where each carries one: two single Bernoulli trials reading
-  # (1, 0) give a deviance p of 0.048, against an exact conditional p of a
-  # half, and an unreplicated bernoulli design reported on a fifth of flat
-  # tops. Two individuals are required at each of the two levels, which a
-  # dilution series of ten or twenty passes and one individual per
-  # concentration does not.
-  #
-  # Section 2.2 of the plan asks for a report on an unreplicated design. It was
-  # written for a designed series, and an advisory raised on the commonest call
-  # there is teaches users to ignore the rule, which is the failure the rule
-  # exists to avoid. What section 2.2 wants protected is the degenerate case
-  # below, where the information is present and every observation is identical.
-  #
-  # tabulate(match(...)) rather than table(): table() builds its factor through
-  # as.character(), which is both the rounding the comment below rules out and
-  # 18 times slower on a 200,000-value predictor.
+  # Pass over in silence a block with too little information at the two
+  # levels. Where the dispersion is estimated, that is a block without
+  # replication: a continuous predictor with one observation per value, as in
+  # nec_data, is common and not a defect. Where it is fixed, that is fewer than
+  # two individuals at either level, where the deviance test is unreliable.
+  # `replicated` above uses tabulate(match()), because table() rounds the
+  # predictor through as.character().
   thin <- if (estimates_dispersion) {
     !replicated
   } else {
@@ -400,14 +332,10 @@ flatness_contrast <- function(block, alpha = 0.05, pool_dispersion = TRUE) {
   if (nrow(coefs) < index || !is.finite(coefs[index, 1])) {
     return(list(status = "failed"))
   }
-  # Where no observation differs from another at its own predictor value the
-  # dispersion is zero, and the contrast is then either exactly zero or
-  # infinitely significant. Tested on the observations rather than on the
-  # estimate, because the estimate of a zero dispersion is a rounding residue
-  # -- 1.8e-32 on a constant response, which no comparison against zero
-  # catches. Families whose dispersion is fixed are exempt: the variance of a
-  # binomial count is fixed by its mean and its number of trials, so a standard
-  # error is defined there with one observation per level.
+  # Where no observation differs from another at its own predictor value, the
+  # estimated dispersion is zero and the contrast cannot use it. Test the
+  # observations, not the estimate, which is a rounding residue rather than
+  # zero. A fixed dispersion needs no such check.
   if (estimates_dispersion) {
     working <- if (identical(spec$kind, "matrix")) {
       block$successes[keep] / block$trials[keep]
@@ -438,19 +366,10 @@ flatness_contrast <- function(block, alpha = 0.05, pool_dispersion = TRUE) {
   # One-sided from the signed root of a one-degree-of-freedom statistic, so the
   # rule reports a decline and is silent on a rise.
   p_value <- if (coefs[index, 1] < 0) two_sided / 2 else 1 - two_sided / 2
-  level_mean <- function(value) {
-    at <- block$x == value
-    if (identical(spec$kind, "matrix")) {
-      sum(block$successes[at]) / sum(block$trials[at])
-    } else if (isTRUE(spec$offset) && !is.null(block$denominator)) {
-      sum(block$y[at]) / sum(block$denominator[at])
-    } else {
-      mean(block$y[at])
-    }
-  }
   list(status = "tested", declining = p_value < alpha, p_value = p_value,
        lower_x = lower, upper_x = upper,
-       lower_mean = level_mean(lower), upper_mean = level_mean(upper))
+       lower_mean = flatness_level_mean(block, lower),
+       upper_mean = flatness_level_mean(block, upper))
 }
 
 #' Name a block of a response in the flatness report
@@ -481,10 +400,9 @@ flatness_label <- function(block, family, level, named_levels) {
 #' Name the quantity a block's reported mean is a mean of
 #'
 #' The model frame holds the predictor and the response as the formula wrote
-#' them, so a fit on \code{crf(log(concentration))} reports log concentrations.
-#' Naming the expression is what stops a log concentration being read as a
-#' concentration, which is the trap \code{bayesnec/CLAUDE.md} records for the
-#' estimators.
+#' them, so a fit on \code{crf(log(concentration))} reports log
+#' concentrations. Naming the expression keeps them from being read as
+#' concentrations.
 #'
 #' @param block One element of \code{\link{flatness_blocks}}.
 #' @param y_label The response as the formula wrote it.
@@ -516,11 +434,8 @@ pop_var_label <- function(data, var, fallback) {
   if (is.null(pop_vars)) {
     return(fallback)
   }
-  # The column name of the model frame, not the entry of bnec_pop. bnec_pop
-  # records the bare variable, "x", while the column is named for the term the
-  # formula wrote, "log(x)", and it is the term that says which scale the
-  # numbers reported beside it are on. make_brmsformula() reads the name the
-  # same way.
+  # Use the model frame's column name, "log(x)", not the bnec_pop entry, "x":
+  # the term says which scale the reported numbers are on.
   position <- which(names(pop_vars) == var)
   if (length(position) != 1) {
     return(fallback)
@@ -550,38 +465,13 @@ capitalise_first <- function(x) {
 
 #' Report a response still declining at the top of the tested series
 #'
-#' The default \code{bot} prior takes its location and spread from the observed
-#' response, and the default \code{nec} and \code{ec50} priors take their
-#' location and spread from the tested predictor range, so on a design whose
-#' response is still falling at the highest concentration all three describe the
-#' design rather than the curve. The condition is reported before anything is
-#' fitted, because what the user does about it is a choice of prior. The two
-#' threshold priors are no longer truncated to that range (#393), so a threshold
-#' above the highest concentration is in the tail of the prior rather than
-#' outside its support; the report still stands, because a tail is not a
-#' statement that the design measured the threshold.
-#'
-#' The statistic is a one-sided contrast between the two highest distinct
-#' predictor values present in a block, fitted as a generalised linear model
-#' with the level as a two-valued factor and tested at \code{alpha}. The level
-#' is stated rather than a multiple of a standard error, so that the number in
-#' the code has a meaning: on a design whose top is flat the true contrast is
-#' zero and the rule reports at \code{alpha}, which is its false-positive rate
-#' by construction. The realised rate is measured in #391.
-#'
-#' The rule never reads the control, so a hormesis design, where the response
-#' rises before it falls, is assessed against the top of its own series and
-#' needs no special case, and a response on a log-ratio or centred scale whose
-#' control mean is not positive is assessed like any other (#229).
-#'
-#' Each block is assessed against its own two highest levels. For a two-block
-#' family the response block holds the individuals past the hurdle only, so
-#' where none survived the highest concentration its two highest levels are not
-#' the design's, and the levels used are named in the report.
-#'
-#' Called from \code{\link{bnec}} once before its model loop and from
-#' \code{\link{bnec_group}} once before its level loop, so that it is reported
-#' once per call rather than once per equation or once per level.
+#' The default \code{bot} prior is built from the observed response, and the
+#' default \code{nec} and \code{ec50} priors from the tested predictor range,
+#' so on such a design all three describe the design rather than the curve.
+#' The test is a one-sided generalised linear model contrast between the two
+#' highest predictor values of each block, at level \code{alpha}. In a hurdle
+#' family the response block holds survivors only, so the report names the
+#' levels it used. Call it once, before the model or level loop.
 #'
 #' @param data A model frame, as returned by \code{\link{model.frame}} for a
 #' \code{\link{bayesnecformula}}.
@@ -592,15 +482,25 @@ capitalise_first <- function(x) {
 #' named list giving them separately for each group level.
 #' @param alpha The one-sided significance level of the contrast.
 #' @param pool_dispersion Whether a gaussian dispersion is estimated over the
-#' whole series. \code{TRUE} where the formula carries no \code{disp()} term,
-#' which is the case in which \code{\link{bnec}} fits a single \code{sigma}.
+#' whole series. \code{TRUE} where the formula has no \code{disp()} term.
+#' @param asymptote_observed The \code{asymptote_observed} argument of
+#' \code{\link{bnec}}. \code{FALSE} drops the advice to set it, and changes
+#' the sentence on the \code{nec} and \code{ec50} priors to match the priors
+#' it builds. Advice is withheld where the magnitude of the highest-level mean
+#' is at most 5% of a finite, positive control mean.
+#' @param x_control A stated control on the fitted predictor scale, the scale
+#' of the model-frame column, or \code{NULL} to use each group's lowest
+#' observed predictor value. An unobserved control gives no control-relative
+#' percentage.
 #'
 #' @return \code{NULL}, invisibly. Called for its message.
 #'
 #' @noRd
 check_response_flattened <- function(data, family, group = NULL,
                                      blocks = c("response", "survival"),
-                                     alpha = 0.05, pool_dispersion = TRUE) {
+                                     alpha = 0.05, pool_dispersion = TRUE,
+                                     asymptote_observed = TRUE,
+                                     x_control = NULL) {
   y <- try(retrieve_var(data, "y_var", error = TRUE), silent = TRUE)
   x <- try(retrieve_var(data, "x_var", error = TRUE), silent = TRUE)
   if (inherits(y, "try-error") || inherits(x, "try-error")) {
@@ -620,13 +520,18 @@ check_response_flattened <- function(data, family, group = NULL,
   x_label <- pop_var_label(data, "x_var", "the predictor")
   y_label <- pop_var_label(data, "y_var", "response")
   declining <- character(0)
+  needs_advice <- character(0)
   untestable <- character(0)
   for (level in levels(group)) {
-    use <- group == level & is.finite(x) & is.finite(y)
+    use <- !is.na(group) & group == level & is.finite(x) & is.finite(y)
     level_blocks <- if (is.list(blocks)) blocks[[level]] else blocks
     if (is.null(level_blocks) || !isTRUE(any(use))) {
       next
     }
+    # The control is the lowest predictor value, finite or not: a -Inf control
+    # must not be replaced by the lowest finite level.
+    seen <- !is.na(group) & group == level & !is.na(x) & is.finite(y)
+    control_x <- if (is.null(x_control)) min(x[seen]) else x_control
     views <- flatness_blocks(x[use], y[use], trials[use], denominator[use],
                              family)
     views <- views[intersect(names(views), level_blocks)]
@@ -637,6 +542,29 @@ check_response_flattened <- function(data, family, group = NULL,
       if (identical(result$status, "failed")) {
         untestable <- c(untestable, label)
       } else if (isTRUE(result$declining)) {
+        control_mean <- if (is.finite(control_x)) {
+          flatness_level_mean(views[[name]], control_x)
+        } else NA_real_
+        relative <- if (is.finite(control_mean) && control_mean > 0) {
+          result$upper_mean / control_mean
+        } else NA_real_
+        if (!is.finite(relative) || abs(relative) > 0.05) {
+          needs_advice <- c(needs_advice, label)
+        }
+        relative_text <- if (!is.finite(control_x)) {
+          paste0(" A control-relative percentage is unavailable because the",
+                 " lowest value of ", x_label, " is not finite.")
+        } else if (is.finite(relative)) {
+          paste0(" The mean at ", x_label, " = ",
+                 signif(result$upper_x, 3), " is ",
+                 signif(100 * relative, 3),
+                 "% of the control mean at ", x_label, " = ",
+                 signif(control_x, 3), ".")
+        } else {
+          paste0(" A control-relative percentage is unavailable because the",
+                 " mean at ", x_label, " = ", signif(control_x, 3),
+                 " is absent or not positive.")
+        }
         declining <- c(
           declining,
           paste0(
@@ -646,27 +574,46 @@ check_response_flattened <- function(data, family, group = NULL,
             signif(result$lower_mean, 3), " to ",
             signif(result$upper_mean, 3), " as ", x_label, " rises from ",
             signif(result$lower_x, 3), " to ", signif(result$upper_x, 3),
-            " (p = ", signif(result$p_value, 2), ", one-sided)."
+            " (p = ", signif(result$p_value, 2), ", one-sided).",
+            relative_text
           )
         )
       }
     }
   }
   if (length(declining) > 0) {
-    message(
-      paste(declining, collapse = "\n"), "\n",
-      "The lower asymptote may not be identified by this design: where an",
-      " equation estimates bot its default prior is derived from the observed",
-      " response, and the default nec and ec50 priors put a threshold above the",
-      " tested range in their tail, where how much of the prior lies there",
-      " depends on prior_type and on whether the predictor was supplied as a",
-      " concentration or already logged; ?bnec tabulates the four under",
-      " prior_type.",
-      " Inspect the entries with get_priors() and",
-      " supply scientifically justified ones through the prior argument where",
-      " information beyond the design is available.",
-      declaration_advice(family, y)
-    )
+    report <- paste(declining, collapse = "\n")
+    if (length(needs_advice) > 0 || !isTRUE(asymptote_observed)) {
+      # The declaration changes what the threshold priors admit, so the
+      # sentence about them follows it.
+      threshold_priors <- if (isTRUE(asymptote_observed)) {
+        paste0(" the default nec and ec50 priors are bounded to the tested",
+               " range, so they exclude a threshold above it.")
+      } else {
+        paste0(" the default nec and ec50 priors put a threshold above the",
+               " tested range in their tail, where how much of the prior lies",
+               " there depends on prior_type and on whether the predictor was",
+               " supplied as a concentration or already logged; ?bnec tabulates",
+               " the four under asymptote_observed.")
+      }
+      identification <- if (isTRUE(asymptote_observed)) {
+        paste0("The lower asymptote may not be identified for ",
+               paste(needs_advice, collapse = ", "), ": where an")
+      } else {
+        "The lower asymptote may not be identified by this design: where an"
+      }
+      report <- paste0(
+        report, "\n",
+        identification,
+        " equation estimates bot its default prior is derived from the observed",
+        " response, and", threshold_priors,
+        " Inspect the entries with get_priors() and",
+        " supply scientifically justified ones through the prior argument where",
+        " information beyond the design is available.",
+        declaration_advice(family, y, asymptote_observed)
+      )
+    }
+    message(report)
   }
   if (length(untestable) > 0) {
     message(
@@ -692,9 +639,8 @@ check_response_flattened <- function(data, family, group = NULL,
 #' @param models Character vector of concrete model names.
 #' @param family The validated response family.
 #' @param model_survival Optional equation for a hurdle survival block.
-#' @param affected The parameter rows to read. The default is the three the
-#' flatness report is raised for; \code{\link{check_asymptote_declaration}}
-#' passes \code{"bot"} alone, because that is the only row the declaration
+#' @param affected The parameter rows to read: the three the flatness report
+#' reads by default, or \code{"bot"} alone, the only row the declaration
 #' generates.
 #'
 #' @return A named logical vector, one element per response block.
@@ -719,20 +665,15 @@ uses_response_range_defaults <- function(prior, models, family,
     )
     if (hurdle) {
       survival_model <- if (is.null(model_survival)) model else model_survival
+      # recycle0: an equation with none of these rows gives no row, not the
+      # bare prefix.
       required$survival <- paste0(
         hurdle_dpar(family),
-        intersect(equation_par_names(survival_model), affected)
+        intersect(equation_par_names(survival_model), affected),
+        recycle0 = TRUE
       )
     }
-    if (inherits(supplied, "brmsprior")) {
-      prior_df <- as.data.frame(supplied)
-      dpar <- if ("dpar" %in% names(prior_df)) prior_df$dpar else ""
-      present <- prior_df$nlpar[
-        prior_df$class == "b" & (is.na(dpar) | !nzchar(dpar))
-      ]
-    } else {
-      present <- character(0)
-    }
+    present <- supplied_curve_pars(supplied)
     for (block in names(required)) {
       if (length(required[[block]]) > 0L &&
           !all(required[[block]] %in% present)) {
@@ -743,87 +684,118 @@ uses_response_range_defaults <- function(prior, models, family,
   out
 }
 
+#' Require a top prior when the stated control has no response
+#'
+#' @param data A model frame for the formula.
+#' @param family The validated family.
+#' @param models The equations to fit.
+#' @param prior The supplied prior or named prior list.
+#' @param prior_type The requested default-prior set.
+#' @param x_control The stated control on the recorded scale, or
+#' \code{NULL}.
+#' @param formula The formula whose \code{crf()} term transforms the
+#' predictor in \code{data}.
+#' @param model_survival The survival-block equation, where applicable.
+#' @return Invisible \code{NULL}, or an error before fitting.
+#' @noRd
+check_control_top_prior <- function(data, family, models, prior,
+                                    prior_type, x_control, formula,
+                                    model_survival = NULL) {
+  if (is.null(x_control) || prior_type != "regularizing" ||
+      length(models) == 0L) {
+    return(invisible(NULL))
+  }
+  x <- retrieve_var(data, "x_var", error = TRUE)
+  y <- retrieve_var(data, "y_var", error = TRUE)
+  at <- fitted_x_control(x_control, formula)
+  present <- if (is_hurdle_family(family)) {
+    parts <- split_hurdle_response(x, y)
+    c(response = any(parts$mu$x == at),
+      survival = any(parts$hu$x == at))
+  } else {
+    c(response = any(x == at))
+  }
+  required <- uses_response_range_defaults(
+    prior, models, family, model_survival, affected = "top"
+  )
+  missing <- names(present)[!present & required[names(present)]]
+  if (length(missing) > 0L) {
+    pars <- ifelse(missing == "survival",
+                   paste0(hurdle_dpar(family), "top"), "top")
+    stop("No response was observed at `x_control = ", x_control,
+         "` for ", paste(missing, collapse = " and "),
+         ". Supply a prior for ", paste0("`", pars, "`", collapse = ", "),
+         " or include a control observation before using",
+         " `prior_type = \"regularizing\"`.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' The curve parameters a supplied prior sets
+#'
+#' @param prior A \code{\link[brms]{brmsprior}}, or anything else for none.
+#'
+#' @return A \code{\link[base]{character}} vector of the \code{nlpar} names of
+#' its class \code{"b"} rows that model no distributional parameter, such as
+#' \code{"bot"} or \code{"hubot"}.
+#'
+#' @noRd
+supplied_curve_pars <- function(prior) {
+  if (!inherits(prior, "brmsprior")) {
+    return(character(0))
+  }
+  prior_df <- as.data.frame(prior)
+  dpar <- if ("dpar" %in% names(prior_df)) prior_df$dpar else ""
+  prior_df$nlpar[prior_df$class == "b" & (is.na(dpar) | !nzchar(dpar))]
+}
+
 #' The sentence naming the declaration, where the declaration is available
 #'
-#' @details \code{asymptote_observed = FALSE} needs a floor, and there are
-#' responses for which none can be derived. Recommending it for one of those
-#' would send the user to a hard error, so the sentence is omitted there and
-#' the report ends on the prior advice that precedes it.
-#'
-#' The floor is read from the response as supplied rather than from the link
-#' scale, which is what \code{\link{asymptote_floor}} expects. The two agree:
-#' the only branch that reads the response is the gaussian one, where an
-#' identity link leaves \code{\link{response_link_scale}} a no-op, and every
-#' other tag returns zero without reading it. A two-block family is passed as
-#' the joint family for the same reason --- its mu family has the same link, and
-#' the link is what decides the answer for a non-identity fit.
+#' @details The sentence is omitted where no floor can be derived, since
+#' \code{asymptote_observed = FALSE} would then be refused, and where the call
+#' already sets it. \code{\link{asymptote_floor}} expects the link scale but is
+#' given the response as supplied. The two agree, because only its gaussian
+#' branch reads the response, under an identity link. A hurdle family can be
+#' passed whole, since its mu family has the same link.
 #'
 #' @param family The validated response family.
 #' @param y The response as supplied.
+#' @param asymptote_observed The \code{asymptote_observed} argument of
+#' \code{\link{bnec}}.
 #'
 #' @return A \code{\link[base]{character}} string, empty where no floor can be
-#' derived.
+#' derived or where \code{asymptote_observed} is \code{FALSE}.
 #'
 #' @noRd
-declaration_advice <- function(family, y) {
-  if (!is.finite(asymptote_floor(family, y))) {
+declaration_advice <- function(family, y, asymptote_observed = TRUE) {
+  if (!isTRUE(asymptote_observed) ||
+      !is.finite(asymptote_floor(family, y))) {
     return("")
   }
   paste0(" Where the design did stop before the asymptote, declare it with",
          " asymptote_observed = FALSE, which spans the bot prior from the",
-         " floor of the response to the mean at the highest predictor level",
-         " and widens the initial-value search to match.")
+         " floor of the response to the mean at the highest predictor level,",
+         " removes the upper bound of the nec and ec50 priors, and widens the",
+         " initial-value search to match.")
 }
 
 #' Act on a declaration that the lower asymptote was not observed
 #'
-#' \code{asymptote_observed = FALSE} needs a floor --- the smallest value the
-#' mean can take --- and there are responses for which none can be derived. This
-#' refuses those, and reports a model set that mixes equations estimating a
-#' lower asymptote with equations asserting the response falls to that floor.
+#' \code{asymptote_observed = FALSE} needs a floor, the smallest value the mean
+#' can take. This refuses a response for which none can be derived, unless the
+#' supplied prior covers every \code{bot} row, and reports a model set that
+#' mixes equations estimating a lower asymptote with ones that have none. Call
+#' it once, before the model or level loop.
 #'
-#' Both are properties of the data, the family and the model set together, fixed
-#' for the whole call, so they are raised here and called once from
-#' \code{\link{bnec}} before its model loop and once from
-#' \code{\link{bnec_group}} before its level loop. \code{\link{define_prior}}
-#' keeps the refusal as the backstop for \code{\link{get_priors}} and
-#' \code{\link{amend}}, which do not come through either. The placement follows
-#' \code{\link{check_complete_cases}}, and matters for the same reason: from
-#' inside the model loop the refusal is printed once per equation and the call
-#' then ends on the generic all-models-failed advice, and from inside the level
-#' loop it arrives only after the earlier levels have compiled and sampled.
-#'
-#' The response is built the way \code{fit_bayesnec()} builds it --- divided by
-#' the trials or the \code{rate()} denominator, then put on the link scale ---
-#' so the floor is derived from the quantity the prior will be derived from.
-#' It is read from the model frame, before \code{\link{check_data}} has nudged a
-#' zero or a one off a boundary, and the two agree because a nudge leaves a
-#' value within its own support and the floor depends on the sign of the response and
-#' on the link alone. Both divisors are positive wherever the fit is meaningful,
-#' so neither changes that sign either.
-#'
-#' The model-set report states both branches, because the data decide neither.
-#' The region that would separate an equation estimating \code{bot} from one
-#' with no lower asymptote to estimate is the region the design did not reach,
-#' so a model average over both is averaging over the assumption at issue with
-#' weights the data cannot inform. Whether the response can reach zero is a
-#' property of the endpoint, which the user knows and the package cannot infer,
-#' so the set is reported and left alone.
+#' The floor is derived from the response divided by its trials or
+#' \code{rate()} denominator and put on the link scale, as
+#' \code{fit_bayesnec()} builds it. Reading it before \code{\link{check_data}}
+#' moves a value off a boundary is safe: the floor depends only on the sign of
+#' the response and on the link.
 #'
 #' @param data A model frame, as returned by the \code{\link{model.frame}}
 #' method for a \code{\link{bayesnecformula}}.
 #' @param family The validated response family.
-#' The model-set report is raised whatever prior was supplied, because the set
-#' and the design are what decide it. The two refusals are raised only where a
-#' \code{bot} prior will be generated from the declaration.
-#' \code{\link{add_brm_defaults}} wraps the default-prior build in
-#' \code{try()} so that a user who supplied a complete set is never blocked by
-#' a default they will not use (#207, #229), and a check raised before the loop
-#' would take that back. So the refusal is gated on
-#' \code{\link{uses_response_range_defaults}} reading the \code{bot} row
-#' alone, the same test that gates the flatness report above it. The
-#' initial-value band is unaffected either way: with no floor to extend it to,
-#' \code{\link{make_good_inits}} leaves it where it was.
 #'
 #' @param models A \code{\link[base]{character}} vector of concrete equation
 #' names.
@@ -842,22 +814,16 @@ check_asymptote_declaration <- function(data, family, models,
   if (isTRUE(asymptote_observed)) {
     return(invisible(NULL))
   }
-  # Reported before the gate below and not behind it. Whether a set mixes
-  # equations that estimate a lower asymptote with ones that do not is a
-  # property of the set and of the design, and supplying a bot prior does not
-  # make the region that would separate them observed. The gate exists for the
-  # refusals alone.
-  #
-  # The message says the fourteen have no lower asymptote to estimate, which is
-  # what having no bot parameter means, rather than that they fall to zero.
-  # Eleven of them do fall to zero -- nec3param is top * exp(-exp(beta)
-  # (x - nec)) -- but neclin, neclinhorme and ecxlin decay by subtraction and
-  # are unbounded below, which ?models records at R/models.R. check_models()
-  # keeps all three for a gaussian family, which is the branch where the floor
-  # comes from the response being non-negative, so the claim would be false on
-  # the common path and the advice that follows it would be acted on.
+  # Report a mixed set whatever prior was supplied: a bot prior does not make
+  # the region that separates the two kinds observed. The gate below is for
+  # the refusals alone. The message says the bot_free equations have no lower
+  # asymptote, not that they fall to zero: neclin, neclinhorme and ecxlin are
+  # unbounded below. Read the other side off each equation's parameters, not
+  # as the complement of bot_free, so that ecxflat is on neither side.
   bot_free <- intersect(models, mod_groups$bot_free)
-  bot_est <- setdiff(models, mod_groups$bot_free)
+  bot_est <- models[vapply(models, function(m) {
+    "bot" %in% equation_par_names(m)
+  }, logical(1))]
   if (length(bot_free) > 0 && length(bot_est) > 0) {
     message(
       "This set mixes equations that estimate a lower asymptote with ones that",
@@ -916,11 +882,9 @@ check_asymptote_declaration <- function(data, family, models,
     stop(asymptote_floor_error(no_floor_reason(floor_family, response)),
          call. = FALSE)
   }
-  # The second refusal unobserved_endpoint_mean() can raise, hoisted here for
-  # the same reason as the first: from inside define_prior() it is printed once
-  # per equation and the call then ends on the generic all-models-failed
-  # advice. Reached only on a response with no value above the floor at all,
-  # which for a gaussian response is every observation at zero.
+  # Raise unobserved_endpoint_mean()'s refusal here too, so that define_prior()
+  # does not print it once per equation. It is reached only where no value lies
+  # above the floor.
   invisible(unobserved_endpoint_mean(x, response,
                                      zero_bounded_family(floor_family)))
   invisible(NULL)
@@ -928,19 +892,11 @@ check_asymptote_declaration <- function(data, family, models,
 
 #' Refuse a model frame from which incomplete cases were removed
 #'
-#' \code{stats::model.frame()} drops an incomplete case before \pkg{bayesnec}
-#' sees the data, so an \code{NA} or \code{NaN} never reached the finiteness
-#' guard in \code{\link{check_data}} and the fit ran on fewer rows than were
-#' supplied with nothing said. Refused rather than announced: \code{Inf} is
-#' refused already, and the sample the estimates are derived from is not
-#' something the package should change silently.
-#'
-#' The rows removed are recorded on the model frame by
-#' \code{\link[stats]{na.omit}}, which is the only remaining evidence that
-#' they existed. They are reported by row name rather than by position: a name
-#' is what the user sees in their own data frame, and where the model frame was
-#' built from a subset --- one level of a \code{\link{bnec_group}} call --- a
-#' position indexes the subset and names no row of the data that was supplied.
+#' \code{stats::model.frame()} drops an incomplete case before
+#' \code{\link{check_data}} sees it, so the fit would run on fewer rows with
+#' nothing said. The rows removed are reported by row name, not position: for
+#' one level of a \code{\link{bnec_group}} call a position indexes the subset,
+#' not the data supplied.
 #'
 #' @param data A model frame, as returned by the \code{\link{model.frame}}
 #' method for a \code{\link{bayesnecformula}}.
@@ -963,28 +919,172 @@ check_complete_cases <- function(data) {
        " those rows before fitting.", call. = FALSE)
 }
 
+#' Row names for a message, shortened where there are many
+#'
+#' @param rows A \code{\link[base]{character}} vector of row names.
+#' @param max The number of names to list before counting the rest.
+#'
+#' @return A \code{\link[base]{character}} string.
+#'
+#' @noRd
+row_list <- function(rows, max = 10) {
+  if (length(rows) <= max) {
+    return(paste0(rows, collapse = ", "))
+  }
+  paste0(paste0(rows[seq_len(max)], collapse = ", "), " and ",
+         length(rows) - max, " more")
+}
+
+#' Refuse a predictor or response that is not finite
+#'
+#' \code{check_complete_cases()} refuses \code{NA} and \code{NaN}; this
+#' refuses \code{Inf} and \code{-Inf}, which \code{stats::model.frame()}
+#' keeps. Rows are named by row name, as there.
+#'
+#' @param data A model frame for a \code{\link{bayesnecformula}}.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+check_finite_cases <- function(data) {
+  pop_vars <- attr(data, "bnec_pop")
+  msgs <- character(0)
+  hint <- ""
+  for (var in c("x_var", "y_var")) {
+    values <- retrieve_var(data, var, error = TRUE)
+    bad <- !is.finite(values)
+    if (!any(bad)) {
+      next
+    }
+    role <- if (var == "x_var") "predictor" else "response"
+    label <- pop_var_label(data, var, role)
+    msgs <- c(msgs, paste0("Your ", role, " column contains values that are",
+                           " not finite, in ", label, " at row(s) ",
+                           row_list(rownames(data)[bad]), "."))
+    if (var == "x_var" && !identical(label, unname(pop_vars[["x_var"]]))) {
+      hint <- paste0(" Where crf() transforms the predictor, as ", label,
+                     " does, a concentration outside the domain of the",
+                     " transformation, such as a zero under log(), is the",
+                     " usual cause.")
+    }
+  }
+  if (length(msgs) == 0) {
+    return(invisible(NULL))
+  }
+  stop(paste(msgs, collapse = " "), " Every value of the predictor and the",
+       " response must be a finite number; remove or correct those rows",
+       " before fitting.", hint, call. = FALSE)
+}
+
+#' Refuse a \code{rate()} denominator that is zero or less
+#'
+#' The denominator enters the fit as an offset on the log scale, so a zero or
+#' negative value has no logarithm. Rows are named by row name, as in
+#' \code{check_finite_cases()}.
+#'
+#' @param data A model frame for a \code{\link{bayesnecformula}}.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+check_rate_denominator <- function(data) {
+  denominator <- retrieve_var(data, "rate_var")
+  if (is.null(denominator)) {
+    return(invisible(NULL))
+  }
+  bad <- is.finite(denominator) & denominator <= 0
+  if (!any(bad)) {
+    return(invisible(NULL))
+  }
+  label <- pop_var_label(data, "rate_var", "rate")
+  stop("The rate() denominator ", label, " is zero or negative at row(s) ",
+       row_list(rownames(data)[bad]), ". The denominator is the exposure the",
+       " count was observed over, and it enters the fit as a logarithm, so it",
+       " must be greater than zero. Remove or correct those rows before",
+       " fitting.", call. = FALSE)
+}
+
+#' Refuse data with fewer than two distinct predictor values
+#'
+#' A curve needs observations at two or more concentrations. Zero rows, one
+#' row and a constant predictor are all refused here.
+#'
+#' @param data A model frame for a \code{\link{bayesnecformula}}.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+check_concentration_count <- function(data) {
+  x <- retrieve_var(data, "x_var", error = TRUE)
+  if (length(unique(x)) >= 2) {
+    return(invisible(NULL))
+  }
+  x_label <- pop_var_label(data, "x_var", "x")
+  stop(if (length(x) == 0) {
+         "Your data have no rows"
+       } else {
+         paste0("The predictor ", x_label, " takes the single value ",
+                format(x[1]), " in ", n_obs_phrase(length(x)))
+       },
+       ". A concentration-response curve needs observations at two or more",
+       " concentrations; supply data that span the concentrations tested.",
+       call. = FALSE)
+}
+
+#' Refuse a number of trials that cannot hold the response
+#'
+#' The number of trials must be a positive whole number no smaller than the
+#' successes it holds. \code{\link{check_trials_term}} refuses a formula with
+#' no \code{trials()} term.
+#'
+#' @param data A model frame for a \code{\link{bayesnecformula}}.
+#' @param family A validated \code{\link[stats]{family}}, or a family name.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+check_trials_values <- function(data, family) {
+  fam_tag <- if (inherits(family, "family")) family$family else family
+  if (!fam_tag %in% c("binomial", "beta_binomial")) {
+    return(invisible(NULL))
+  }
+  trials <- retrieve_var(data, "trials_var")
+  if (is.null(trials)) {
+    return(invisible(NULL))
+  }
+  y <- retrieve_var(data, "y_var", error = TRUE)
+  t_label <- unname(attr(data, "bnec_pop")[["trials_var"]])
+  y_label <- pop_var_label(data, "y_var", "the response")
+  invalid <- !is.finite(trials) | trials <= 0 | trials != round(trials)
+  below <- !invalid & is.finite(y) & y > trials
+  msgs <- character(0)
+  if (any(invalid)) {
+    msgs <- c(msgs, paste0("The trials column \"", t_label, "\" must hold a",
+                           " positive whole number, and does not at row(s) ",
+                           row_list(rownames(data)[invalid]), "."))
+  }
+  if (any(below)) {
+    msgs <- c(msgs, paste0("The response \"", y_label, "\" exceeds the trials",
+                           " column \"", t_label, "\" at row(s) ",
+                           row_list(rownames(data)[below]), "; under the ",
+                           fam_tag, " family the response counts the",
+                           " successes out of those trials."))
+  }
+  if (length(msgs) == 0) {
+    return(invisible(NULL))
+  }
+  stop(paste(msgs, collapse = " "), " Correct or remove those rows before",
+       " fitting.", call. = FALSE)
+}
+
 #' Does every dispersion sub-model term evaluate to finite values?
 #'
-#' \code{check_data()} tests the predictor and the response for finiteness and
-#' names the column when either fails, but it inspects only the population
-#' variables \code{crf()} declares. A \code{disp(~...)} term is an arbitrary
-#' \pkg{brms} formula evaluated against the user's data frame, and its
-#' variables are deliberately kept out of the model frame -- \code{brm()} is
-#' handed the full data frame and resolves them itself -- so nothing tested
-#' them and an infinite value reached Stan. The fit then did not run, reporting
-#' a \pkg{brms} warning about the data in general with nothing naming the term
-#' responsible. See #271.
-#'
-#' Raised from \code{\link{bnec}} and \code{bnec_group()} rather than from
-#' \code{\link{check_data}}, which is the placement rule for a refusal that is
-#' a property of the data and the formula together. Here there is a second
-#' reason: \code{check_data()} is given the model frame, which by design does
-#' not contain the dispersion sub-model's columns, so it could not perform this
-#' check even if it were the right place for it.
-#'
-#' Only terms that evaluate to a numeric vector are tested. A smooth,
-#' \code{disp(~s(x))}, evaluates to a specification object rather than to
-#' numbers and is left to \pkg{brms}.
+#' \code{check_data()} tests only the variables \code{crf()} declares, and a
+#' \code{disp(~...)} term's variables are kept out of the model frame, so an
+#' infinite value would reach Stan with nothing naming the term. Call it from
+#' \code{\link{bnec}} and \code{bnec_group()}: \code{check_data()} is given the
+#' model frame and cannot see these columns. A term that does not evaluate to
+#' numbers, such as a smooth, is left to \pkg{brms}.
 #'
 #' @param formula A \code{\link{bayesnecformula}}.
 #' @param data A \code{\link[base]{data.frame}}, the one the user supplied.
@@ -994,20 +1094,14 @@ check_complete_cases <- function(data) {
 #' @importFrom stats as.formula terms
 #' @noRd
 check_disp_finite <- function(formula, data) {
-  # parse_disp_term()'s own refusals -- more than one disp() term, and a term
-  # it cannot parse -- are raised from here rather than swallowed by a try().
-  # Suppressing them did not avoid the error, it deferred it to
-  # add_brm_defaults(), which runs inside the per-model try() in bnec(), so one
-  # malformed formula printed the refusal once for every member of the model
-  # set and ended on the generic all-models-failed advice. That is the pattern
-  # this check exists to remove.
+  # Let parse_disp_term() raise its own refusals here. Under a try() they would
+  # recur inside bnec()'s per-model try(), once per equation.
   disp_spec <- parse_disp_term(formula)
   if (is.null(disp_spec) || !identical(disp_spec$route, "A")) {
     return(invisible(NULL))
   }
-  # parse_disp_term() returns the right-hand side as an expression string
-  # ("log(x)"), not as a formula string, so the tilde is added here. Without it
-  # as.formula() errors and the check silently passed everything.
+  # disp_spec$value is an expression string, "log(x)", so add the tilde.
+  # Without it as.formula() fails and the check passes everything.
   disp_formula <- try(as.formula(paste("~", disp_spec$value)), silent = TRUE)
   if (inherits(disp_formula, "try-error")) {
     return(invisible(NULL))
@@ -1016,23 +1110,15 @@ check_disp_finite <- function(formula, data) {
   bad <- character(0)
   incomplete <- character(0)
   for (label in labels) {
-    # enclos is the formula's own environment. With eval()'s default of
-    # parent.frame(), a term written with a function the user defined --
-    # disp(~cent(x)) -- could not be evaluated, and the try() below then
-    # skipped it, so the check silently passed rather than checking anything.
-    # The skip is kept for a term that genuinely cannot be evaluated here, such
-    # as a smooth. See #319.
+    # Evaluate in the formula's environment, so that a user-defined function
+    # such as disp(~cent(x)) is found; otherwise the term is skipped unchecked.
     values <- try(eval(str2lang(label), envir = data,
                        enclos = formula_env(formula)), silent = TRUE)
     if (inherits(values, "try-error") || !is.numeric(values)) {
       next
     }
-    # NA and Inf are separated, and tested independently so a term with both
-    # is reported for both. They have different causes and different remedies,
-    # and check_complete_cases() cannot report the NA because it is given the
-    # model frame, which by design does not contain the dispersion sub-model's
-    # columns. Reporting a missing value as non-finite named log() of a zero
-    # as the usual cause, which is the wrong diagnosis.
+    # Test NA and non-finite values separately: they have different causes,
+    # and check_complete_cases() cannot see these columns.
     if (anyNA(values)) {
       incomplete <- c(incomplete, label)
     }
@@ -1069,19 +1155,11 @@ check_disp_finite <- function(formula, data) {
 
 #' Refuse a data column whose name collides with a generated parameter
 #'
-#' The group-level transform (#257) introduces an intermediate non-linear term
-#' named \code{bnecmu}, \code{ogl()} introduces one named \code{ogl}, and the
-#' parameter-level transform (#294) introduces \code{topgl}, \code{botgl},
-#' \code{bnectop} and \code{bnecbot}. All are resolved by \pkg{brms} against
-#' the user's data frame, so a column of any of those names would be silently
-#' preferred over the generated term and the fit would be a different model with
-#' no error. Refused by name here rather than left to produce a confusing
-#' \pkg{brms} message about a formula the user did not write.
-#'
-#' The set is refused in full whatever the formula is, rather than only where
-#' the term would actually be generated. Which terms a fit generates depends on
-#' the family and on the group-level structure, so a conditional refusal would
-#' accept a column on one call and refuse it on the next with the same data.
+#' \pkg{brms} resolves the generated non-linear terms that
+#' \code{generated_term_names()} lists against the user's data first, so a
+#' column of one of those names would silently replace the term. The whole set
+#' is refused whatever the formula, so that the same data are not accepted on
+#' one call and refused on the next.
 #'
 #' @param data A \code{\link[base]{data.frame}}, the one the user supplied.
 #'
@@ -1100,6 +1178,40 @@ check_reserved_names <- function(data) {
          call. = FALSE)
   }
   invisible(NULL)
+}
+
+#' Refuse a binomial or beta_binomial formula with no trials() term
+#'
+#' \pkg{brms} reads the number of trials from a \code{trials()} term, and
+#' without it neither the default priors nor the fit can be built. Call it once
+#' per call, before any equation or level is fitted; \code{\link{check_data}}
+#' and \code{\link{amend}} keep it as a backstop.
+#'
+#' @param data A model frame for a \code{\link{bayesnecformula}}.
+#' @param family A validated \code{\link[stats]{family}}, or a family name.
+#'
+#' @return \code{NULL}, invisibly. Called for the error.
+#' @noRd
+check_trials_term <- function(data, family) {
+  fam_tag <- if (inherits(family, "family")) family$family else family
+  if (!fam_tag %in% c("binomial", "beta_binomial")) {
+    return(invisible(NULL))
+  }
+  # model.frame() leaves trials_var out of bnec_pop where the formula has no
+  # trials() term, so its absence is the test.
+  if ("trials_var" %in% names(attr(data, "bnec_pop"))) {
+    return(invisible(NULL))
+  }
+  # Write the example with the formula's own response and predictor, so that
+  # only the term to add is new.
+  y_label <- pop_var_label(data, "y_var", "y")
+  x_label <- pop_var_label(data, "x_var", "x")
+  stop("The ", fam_tag, " family needs the number of trials for each",
+       " observation, and the formula has no trials() term to supply it. Name",
+       " the column that holds them in a trials() term on the left-hand side",
+       " of the formula, for example ", y_label, " | trials(n) ~ crf(",
+       x_label, ", \"nec3param\"), where n is that column. See",
+       " ?bayesnecformula.", call. = FALSE)
 }
 
 #' check_data
@@ -1123,22 +1235,20 @@ check_data <- function(data, family, model) {
   bnec_pop_vars <- attr(data, "bnec_pop")
   y_pos <- which(names(bnec_pop_vars) == "y_var")
   x_pos <- which(names(bnec_pop_vars) == "x_var")
-  # Kept here for the routes that do not come through bnec(): get_priors(),
-  # which checks each model of the set in turn, and amend(), which refits from
-  # the data frame an existing fit stores. bnec() and bnec_group() run it
-  # before any model is fitted, for the reason given at those call sites.
-  # See #278.
+  # bnec() and bnec_group() run this before any model is fitted. It stays here
+  # for get_priors() and amend(), which do not come through them.
   check_complete_cases(data)
-  # is.finite() elementwise rather than on the mean, so that a column reaching
-  # this point with NA still present -- a user with options(na.action =
-  # "na.pass"), for which check_complete_cases() sees nothing -- is named as
-  # well.
-  if (!all(is.finite(x))) {
-    stop("Your predictor column contains values that are not finite.")
-  }
-  if (!all(is.finite(y))) {
-    stop("Your response column contains values that are not finite.")
-  }
+  # A backstop for update() and a direct fit_bayesnec() call. It precedes the
+  # checks on the response, so that nothing about the response is reported for
+  # a formula that cannot be fitted.
+  check_trials_term(data, family)
+  # Backstops for get_priors() and amend(), as above. check_finite_cases()
+  # tests every element, so an NA left by options(na.action = "na.pass") is
+  # reported too.
+  check_finite_cases(data)
+  check_rate_denominator(data)
+  check_concentration_count(data)
+  check_trials_values(data, family)
   resp_check <- mean(y[which(x < mean(x))]) <
     mean(y[which(x > mean(x))])
   if (resp_check && !grepl("horme", model)) {
@@ -1147,60 +1257,35 @@ check_data <- function(data, family, model) {
             "of the predictor column. bnec only allows for ",
             "response values to decline with increasing values of predictor.")
   }
-  fam_tag <- family$family
-  # A censored response states that the truth lies in an interval whose bound is
-  # the recorded value. The boundary nudges below assert a point instead, so
-  # where the two meet the nudge would silently move the bound the user declared.
-  # NULL when the formula carried no cens() term, in which case nothing changes.
+  fam_tag <- canonical_fam_tag(family)
+  # A censored value is a bound the user declared, so the nudges below leave
+  # it alone. NULL where the formula has no cens() term.
   cens <- retrieve_cens(data)
-  # Called for its errors, not its value: nothing here needs to know which
-  # distribution describes the predictor, but this call rejects an integer one,
-  # which reaches this point unchallenged because is.numeric() is TRUE for an
-  # integer and retrieve_var() preserves the type. define_prior() makes the same
-  # call and would raise the same error, so deleting this one would relocate the
-  # error rather than remove it -- but it belongs here, in the documented data
-  # check, rather than inside prior construction. See #269.
+  # Called for its error, not its value: it refuses an integer predictor,
+  # which is.numeric() lets through.
   set_distribution(x, silence_y_msgs = TRUE, silence_x_msgs = FALSE)
-  # Families whose support is open at a boundary cannot express a censored
-  # observation sitting exactly on it: the censored likelihood contribution is
-  # F(0) = 0 on the left and 1 - F(1) = 0 on the right, so Stan sees log(0) and
-  # initialisation fails with nothing informative to point at. Catch it here,
-  # where the remedy can be named. Checked before the nudges below, so the
-  # diagnostic does not depend on whether a nudge would have fired.
+  # A family open at a boundary cannot fit a censored value on it: Stan sees
+  # log(0) and initialisation fails without explanation. Check before the
+  # nudges below, so that the result does not depend on them.
   if (fam_tag %in% c("Gamma", "hurdle_gamma", "beta", "zero_inflated_beta")) {
     check_cens_support(y, cens, bound = 0, direction = -1L, fam_tag = fam_tag)
   }
   if (fam_tag %in% c("beta", "zero_inflated_beta")) {
     check_cens_support(y, cens, bound = 1, direction = 1L, fam_tag = fam_tag)
   }
-  # Runs here as a backstop for get_priors() and for a direct fit_bayesnec()
-  # call. bnec() runs it once for the whole call, before the model loop, so that
-  # a model set stops once rather than repeating the message per model.
+  # A backstop for get_priors() and a direct fit_bayesnec() call; bnec() runs
+  # it once, before the model loop.
   check_inline_boundary(data, family)
-  # The corrections below concern the response alone. No family constrains the
-  # values a predictor may take, so a zero concentration is an ordinary control
-  # and reaches brm() as recorded; the predictor corrections that used to sit
-  # here were written by symmetry with these rather than for a reason of their
-  # own. See #269.
+  # The corrections below change the response only. No family constrains the
+  # predictor, so a zero concentration reaches brm() as recorded.
 
-  # Which zeros are a boundary artefact to be nudged. A censored row is exempt
-  # for the same reason a hurdle zero is: the value there is a declared bound,
-  # not an artefact, and moving it would restate the bound the user chose.
+  # A censored zero is a declared bound, not an artefact, so it is not nudged.
   to_shift <- y == 0 & !is_censored(cens)
-  # NB: this nudge must never apply to a hurdle family. There the zeros are the
-  # hurdle signal, not a boundary problem -- moving them off zero would leave
-  # the hu block with nothing to identify itself from. fam_tag is
-  # "hurdle_gamma" rather than "Gamma" in that case, so the condition below
-  # already excludes it; the guard is explicit so it survives refactoring.
-  # The three nudges below are silent here and reported once from the
-  # user-facing entry points instead -- bnec(), bnec_group(), get_priors() and
-  # update(). check_data() runs once per model, so a message from here is
-  # repeated for every member of a model set; the substitution itself is a
-  # property of the data and the family, fixed for the whole call. This is the
-  # placement check_normalisation() and check_inline_boundary() already use.
-  # Two of the three were silent altogether, so a user comparing bayesnec
-  # against another engine had no way to see that the data had been altered.
-  # See #93 and D16.
+  # Never nudge a hurdle family's zeros: they identify the hu block. The
+  # is_hurdle_family() test below repeats what fam_tag == "Gamma" already
+  # ensures, and is kept on purpose.
+  # The nudges are silent here, because check_data() runs once per model. The
+  # entry points report them once, from substitution_record().
   if (any(to_shift) & fam_tag == "Gamma" & !is_hurdle_family(fam_tag)) {
     min_val <- min(y[y > 0])
     data[to_shift, y_pos] <- y[to_shift] + (min_val / 10)
@@ -1234,12 +1319,9 @@ check_data <- function(data, family, model) {
 
 #' What check_data() substitutes in the response, and why
 #'
-#' The conditions mirror the three nudges in \code{\link{check_data}} exactly,
-#' censoring exemptions included, so the record describes what was done rather
-#' than restating the rule. Returned by \code{\link{check_data}}, reported
-#' once by \code{report_substitutions()} at each user-facing entry point, and
-#' stored on the fitted object so that a user comparing \pkg{bayesnec} against
-#' another engine can recover what was altered. See #93.
+#' Keep the conditions identical to the nudges in \code{\link{check_data}},
+#' censoring exemptions included, so that the record describes what was done.
+#' \code{report_substitutions()} reports it, and the fit stores it.
 #'
 #' @param y The response, as read from the model frame.
 #' @param cens The censoring indicator, or \code{NULL}.
@@ -1249,7 +1331,7 @@ check_data <- function(data, family, model) {
 #' rule that fired, or \code{NULL} where none did.
 #' @noRd
 substitution_record <- function(y, cens, family) {
-  fam_tag <- family$family
+  fam_tag <- canonical_fam_tag(family)
   out <- list()
   to_shift <- y == 0 & !is_censored(cens)
   if (any(to_shift) && fam_tag %in% c("Gamma", "beta") &&
@@ -1288,23 +1370,29 @@ substitution_record <- function(y, cens, family) {
 #'
 #' @param record The \code{substitutions} element of \code{check_data()}'s
 #' return.
-#' @param on_fit Does this caller return a fitted object that stores the
-#' record? \code{TRUE} for \code{\link{bnec}} and \code{update()};
-#' \code{FALSE} for \code{\link{get_priors}}, which returns priors, so
-#' pointing the user at \code{?bnec_record} there would name something the
-#' call does not produce.
+#' @param on_fit Whether the caller returns a fit that stores the record. The
+#' message then points to \code{?bnec_record}.
+#' @param prints_priors Whether the caller returns priors derived from the
+#' substituted response, as \code{\link{get_priors}} does. The default makes
+#' \code{on_fit = FALSE} mean \code{get_priors()}, so \code{update()} on a fit
+#' with no record must pass \code{FALSE} for both.
 #'
 #' @return \code{NULL}, invisibly. Called for the message.
 #' @noRd
-report_substitutions <- function(record, on_fit = TRUE) {
+report_substitutions <- function(record, on_fit = TRUE,
+                                 prints_priors = !on_fit) {
   if (is.null(record) || nrow(record) == 0) {
     return(invisible(NULL))
   }
-  where <- if (on_fit) {
-    " The substitution is recorded on the fitted object; see ?bnec_record."
-  } else {
-    " The priors below are derived from the substituted response."
-  }
+  where <- paste0(
+    "",
+    if (on_fit) {
+      " The substitution is recorded on the fitted object; see ?bnec_record."
+    },
+    if (prints_priors) {
+      " The priors below are derived from the substituted response."
+    }
+  )
   for (i in seq_len(nrow(record))) {
     r <- record[i, ]
     extra <- if (!is.na(r$remedy)) {
@@ -1324,16 +1412,9 @@ report_substitutions <- function(record, on_fit = TRUE) {
 #' Refuse a formula whose transformed response sits on a boundary its family
 #' excludes
 #'
-#' A property of the data and the formula together, fixed for a whole
-#' \code{\link{bnec}} call, so it is checked once there rather than once per
-#' model. \code{\link{check_normalisation}} is hoisted out of
-#' \code{\link{check_data}} for the same reason: a model set would otherwise
-#' repeat the diagnostic for each of its members and end on the generic
-#' all-models-failed advice, long after the cause.
-#'
-#' The conditions mirror the corrections in \code{\link{check_data}} exactly,
-#' censoring exemptions included, because a value this refuses is precisely one
-#' that would otherwise have been corrected.
+#' \code{\link{bnec}} calls it once, before the model loop. Keep its conditions
+#' identical to the nudges in \code{\link{check_data}}: a value it refuses is
+#' one that would otherwise have been nudged.
 #'
 #' @noRd
 check_inline_boundary <- function(data, family) {
@@ -1344,7 +1425,7 @@ check_inline_boundary <- function(data, family) {
   if (inherits(y, "try-error")) {
     return(invisible(NULL))
   }
-  fam_tag <- if (inherits(family, "family")) family$family else family
+  fam_tag <- canonical_fam_tag(family)
   bnec_pop_vars <- attr(data, "bnec_pop")
   expr <- names(data)[which(names(bnec_pop_vars) == "y_var")]
   cens <- retrieve_cens(data)
@@ -1367,14 +1448,336 @@ check_inline_boundary <- function(data, family) {
   invisible(NULL)
 }
 
+#' The bound at which every observation of a bounded response sits
+#'
+#' @param y The response, as read from the model frame.
+#' @param trials The number of trials of a \code{binomial} or
+#' \code{beta_binomial} response, or \code{NULL} for a response recorded as a
+#' proportion.
+#'
+#' @return 0 or 1, the bound every observation sits at, or \code{NA} where the
+#' response is not at one bound throughout.
+#' @noRd
+response_bound_reached <- function(y, trials = NULL) {
+  if (length(y) == 0) {
+    return(NA_real_)
+  }
+  if (all(y == 0)) {
+    return(0)
+  }
+  # Compared as counts against their own trials rather than as y / trials
+  # against 1, so that the test is exact for integer counts and does not
+  # depend on how a division rounds.
+  upper <- if (is.null(trials)) 1 else trials
+  if (all(y == upper)) {
+    return(1)
+  }
+  NA_real_
+}
+
+#' The bound a bounded response sits at in every observation
+#'
+#' The reading \code{\link{check_response_at_bound}},
+#' \code{constant_fallback()} and \code{\link{bnec_group}} share, so that the
+#' decision to refuse such a response and the decision to fit the constant
+#' equation to it are taken on the same test.
+#'
+#' @inheritParams check_response_at_bound
+#'
+#' @return \code{NULL} where the family has no bound or the response cannot be
+#' read. Otherwise a \code{\link[base]{list}} holding the family tag, the name
+#' of the response column, whether the response is counted against its trials,
+#' and \code{bounds}: 0, 1 or \code{NA} for the whole response, or one such
+#' value per level of \code{group}, named by level.
+#' @noRd
+response_bound_state <- function(data, family, group = NULL) {
+  fam_tag <- if (inherits(family, "family")) family$family else family
+  # zero_inflated_beta is listed although 0 is inside its support: its zeros
+  # go to the zero-inflation block, so a response of 0 throughout leaves the
+  # beta block no data. Its ones are shifted as beta's are.
+  if (!fam_tag %in% c("bernoulli", "binomial", "beta_binomial", "beta",
+                      "zero_inflated_beta")) {
+    return(NULL)
+  }
+  y <- try(retrieve_var(data, "y_var", error = TRUE), silent = TRUE)
+  if (inherits(y, "try-error")) {
+    return(NULL)
+  }
+  trials <- NULL
+  if (fam_tag %in% c("binomial", "beta_binomial")) {
+    trials <- retrieve_var(data, "trials_var")
+    # Without trials there is no upper bound to test. check_trials_term()
+    # refuses that case, before or after this on every route.
+    if (is.null(trials)) {
+      return(NULL)
+    }
+  }
+  bnec_pop_vars <- attr(data, "bnec_pop")
+  y_name <- names(data)[which(names(bnec_pop_vars) == "y_var")]
+  bounds <- if (is.null(group)) {
+    response_bound_reached(y, trials)
+  } else {
+    rows <- split(seq_along(y), group, drop = TRUE)
+    vapply(rows, function(i) {
+      response_bound_reached(y[i], trials[i])
+    }, numeric(1))
+  }
+  list(fam_tag = fam_tag, y_name = y_name, counted = !is.null(trials),
+       bounds = bounds)
+}
+
+#' Whether the constant equation can be fitted at a bound
+#'
+#' It can at every bound but 0 of the two beta families. A beta response of 0
+#' throughout has no positive value to set the shift off zero, and a
+#' zero_inflated_beta response of 0 throughout leaves its beta block no data.
+#' A value of 1 is shifted to 0.999, which needs no other observation.
+#'
+#' @param fam_tag The family tag.
+#' @param bound 0 or 1.
+#'
+#' @return A \code{\link[base]{logical}} of length 1.
+#' @noRd
+constant_fits_bound <- function(fam_tag, bound) {
+  !(fam_tag %in% c("beta", "zero_inflated_beta") && bound == 0)
+}
+
+#' Refuse a bounded response with every observation at one of its bounds
+#'
+#' A bernoulli, binomial, beta_binomial, beta or zero_inflated_beta response
+#' that is 0 throughout, or 1 throughout (every count equal to its trials),
+#' identifies no curve. It does identify the constant equation \code{ecxflat},
+#' so a set of \code{ecxflat} alone passes where \code{constant_fits_bound()}
+#' allows. Call it before \code{\link{check_data}} and before any model or
+#' level is fitted. Censoring is not consulted, because the default priors are
+#' built from the recorded values.
+#'
+#' @param data A model frame from \code{model.frame()} on a
+#' \code{\link{bayesnecformula}}.
+#' @param family A \code{\link[stats]{family}}, or its name.
+#' @param group A factor with one element per row of \code{data}, or
+#' \code{NULL}. Where supplied, each level is tested separately and every level
+#' refused is named.
+#' @param group_name The name of the grouping column, for the message.
+#' @param subject The subject of the message, where the rows tested are not the
+#' whole response; \code{NULL} names the response column.
+#' @param model The equations the caller is about to fit or build priors for,
+#' or \code{NULL}, which is read as a set holding a curve equation. A set of
+#' constant equations alone is refused only where it cannot be fitted either.
+#' @param flat_remedy The end of the sentence that names \code{ecxflat},
+#' saying how to fit it from the caller, or \code{NULL} to name \code{crf()}
+#' and \code{bnec()}. Read only where \code{group} is \code{NULL}.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#' @noRd
+check_response_at_bound <- function(data, family, group = NULL,
+                                    group_name = NULL, subject = NULL,
+                                    model = NULL, flat_remedy = NULL) {
+  state <- response_bound_state(data, family, group)
+  if (is.null(state)) {
+    return(invisible(NULL))
+  }
+  fam_tag <- state$fam_tag
+  if (is.null(subject)) {
+    subject <- paste0("The response \"", state$y_name, "\"")
+  }
+  constant_only <- length(model) > 0 && all(model %in% constant_equations())
+  describe <- function(bound) {
+    if (bound == 1 && state$counted) {
+      "every count equals its number of trials, a proportion of 1"
+    } else if (state$counted) {
+      "every count is 0"
+    } else {
+      paste("every value is", bound)
+    }
+  }
+  side <- function(bound) if (bound == 1) "upper" else "lower"
+  why <- " A response that does not vary identifies no concentration-response"
+  # Name ecxflat as the remedy only where it can be fitted at the bound. A
+  # zero_inflated_beta response can hold a zero, so it gets its own reason.
+  no_zero <- function(grouped) {
+    it <- if (grouped) "them" else "it"
+    if (identical(fam_tag, "zero_inflated_beta")) {
+      return(paste0(
+        " A zero_inflated_beta response fits its zeros in the zero-inflation",
+        " block and its other values in the beta block, and no observation of ",
+        if (grouped) "these levels" else "this response", " is above zero,",
+        " so the beta block has no data and no equation can be fitted to ", it,
+        ", the constant equation ecxflat included."
+      ))
+    }
+    paste0(" A beta distribution cannot represent a zero, and bayesnec",
+           " shifts a zero off the boundary by a tenth of the smallest",
+           " positive value,",
+           " which ", if (grouped) "these levels do not have" else
+             "this response does not have",
+           ", so no equation can be fitted to ", it, ", the",
+           " constant equation ecxflat included.")
+  }
+  if (is.null(flat_remedy)) {
+    flat_remedy <- paste0("name it, as in crf(x, \"ecxflat\"), or call bnec(),",
+                          " which fits it alone in place of the equations",
+                          " requested.")
+  }
+  use_flat <- paste0(" The constant equation ecxflat, whose mean does not",
+                     " change with concentration, is the only one that can be",
+                     " fitted to it: ", flat_remedy)
+  if (is.null(group)) {
+    bound <- state$bounds
+    if (is.na(bound)) {
+      return(invisible(NULL))
+    }
+    fits <- constant_fits_bound(fam_tag, bound)
+    if (constant_only && fits) {
+      return(invisible(NULL))
+    }
+    stop(subject, " is at the ", side(bound), " bound of a ", fam_tag,
+         " response in every observation: ", describe(bound), ".", why,
+         " curve, so bayesnec does not fit one to it or derive default priors",
+         " from it.",
+         if (fits) use_flat else no_zero(grouped = FALSE),
+         call. = FALSE)
+  }
+  bounds <- state$bounds
+  hit <- bounds[!is.na(bounds)]
+  if (constant_only) {
+    # Only the levels the constant equation cannot be fitted to are refused;
+    # bnec_group() fits every other level at a bound with ecxflat alone.
+    hit <- hit[!vapply(hit, function(b) constant_fits_bound(fam_tag, b),
+                       logical(1))]
+  }
+  if (length(hit) == 0) {
+    return(invisible(NULL))
+  }
+  # Refuse the whole call rather than skip the level, so that the user makes
+  # the omission in their script. Name every such level at once.
+  where <- vapply(names(hit), function(lev) {
+    paste0("\"", lev, "\", where ", describe(hit[[lev]]), " (the ",
+           side(hit[[lev]]), " bound)")
+  }, character(1))
+  fits <- all(vapply(hit, function(b) constant_fits_bound(fam_tag, b),
+                     logical(1)))
+  reason <- if (fits) {
+    paste0(why, " curve.")
+  } else {
+    no_zero(grouped = TRUE)
+  }
+  stop(subject, " is at a bound of a ", fam_tag, " response in every",
+       " observation of ", length(hit), " level(s) of \"", group_name, "\": ",
+       paste(where, collapse = "; "), ".", reason, " No level has been",
+       " fitted. Remove ", if (length(hit) == 1) "that level" else
+         "those levels", " from `data` to fit the others, so that the",
+       " omission is recorded in the call.", call. = FALSE)
+}
+
+#' Fit the constant equation alone to a response with no variation
+#'
+#' A bounded response at one bound throughout identifies no curve but does
+#' identify \code{ecxflat}. \code{\link{bnec}} fits \code{ecxflat} alone in
+#' place of the set requested, and records the other equations as excluded so
+#' that \code{\link{bnec_record}} says why. \code{check_response_at_bound()}
+#' first refuses a response \code{ecxflat} cannot be fitted to either.
+#'
+#' @param data A model frame.
+#' @param family The validated family.
+#' @param model The equations requested, as read from the formula.
+#' @param report Whether to report. \code{FALSE} where \code{\link{bnec_group}}
+#' has already reported the level.
+#'
+#' @return \code{NULL} where the response varies, and otherwise a
+#' \code{\link[base]{list}} of \code{model}, the set to fit, and
+#' \code{excluded}, the rows to add to the exclusion record.
+#' @noRd
+constant_fallback <- function(data, family, model, report = TRUE) {
+  state <- response_bound_state(data, family)
+  if (is.null(state) || is.na(state$bounds)) {
+    return(NULL)
+  }
+  # Check the names before the set is replaced: check_models() sees only
+  # ecxflat from here, so a misspelt name would be recorded as excluded.
+  check_equation_names(model)
+  check_response_at_bound(data, family, model = constant_equations())
+  flat <- constant_equations()
+  dropped <- setdiff(model, flat)
+  side <- if (state$bounds == 1) "upper" else "lower"
+  reason <- paste0("the response is at the ", side, " bound of a ",
+                   state$fam_tag, " response in every observation, so",
+                   " ecxflat was fitted alone")
+  if (report && length(dropped) > 0) {
+    message("The response \"", state$y_name, "\" is at the ", side,
+            " bound of a ", state$fam_tag, " response in every observation.",
+            " A response that does not vary identifies no",
+            " concentration-response curve, so it is fitted with the constant",
+            " equation ecxflat alone, and the ", length(dropped), " other",
+            " equation(s) requested are not fitted. The fit states that the",
+            " response did not change over the concentrations tested. The",
+            " equations not fitted are recorded; see ?bnec_record.")
+  }
+  list(model = flat,
+       excluded = data.frame(model = dropped,
+                             reason = rep(reason, length(dropped)),
+                             stringsAsFactors = FALSE))
+}
+
+#' The levels of a grouped call that are fitted with the constant equation
+#'
+#' Finds and reports, once and before any level is fitted, the levels that
+#' \code{\link{bnec}} will fit with \code{ecxflat} alone, since a message from
+#' a level fitted in a worker arrives out of order or not at all. It first
+#' refuses a name that is not an equation, and a level \code{ecxflat} cannot be
+#' fitted to.
+#'
+#' @param data The model frame of the whole response.
+#' @param family The validated family.
+#' @param group The grouping factor, one element per row of \code{data}.
+#' @param group_name The name of the grouping column.
+#' @param model The equations the formula requests, or \code{NULL} where they
+#' could not be read. Nothing is reported where they are \code{ecxflat} alone.
+#'
+#' @return A \code{\link[base]{character}} vector of the levels at a bound,
+#' possibly empty.
+#' @noRd
+constant_fallback_levels <- function(data, family, group, group_name,
+                                     model = NULL) {
+  if (!is.null(model)) {
+    check_equation_names(model)
+  }
+  check_response_at_bound(data, family, group = group,
+                          group_name = group_name,
+                          model = constant_equations())
+  state <- response_bound_state(data, family, group)
+  if (is.null(state)) {
+    return(character(0))
+  }
+  hit <- state$bounds[!is.na(state$bounds)]
+  if (length(hit) == 0) {
+    return(character(0))
+  }
+  # Silent where ecxflat alone was requested: every level then fits the set
+  # asked for, and there is nothing set aside to explain.
+  if (!is.null(model) && all(model %in% constant_equations())) {
+    return(names(hit))
+  }
+  where <- vapply(names(hit), function(lev) {
+    paste0("\"", lev, "\" (the ", if (hit[[lev]] == 1) "upper" else "lower",
+           " bound)")
+  }, character(1))
+  message("The response \"", state$y_name, "\" is at a bound of a ",
+          state$fam_tag, " response in every observation of ", length(hit),
+          " level(s) of \"", group_name, "\": ", paste(where, collapse = "; "),
+          ". A response that does not vary identifies no",
+          " concentration-response curve, so each such level is fitted with",
+          " the constant equation ecxflat alone, and every other level with",
+          " the equations requested. The equations not fitted are recorded on",
+          " the fit of each such level; see ?bnec_record.")
+  names(hit)
+}
+
 #' Reject a boundary value on a response transformed inside the formula
 #'
-#' The shift a boundary value would receive is computed on the transformed
-#' scale, but \code{brm()} is handed the user's data frame and re-evaluates the
-#' transformation from the recorded column, so the shift cannot reach the fit.
-#' Before #258 it was computed, reported to the user and then discarded, and
-#' \code{brm()} failed naming the condition the package had just said it had
-#' repaired. Raising the conflict here names the variable and gives a remedy.
+#' \code{brm()} re-evaluates an inline transformation from the user's data, so
+#' a shift off the boundary computed on the transformed scale cannot reach the
+#' fit. This names the variable and the remedy instead.
 #'
 #' @param expr The response as written in the formula, e.g. \code{"log(y)"}.
 #' @param fam_tag The family name, as \code{family$family} gives it.
