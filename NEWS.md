@@ -57,11 +57,12 @@ describes the main changes from 2.1.3.1, with worked examples.
 - The default model set and the `"ecx"` and `"decline"` groups include
   `ecxflat`, a new equation whose mean is constant. A gaussian model set
   keeps the eleven equations of the `zero_bounded` group, which 2.1.3.1
-  excluded. On the identity link, `nechormepwr` and `nechorme4pwr` are
-  excluded for `bernoulli`, `binomial`, `beta_binomial` and `Beta` responses,
-  and `ecxhormebc5` for a predictor with negative values on a family whose
-  mean cannot be negative. Model weights and model-averaged estimates change
-  accordingly (#177, #206, #344, #419, #485).
+  excluded. `ecxhormebc5` is excluded for a predictor with negative values
+  on a family whose mean cannot be negative. Model weights and
+  model-averaged estimates change accordingly (#206, #344, #419, #485).
+
+- `models(c(-Inf, Inf))` returns all 24 equations. 2.1.3.1 returned 12,
+  consistent with the gaussian exclusions then in force (#170, #485).
 
 - Where each level of a group-level term is observed at a single
   concentration, such as `ogl(conc_group)` on `lum31`, model weights are
@@ -69,9 +70,8 @@ describes the main changes from 2.1.3.1, with worked examples.
   `loo_controls = list(leave_out = "observation")` restores the earlier score
   (#529, #531).
 
-- `rhat()` uses a cutoff of 1.01 instead of 1.05 and ignores the `prior_*`
-  draws. `summary()` of a model set flags an equation above the new
-  `rhat_cutoff`, also 1.01 (#148).
+- `rhat()` uses a cutoff of 1.01 instead of 1.05. `summary()` of a model set
+  flags an equation above the new `rhat_cutoff`, also 1.01 (#148).
 
 - `compare_estimates()`, `compare_fitted()`, `compare_posterior()` and
   `sample_priors()` gain `seed`, 10 by default, and leave the session's
@@ -112,9 +112,9 @@ These changes apply when a fit is read with 3.0.0, including a fit saved by
   the control concentration, unless its curve later rises above the
   reference, when it is censored (#195, #527, #586, #589, #604, #643).
 
-- A posterior draw whose curve does not reach the target within the
-  prediction range is censored. 2.1.3.1 returned the grid point nearest the
-  target from `ecx()` and `nsec()`, and reported a sampled `nec` beyond the
+- A posterior draw whose curve does not reach the reference within the
+  prediction range is censored. 2.1.3.1 assigned an in-range grid point to
+  an unresolved ECx or NSEC draw, and reported a sampled `nec` beyond the
   range as a value. A summary quantile that falls among censored draws is
   reported as the bound and marked `>=` or `<=` in `summary()` and the plots,
   a warning gives the number of draws affected, and the quantiles are then
@@ -169,10 +169,10 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   longer shift it; it is still bounded to the tested range. The `top` and
   `bot` priors of a `poisson` or `negbinomial` response that contains zeros
   are scaled from its positive values. Group-level standard deviations and
-  the `ogl()` intercept have default priors, where 2.1.3.1 left the brms
-  defaults. A user prior that omits a parameter is completed from the default
-  priors, with a warning naming each parameter filled. In 2.1.3.1 the
-  initial-value search refused an incomplete prior; if the user supplied
+  the `ogl()` intercept have new default priors. A user prior that omits a
+  parameter is completed from the default priors, with a warning naming each
+  parameter filled. In 2.1.3.1 the initial-value search refused an incomplete
+  prior; if the user supplied
   `init`, the omitted parameters used the flat brms prior (#207, #210, #232,
   #245, #257, #269, #302, #314, #483).
 
@@ -196,42 +196,57 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
 - The initial-value search is rewritten, so a fit with the same seed starts
   from different initial values than under 2.1.3.1. The search stops with an
   error after a set number of redraws, and says so when it is still running
-  after 20 seconds (#162, #266, #309, #578).
+  after 20 seconds. `seed = NA` is accepted (#162, #266, #309, #310, #578).
 
 - `bnec()` and `bnec_group()` fit `ecxflat` alone, with a message, to a
   `bernoulli`, `binomial`, `beta_binomial` or `Beta` response at one bound in
   every observation (#400, #419, #441).
 
 - `manec_example` is refitted with two chains of 1200 post-warmup draws,
-  where the 2.1.3.1 object held two chains of 50, so values computed from it
-  differ (#579).
+  where the 2.1.3.1 object held two chains of 50 (#579).
 
 ### Corrected results
 
-The defects of 2.1.3.1 below are corrected, and each correction changes what
-the same call returns.
+These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `ogl()` and `pgl()` fit `a/b`, `a:b`, `a*b` and a `gr()` grouping as
   written, rather than as separate terms on each variable they name, and
   `pgl(gr(plate, by = toxicant))` fits one standard deviation for each level
-  of `by`. A `gr()` grouping in a `(par | group)` term is refused with a
-  message giving the `pgl()` and `ogl()` form (#466, #550).
+  of `by` (#466, #550).
+
+- A draw whose curve stays above the NSEC reference no longer contributes the
+  control concentration to the NSEC posterior. In 2.1.3.1 the nearest grid
+  point was the control, although the curve did not reach the reference; the
+  draw is now censored (#39, #395).
+
+- For a `poisson` or `negbinomial` response with many zeros, the default
+  `top` and `bot` priors no longer collapse towards zero, so fitted estimates
+  can change. The priors now use positive responses (#210, #232).
+
+- A `brms` version before 2.23.0 could pass the whole `trials` array to the
+  `beta_binomial` likelihood, changing fitted posteriors without a warning.
+  `bayesnec` now requires `brms` 2.23.0 or later (#578).
+
+- `bnec()` refuses a `prior` that is not a `brmsprior` or a named list of
+  them. In 2.1.3.1 the error was caught without a message and the defaults
+  replaced the supplied prior, so fitted estimates could change (#543,
+  #552).
 
 - `bnec()` uses the intended number of trials where `trials()` contains
-  arithmetic; 2.1.3.1 applied it twice.
+  arithmetic; 2.1.3.1 applied it twice (#258).
 
 - `ecx()`, `nsec()` and the stored NSEC apply arithmetic inside an inline
   transformation, such as `crf(log(x + 1))`, to the estimate correctly (#196).
 
-- `amend()`, `c()` and `+` recompute the LOO and WAIC criteria of every
-  equation, so the weights of a combined set come from the same settings
-  (#522).
+- `c()` and `+` recompute the LOO and WAIC criteria of every equation, so
+  the weights of a combined set come from the same settings (#522).
 
 - `c()`, `+` and `update()` weight a model set by pseudo-BMA, as `bnec()`
   does; 2.1.3.1 used stacking (#320).
 
 - The `sample_size` of a model set counts the draws of each equation where
-  `thin` does not divide the post-warmup iterations (#477).
+  `thin` does not divide the post-warmup iterations. 2.1.3.1 understated the
+  count and sampled fewer draws into the model average (#477).
 
 - `fitted()`, `predict()`, `posterior_epred()` and `posterior_predict()` on a
   model set return one row for a one-row `newdata`, where 2.1.3.1 returned
@@ -243,20 +258,16 @@ the same call returns.
 
 - `dispersion()` uses the link the model was fitted with rather than the
   family's default link, so its value changes for a `poisson` or binomial fit
-  on the identity link. It returns a value where a fitted variance is zero,
-  and leaves the session's random number stream unchanged (#247, #298,
-  #337).
+  on the identity link (#247).
 
-- `models()` accepts every model group, including `"decline"` and
-  `"hormesis"`, and given a numeric range returns the equations `bnec()` fits
-  for that range: all 24 for `c(-Inf, Inf)`, where 2.1.3.1 returned 12
-  (#170).
+- `dispersion()` returns a value where a fitted variance is zero, and leaves
+  the session's random number stream unchanged (#298, #337).
 
 - `plot()` and `autoplot()` annotate the same EC10, measured on a gaussian
-  fit with `type = "range"`, and label it `EC10`. 2.1.3.1 annotated a
-  relative ECx in `plot()` and an absolute one in `autoplot()`. The attempted
-  refusal of an absolute ECx for a gaussian equation without `bot` did not
-  apply to that fit, and `autoplot()` labelled it `EC[10]`.
+  fit with the span selected by `type = "range"`, and label it `EC10`.
+  2.1.3.1 annotated a relative ECx in `plot()` and an absolute one in
+  `autoplot()`. The check in `ecx()` did not refuse a gaussian equation
+  without `bot`; `autoplot()` labelled its value `EC[10]`.
 
 - Model-averaged estimates and predictions are drawn once when a model set is
   built and recorded in `w_draw_index`, so `fitted()`, `posterior_epred()`,
@@ -268,14 +279,18 @@ the same call returns.
   `update()` retains the formula stored in a saved fit, so refit a saved
   `ecxll5` object with `bnec()` to use the new form (#600).
 
-- `bnec()` excludes, before fitting, an equation left with no group-level term
-  on a grouping variable the formula names, and records why. 2.1.3.1 fitted
-  it and then stopped after sampling with "Group-level variable(s) ... not
-  found in dataset" (#470).
-
 - `bnec()` drops a parameter an equation lacks from every `(par | group)` term
-  that names it, and `check_formula()` refuses a missing grouping variable in
-  any such term; 2.1.3.1 did so only for the first (#466, #470).
+  that names it. In 2.1.3.1 only the first matching term was changed, so a
+  later term could prevent an equation from contributing to a model set
+  (#466, #470).
+
+- A named list passed as `priors` to `amend()` is applied to each equation
+  added. In 2.1.3.1 later equations received the first equation's prior or
+  the defaults, which changed their fitted estimates and model weights.
+
+- The 2.1.3.1 `manec_example` failed its own convergence screen. The refitted
+  object changes estimates computed from it; check results based on the
+  earlier object (#579).
 
 - `bnec()` refuses a `crf()` predictor written with a formula operator at its
   top level, such as `crf(-x)`, `crf(x - 1)` or `crf(x^2)`. 2.1.3.1 fitted
@@ -312,6 +327,12 @@ the same call returns.
   `weights()`, `cens()` and `rate()`, which 2.1.3.1 passed on after a message.
   Remove the term, or fit the model with `brms::brm()` (#136).
 
+- A string naming a function that is not a family is refused with a message
+  naming the accepted families (#256).
+
+- A `gr()` grouping in a `(par | group)` term is refused with a message
+  giving the `pgl()` and `ogl()` form (#466, #550).
+
 - `bnec()`, `bnec_group()`, `bnec_hurdle()`, `get_priors()` and `update()`
   refuse a missing value in any variable the formula names, and report the
   rows. Apply `na.omit()` to the data first. 2.1.3.1 stopped with an
@@ -327,14 +348,12 @@ the same call returns.
   `negbinomial` response with no positive value, a `Beta` response of 0 in
   every observation, and a column named `bnecmu`, `ogl`, `topgl`, `bnectop`,
   `botgl` or `bnecbot`. The argument checks refuse a link other than
-  identity, log or logit; a `prior` that is not a `brmsprior` or a named list
-  of them, which 2.1.3.1 replaced with the defaults without a message; a user
-  prior on `top` or `bot` without the bounds of the family where a
-  group-level term applies to it; an invalid `sig_val`, `resolution`,
-  `x_range`, equation name or `loo_controls$weights` element; a second
-  `crf()` term or one without an equation; and `x_var`, `y_var`,
+  identity, log or logit; a user prior on `top` or `bot` without bounds when
+  a group-level term applies to that parameter; an invalid `sig_val`,
+  `resolution`, `x_range`, equation name or `loo_controls$weights` element;
+  a second `crf()` term or one without an equation; and `x_var`, `y_var`,
   `trials_var`, `model`, `random` and `random_vars`, removed in 2.0 (#210,
-  #211, #232, #256, #257, #294, #325, #400, #543, #552, #578, #583).
+  #211, #232, #256, #257, #294, #325, #400, #578, #583).
 
 - `nsec()`, `pull_out()` and `compare_posterior()` refuse an argument they do
   not use, such as `type` in `nsec()`, which 2.1.3.1 ignored. The estimators
@@ -350,9 +369,8 @@ the same call returns.
 
 ### Dependencies
 
-- bayesnec requires brms 2.23.0 or later, and no longer imports evaluate.
-  extraDistr is suggested, because brms needs it to evaluate a
-  `beta_binomial` likelihood (#249, #578).
+- bayesnec no longer imports evaluate. extraDistr is suggested, because brms
+  needs it to evaluate a `beta_binomial` likelihood (#249, #578).
 
 ## Estimates
 
@@ -387,9 +405,9 @@ the same call returns.
   credible intervals and model weight (#297).
 
 - `ecx()` accepts any `ecx_val` above 0, where 2.1.3.1 refused values above
-  99. An absolute ECx of a gaussian equation without `bot` is now measured
-  from the control to zero; 2.1.3.1 also returned a value, measured from the
-  top of the curve to zero (#206, #325).
+  99. The span of an absolute ECx for a gaussian equation without `bot` now
+  runs from the control to zero; 2.1.3.1 also returned a value, using a span
+  from the top of the curve to zero (#206, #325).
 
 - `compare_posterior()` compares the levels of a grouped fit or joint refit,
   the components of a hurdle fit and the equations of a model set, as well
@@ -403,6 +421,9 @@ the same call returns.
 - `hgl(group)` adds a horizontal group-level deviation to `nec` or `ec50`,
   whichever places an equation's curve along the concentration axis, chosen
   for each equation in a model set. See `?bayesnecformula` (#623).
+
+- `bnec()` excludes before fitting an equation left with no group-level term
+  on a grouping variable the formula names, and records why (#470).
 
 - For a group-level term whose levels span concentrations, `nec()`, `nsec()`,
   `ecx()` and `ecnsec()` read the curve of each observed level, including its
@@ -596,6 +617,9 @@ the same call returns.
   of its retained draws are divergent, by default 0.00125, which is 10 of the
   8,000 draws `bnec()` retains by default (#148, #597).
 
+- `check_priors()` and `check_chains()` no longer print a message for each
+  equation of a model set (#444, #459).
+
 - `summary()` of a single fit or a model set reports the number of divergent
   transitions of each equation, and warns where they exceed
   `divergence_cutoff` (#447, #597).
@@ -707,6 +731,9 @@ the same call returns.
   A function other than `identity` passed as `xform` is refused with
   `x_scale = "fitted"` (#547, #621).
 
+- `ggbnec_data()` refuses an `xform` that is not a function on a model set,
+  as it does on a single fit (#278).
+
 - `ggbnec_data()` gains `group`, and `autoplot()` gains `group` and
   `group_aes`, which joins the means of each level of a grouping variable or
   colours its observations (#368).
@@ -750,18 +777,50 @@ the same call returns.
 
 ## Bug fixes
 
+- On the identity link, `nechormepwr` and `nechorme4pwr` are excluded for
+  `bernoulli`, `binomial`, `beta_binomial` and `Beta` responses. 2.1.3.1
+  attempted them although its `example2b` vignette says they are unsuitable
+  for those families; the attempts could fail to initialise (#177).
+
+- A group-level term on a bounded response with the identity link now has a
+  suitable default prior on its standard deviation. In 2.1.3.1 the brms
+  default allowed starting values outside the response bounds, so `Beta`,
+  `binomial` and `bernoulli` fits could fail to initialise (#245).
+
+- A model set no longer records an equation as failed after sampling merely
+  because its only group-level term was dropped. In 2.1.3.1 the later
+  model-frame check could not find the grouping variable in the fitted data
+  (#470).
+
+- `rhat()` no longer includes independent `prior_*` draws in its convergence
+  check (#148).
+
+- `check_formula()` checks every grouping variable in `(par | group)` terms.
+  In 2.1.3.1 a missing variable after the first term reached `brms` without
+  this check (#466, #470).
+
+- `models()` accepts `"decline"` and `"hormesis"`, which 2.1.3.1 failed to
+  return, and applies the same family exclusions as `bnec()` when given a
+  numeric range (#170).
+
+- `?models` now states that `bnec()` excludes the three linear-decay
+  equations on a 0–1 bounded family with the identity link. In 2.1.3.1 it
+  said every equation with a `slope` parameter was excluded (#170, #285).
+
 - `bnec()` accepts a user prior on a group-level standard deviation or on
   `ogl()`, a `lognormal` or `constant()` prior on a curve parameter, and a
   prior taken from a fitted object, whose bounds are stored as `""`. 2.1.3.1
   refused or failed on each of them (#84, #141, #244, #245, #302).
 
-- `sample_priors()` draws from `lognormal` and `constant()` priors, draws a
-  bounded prior from the truncated distribution rather than resampling the
-  draws inside the bounds with replacement, and with `plot = NA` returns the
-  draws, as documented (#84, #244, #302).
+- `sample_priors()` draws from `lognormal` and `constant()` priors, and with
+  `plot = NA` returns the draws, as documented (#84, #244, #302).
 
-- `set.seed()` before `bnec()` makes the fit repeatable, and `seed = NA` is
-  accepted (#310).
+- `sample_priors()` draws a bounded prior from the truncated distribution
+  instead of resampling the draws inside the bounds with replacement.
+
+- `set.seed()` before `bnec()` makes the fit repeatable. In 2.1.3.1 the
+  initial-value search called `set.seed(NULL)`, resetting the random stream
+  (#310).
 
 - `bnec()` clamps a `bernoulli`, `binomial`, `beta_binomial` or `Beta`
   response of exactly 0 or 1 inside the unit interval when it searches for
@@ -772,8 +831,9 @@ the same call returns.
   calling function or chunk (#319).
 
 - `bnec()` fits an integer response with negative values as gaussian without a
-  `family` argument (#272), and with `family = "beta"` fits a Beta model; a
-  string naming a function that is not a family is refused (#256).
+  `family` argument. 2.1.3.1 did not choose a family for it (#272).
+
+- `bnec(family = "beta")` fits a Beta model, where 2.1.3.1 did not (#256).
 
 - `bnec()` refuses a `binomial` or `beta_binomial` formula without `trials()`
   once, naming the missing term (#442), and refuses a column name that is not
@@ -782,19 +842,23 @@ the same call returns.
 - `bnec()` no longer gives warnings from `min()` when it builds the
   priors of a gaussian response with no positive value (#210, #229).
 
-- `crf((log(x)))` and `crf(sqrt(log(x) + 1))` are read as written, and a
-  predictor wrapped in `I()` compiles (#479).
+- `crf(sqrt(log(x) + 1))` is read as written; 2.1.3.1 split its expression at
+  the addition and failed to parse it (#479).
 
-- `update()` keeps the fitted family when given new data, and treats a family
-  equal to the fitted one as unchanged, where 2.1.3.1 asked for
-  `force_fit = TRUE`. It fits the boundary-corrected response it checked, and
-  on a model set with one equation left returns a `bayesnecfit` (#256, #274,
-  #288, #435).
+- A predictor wrapped in `I()` compiles (#479).
+
+- `update()` keeps the fitted family when given new data (#435).
+
+- `update()` treats a family equal to the fitted one as unchanged, where
+  2.1.3.1 asked for `force_fit = TRUE`. It fits the boundary-corrected
+  response it checked, and on a model set with one equation left returns a
+  `bayesnecfit` (#256, #274, #288).
 
 - `amend(add = )` works on a `Gamma` fit, excluding the equations `Gamma`
-  cannot fit on the identity link. It samples an added equation with the
-  set's backend, algorithm and `save_pars`, and with a named list in
-  `priors` gives each added equation its own element (#436, #489).
+  cannot fit on the identity link (#436).
+
+- `amend()` samples an added equation with the set's backend, algorithm and
+  `save_pars` (#489).
 
 - `c()` combines equations with different numbers of posterior draws, where
   2.1.3.1 stopped with "subscript out of bounds". The model average contains
@@ -806,13 +870,11 @@ the same call returns.
 
 - `autoplot()` on a model set with `multi_facet = FALSE` honours
   `plot = FALSE`. It and `check_priors()` restore the page prompt on exit,
-  and `check_priors()` closes its PDF device and returns the plots invisibly.
-  `check_priors()` and `check_chains()` no longer print a message for each
-  equation (#444, #459).
+  and `check_priors()` closes its PDF device and returns the plots invisibly
+  (#444, #459).
 
-- `plot()` accepts `position_legend` as x and y coordinates, as documented,
-  and `ggbnec_data()` refuses an `xform` that is not a function on a model
-  set, as it does on a single fit (#278).
+- `plot()` accepts `position_legend` as x and y coordinates, as documented
+  (#278).
 
 - `bnec()` keeps a boundary shift of the response where `crf()` transforms the
   predictor, and refuses a transformed response at a boundary
@@ -876,8 +938,7 @@ the same call returns.
 - `vignette("example2b")` and `?models` state that `NEC.3()` and `NEC.4()` in
   the drc package correspond to `nec3param` and `nec4param`, and that
   `NEC.2()` has no counterpart (#139). `?models` states that a model group
-  names a response shape, and which equations each family excludes (#170,
-  #285).
+  names a response shape (#285).
 
 # bayesnec 2.1.3.0
 
