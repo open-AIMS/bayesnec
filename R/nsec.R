@@ -1,5 +1,4 @@
-#' Extracts the predicted NSEC value as desired from an 
-#' object of class \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' Extract the predicted NSEC value
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
@@ -67,7 +66,7 @@
 #' posterior sample of calculated NSEC values should be returned instead of
 #' just the median and 95 credible intervals.
 #'
-#' @details NSEC is no-effect toxicity metric that estimates the concentration 
+#' @details The NSEC is a no-effect toxicity metric that estimates the concentration
 #' at which the modelled mean response is statistically indistinguishable from
 #' the mean control response. See the detailed derivation in
 #' Fisher and Fox (2023).
@@ -89,12 +88,15 @@
 #' share are chosen for each level independently. The levels can therefore be
 #' contrasted draw by draw, as \code{\link{compare_posterior}} does.
 #' 
-#' The reference is the \code{sig_val} quantile of the control posterior,
-#' the control being the predicted mean at the control concentration: the
+#' The control is the predicted mean at the control concentration: the
 #' \code{x_control} stated in \code{\link{bnec}}, or else the lowest
-#' concentration in the supplied predictor. That holds for every equation,
-#' hormetic ones included, because a target below the control is crossed
-#' exactly once whatever the curve does above it.
+#' concentration in the supplied predictor. The reference is the response
+#' level the curve must reach, the \code{sig_val} quantile of the control
+#' posterior. The span is the response difference of which the percent effect
+#' at the NSEC is taken. For the reported \code{ecnsec_relativeP}, it runs
+#' from the control to zero, as under \code{ecx(type = "absolute")}.
+#' This reference applies to every equation, including hormetic equations:
+#' a level below the control is crossed once on the declining limb.
 #' For a hormesis threshold equation, \code{\link{nec}} uses this NSEC as its
 #' no-effect estimate. Its \code{nec} parameter, the concentration at which
 #' the decline term starts, remains available through
@@ -184,19 +186,19 @@
 #' records their bounds and positions.
 #'
 #' @section Capping and dropping:
-#' A draw whose curve does not reach the target anywhere in the prediction
+#' A draw whose curve does not reach the reference anywhere in the prediction
 #' range has no such concentration in that range, and may have none at any
 #' concentration. It is not capped at the top of the range, which would assert
 #' that its estimate equals that value; it is recorded as lying beyond it. The
 #' summary is then censored: the draw keeps its rank and is given no value, so
 #' a reported quantile that falls among such draws is the end of the prediction
-#' range rather than a quantile of the draws that did reach the target.
+#' range rather than a quantile of the draws that did reach the reference.
 #' With \code{posterior = TRUE}, censored draws are returned as \code{Inf}
 #' or \code{-Inf}, so \code{sort()} and \code{quantile()} retain their
 #' positions. Attribute \code{"censored"} records their bounds and ends.
 #' Attribute \code{"censored_summary"} marks which entries those are, and
 #' states how many draws lie beyond each end and where the ends are. A draw
-#' whose curve had already passed the target where the range begins is recorded
+#' whose curve had already passed the reference where the range begins is recorded
 #' at the other end and reported the same way.
 #'
 #' Which quantile estimator is used depends on whether anything is censored.
@@ -365,7 +367,6 @@ nsec.bayesnecfit <- function(object, sig_val = NULL, resolution = 500,
   # so that x_range does not change the reference.
   control <- prediction$control
   reference <- quantile(control, sig_val)
-  # The control is the reference whether or not the curve shows hormesis.
   control_axis <- if (is.null(axis)) control_reading$value else
     axis$at(control_reading$value)
   nsec_out <- nsec_from_posterior(p_samples, reference, x_vec,

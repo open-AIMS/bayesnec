@@ -1,5 +1,4 @@
-#' Extracts the predicted NEC value as desired from an object of class
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' Extract the predicted NEC value
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
@@ -198,7 +197,7 @@
 #' threshold equation's \code{nec} is a sampled parameter: a draw above the top
 #' of the prediction range has a value, and that value is known to exceed the
 #' bound, which is right-censoring in the ordinary sense. An NSEC or an ECx is
-#' read off a fitted curve: a draw whose curve never reaches the target has no
+#' read off a fitted curve: a draw whose curve never reaches the reference has no
 #' such concentration in the range and may have none at any concentration, so
 #' the draw is not capped at the bound, it is recorded as lying beyond it. Both
 #' are reported the same way in the summary. With \code{posterior = TRUE},

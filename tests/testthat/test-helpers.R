@@ -230,6 +230,20 @@ test_that("zero_crossings finds the roots of the interpolated series", {
   expect_equal(zero_crossings(c(1, NA, -1)), 2, tolerance = 1e-4)
 })
 
+test_that("censored draw warnings retain their class and name the reference", {
+  raised <- NULL
+  withCallingHandlers(
+    bayesnec:::warn_censored_draws(c(NA_real_, 1), estimate = "ECx"),
+    warning = function(w) {
+      raised <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_s3_class(raised, "bayesnec_censored")
+  expect_match(conditionMessage(raised),
+               "reach the reference anywhere in the predictor range")
+})
+
 test_that("crossing_x interpolates, and returns NA where there is no crossing", {
   x <- seq(0, 10, length.out = 11)
   y <- 10 - x                       # crosses 5.5 at x = 4.5 exactly
@@ -237,11 +251,11 @@ test_that("crossing_x interpolates, and returns NA where there is no crossing", 
   # Interpolated rather than snapped to the nearer grid point, which would
   # give 4 or 5 on this grid.
   expect_false(crossing_x(y, 5.5, x) %in% x)
-  # A target never reached must return NA, not the nearest grid endpoint.
+  # A reference never reached must return NA, not the nearest grid endpoint.
   expect_true(is.na(crossing_x(y, -5, x)))
-  # x_start must not replace a failed search that begins above the target.
+  # x_start must not replace a failed search that begins above the reference.
   expect_true(is.na(crossing_x(y, -5, x, x_start = x[1])))
-  # A curve already at or below its target takes x_start, including equality.
+  # A curve already at or below its reference takes x_start, including equality.
   # ECx leaves the default NA; NSEC callers can supply the control
   # concentration.
   expect_true(is.na(crossing_x(y, 10, x)))
@@ -257,7 +271,7 @@ test_that("crossing_x interpolates, and returns NA where there is no crossing", 
   expect_equal(crossing_x(c(10, 0), 5, c(0, 1)), 0.5, tolerance = 1e-8)
   expect_true(is.na(crossing_x(rep(NA_real_, 11), 5, x)))
   expect_true(is.na(crossing_x(y, NA_real_, x)))
-  # A hormetic curve: the target is below the control, so the rising limb
+  # A hormetic curve: the reference is below the control, so the rising limb
   # cannot cross it and the first crossing is the one on the descending limb.
   horme <- c(10, 12, 14, 13, 11, 9, 7, 5, 3, 2, 1)
   expect_gt(crossing_x(horme, 9, x), x[which.max(horme)])

@@ -52,7 +52,7 @@ usage*](example1.html)). The ECx
 depends on this assumption less. Although it is also measured from the control
 mean, it is measured at a fixed fraction of that mean and not at a quantile of
 its posterior, so an error in the variance widens or narrows the ECx interval
-without relocating the reference it is measured from.
+without changing the control it is measured from.
 
 A single ratio statistic for the whole fit does not detect this kind of error.
 Each family with a free dispersion parameter (i.e., `gaussian`, `Gamma`,
@@ -1404,8 +1404,8 @@ NSEC read off the fitted curve for each smooth equation and for any hormesis
 threshold equation retained (`nechorme` or `nechorme4`). The table gives the
 median and
 equal-tailed 95% credible interval of the EC10, EC50 and NSEC (mg/L) from this
-set, for which `nsec()` applies one control-reference definition to every
-retained equation.
+set. For each retained equation, `nsec()` derives the reference from that
+equation's control posterior.
 
 
 ``` r

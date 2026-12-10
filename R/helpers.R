@@ -2364,39 +2364,38 @@ sub_x_transformation <- function(value, formula) {
        list(.bnec_x_value = value), enclos = formula_env(formula))
 }
 
-#' The x value at which a curve first crosses a target response
+#' The x value at which a curve first crosses a reference response
 #'
 #' Interpolates linearly between the two grid points that bracket the
-#' crossing. Returns \code{NA} where the curve does not reach the target
+#' crossing. Returns \code{NA} where the curve does not reach the reference
 #' within the predictor range, since the estimate is not identified there.
 #'
-#' A curve at or below the target at the first grid point returns
+#' A curve at or below the reference at the first grid point returns
 #' \code{x_start}: a search for a sign change cannot tell it from a curve that
-#' never reaches the target. This also covers a hormetic curve that starts
-#' below the target, whose first crossing would be on its rising limb. A
-#' curve that starts above a target anchored on the control crosses only on
+#' never reaches the reference. This also covers a hormetic curve that starts
+#' below the reference, whose first crossing would be on its rising limb. A
+#' curve that starts above a reference anchored on the control crosses only on
 #' its descending limb.
 #'
 #' @param y A \code{\link[base]{numeric}} vector, one draw's predicted curve
 #' over \code{x_vec}.
-#' @param target A \code{\link[base]{numeric}} value, the response level
+#' @param reference A \code{\link[base]{numeric}} value, the response level
 #' sought.
 #' @param x_vec A \code{\link[base]{numeric}} vector of predictor values.
 #' @param x_start The value returned where the curve has already reached the
-#' target at the first grid point. The default \code{NA_real_} suits an ECx
-#' target, which cannot be met before the grid begins. The NSEC callers pass
+#' reference at the first grid point. The default \code{NA_real_} suits an ECx
+#' reference, which cannot be met before the grid begins. The NSEC callers pass
 #' the control concentration, which is the estimate for such a draw.
 #' @return A \code{\link[base]{numeric}} value, or \code{NA}.
 #'
 #' @noRd
-crossing_x <- function(y, target, x_vec, x_start = NA_real_) {
-  if (all(is.na(y)) || is.na(target)) {
+crossing_x <- function(y, reference, x_vec, x_start = NA_real_) {
+  if (all(is.na(y)) || is.na(reference)) {
     return(NA_real_)
   }
-  # y[1] rather than the first value that is not NA: x_start means the target is
-  # already met where the grid begins, and a curve whose first prediction is
-  # missing says nothing about that, so it falls through to the search.
-  if (!is.na(y[1]) && y[1] <= target) {
+  # Check y[1]: x_start applies only when the curve meets the reference at
+  # the grid start. A missing first prediction cannot establish that.
+  if (!is.na(y[1]) && y[1] <= reference) {
     return(x_start)
   }
   # nsec_from_posterior() can pass a single value where x_range leaves one
@@ -2404,7 +2403,7 @@ crossing_x <- function(y, target, x_vec, x_start = NA_real_) {
   if (length(y) < 2) {
     return(NA_real_)
   }
-  val <- suppressWarnings(min(zero_crossings(y - target)))
+  val <- suppressWarnings(min(zero_crossings(y - reference)))
   if (!is.finite(val)) {
     return(NA_real_)
   }
@@ -3293,7 +3292,7 @@ check_nsec_no_type <- function(dots) {
 #' Report the draws whose estimate is not identified
 #'
 #' A no-effect or ECx estimate has no value for any draw whose curve does not
-#' reach the target within the predictor range, so its summary is censored.
+#' reach the reference within the predictor range, so its summary is censored.
 #' \code{ecx()} and \code{nsec()} warn as they build such a posterior. This
 #' reports it for a path that summarises a posterior built elsewhere, such as
 #' \code{nec()}, which reads what \code{expand_nec()} stored at fit time.
@@ -3322,7 +3321,7 @@ warn_censored_draws <- function(values, estimate = "estimate", n_below = 0,
     if (n_missing > 0) {
       raise(paste0("The ", estimate, " is not identified for ", n_missing,
                    " of ", length(values), " draws, whose curve does not ",
-                   "reach the target anywhere in the predictor range. Those ",
+                   "reach the reference anywhere in the predictor range. Those ",
                    "draws return NA and are excluded from the summary."))
     }
     if (n_below > 0) {

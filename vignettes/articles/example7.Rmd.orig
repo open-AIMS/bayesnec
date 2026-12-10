@@ -93,7 +93,7 @@ values are kept and the model is fitted to the data as recorded, which is the
 Here we examine how each of these conventions affects the toxicity estimate that
 is subsequently reported. We first define the estimates and explain why their
 definition is important when the response can cross zero (*Toxicity estimates
-and their reference*), and then set out what replacing a negative value commits
+from the control*), and then set out what replacing a negative value commits
 the analyst to, which is more than an edit to the data (*Flooring and the
 response distribution*). We also list the equations `bayesnec` fits under a
 Gaussian family, and the ECx that `ecx()` returns for them (*Zero-asymptote
@@ -115,7 +115,7 @@ library(dplyr)
 library(tidyr)
 ```
 
-# Toxicity estimates and their reference
+# Toxicity estimates from the control
 
 ## Growth rate and the ErCx notation
 
@@ -135,16 +135,16 @@ an endpoint. This distinction is important here because it is the growth-rate
 endpoint, and not the toxicity estimate, that can take negative values.
 Everything below concerns ErCx.
 
-## The ECx reference
+## The ECx span {#the-ecx-reference}
 
 `bayesnec` measures each ECx from the control, which is the predicted mean at
 the lowest concentration in the supplied predictor, taken per posterior draw.
-The `type` argument names what the percentage is measured *towards*:
+The `type` argument chooses the span of which the ECx percentage is taken:
 `"absolute"` (the default) measures from the control to zero, `"relative"` from
 the control to the equation's lower asymptote, and `"range"` from the control
-to the lowest response the curve predicts, whereas `"direct"` reads the
-concentration off a nominated response value (see `?ecx` for the full
-definitions).
+to the lowest response the curve predicts. With `"direct"`, the response
+value is the reference, and the concentration where the curve reaches it is
+returned (see `?ecx` for the full definitions).
 
 TG 201 uses the definition given by `type = "absolute"`, under which a 50%
 effect means the growth rate has been halved relative to the control, and a
@@ -383,7 +383,7 @@ something the study pre-empts. Dividing by the maximum does not affect the
 reported toxicity estimates, because `ecx(type = "absolute")` solves `f(x) =
 control * (1 - x/100)`. A positive scaling of the response therefore applies to
 both sides of this equation, and the concentration at which the curve meets the
-target is unchanged. The choice of family changes the fitted curve, but not the
+reference is unchanged. The choice of family changes the fitted curve, but not the
 definition of the estimate.
 
 The candidate set differs between families, because the declining set is
@@ -530,8 +530,8 @@ cell_detail <- function(s) {
   dz <- sim_design(tr, top_factor = s$top_factor)
   mu <- nec4param_curve(dz$x, tr$top, tr$bot, tr$beta, tr$nec)
   true_ecx <- function(p) {
-    target <- tr$top * (1 - p / 100)
-    tr$nec + log((tr$top - tr$bot) / (target - tr$bot)) / exp(tr$beta)
+    reference <- tr$top * (1 - p / 100)
+    tr$nec + log((tr$top - tr$bot) / (reference - tr$bot)) / exp(tr$beta)
   }
   data.frame(top = tr$top, bot = tr$bot, x_max = max(dz$x),
              ErC10 = true_ecx(10), ErC50 = true_ecx(50),
