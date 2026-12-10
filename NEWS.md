@@ -24,7 +24,7 @@ describes the main changes from 2.1.3.1, with worked examples.
 
 - `all_models` in `plot()` and `autoplot()` on a model set is deprecated and
   gives a warning. `all_models = TRUE` still works, and is written
-  `model = fit$success_models, average = FALSE` (#120).
+  `average = FALSE` (#120, #655).
 
 ### Changed defaults
 
@@ -83,13 +83,14 @@ describes the main changes from 2.1.3.1, with worked examples.
 - `amend()`, `update()`, `pull_out()` and `c()` reuse the `x_range`,
   `resolution`, `sig_val` and `loo_controls` a model set was fitted with,
   where 2.1.3.1 reset them to the defaults, and `pull_out()` gains `x_range`,
-  `resolution` and `sig_val` to change them. An equation added by `amend()`
+  `resolution` and `sig_val` to change them. `pull_out()` also accepts several
+  equations or groups in one call. An equation added by `amend()`
   takes the set's `prior`, `prior_type`, `asymptote_observed`,
   `predictor_scale`, `control` and `seed`. `nsec()`, `ecnsec()`,
   `compare_estimates()` and `compare_posterior()` use the recorded `sig_val`
   when none is given; fits recording different values are compared at 0.01,
   with a message. A set fitted by 2.1.3.1 records none of these settings, so
-  the defaults apply to it (#489, #522, #633).
+  the defaults apply to it (#489, #522, #633, #655).
 
 ### Changed estimates from the same fit
 
@@ -679,8 +680,10 @@ the same call returns.
 ## Plots and predictions
 
 - `predict()`, `plot()` and `autoplot()` on a model set gain `model`, which
-  names equations to show alongside or instead of the model average, and
-  `average`. `predict()` then returns a list (#120).
+  selects equations, groups or both, and `average`: `TRUE` returns or draws
+  the selection's model average, `FALSE` each equation, and `"add"` both.
+  `predict()` returns a list when individual equations are requested
+  (#120, #655).
 
 - `autoplot()` gains `nsec = TRUE` to mark the median and 95% credible
   interval returned by `nsec()`, on a single fit, a model set, or each panel

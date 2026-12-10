@@ -581,6 +581,36 @@ test_that("fit_weights_method reads only what a fit records", {
   expect_null(bayesnec:::fit_weights_method(stripped))
 })
 
+test_that("model selection expands groups in fitted-set order", {
+  resolve <- bayesnec:::resolve_model_average
+  chosen <- resolve(manec_example, c("ecx", "nec4param"), FALSE)
+  expect_identical(chosen$model, manec_example$success_models)
+  expect_false(chosen$average)
+  expect_true(chosen$equations)
+  expect_null(chosen$fit)
+  expect_identical(resolve(manec_example, NULL, FALSE)$model,
+                   manec_example$success_models)
+  expect_identical(resolve(manec_example, "all", FALSE)$model,
+                   manec_example$success_models)
+  messages <- character()
+  chosen <- withCallingHandlers(
+    resolve(manec_example, c("nec", "ecxlin"), FALSE),
+    message = function(m) {
+      messages <<- c(messages, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_identical(chosen$model, "nec4param")
+  expect_length(messages, 1)
+  expect_match(messages, "failed_models()", fixed = TRUE)
+  expect_error(resolve(manec_example, "ecxlin", FALSE),
+               "No selected equation")
+  expect_error(resolve(manec_example, "unknown", FALSE),
+               "Unknown model equation or group")
+  expect_error(resolve(manec_example, NULL, "yes"),
+               "must be TRUE, FALSE or")
+})
+
 
 
 test_that("sub_x_transformation resolves a locally defined function", {

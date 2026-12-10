@@ -18,8 +18,8 @@ pull_out(
 \item{manec}{An object of class \code{\link{bayesmanecfit}} as returned by
 \code{\link{bnec}}.}
 
-\item{model}{A \code{\link[base]{character}} string indicating
-which model or suite of models to pull out.}
+\item{model}{A character vector naming equations, groups or both. Equations
+not in the set are reported; group members not in the set are omitted.}
 
 \item{loo_controls}{A named \code{\link[base]{list}} of up to five
 elements. "fitting" and "weights" are each a named \code{\link[base]{list}}
@@ -72,9 +72,8 @@ from \code{manec} unless supplied.}
 \item{...}{Not used. An argument supplied here is refused.}
 }
 \value{
-If \code{model} is a string representing a single model, an object
-of class \code{\link{bayesnecfit}}; If \code{model} is instead a string
-depicting a suite of models, and object of class \code{\link{bayesmanecfit}}.
+A \code{\link{bayesnecfit}} for one selected equation, or a
+\code{\link{bayesmanecfit}} for several.
 }
 \description{
 Subsets model(s) from an existing object of class \code{\link{bayesmanecfit}}
@@ -110,6 +109,7 @@ nec4param <- pull_out(manec_example, model = "nec4param")
 # use "ecx" to get all ECx-containing models
 # (only one ["ecx4param"] in this minimal example)
 ecx_models <- pull_out(manec_example, model = "ecx")
+two_models <- pull_out(manec_example, c("nec4param", "ecx4param"))
 }
 
 }

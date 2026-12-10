@@ -141,7 +141,7 @@ autoplot(exp_5_ecx4param)
 This extracts the **ecx4param** model from the `bayesmanecfit` and create a new object of class `bayesnecfit` which contains just a single fit. This is identical to fitting **ecx4param** as a single model using `bnec`. Several models in the `bayesmanecfit` can be plotted together by naming them in the argument `model` (here we plot all of the models that fitted successfully, in Figure 3), and setting `average = FALSE` omits the panel of model averaged predictions.
 
 ```{r exmp2-allmods, fig.width = 7, fig.asp = 1.2, fig.alt = "A grid of panels, one for each equation of the decline set that fitted, each with the data, the fitted curve, its credible band and the NEC or NSEC.", fig.cap = "**Figure 3.** Each equation of the `\"decline\"` set that fitted `df_`, in its own panel and drawn as in Figure 2. The label in each panel gives the NEC for an equation with a `nec` parameter and the NSEC for the others."}
-autoplot(exp_5, model = exp_5$success_models, average = FALSE)
+autoplot(exp_5, average = FALSE)
 ```
 
 Figure 3 shows that some of these models represent very bad fits, and accordingly have extremely low model weights, such as the **ecxlin** and **neclin** models in this example. There is no harm in leaving in poor models with low weight, precisely because they have such a low model weight and therefore will not influence posterior predictions. However, it is important to assess the adequacy of model fits of all models, because a poor fit may be more to do with a model that has not converged.

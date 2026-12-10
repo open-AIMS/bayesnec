@@ -175,7 +175,7 @@ ecx(marine_set, ecx_val = 10)
 nec(marine_set)
 # The decline of the averaged curve at a tested concentration.
 epx(marine_set, x = 2.33)
-autoplot(marine_set, model = marine_set$success_models)
+autoplot(marine_set, average = "add")
 
 summary(lettuce_set)
 curve_params(lettuce_set)
@@ -183,7 +183,7 @@ lettuce_nsec <- nsec(lettuce_set, sig_val = 0.01)
 lettuce_nsec
 attr(lettuce_nsec, "ecnsec_relativeP")
 ecx(lettuce_set, ecx_val = 10)
-autoplot(lettuce_set, model = lettuce_set$success_models, x_scale = "fitted")
+autoplot(lettuce_set, average = "add", x_scale = "fitted")
 ```
 
 # *Cladocopium goreaui* growth rates

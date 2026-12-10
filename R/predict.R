@@ -35,9 +35,11 @@
 #' # Provide user-specified `newdata`
 #' nd_ <- data.frame(x = seq(0, 3, length.out = 200))
 #' predict(manec_example, ecx_val = 50, newdata = nd_, make_newdata = FALSE)
-#' # The model average beside one equation of the set, as a named list
-#' preds_list <- predict(manec_example, model = "nec4param")
+#' # The model average followed by each equation, as a named list
+#' preds_list <- predict(manec_example, average = "add")
 #' names(preds_list)
+#' # The average of one selected equation
+#' predict(manec_example, model = "nec4param")
 #' # Predictions for raw input data
 #' nec4param <- pull_out(manec_example, model = "nec4param")
 #' preds <- predict(nec4param, make_newdata = FALSE)
@@ -78,24 +80,19 @@ predict.bayesnecfit <- function(object, newdata = NULL, ...) {
 #' @param probs  The percentiles to be computed by the \code{quantile}
 #'  function. Only used if \code{summary} is \code{TRUE}.
 #' @param model \code{NULL} (the default), or a \code{\link[base]{character}}
-#'  vector naming equations of the model set, for each of which the
-#'  predictions of that equation alone are returned. These are what
-#'  \code{predict()} returns for the \code{\link{bayesnecfit}} that
-#'  \code{\link{pull_out}} gives for the equation, drawn from its whole
-#'  posterior. A name that is not an equation of the set is refused.
-#' @param average A \code{\link[base]{logical}} value indicating if the model
-#'  averaged predictions should be returned. Defaults to \code{TRUE}.
-#'  \code{average = FALSE} requires \code{model}.
+#'  vector naming equations, groups or both. Group members absent from the
+#'  set are omitted; a directly named absent equation is reported. Selected
+#'  equations follow the fitted set's order.
+#' @param average \code{TRUE} (the default) returns the model average of the
+#'  selection; \code{FALSE} returns a named list for each selected equation;
+#'  \code{"add"} returns a named list with the average first, followed by
+#'  each equation. A one-equation selection is returned once.
 #'
-#' @return For a \code{\link{bayesmanecfit}} with \code{model = NULL}, the
-#'  model averaged predictions, in the form \code{?brms::predict.brmsfit}
-#'  describes. Where \code{model} is given, a named
-#'  \code{\link[base]{list}} of such results instead: an element
-#'  \code{average} holding the model averaged predictions, where
-#'  \code{average = TRUE}, followed by one element for each equation, named
-#'  by the equation, in the order given in \code{model}. The list is returned
-#'  even when it has one element, so that its form depends on whether
-#'  \code{model} is given and on nothing else.
+#' @return For a \code{\link{bayesmanecfit}}, \code{average = TRUE} returns
+#'  model-averaged predictions in the form \code{?brms::predict.brmsfit}
+#'  describes. \code{average = FALSE} returns a named list by equation.
+#'  \code{average = "add"} returns that list with an \code{average} element
+#'  first, except that one selected equation returns one prediction result.
 #'
 #' @method predict bayesmanecfit
 #'
@@ -124,15 +121,21 @@ predict.bayesmanecfit <- function(object, summary = TRUE,
             "whether the model averaged predictions are returned.",
             call. = FALSE)
   }
-  if (is.null(shown$model)) {
-    return(predict_manec_average(object, summary = summary, robust = robust,
-                                 probs = probs, ...))
+  if (!shown$equations) {
+    if (inherits(shown$fit, "bayesnecfit") &&
+        !inherits(shown$fit, "bayesmanecfit")) {
+      return(disp_predict(shown$fit$fit, shown$fit$bayesnecformula,
+                          summary = summary, robust = robust,
+                          probs = probs, ...))
+    }
+    return(predict_manec_average(shown$fit, summary = summary,
+                                 robust = robust, probs = probs, ...))
   }
   out <- list()
   # Compute the model average before the equations, which also draw from the
   # random number stream, so that it matches predict() with model = NULL.
   if (shown$average) {
-    out$average <- predict_manec_average(object, summary = summary,
+    out$average <- predict_manec_average(shown$fit, summary = summary,
                                          robust = robust, probs = probs, ...)
   }
   for (m in shown$model) {

@@ -38,17 +38,14 @@ test_that("predict() with neither model nor average is unchanged (#120)", {
                    draws)
 })
 
-test_that("predict() returns a named list where model is given", {
+test_that("predict() selects averages and equations by average", {
   skip_on_cran()
   nd <- bnec_newdata(manec_example, resolution = 20)
   set.seed(121)
   avg <- predict(manec_example, newdata = nd)
   set.seed(121)
-  both <- predict(manec_example, newdata = nd, model = "nec4param")
-  expect_type(both, "list")
-  expect_named(both, c("average", "nec4param"))
-  # The model average comes first and is computed first, so for the same seed
-  # it is what model = NULL returns.
+  both <- predict(manec_example, newdata = nd, average = "add")
+  expect_named(both, c("average", manec_example$success_models))
   expect_identical(both$average, avg)
   # An equation's element is predict() on the equation pulled out of the set.
   set.seed(122)
@@ -57,23 +54,33 @@ test_that("predict() returns a named list where model is given", {
   expect_named(alone, "nec4param")
   set.seed(122)
   expect_identical(alone$nec4param, predict(nec4param, newdata = nd))
-  # The equations follow in the order given, a repeated name once.
+  # Equations follow the set's order, with a repeated name used once.
   expect_named(
     predict(manec_example, newdata = nd,
-            model = c("ecx4param", "nec4param", "ecx4param")),
-    c("average", "ecx4param", "nec4param")
+            model = c("ecx4param", "nec4param", "ecx4param"),
+            average = "add"),
+    c("average", manec_example$success_models)
   )
   # summary and probs reach every element.
-  draws <- predict(manec_example, newdata = nd, model = "ecx4param",
+  draws <- predict(manec_example, newdata = nd, average = "add",
                    summary = FALSE)
   expect_equal(dim(draws$average), c(manec_example$sample_size, nrow(nd)))
   expect_equal(dim(draws$ecx4param),
                c(brms::ndraws(pull_brmsfit(ecx4param)), nrow(nd)))
-  q <- predict(manec_example, newdata = nd, model = "ecx4param",
+  q <- predict(manec_example, newdata = nd, average = "add",
                probs = c(0.1, 0.9))
   expect_identical(colnames(q$average), c("Estimate", "Est.Error", "Q10", "Q90"))
   expect_identical(colnames(q$ecx4param),
                    c("Estimate", "Est.Error", "Q10", "Q90"))
+  set.seed(125)
+  one <- predict(manec_example, newdata = nd, model = "nec4param")
+  set.seed(125)
+  expect_identical(one, predict(nec4param, newdata = nd))
+  set.seed(125)
+  expect_identical(predict(manec_example, newdata = nd,
+                           model = "nec4param", average = "add"), one)
+  expect_named(predict(manec_example, newdata = nd, average = FALSE),
+               manec_example$success_models)
 })
 
 test_that("predict() ignores all_models, with a warning (#120)", {
@@ -100,14 +107,30 @@ test_that("predict() ignores all_models, with a warning (#120)", {
   )
 })
 
-test_that("predict() refuses a model outside the set and an empty selection", {
+test_that("predict() accepts groups and refuses invalid selections", {
   skip_on_cran()
   expect_error(predict(manec_example, model = "nope"),
-               "not in this set: \"nope\"", fixed = TRUE)
-  expect_error(predict(manec_example, average = FALSE), "Nothing is selected")
+               "Unknown model equation or group", fixed = TRUE)
+  expect_named(predict(manec_example, model = "all", average = FALSE),
+               manec_example$success_models)
+  expect_named(predict(manec_example, model = "nec", average = FALSE),
+               "nec4param")
+  expect_error(predict(manec_example, model = "ecxlin"),
+               "No selected equation")
   expect_error(predict(manec_example, model = NA_character_),
                "must be NULL or a character vector")
-  expect_error(predict(manec_example, average = "yes"), "flag")
+  expect_error(predict(manec_example, average = "yes"), "must be TRUE")
+})
+
+test_that("grouped predictions name a level without the selection", {
+  grouped <- structure(list(
+    levels = c("a", "b"), group_var = "site",
+    fits = list(a = manec_example, b = ecx4param)
+  ), class = "bayesnecgroupfit")
+  expect_error(predict(grouped, model = "nec4param"),
+               "Level b: No selected equation")
+  expect_named(predict(grouped, model = "ecx", average = FALSE,
+                       level = "a"), "ecx4param")
 })
 
 test_that("plot returns null, is invisible, and is silent", {
