@@ -161,7 +161,7 @@ nsec(fit_diuron, xform = exp)                      # exp(µg/L), with a warning
 
 <img src="v3-fig-t1-inline-grid-1.png" alt="Two panels, NSEC and EC10, with one row per resolution and one interval per version. The v3 intervals are nearly the same at every resolution, whereas the v2 intervals change with the resolution." />
 
-<p class="caption">**Figure 5.** NSEC and EC10 of one posterior, the v3 `fit_diuron`, computed by the estimators of v2 (blue) and v3 (orange) on the recorded scale at four grid resolutions (median and 95% credible interval, µg/L). The default is 1,000 points in v2 and 500 points in v3.</p>
+<p class="caption">**Figure 5.** NSEC and EC10 of one posterior, the v3 `fit_diuron`, computed by the estimators of v2 (blue) and v3 (orange) on the recorded scale at four grid resolutions (median and 95% credible interval, µg/L). The default was 1,000 points in v2 and is 500 points in v3.</p>
 
 </div>
 
@@ -296,7 +296,7 @@ Both versions called `ecx(ecx_val = 50)` on the v3 `fit_nec` with the prediction
 
 <div id="fig-t1-extrap">
 
-<img src="v3-fig-t1-extrap-1.png" alt="Four rows. The v2 extrapolate row holds only the refusal message; the other three rows are histograms of EC50 draws that extend past the dashed line." />
+<img src="v3-fig-t1-extrap-1.png" alt="Four rows. The v2 extrapolate row shows only the refusal message; the other three rows are histograms of EC50 draws that extend past the dashed line." />
 
 <p class="caption">**Figure 12.** EC50 draws of the v3 `fit_nec`, computed by the `ecx()` of v2 (blue) and v3 (orange), from a prediction range ending at the dashed line and extended by `extrapolate`, and from `x_range` widened to the same limit. The label counts the draws not identified.</p>
 
@@ -662,7 +662,7 @@ replicate(20, ecx(fit_set, ecx_val = 10)[2])
 
 <div id="tbl-t3-cmp-inputs">
 
-<p class="caption">**Table 1.** Outcome of `compare_posterior(x)` with the default comparison on each kind of object `x` in v2 and v3 (runs: the call returned a comparison; stops: it ended with an error; not available: the version cannot make the object). The named list holds the three equations pulled out of `fit_set`.</p>
+<p class="caption">**Table 1.** Outcome of `compare_posterior(x)` with the default comparison on each kind of object `x` in v2 and v3 (runs: the call returned a comparison; stops: it ended with an error; not available: the version cannot make the object). The named list contains the three equations pulled out of `fit_set`.</p>
 
 <div class="cell-output-display">
 
@@ -763,7 +763,7 @@ Version 3 adds two settings to `bnec()`, `amend()` and `get_priors()` that chang
 
 <img src="v3-fig-t4-settings-1.png" alt="A grid of text cells, one row per curve parameter and one column for each version&#39;s default set and for each v3 prior setting, giving each prior and shading the cells whose prior a setting changes." />
 
-<p class="caption">**Figure 26.** Default priors of the curve parameters on `nec_data` in v2 and v3, and the priors in v3 under each setting, each read from an equation that takes the parameter; v2 takes neither setting. A default column gives the distribution, with the `nec` and `ec50` priors bounded to the tested range; a cell under a setting gives what the setting changes from the v3 default, shaded lilac where it changes the prior and grey where it does not.</p>
+<p class="caption">**Figure 26.** Default priors of the curve parameters on `nec_data` in v2 and v3, and the priors in v3 under each setting, each read from an equation that takes the parameter; v2 took neither setting. A default column gives the distribution, with the `nec` and `ec50` priors bounded to the tested range; a cell under a setting gives what the setting changes from the v3 default, shaded lilac where it changes the prior and grey where it does not.</p>
 
 </div>
 
@@ -1093,7 +1093,7 @@ Except at 1, 2 and 4, where the curve is nearly flat and the deviations were shr
 
 </div>
 
-The horizontal fits gave medians of the EC50 from 15.95 to 16.38 and of the EC10 from 4.89 to 5.07 in both versions (<a href="#fig-t7-hgl-est" class="quarto-xref">Figure 36</a>). The intervals of the EC10 and EC50 all included the value of the simulated curve, 5.59 and 16.93. The vertical fits differ between the versions, because v2 adds the `ogl()` deviation to the mean and v3 multiplies the mean by its exponential ([Default priors and the scale of a deviation](#t7-gpriors)). Their medians of the EC50 and NSEC were 17.15 and 4.56 in v2 and 15.72 and 6.10 in v3, each within the interval of v2. The `ogl(dilution)` fit of v2 had 377 divergent transitions, and the other fits none ([Fits behind the examples](#fits)). In v3 the NSEC was 3.37 (1.84–5.10) with the horizontal deviation and 6.10 (3.02–9.08) with the vertical one.
+The horizontal fits gave medians of the EC50 from 15.95 to 16.38 and of the EC10 from 4.89 to 5.07 in both versions (<a href="#fig-t7-hgl-est" class="quarto-xref">Figure 36</a>). The intervals of the EC10 and EC50 all included the value of the simulated curve, 5.59 and 16.93. The vertical fits differ between the versions, because v2 added the `ogl()` deviation to the mean and v3 multiplies the mean by its exponential ([Default priors and the scale of a deviation](#t7-gpriors)). Their medians of the EC50 and NSEC were 17.15 and 4.56 in v2 and 15.72 and 6.10 in v3, each within the interval of v2. The `ogl(dilution)` fit of v2 had 377 divergent transitions, and the other fits none ([Fits behind the examples](#fits)). In v3 the NSEC was 3.37 (1.84–5.10) with the horizontal deviation and 6.10 (3.02–9.08) with the vertical one.
 
 ``` r
 set.seed(596, kind = "Mersenne-Twister", normal.kind = "Inversion",
