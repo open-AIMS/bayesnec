@@ -87,7 +87,7 @@ rlu_axes <- list(
 The route for a grouping follows from two of its properties: whether each level
 spans the concentration series, and whether the levels are a sample from a
 larger set (e.g. plates, which could have been any plates, treated as random
-effects) or treatments chosen by the investigator (for example, copper and zinc, treated
+effects) or treatments chosen by the investigator (e.g. copper and zinc, treated
 as fixed effects).
 
 | Grouping | Spans the series | Levels | Route | In this article |
@@ -230,7 +230,7 @@ way.
 
 `(par | group)` places a deviation on one named parameter, and the other
 parameters stay population-level (e.g. `(nec | group)` adds `+ (1 | group)` to
-`nec` only). However, the parameters differ between equations (for example, `bot` is a
+`nec` only). However, the parameters differ between equations (e.g. `bot` is a
 parameter of `nec4param` but not of `nec3param`). Where the named parameter is
 absent, the term is dropped from that equation, and an equation left with no
 term on the grouping variable is excluded from the set, because it would

@@ -1280,7 +1280,7 @@ depending on what the assessment requires:
    each unit's own baseline.
 
 The first recommendation keeps the values as measured (e.g. a specific growth
-rate, or the raw increment), and uses an equation with a lower asymptote (for example,
+rate, or the raw increment), and uses an equation with a lower asymptote (e.g.
 `nec4param` or `ecx4param`) so that the curve can cross zero. On a Gaussian
 response `bayesnec` also fits the zero-bounded equations, whose curves cannot
 fall below zero, and the model weights then assess that shape against the data.

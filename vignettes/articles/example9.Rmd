@@ -109,7 +109,7 @@ a fixed exposure, so the response is luminescence in relative light units
 (`?lum31` documents the columns).
 
 We use one plate of the zinc series read at 15 minutes (plate
-`Zn 23Apr24 Rep6B`). A plate is a complete test (that is, eleven concentrations by
+`Zn 23Apr24 Rep6B`). A plate is a complete test (i.e. eleven concentrations by
 four replicate wells). Because the plate reader sets its gain for each read,
 plates are not on a common vertical scale, and taking a single plate avoids that
 difference instead of modelling it. The plate terms that model it are described

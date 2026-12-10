@@ -359,7 +359,7 @@ strongly discourage their use because those functionalities have not
 been tested yet. If this is extremely important to your work, please
 raise an issue on bayesnec GitHub, and we will consider further testing and
 development.
-Four \code{aterms} have validated behaviour under the \pkg{brms} formula syntax:
+Only four \code{aterms} have validated behaviour under the \pkg{brms} formula syntax:
 \itemize{
 \item \code{trials()}, required for binomial data (e.g. \code{y | trials(trials_variable)})
 \item \code{weights()} (e.g. \code{y | weights(weights_variable)})
