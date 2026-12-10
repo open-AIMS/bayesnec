@@ -89,7 +89,7 @@ k_of_n <- function(k, n, noun, plural = paste0(noun, "s")) {
 
 # Overview
 
-The other vignettes and articles each explain one part of `bayesnec` (e.g., what the model
+The other vignettes and articles each explain one part of `bayesnec` (e.g. what the model
 set is, what a `bayesmanecfit` is, how priors are built, and how to handle a
 two-block response). Here we run one analysis, on one plate of a bioluminescence
 toxicity test, from the data through to a reportable estimate, taking the steps
@@ -137,7 +137,7 @@ its posterior, so an error in the variance widens or narrows the ECx interval
 without changing the control it is measured from.
 
 A single ratio statistic for the whole fit does not detect this kind of error.
-Each family with a free dispersion parameter (i.e., `gaussian`, `Gamma`,
+Each family with a free dispersion parameter (i.e. `gaussian`, `Gamma`,
 `negbinomial`, `Beta` and `beta_binomial`) estimates that parameter from the
 residuals that such a statistic summarises. The parameter therefore absorbs the
 discrepancy, so that the ratio is near 1 while the fit simulates the wrong
@@ -289,7 +289,7 @@ usage*](example1.html)).
 `r floor_text`
 
 A `Gamma` family with one `shape` parameter assumes a constant coefficient of
-variation (i.e., the standard deviation of a well is a fixed multiple of the
+variation (i.e. the standard deviation of a well is a fixed multiple of the
 fitted mean at each concentration). The coefficient of variation computed from
 the four wells at one concentration involves no curve, so it can be read before
 any fit:
@@ -684,7 +684,7 @@ lead_default <- weights_default$model[which.max(weights_default$uninformative)]
 The weights are the share of the model-averaged prediction assigned to each
 equation, and sum to one. `r name_list(lead_default)` has the highest weight
 (`r sprintf("%.2f", max(weights_default$uninformative))`). A small weight does
-not validate an equation that sampled poorly (e.g., an equation with many
+not validate an equation that sampled poorly (e.g. an equation with many
 divergent transitions can still be given a large weight), which is why the
 weights are read only after screening.
 
@@ -1566,7 +1566,7 @@ and they describe one plate. A methods section should state each of these.
 
 Here we give a draft of how the analysis above might be described in a paper.
 It refers to steps 1 to 6 of this article as Supplementary Material S1 to S6
-(e.g., the sampler diagnostics table of step 3 would be Table S3). The values
+(e.g. the sampler diagnostics table of step 3 would be Table S3). The values
 are those computed above, and would update with any change to the analysis.
 
 ## Statistical analysis
