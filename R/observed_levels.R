@@ -1085,7 +1085,12 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
       } else if (all(recorded)) {
         "the recorded control concentration"
       } else if (!any(recorded)) {
-        "the highest of the levels' lowest observed concentrations"
+        if (any(vapply(fits, function(f) !is.null(observed_level_spec(f)),
+                       logical(1)))) {
+          "the highest plate control shared by the levels"
+        } else {
+          "the highest of the levels' lowest observed concentrations"
+        }
       } else {
         "the highest of the levels' control concentrations"
       }

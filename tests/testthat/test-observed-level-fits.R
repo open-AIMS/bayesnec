@@ -149,6 +149,15 @@ test_that("mean curves use the plate range in grouped and joint fits", {
         expect_true(any(attr(base, "censored")$below))
       }
     }
+    effect <- suppressMessages(ecnsec(fit, pool = "mean_curve",
+                                      posterior = TRUE, resolution = 30))
+    effect_at_range <- suppressMessages(ecnsec(
+      fit, pool = "mean_curve", posterior = TRUE, resolution = 30,
+      x_range = c(0.15, 3)
+    ))
+    expect_identical(effect, effect_at_range)
+    expect_error(epx(fit, x = 0.1, pool = "mean_curve", resolution = 30),
+                 "range")
   }
 })
 
@@ -191,6 +200,17 @@ test_that("group pools respect a level with a later plate control", {
     expect_false(any(is.finite(pooled) & pooled < 0.4))
     expect_true(any(attr(pooled, "censored")$below))
   }
+})
+
+test_that("joint and model-set mixtures keep their plate bounds", {
+  skip_on_cran()
+  skip_if_not_installed("rstan")
+  joint <- suppressMessages(ecx(toxicant_joint_cache(), pool = "mixture",
+                                posterior = TRUE, resolution = 30))
+  expect_equal(attr(joint, "censored")$lower, 0.15)
+  set <- suppressMessages(ecx(observed_fit_cache(), pool = "mixture",
+                              posterior = TRUE, resolution = 30))
+  expect_equal(attr(set, "censored")$lower, 0.15)
 })
 
 test_that("curve estimates agree across observed-level prediction blocks", {

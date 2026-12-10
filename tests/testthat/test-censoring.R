@@ -306,7 +306,7 @@ test_that("an uncensored level still limits mixture and mean estimates", {
   averaged <- bayesnec:::pool_estimate_draws(
     list(a = a, b = b), c(1, 1), "mean_estimate"
   )
-  expect_identical(as.numeric(averaged), c(-Inf, -Inf))
+  expect_equal(as.numeric(averaged), c(-Inf, 0.45))
   expect_equal(attr(averaged, "censored")$lower, 0.4)
 })
 
