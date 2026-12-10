@@ -82,8 +82,8 @@ describes the main changes from 2.1.3.1, with worked examples.
 
 - `amend()`, `update()`, `pull_out()` and `c()` reuse the `x_range`,
   `resolution`, `sig_val` and `loo_controls` a model set was fitted with,
-  where 2.1.3.1 reset them to the defaults, and `pull_out()` gains `x_range`,
-  `resolution` and `sig_val` to change them. `pull_out()` also accepts several
+  where 2.1.3.1 reset them to the defaults. `pull_out()` accepts `x_range`,
+  `resolution` and `sig_val` to change them, and now accepts several
   equations or groups in one call. An equation added by `amend()`
   takes the set's `prior`, `prior_type`, `asymptote_observed`,
   `predictor_scale`, `control` and `seed`. `nsec()`, `ecnsec()`,
@@ -171,9 +171,10 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   are scaled from its positive values. Group-level standard deviations and
   the `ogl()` intercept have default priors, where 2.1.3.1 left the brms
   defaults. A user prior that omits a parameter is completed from the default
-  priors, with a warning naming each parameter filled, rather than left on
-  the flat prior of brms (#207, #210, #232, #245, #257, #269, #302, #314,
-  #483).
+  priors, with a warning naming each parameter filled. In 2.1.3.1 the
+  initial-value search refused an incomplete prior; if the user supplied
+  `init`, the omitted parameters used the flat brms prior (#207, #210, #232,
+  #245, #257, #269, #302, #314, #483).
 
 - On the identity link, a group-level deviation on a family whose mean is
   bounded is applied multiplicatively: on the odds for `Beta`, `binomial`,
@@ -242,7 +243,8 @@ the same call returns.
 
 - `fitted()`, `predict()`, `posterior_epred()` and `posterior_predict()` on a
   model set return one row for a one-row `newdata`, where 2.1.3.1 returned
-  one for each point of the stored grid, with a warning.
+  one row for each kept draw of the equation with the most weight, with a
+  warning.
 
 - `summary(ecx = TRUE)` reads each ECx over the fit's prediction range and
   passes `x_range`, `resolution` and `xform` to `ecx()` (#395, #439).
@@ -265,8 +267,9 @@ the same call returns.
 
 - `plot()` and `autoplot()` annotate the same EC10, measured on a gaussian
   fit with `type = "range"`, and label it `EC10`. 2.1.3.1 annotated a
-  relative ECx in `plot()` and an absolute one in `autoplot()`, which failed
-  for a gaussian equation without `bot`, and labelled the latter `EC[10]`.
+  relative ECx in `plot()` and an absolute one in `autoplot()`. The attempted
+  refusal of an absolute ECx for a gaussian equation without `bot` did not
+  apply to that fit, and `autoplot()` labelled it `EC[10]`.
 
 ### Changed return values
 
@@ -377,8 +380,10 @@ the same call returns.
 - `curve_params()` reports the curve parameters of each equation with their
   credible intervals and model weight (#297).
 
-- `ecx()` accepts any `ecx_val` above 0, and an absolute ECx of a gaussian
-  equation without `bot`, both of which 2.1.3.1 refused (#206, #325).
+- `ecx()` accepts any `ecx_val` above 0, where 2.1.3.1 refused values above
+  99. An absolute ECx of a gaussian equation without `bot` is now measured
+  from the control to zero; 2.1.3.1 also returned a value, measured from the
+  top of the curve to zero (#206, #325).
 
 - `compare_posterior()` compares the levels of a grouped fit or joint refit,
   the components of a hurdle fit and the equations of a model set, as well
@@ -783,7 +788,7 @@ the same call returns.
   once, naming the missing term (#442), and refuses a column name that is not
   syntactic, giving its `make.names()` form (#398).
 
-- `bnec()` no longer gives two warnings from `min()` when it builds the
+- `bnec()` no longer gives warnings from `min()` when it builds the
   priors of a gaussian response with no positive value (#210, #229).
 
 - `crf((log(x)))` and `crf(sqrt(log(x) + 1))` are read as written, and a
