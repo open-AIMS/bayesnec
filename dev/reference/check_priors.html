@@ -18,7 +18,7 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -33,6 +33,11 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -50,7 +55,7 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -64,9 +69,12 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -98,7 +106,7 @@ object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or
     </div>
 
     <div id="ref-usage">
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_priors</span><span class="op">(</span><span class="va">object</span>, filename <span class="op">=</span> <span class="cn">NA</span>, ask <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_priors</span><span class="op">(</span><span class="va">object</span>, filename <span class="op">=</span> <span class="cn">NA</span>, ask <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div id="arguments">
@@ -121,10 +129,18 @@ empty character string will indicate the user wants to save the plots.</p></dd>
 <code>TRUE</code>. Only relevant if <code>object</code> is of class
 <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>.</p></dd>
 
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Class-specific arguments, including <code>level</code> for a
+<code>bayesnecgroupfit</code>.</p></dd>
+
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>A plot of the prior and posterior parameter probability densities.</p>
+    <p>For a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>, a <code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></code> of
+the prior and posterior probability densities of each parameter. For a
+<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>, a named list of plots by equation is returned
+invisibly after the plots are printed or written to <code>filename</code>.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>

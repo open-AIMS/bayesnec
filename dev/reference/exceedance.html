@@ -20,7 +20,7 @@ counted from the censoring record rather than deleted."><meta property="og:image
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.44</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -35,6 +35,11 @@ counted from the censoring record rather than deleted."><meta property="og:image
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -52,7 +57,7 @@ counted from the censoring record rather than deleted."><meta property="og:image
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -93,7 +98,7 @@ counted from the censoring record rather than deleted."><meta property="og:image
   <div class="col-md-9 contents">
     <div class="page-header">
     <h1>Probability that a toxicity estimate exceeds a threshold</h1>
-    <small class="dont-index">Source: <a href="https://github.com/open-aims/bayesnec/blob/predev/R/exceedance.R" class="external-link"><code>R/exceedance.R</code></a></small>
+    <small class="dont-index">Source: <a href="https://github.com/open-aims/bayesnec/blob/dev/R/exceedance.R" class="external-link"><code>R/exceedance.R</code></a></small>
     <div class="hidden name"><code>exceedance.Rd</code></div>
     </div>
 
@@ -111,6 +116,7 @@ counted from the censoring record rather than deleted.</p>
 <span>  estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec"</span>, <span class="st">"nsec"</span>, <span class="st">"ecx"</span><span class="op">)</span>,</span>
 <span>  ecx_val <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -143,9 +149,16 @@ only where <code>estimate = "ecx"</code>, and refused for the other two.</p></dd
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
-<dd><p><code>NULL</code>, the default, or a function, passed to the
-estimator as in <code><a href="nec.html">nec</a></code>. It sets the scale <code>threshold</code> is
-read on; see Details.</p></dd>
+<dd><p><code>NULL</code> or <code>identity</code> leaves the estimate on
+<code>x_scale</code>. Any other function is applied to the estimate on the
+selected scale. An inline predictor transformation gives a warning when
+the selected scale is the default recorded scale; see <code><a href="nec.html">nec</a></code>.</p></dd>
+
+
+<dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
+<dd><p><code>"recorded"</code> (the default) reads <code>threshold</code> on
+the recorded predictor scale. <code>"fitted"</code> reads it on the scale
+fitted by <code><a href="bayesnecformula.html">crf()</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -202,19 +215,20 @@ For a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code> ea
 well, on the draws the estimator returns for that level of the joint refit.
 Under <code>"nec"</code> a level whose equation has no <code>nec</code> parameter has
 only <code>NA</code> draws, as <code><a href="nec.html">nec</a></code> reports for it, so its
-probabilities are <code>NA</code> and its <code>n_draws</code> is 0. Passing
-<code>no_effect = TRUE</code> compares the NSEC of that level's fitted curve
-instead, as <code>nec(x, no_effect = TRUE)</code> reports it.</p>
+probabilities are <code>NA</code> and its <code>n_draws</code> is 0. Where every level
+lacks a <code>nec</code> parameter, <code>exceedance</code> stops. For a
+<code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, passing <code>no_effect = TRUE</code> compares
+the NSEC of that level's fitted curve instead, as
+<code>nec(x, no_effect = TRUE)</code> reports it.</p>
 <p><code>threshold</code> and the estimate are compared on one scale, the scale the
 estimator returns the estimate on. Without <code>xform</code> that is the scale
 the predictor was recorded on, so under <code>crf(log(concentration))</code> the
-threshold is a concentration. With <code>xform = identity</code> it is a log
-concentration, the scale the model was fitted on. A decreasing <code>xform</code>
-reverses the order of the scale. A draw then exceeds the threshold on the
-transformed scale where it lies below the corresponding value on the fitted
-scale, and the censoring record is remapped with the draws, so that a draw
-beyond the top of the fitted range is counted at the foot of the
-transformed one.</p>
+threshold is a concentration. With <code>x_scale = "fitted"</code> it is a
+log concentration, the scale the model was fitted on. With <code>xform</code>,
+the threshold is on the scale of the transformed estimate. A decreasing
+<code>xform</code> reverses the order of that scale. The censoring record is
+transformed with the draws, so a draw beyond the upper end of the selected
+scale is counted at the lower end of the transformed one.</p>
     </div>
     <div id="censored-draws">
     <h2>Censored draws</h2>
@@ -248,8 +262,8 @@ bound, so a censored draw may lie on the bound itself, and a draw equal to
 the threshold does not exceed it. A threshold equal to the lower bound is
 decided, because a draw at or below it does not exceed it. Where the bound
 is itself back-transformed, as for <code>"nec"</code> on a fit to
-<code>crf(log(concentration))</code> without <code>xform</code> or with
-<code>xform = exp</code>, it can differ in the last digits from the
+<code>crf(log(concentration))</code> without <code>xform</code>, it can differ in the
+last digits from the
 concentration it was computed from: <code>exp(log(100))</code> is slightly above
 100. A threshold given as that concentration then falls just inside or just
 outside the range, and the rounding decides whether its probability is
@@ -275,12 +289,12 @@ ratio.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">exceedance</span><span class="op">(</span><span class="va">manec_example</span>, threshold <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> This bayesmanecfit combines sampled NEC and curve-read NSEC draws, so the returned estimate is the model-averaged N(S)EC. See ?nec and summary(), which labels it.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   threshold prob prob_lower prob_upper n_above n_below n_draws</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5  0.1        0.1        0.1       0       0     100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   threshold       prob prob_lower prob_upper n_above n_below n_draws</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5 0.09583333 0.09583333 0.09583333       0       0    2400</span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu">exceedance</span><span class="op">(</span><span class="va">manec_example</span>, threshold <span class="op">=</span> <span class="fl">1.5</span>, estimate <span class="op">=</span> <span class="st">"ecx"</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   threshold prob prob_lower prob_upper n_above n_below n_draws</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5    1          1          1       0       0     100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5    1          1          1       0       0    2400</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

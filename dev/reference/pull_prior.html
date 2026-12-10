@@ -18,7 +18,7 @@ bayesnecfit or bayesmanecfit."><meta property="og:image" content="https://open-a
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -33,6 +33,11 @@ bayesnecfit or bayesmanecfit."><meta property="og:image" content="https://open-a
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -50,7 +55,7 @@ bayesnecfit or bayesmanecfit."><meta property="og:image" content="https://open-a
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -64,9 +69,12 @@ bayesnecfit or bayesmanecfit."><meta property="og:image" content="https://open-a
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -98,7 +106,25 @@ bayesnecfit or bayesmanecfit."><meta property="og:image" content="https://open-a
     </div>
 
     <div id="ref-usage">
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'bayesnecfit'</span></span>
+<span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'bayesmanecfit'</span></span>
+<span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'bayesnechurdlefit'</span></span>
+<span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'bayesnecgroupfit'</span></span>
+<span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'bayesnecjointfit'</span></span>
+<span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Default S3 method</span></span>
+<span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">object</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div id="arguments">
@@ -106,18 +132,27 @@ bayesnecfit or bayesmanecfit."><meta property="og:image" content="https://open-a
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>
-or <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> returned by <code><a href="bnec.html">bnec</a></code>.</p></dd>
+<dd><p>A fitted <code>bayesnec</code> object.</p></dd>
 
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>A <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> containing the priors.</p>
+    <p>A one-element list of full <code>brmsprior</code> objects for a
+<code>bayesnecfit</code> or <code>bayesnecjointfit</code>; a named list by equation
+for a <code>bayesmanecfit</code>; or a named list by component or level for
+a <code>bayesnechurdlefit</code> or <code>bayesnecgroupfit</code>.</p>
+<p>A one-element list containing this fit's full prior object.</p>
+<p>A named list of full prior objects by equation.</p>
+<p>A named list with the growth and survival components' full
+prior lists.</p>
+<p>A named list of full prior lists by level.</p>
+<p>A one-element list containing the joint fit's full prior object.</p>
+<p>An error naming the supplied unsupported class.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
     <p>Returns the whole <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code> each fit carries,
-<span class="pkg">brms</span> defaults and duplicated vectorized rows included, which is what to
+<span class="pkg">brms</span> defaults and duplicated vectorised rows included, which is what to
 use for looking at a fit. It is not accepted by <code>bnec(prior = )</code> –
 <code><a href="get_priors.html">get_priors</a></code> is the function for feeding priors back in.</p>
 <p>Before reusing these rows in a <span class="pkg">brms</span> formula that adds population-level
@@ -138,48 +173,48 @@ Rebuild the priors where necessary as described in
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pull_prior</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $nec4param</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                        prior class      coef group resp dpar</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                 normal(0, 5)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                 normal(0, 5)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(-0.475731934041565, 3.6135432617749)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(-0.475731934041565, 3.6135432617749)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   gamma(5, 2.28313180499098)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   gamma(5, 2.28313180499098)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    normal(2.63236428713204, 3.6135432617749)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    normal(2.63236428713204, 3.6135432617749)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                         student_t(3, 0, 2.5) sigma                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  nlpar               lb               ub       source</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   beta                                           user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   beta                                   (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    bot                                           user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    bot                                   (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    nec 0.03234801324009 3.22051966293556         user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    nec 0.03234801324009 3.22051966293556 (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    top                                           user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    top                                   (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       0                       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                            prior class      coef group resp</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      normal(-0.475731934041565, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      normal(-0.475731934041565, 3.6135432617749)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  lognormal(-0.132723577442522, 1.68292842267636)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  lognormal(-0.132723577442522, 1.68292842267636)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        normal(2.63236428713204, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        normal(2.63236428713204, 3.6135432617749)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             student_t(3, 0, 2.5) sigma                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  dpar nlpar               lb               ub tag       source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        beta                                               user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        beta                                       (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         bot                                               user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         bot                                       (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         nec 0.03234801324009 3.22051966293556             user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         nec 0.03234801324009 3.22051966293556     (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         top                                               user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         top                                       (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                            0                           default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecx4param</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                        prior class      coef group resp dpar</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                 normal(0, 5)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                 normal(0, 5)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(-0.475731934041565, 3.6135432617749)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(-0.475731934041565, 3.6135432617749)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   gamma(5, 2.28313180499098)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   gamma(5, 2.28313180499098)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    normal(2.63236428713204, 3.6135432617749)     b                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    normal(2.63236428713204, 3.6135432617749)     b Intercept                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                         student_t(3, 0, 2.5) sigma                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  nlpar               lb               ub       source</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   beta                                           user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   beta                                   (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    bot                                           user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    bot                                   (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ec50 0.03234801324009 3.22051966293556         user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ec50 0.03234801324009 3.22051966293556 (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    top                                           user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    top                                   (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       0                       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                            prior class      coef group resp</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      normal(-0.475731934041565, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      normal(-0.475731934041565, 3.6135432617749)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  lognormal(-0.132723577442522, 1.68292842267636)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  lognormal(-0.132723577442522, 1.68292842267636)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        normal(2.63236428713204, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        normal(2.63236428713204, 3.6135432617749)     b Intercept           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             student_t(3, 0, 2.5) sigma                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  dpar nlpar               lb               ub tag       source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        beta                                               user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        beta                                       (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         bot                                               user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         bot                                       (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        ec50 0.03234801324009 3.22051966293556             user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        ec50 0.03234801324009 3.22051966293556     (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         top                                               user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         top                                       (vectorized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                            0                           default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

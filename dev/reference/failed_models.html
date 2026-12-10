@@ -19,7 +19,7 @@ used in the attempt."><meta property="og:image" content="https://open-aims.githu
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -34,6 +34,11 @@ used in the attempt."><meta property="og:image" content="https://open-aims.githu
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -51,7 +56,7 @@ used in the attempt."><meta property="og:image" content="https://open-aims.githu
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -65,9 +70,12 @@ used in the attempt."><meta property="og:image" content="https://open-aims.githu
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -109,8 +117,9 @@ used in the attempt.</p>
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>,
-<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> or <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> as returned by
-<code><a href="bnec.html">bnec</a></code>.</p></dd>
+<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>, <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> or
+<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, as returned by <code><a href="bnec.html">bnec</a></code>,
+<code><a href="bnec_hurdle.html">bnec_hurdle</a></code> or <code><a href="bnec_group.html">bnec_group</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -122,16 +131,17 @@ used in the attempt.</p>
     <p>An object of class <code>bnecfailures</code>: a named
 <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code>, empty if every model fitted. For a
 <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of two such
-objects, one per component.</p>
+objects, one per component. For a <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, a
+<code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of such objects named by level, since each level
+is fitted by its own call to <code><a href="bnec.html">bnec</a></code>.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>A model set fitted with <code>model = "all"</code> regularly loses a
-model or two, and the error scrolls past in the middle of a long run. What is
-needed to diagnose one is the prior and the starting values it was given, and
-both are constructed inside <code><a href="bnec.html">bnec</a></code> rather than supplied by the
-user, so re-running the set was previously the only way to see them. They are
-now kept on the returned object.</p>
+    <p>In a model set fitted with many equations, one or two can fail to
+fit, and the error scrolls past in the middle of a long run. Diagnosing a failure needs
+the prior and the starting values the model was given, which
+<code><a href="bnec.html">bnec</a></code> constructs rather than the user, so both are kept on the
+returned object.</p>
 <p>Each element is named for the model and holds <code>model</code>, the error
 <code>message</code>, the <code>prior</code> (an object of class
 <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code>) and the <code>init</code> used. <code>init</code> is a
@@ -142,16 +152,20 @@ inside the range of the response and left initialisation to Stan.</p>
 they were built – a formula or data problem rather than a sampling one.</p>
 <p><code><a href="pull_out.html">pull_out</a></code> carries the record across unchanged, since it subsets
 a set that has already been fitted rather than refitting it.
+<code><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></code> and <code>+</code> keep the failures of every object they
+combine, except for an equation that another of those objects fitted and
+the combined set therefore holds.
 <code><a href="amend.html">amend</a></code> instead records only the models that call attempted:
 a model that failed before may have been dropped now, or is being retried
 there with different priors.</p>
 <p>A returned prior is directly usable, so the usual next step is to fit the
-failed model on its own with an adjusted version of it:</p>
+failed model on its own with an adjusted version of it, naming the equation
+in <code><a href="bayesnecformula.html">crf()</a></code>:</p>
 <div class="sourceCode"><pre><code><span></span>
 <span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/failed_models.html">failed_models</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">$</span><span class="va">nechormepwr</span></span>
 <span><span class="va">f</span><span class="op">$</span><span class="va">message</span></span>
 <span><span class="va">f</span><span class="op">$</span><span class="va">prior</span></span>
-<span><span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">formula</span>, data <span class="op">=</span> <span class="va">data</span>, model <span class="op">=</span> <span class="st">"nechormepwr"</span>, prior <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">prior</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nechormepwr"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span>, prior <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">prior</span><span class="op">)</span></span></code></pre></div>
 
     </div>
     <div id="see-also">

@@ -37,7 +37,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.44</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -54,6 +54,11 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -71,7 +76,7 @@
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -122,7 +127,7 @@
 concentration</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/open-aims/bayesnec/blob/predev/vignettes/example10.Rmd" class="external-link"><code>vignettes/example10.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/open-aims/bayesnec/blob/dev/vignettes/articles/example10.Rmd" class="external-link"><code>vignettes/articles/example10.Rmd</code></a></small>
       <div class="hidden name"><code>example10.Rmd</code></div>
 
     </div>
@@ -226,8 +231,8 @@ below the control, and only the NSEC is defined by a statistical
 comparison with it, which makes it the regression counterpart of
 Environment Canada’s rule for hypothesis tests.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-estimand-plot-1.png" alt="Figure 1. A theoretical hormetic curve, $m(c)=1+0.25c\exp(1-c)-0.15\max(c-1,0)$, showing the four candidate locations, with each concentration given in the legend. The grey dashed lines mark the control response $m(0)=1$, a lower reference of 0.95 standing in for a lower posterior quantile of the control, and the EC10 target of 0.9. The peak is labelled with the `nec` parameter because, in a threshold hormesis equation, that parameter is where the decline starts: at the peak in `neclinhorme`, and at or just below it in `nechorme` and `nechorme4`. This applies only to the threshold hormesis equations; the smooth equations `ecxhormebc4` and `ecxhormebc5` have no `nec` parameter." width="75%"><p class="caption">
-Figure 1. A theoretical hormetic curve,
+<img src="vignette-fig-estimand-plot-1.png" alt="A theoretical hormetic curve that rises to a peak and then declines, with vertical lines at the peak, the return to the control, the post-peak NSEC and the EC10, and horizontal reference lines at the control, a lower reference and the EC10 target." width="75%"><p class="caption">
+<strong>Figure 1.</strong> A theoretical hormetic curve,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>c</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mn>0.25</mn><mi>c</mi><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>c</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>0.15</mn><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>c</mi><mo>−</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m(c)=1+0.25c\exp(1-c)-0.15\max(c-1,0)</annotation></semantics></math>,
 showing the four candidate locations, with each concentration given in
 the legend. The grey dashed lines mark the control response
@@ -244,6 +249,10 @@ the threshold hormesis equations; the smooth equations
 </p>
 </div>
 <table class="table">
+<caption>
+<strong>Table 1.</strong> Candidate locations on a hormetic
+curve for an endpoint in which a decrease represents poorer
+performance.</caption>
 <colgroup>
 <col width="50%">
 <col width="50%">
@@ -283,8 +292,6 @@ falls to a lower posterior quantile of
 </tr>
 </tbody>
 </table>
-<p>Table 1. Candidate locations on a hormetic curve for an endpoint in
-which a decrease represents poorer performance.</p>
 <p><span class="citation">Fisher and Fox (2023)</span> defined the NSEC
 as the highest concentration at which the predicted response does not
 differ significantly from the predicted response at zero concentration.
@@ -319,16 +326,18 @@ fitted control is compared with the lower reference, which is crossed by
 that draw’s curve at that draw’s NSEC. For a threshold hormesis
 equation, <code><a href="../reference/nec.html">nec()</a></code> returns this NSEC as the no-effect
 estimate, and <code><a href="../reference/curve_params.html">curve_params()</a></code> returns the sampled
-<code>nec</code> parameter, which describes the peak.
-<code><a href="../reference/ecnsec.html">ecnsec()</a></code> gives the percentage decline of the fitted curve
-at any concentration supplied, for example a tested concentration or a
-published estimate. On a model set, <code><a href="../reference/nsec.html">nsec()</a></code> mixes the NSEC
-draws of the equations in proportion to their model weights. Where the
-set also includes a monotone threshold equation, <code><a href="../reference/nec.html">nec()</a></code>
-returns the model-averaged N(S)EC of <span class="citation">Fisher, Fox,
-et al. (2024)</span>, which mixes the sampled NEC draws of the monotone
-equation with the NSEC draws of the others, and <code><a href="../reference/summary.html">summary()</a></code>
-labels the estimate accordingly.</p>
+<code>nec</code> parameter, which marks where the decline term starts.
+Where the slope of the stimulation term exceeds the initial rate of
+decline, the curve continues to rise beyond it, so the <code>nec</code>
+parameter is not in general the peak of the curve. <code><a href="../reference/ecnsec.html">ecnsec()</a></code>
+returns the ECNSEC directly, and <code><a href="../reference/epx.html">epx()</a></code> gives the percentage
+decline of the fitted curve at any concentration supplied, for example a
+tested concentration or a published estimate. On a model set,
+<code><a href="../reference/nsec.html">nsec()</a></code> mixes the NSEC draws of the equations in proportion
+to their model weights. Where the set also includes a monotone threshold
+equation, <code><a href="../reference/nec.html">nec()</a></code> returns the model-averaged N(S)EC of <span class="citation">Fisher, Fox, et al. (2024)</span>, which mixes the
+sampled NEC draws of the monotone equation with the NSEC draws of the
+others, and <code><a href="../reference/summary.html">summary()</a></code> labels the estimate accordingly.</p>
 </div>
 </div>
 <div class="section level2">
@@ -351,9 +360,10 @@ from each concentration to place the controls at zero and report
 estimates in mg/L TAH relative to this source-coded control. The data
 record labels the workbook <a href="https://researchdata.edu.au/condensate-toxicity-testing/1702929" class="external-link">CC
 BY-NC 3.0 Australia</a>, so its observations are not redistributed with
-this GPL-2 package. <code>data-raw/hormesis_negri.R</code> in the
-package source downloads the workbook and writes the observations
-locally, and the code below is therefore shown but not evaluated.</p>
+this GPL-2 package. <code>data-raw/hormesis_negri.R</code> in the GitHub
+repository (<code>open-AIMS/bayesnec</code>) downloads the workbook and
+writes the observations locally, and the code below is therefore shown
+but not evaluated.</p>
 <p>The second dataset is the <code>lettuce</code> series distributed
 with <code>drc</code> <span class="citation">(Ritz et al. 2015; Ewijk
 and Hoekstra 1993)</span>: shoot biomass after 21 days of exposure to
@@ -364,11 +374,11 @@ from zero to 100 mg/L (Figure 2). It is distributed with
 and terrestrial endpoint make it a methods example and not an aquatic
 guideline input.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-lettuce-plot-1.png" alt="Figure 2. The 14 individual lettuce shoot biomass observations. Concentrations are labelled in mg/L on a logarithmic axis offset by 0.1 mg/L, and the line joins treatment means for visual orientation; it is not a fitted model." width="75%"><p class="caption">
-Figure 2. The 14 individual lettuce shoot biomass observations.
-Concentrations are labelled in mg/L on a logarithmic axis offset by 0.1
-mg/L, and the line joins treatment means for visual orientation; it is
-not a fitted model.
+<img src="vignette-fig-lettuce-plot-1.png" alt="Lettuce shoot biomass against isobutyl alcohol concentration on a log axis, with a line joining the treatment means." width="75%"><p class="caption">
+<strong>Figure 2.</strong> The 14 individual lettuce shoot biomass
+observations. Concentrations are labelled in mg/L on a logarithmic axis
+offset by 0.1 mg/L, and the line joins treatment means for visual
+orientation; it is not a fitted model.
 </p>
 </div>
 </div>
@@ -407,27 +417,27 @@ lettuce biomass above one.</p>
 <code>ecxhormebc5</code> is fitted separately because it starts from
 zero initial values, and <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> adds it to the set.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">marine_set</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">sgr</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">conc</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"neclin"</span>, <span class="st">"neclinhorme"</span>,</span>
+<code class="sourceCode R"><span><span class="va">marine_set</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">sgr</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">conc</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"neclin"</span>, <span class="st">"neclinhorme"</span>,</span>
 <span>                                             <span class="st">"nechorme"</span>, <span class="st">"nechorme4"</span>,</span>
 <span>                                             <span class="st">"ecxhormebc4"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                   data <span class="op">=</span> <span class="va">negri</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>                   iter <span class="op">=</span> <span class="fl">2000</span>, warmup <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">570</span>,</span>
 <span>                   control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.995</span>, max_treedepth <span class="op">=</span> <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># The default initial-value search fails for ecxhormebc5 on these data.</span></span>
-<span><span class="va">marine_bc5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">sgr</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">conc</span>, model <span class="op">=</span> <span class="st">"ecxhormebc5"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">negri</span>,</span>
+<span><span class="va">marine_bc5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">sgr</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">conc</span>, model <span class="op">=</span> <span class="st">"ecxhormebc5"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">negri</span>,</span>
 <span>                   family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>, iter <span class="op">=</span> <span class="fl">2000</span>,</span>
 <span>                   warmup <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">570</span>, init <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>                   control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.995</span>, max_treedepth <span class="op">=</span> <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">570</span><span class="op">)</span></span>
 <span><span class="va">marine_set</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">marine_set</span>, <span class="va">marine_bc5</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">lettuce_set</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span><span class="va">lettuce_set</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>                                 model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"neclinhorme"</span>, <span class="st">"nechorme"</span>,</span>
 <span>                                           <span class="st">"nechorme4"</span>, <span class="st">"ecxhormebc4"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                    data <span class="op">=</span> <span class="va">lettuce</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, chains <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>                    cores <span class="op">=</span> <span class="fl">4</span>, iter <span class="op">=</span> <span class="fl">2000</span>, warmup <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">570</span>,</span>
 <span>                    control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span>, max_treedepth <span class="op">=</span> <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">lettuce_bc5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ecxhormebc5"</span><span class="op">)</span>,</span>
+<span><span class="va">lettuce_bc5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ecxhormebc5"</span><span class="op">)</span>,</span>
 <span>                    data <span class="op">=</span> <span class="va">lettuce</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, chains <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>                    cores <span class="op">=</span> <span class="fl">4</span>, iter <span class="op">=</span> <span class="fl">2000</span>, warmup <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">570</span>,</span>
 <span>                    init <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -454,8 +464,7 @@ recorded there.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">marine_set</span>, divergence_cutoff <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">lettuce_set</span>, divergence_cutoff <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># thin = 2 keeps 4000 draws, as in the first fits, so that the model weights</span></span>
-<span><span class="co"># compare leave-one-out scores from equal numbers of draws.</span></span>
+<span><span class="co"># thin = 2 keeps 4000 draws, the number in the first fits.</span></span>
 <span><span class="va">refit_longer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">set</span>, <span class="va">model</span>, <span class="va">adapt_delta</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_out.html">pull_out</a></span><span class="op">(</span><span class="va">set</span>, model <span class="op">=</span> <span class="va">model</span><span class="op">)</span>, iter <span class="op">=</span> <span class="fl">6000</span>, warmup <span class="op">=</span> <span class="fl">4000</span>, thin <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>         seed <span class="op">=</span> <span class="fl">570</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -498,7 +507,7 @@ with <code><a href="../reference/pull_out.html">pull_out()</a></code>.</p>
 <span><span class="co"># draws of neclin with the NSEC draws of the other equations.</span></span>
 <span><span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">marine_set</span><span class="op">)</span></span>
 <span><span class="co"># The decline of the averaged curve at a tested concentration.</span></span>
-<span><span class="fu"><a href="../reference/ecnsec.html">ecnsec</a></span><span class="op">(</span><span class="va">marine_set</span>, nsec <span class="op">=</span> <span class="fl">2.33</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/epx.html">epx</a></span><span class="op">(</span><span class="va">marine_set</span>, x <span class="op">=</span> <span class="fl">2.33</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">marine_set</span>, model <span class="op">=</span> <span class="va">marine_set</span><span class="op">$</span><span class="va">success_models</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/summary.html">summary</a></span><span class="op">(</span><span class="va">lettuce_set</span><span class="op">)</span></span>
@@ -559,22 +568,32 @@ the model-averaged EC10 of 2.16 mg/L (1.71–2.58).
 the NSEC to three figures, because <code>neclin</code> has 0.002 of the
 weight.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-example10-marine-fits.png" alt="Figure 3. Model-averaged (first panel) and candidate fits to individual *C. goreaui* growth rates, with each equation's model weight in its panel title. Each panel shows the posterior median fitted mean (line) and its 95% credible band (shading), the median fitted control (dashed line), the lower 0.01 quantile of the posterior of the fitted control (dotted line), and the NSEC as a purple line (median) with purple shading (95% credible interval). The model-average panel has no dotted line, because its NSEC mixes the equations' posterior draws, each read against its own control. Black points are treatment means calculated from the Negri et al. (2021) workbook (CC BY-NC 3.0 Australia); individual observations are not redistributed with the package. TAH concentrations are relative to the source-coded control." width="100%"><p class="caption">
-Figure 3. Model-averaged (first panel) and candidate fits to individual
-<em>C. goreaui</em> growth rates, with each equation’s model weight in
-its panel title. Each panel shows the posterior median fitted mean
-(line) and its 95% credible band (shading), the median fitted control
-(dashed line), the lower 0.01 quantile of the posterior of the fitted
-control (dotted line), and the NSEC as a purple line (median) with
-purple shading (95% credible interval). The model-average panel has no
-dotted line, because its NSEC mixes the equations’ posterior draws, each
-read against its own control. Black points are treatment means
-calculated from the Negri et al. (2021) workbook (CC BY-NC 3.0
-Australia); individual observations are not redistributed with the
-package. TAH concentrations are relative to the source-coded control.
+<img src="vignette-fig-example10-marine-fits.png" alt="Six panels of specific growth rate against concentration, the model average and five candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
+<strong>Figure 3.</strong> Model-averaged (first panel) and candidate
+fits to individual <em>C. goreaui</em> growth rates, with each
+equation’s model weight in its panel title. Each panel shows the
+posterior median fitted mean (line) and its 95% credible band (shading),
+the median fitted control (dashed line), the lower 0.01 quantile of the
+posterior of the fitted control (dotted line), and the NSEC as a purple
+line (median) with purple shading (95% credible interval). The
+model-average panel has no dotted line, because its NSEC mixes the
+equations’ posterior draws, each read against its own control. Black
+points are treatment means calculated from the Negri et al. (2021)
+workbook (CC BY-NC 3.0 Australia); individual observations are not
+redistributed with the package. TAH concentrations are relative to the
+source-coded control.
 </p>
 </div>
 <table style="width:100%;" class="table">
+<caption>
+<strong>Table 2.</strong> Pseudo-BMA model weights and
+estimates for the <em>C. goreaui</em> candidate set, as posterior
+medians with 95% credible intervals, with TAH concentrations relative to
+the source-coded control. The rise at peak is the maximum of each draw’s
+curve above that draw’s fitted control, and the ECNSEC is the decline
+from the fitted control at the NSEC, calculated draw by draw. For
+monotone <code>neclin</code> the <code>nec</code> parameter is its
+NEC.</caption>
 <colgroup>
 <col width="14%">
 <col width="14%">
@@ -651,13 +670,6 @@ package. TAH concentrations are relative to the source-coded control.
 </tr>
 </tbody>
 </table>
-<p>Table 2. Pseudo-BMA model weights and estimates for the <em>C.
-goreaui</em> candidate set, as posterior medians with 95% credible
-intervals, with TAH concentrations relative to the source-coded control.
-The rise at peak is the maximum of each draw’s curve above that draw’s
-fitted control, and the ECNSEC is the decline from the fitted control at
-the NSEC, calculated draw by draw. For monotone <code>neclin</code> the
-<code>nec</code> parameter is its NEC.</p>
 <p>The <code>neclin</code> panel shows the consequence of leaving the
 rise out of a candidate set. Its flat upper limb is fitted to the
 control and the stimulated treatments together, so its fitted control
@@ -690,21 +702,27 @@ sampled <code>nec</code> parameters of 0.919 mg/L for
 mg/L for <code>nechorme4</code>. The model-averaged curve peaks at 1.02
 mg/L, 11% (0.0004–46%) above its fitted control.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-example10-lettuce-fit.png" alt="Figure 4. Model-averaged (first panel) and candidate fits to lettuce shoot biomass, with each equation's model weight in its panel title. Each panel shows the posterior median fitted mean (line) and its 95% credible band (shading), the median fitted control (dashed line), the lower 0.01 quantile of the posterior of the fitted control (dotted line), and the NSEC as a purple line (median) with purple shading (95% credible interval). The model-average panel has no dotted line, because its NSEC mixes the equations' posterior draws, each read against its own control. Pale points are individual observations and black points are treatment means. Concentrations are labelled in mg/L on the axis of Figure 2." width="100%"><p class="caption">
-Figure 4. Model-averaged (first panel) and candidate fits to lettuce
-shoot biomass, with each equation’s model weight in its panel title.
-Each panel shows the posterior median fitted mean (line) and its 95%
-credible band (shading), the median fitted control (dashed line), the
-lower 0.01 quantile of the posterior of the fitted control (dotted
-line), and the NSEC as a purple line (median) with purple shading (95%
-credible interval). The model-average panel has no dotted line, because
-its NSEC mixes the equations’ posterior draws, each read against its own
-control. Pale points are individual observations and black points are
-treatment means. Concentrations are labelled in mg/L on the axis of
-Figure 2.
+<img src="vignette-fig-example10-lettuce-fit.png" alt="Five panels of lettuce shoot biomass against concentration, the model average and four candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
+<strong>Figure 4.</strong> Model-averaged (first panel) and candidate
+fits to lettuce shoot biomass, with each equation’s model weight in its
+panel title. Each panel shows the posterior median fitted mean (line)
+and its 95% credible band (shading), the median fitted control (dashed
+line), the lower 0.01 quantile of the posterior of the fitted control
+(dotted line), and the NSEC as a purple line (median) with purple
+shading (95% credible interval). The model-average panel has no dotted
+line, because its NSEC mixes the equations’ posterior draws, each read
+against its own control. Pale points are individual observations and
+black points are treatment means. Concentrations are labelled in mg/L on
+the axis of Figure 2.
 </p>
 </div>
 <table style="width:100%;" class="table">
+<caption>
+<strong>Table 3.</strong> Pseudo-BMA model weights and
+estimates for the lettuce candidate set, as posterior medians with 95%
+credible intervals. The rise at peak is the maximum of each draw’s curve
+above that draw’s fitted control, and the ECNSEC is the decline from the
+fitted control at the NSEC, calculated draw by draw.</caption>
 <colgroup>
 <col width="14%">
 <col width="14%">
@@ -772,11 +790,6 @@ Figure 2.
 </tr>
 </tbody>
 </table>
-<p>Table 3. Pseudo-BMA model weights and estimates for the lettuce
-candidate set, as posterior medians with 95% credible intervals. The
-rise at peak is the maximum of each draw’s curve above that draw’s
-fitted control, and the ECNSEC is the decline from the fitted control at
-the NSEC, calculated draw by draw.</p>
 <p>The ECNSEC of each lettuce fit is set by its control. For each
 posterior draw it equals (control − reference)/control, where the
 reference is the lower 1% quantile of the posterior of the fitted
@@ -846,8 +859,8 @@ decrease and an increase from a <code>bayesnec</code> fit <span class="citation"
 <div class="section level2">
 <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
 </h2>
-<p>The candidate sets were fitted outside the vignette build, because
-the marine observations are not redistributed and the fits are slow. The
+<p>The candidate sets were fitted outside the article build, because the
+marine observations are not redistributed and the fits are slow. The
 full run, including the import of the marine workbook, the sampler
 screen and the figures, is <code>analysis/hormesis_case_fits.R</code> in
 the <a href="https://github.com/open-AIMS/hormesis-nsec-compendium" class="external-link">research

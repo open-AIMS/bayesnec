@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -32,6 +32,11 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -49,7 +54,7 @@
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -63,9 +68,12 @@
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -99,13 +107,14 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'bayesnechurdlefit'</span></span>
 <span><span class="fu"><a href="ggbnec_data.html">ggbnec_data</a></span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  add_nec <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  add_nec <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  add_ecx <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  xform <span class="op">=</span> <span class="va">identity</span>,</span>
+<span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  which <span class="op">=</span> <span class="st">"combined"</span>,</span>
 <span>  resolution <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>  x_range <span class="op">=</span> <span class="cn">NA</span></span>
+<span>  x_range <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -117,20 +126,22 @@
 <dd><p>An object of class <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>.</p></dd>
 
 
-<dt id="arg-add-nec">add_nec<a class="anchor" aria-label="anchor" href="#arg-add-nec"></a></dt>
-<dd><p>Unused; retained for consistency with the generic.</p></dd>
-
-
-<dt id="arg-add-ecx">add_ecx<a class="anchor" aria-label="anchor" href="#arg-add-ecx"></a></dt>
-<dd><p>Unused; retained for consistency with the generic.</p></dd>
+<dt id="arg-add-nec-add-ecx">add_nec, add_ecx<a class="anchor" aria-label="anchor" href="#arg-add-nec-add-ecx"></a></dt>
+<dd><p><code>FALSE</code>, the default. The data hold no
+estimates, so <code>TRUE</code> is refused: read the estimates with
+<code><a href="nec.html">nec</a></code> or <code><a href="ecx.html">ecx</a></code> and <code>which</code>, or draw them
+with <code><a href="autoplot.html">autoplot()</a></code>.</p></dd>
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
-<dd><p>A function to apply to the predictor.</p></dd>
+<dd><p><code>NULL</code>, the default, or a function to apply to the
+predictor on the scale <code>x_scale</code> selects. With an inline predictor
+transformation, a function on the default recorded scale gives a warning.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Unused.</p></dd>
+<dd><p>Not used. <code>dpar</code> is refused, so select a curve with
+<code>which</code>, and any other argument is refused as well.</p></dd>
 
 
 <dt id="arg-which">which<a class="anchor" aria-label="anchor" href="#arg-which"></a></dt>
@@ -143,6 +154,13 @@
 
 <dt id="arg-x-range">x_range<a class="anchor" aria-label="anchor" href="#arg-x-range"></a></dt>
 <dd><p>A range of predictor values.</p></dd>
+
+
+<dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
+<dd><p><code>"recorded"</code> (the default) or <code>"fitted"</code>.
+The fitted option returns the predictor on the scale transformed inside
+<code><a href="bayesnecformula.html">crf()</a></code>, with breaks in attribute <code>"x_axis"</code> labelled in
+recorded units.</p></dd>
 
 </dl></div>
     <div id="value">

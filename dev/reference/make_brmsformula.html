@@ -20,7 +20,7 @@ package brms."><meta property="og:image" content="https://open-aims.github.io/ba
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -35,6 +35,11 @@ package brms."><meta property="og:image" content="https://open-aims.github.io/ba
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -52,7 +57,7 @@ package brms."><meta property="og:image" content="https://open-aims.github.io/ba
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -66,9 +71,12 @@ package brms."><meta property="og:image" content="https://open-aims.github.io/ba
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -160,7 +168,7 @@ final <code><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" c
 <span class="r-out co"><span class="r-pr">#&gt;</span> nec ~ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># make an entire class of models</span></span></span>
-<span class="r-in"><span><span class="va">f_2</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"ecx"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">f_2</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"ecx"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">make_brmsformula</span><span class="op">(</span><span class="va">f_2</span>, <span class="va">data</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecx4param</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + top + (bot - top)/(1 + exp((ec50 - x) * exp(beta))) </span>
@@ -220,7 +228,7 @@ final <code><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" c
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxll5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50)))^exp(f) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot) * exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50)))) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bot ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
@@ -258,6 +266,11 @@ final <code><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" c
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> slope ~ 1 + (1 | group_2)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ecxflat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + top + 0 * atan(x) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>

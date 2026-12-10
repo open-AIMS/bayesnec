@@ -20,7 +20,7 @@ parameter per equation."><meta property="og:image" content="https://open-aims.gi
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -35,6 +35,11 @@ parameter per equation."><meta property="og:image" content="https://open-aims.gi
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -52,7 +57,7 @@ parameter per equation."><meta property="og:image" content="https://open-aims.gi
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -66,9 +71,12 @@ parameter per equation."><meta property="og:image" content="https://open-aims.gi
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -102,19 +110,49 @@ parameter per equation.</p>
     </div>
 
     <div id="ref-usage">
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">curve_params</span><span class="op">(</span><span class="va">object</span>, summary <span class="op">=</span> <span class="cn">TRUE</span>, xform <span class="op">=</span> <span class="va">identity</span>, <span class="va">...</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">curve_params</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  summary <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'bayesnecfit'</span></span>
-<span><span class="fu">curve_params</span><span class="op">(</span><span class="va">object</span>, summary <span class="op">=</span> <span class="cn">TRUE</span>, xform <span class="op">=</span> <span class="va">identity</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">curve_params</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  summary <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'bayesmanecfit'</span></span>
-<span><span class="fu">curve_params</span><span class="op">(</span><span class="va">object</span>, summary <span class="op">=</span> <span class="cn">TRUE</span>, xform <span class="op">=</span> <span class="va">identity</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">curve_params</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  summary <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'bayesnechurdlefit'</span></span>
-<span><span class="fu">curve_params</span><span class="op">(</span><span class="va">object</span>, summary <span class="op">=</span> <span class="cn">TRUE</span>, xform <span class="op">=</span> <span class="va">identity</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">curve_params</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  summary <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'bayesnecgroupfit'</span></span>
-<span><span class="fu">curve_params</span><span class="op">(</span><span class="va">object</span>, summary <span class="op">=</span> <span class="cn">TRUE</span>, xform <span class="op">=</span> <span class="va">identity</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">curve_params</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  summary <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div id="arguments">
@@ -133,8 +171,17 @@ return the summary table (the default) or the underlying posterior draws.</p></d
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
-<dd><p>A function applied to <code>nec</code> and <code>ec50</code>, and to no
-other parameter. See Details.</p></dd>
+<dd><p><code>NULL</code> or <code>identity</code> leaves <code>nec</code> and
+<code>ec50</code> on <code>x_scale</code>. Any other function is applied to those
+parameters on the selected scale. With an inline predictor transformation,
+a function on the default recorded scale gives a warning. No other
+parameter is transformed; see Details.</p></dd>
+
+
+<dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
+<dd><p><code>"recorded"</code> (the default) returns <code>nec</code> and
+<code>ec50</code> on the recorded predictor scale. <code>"fitted"</code> returns
+them on the scale fitted by <code><a href="bayesnecformula.html">crf()</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -148,14 +195,17 @@ and unused by the other two.</p></dd>
     <p>With <code>summary = TRUE</code>, a <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></code> with
 columns <code>model</code>, <code>wi</code>, <code>dpar</code>, <code>link</code>, <code>parameter</code>,
 <code>Estimate</code>, <code>Q2.5</code> and <code>Q97.5</code>, ordered by decreasing
-<code>wi</code> and then by the parameter order given above.</p>
+<code>wi</code> and then by the parameter order given above, and with the
+<code>"prior_bound_summary"</code> attribute described in Details. A
+<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code> adds a <code>level</code> column to that record.</p>
 <p><code>Estimate</code> is the posterior median and the interval is equal-tailed,
 which is what <code><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a>(robust = TRUE)</code> reports for the same
-fit. For a single-block threshold fit the <code>nec</code> row is therefore the
-same number <code><a href="nec.html">nec</a></code> returns; for a two-block fit <code><a href="nec.html">nec()</a></code>
-returns the combined threshold rather than either block's, and for a
-<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> it returns the model-averaged estimate, neither
-of which is a row here.</p>
+fit. For a single-block monotone threshold fit the <code>nec</code> row is the
+same number <code><a href="nec.html">nec</a></code> returns. For a hormesis threshold fit
+<code><a href="nec.html">nec()</a></code> returns the NSEC read off the fitted curve, for a two-block
+fit it returns the combined threshold rather than either block's, and for
+a <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> it returns the model-averaged estimate. None
+of these is a row here.</p>
 <p><code>wi</code> is the model weight <code><a href="summary.html">summary</a></code> reports, under whichever
 method the set was weighted by — pseudo-BMA unless <code>loo_controls</code>
 asked for stacking. It is 1 for a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>, which is the
@@ -165,7 +215,7 @@ whole of its own set.</p>
 <code>"zi"</code> for a joint two-block fit from
 <code>bnec(family = "hurdle_gamma")</code> or <code>"zero_inflated_beta"</code>. The two
 blocks of such a fit need not use the same equation — see the
-<code>model_survival</code> argument of <code><a href="bnec.html">bnec</a></code> — so <code>model</code>
+<code>crf(..., survival = )</code> term in the formula — so <code>model</code>
 names each block's own equation, and is <code>NA</code> for a second block whose
 equation cannot be identified from the fitted formula.</p>
 <p>With <code>summary = FALSE</code>, a named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> with one
@@ -194,9 +244,10 @@ dispersion, the weighted no-effect estimate and the per-equation Bayesian
 R-squared. It does not report the parameters of the curve, and for a
 <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> nothing else did either. Those parameters are
 what a methods section states alongside the threshold estimates: <code>top</code>
-is the control level the whole curve is referenced to, <code>bot</code> the
-asymptote a <code>"relative"</code> ECx is measured against, and <code>beta</code> the
-decay rate.</p>
+is the control level the whole curve is referenced to, <code>bot</code> a lower
+curve parameter, and <code>beta</code> the decay rate. A <code>"relative"</code> ECx
+uses the limit of the expected response curve, which can also depend on
+the link, an <code>ogl()</code> term and zero inflation.</p>
 <p><b>Only the parameters of the equation are reported.</b> The family's own
 dispersion parameter is <code><a href="dispersion.html">dispersion</a></code>'s and <code>summary</code>'s, and
 a group-level term's standard deviation, its per-level deviations and the
@@ -213,8 +264,12 @@ the whole set, so the weights of the rows contributing to one number would
 not sum to 1 and would sum to something different for the next number. The
 model weight is reported beside each row instead, so a reader can see what
 share of the model average each curve holds, and no quantity is reported
-that the weights do not support. See <code><a href="average_estimates.html">average_estimates</a></code> for the
-estimates that are averaged.</p>
+that the weights do not support. The model-averaged estimates are returned
+by <code><a href="nec.html">nec</a></code>, <code><a href="nsec.html">nsec</a></code> and <code><a href="ecx.html">ecx</a></code> on the set.
+For a hormesis threshold equation, the <code>nec</code> parameter is the
+concentration at which the decline term starts, and the curve can continue
+to rise beyond it. Its no-effect estimate is the NSEC, so the <code>nec</code>
+row here and <code>nec(fit)</code> answer different questions.</p>
 <p><code><a href="show_params.html">show_params</a></code> names the parameters of each equation without
 fitting anything; this function reports their estimates from a fit.</p>
 <p><b>The parameters are on the scale the model was fitted on.</b>
@@ -225,20 +280,41 @@ whole non-linear expression, so <code>top</code> and <code>bot</code> are on the
 scale. The link of each block is reported in the <code>link</code> column, and a
 message names any that is not the identity.</p>
 <p><b><code>xform</code> applies to <code>nec</code> and <code>ec50</code> only.</b> Those two
-are measured on the predictor axis, so where <code>crf()</code> transforms the
-predictor inline — <code>crf(sqrt(x), ...)</code> — they are on the
-transformed scale, exactly as <code><a href="nec.html">nec</a></code> and <code><a href="ecx.html">ecx</a></code> are,
-and <code>xform</code> is the inverse that brings them back. Every other
-parameter is a response level or a shape parameter and is not on the
-predictor axis at all, so <code>xform</code> is not applied to it. Where the
-predictor is transformed inline and <code>xform</code> was left at
-<code>identity</code>, a message says which parameters are on the transformed
-scale.</p>
+are measured on the predictor axis, so where <code><a href="bayesnecformula.html">crf()</a></code> transforms the
+predictor inline — <code>crf(sqrt(x), ...)</code> — they are sampled on the
+transformed scale. Without <code>xform</code> they are returned on the recorded
+scale by the inverse of the transformation, as <code><a href="nec.html">nec</a></code> returns
+the <code>nec</code> parameter: exactly where the inverse has a closed form, and
+otherwise by interpolating on the prediction grid. A draw beyond that grid
+then has no value, so it is <code>NA</code>, the row summarising it is
+<code>NA</code>, and a message names the remedy. <code>xform = identity</code>
+leaves them on the recorded scale. Another function is applied after the
+inverse, with a warning naming the transformation. Pass
+<code>x_scale = "fitted"</code> to apply it on the fitted scale. Every other
+parameter is a response level or a shape
+parameter and is not on the predictor axis at all, so it is returned as
+sampled.</p>
+<p>Under the default <code>asymptote_observed = TRUE</code>, the <code>nec</code> and
+<code>ec50</code> priors are both bounded at the lowest and highest
+concentrations tested. Where the data do not place the parameter inside
+that range, a credible limit near a bound is set by the prior. For every
+sampled <code>nec</code> and <code>ec50</code> row with a bounded prior, the table's
+attribute <code>"prior_bound_summary"</code> gives the number and share of draws
+within the outer 5% of the prior range at each bounded end, with the bound
+on the scale of the row and on the fitted scale. These are the columns
+<code><a href="nec.html">nec</a></code> describes, and <code>model</code>, <code>dpar</code> and
+<code>parameter</code> match the rows of the table. A message names each
+parameter for which the share exceeds 7.5%, after multiplying it by the
+equation's model weight, as <code><a href="nec.html">nec</a></code> does on a model set. The
+<code>ec50</code> parameter is not the estimate <code><a href="ecx.html">ecx</a></code> returns with
+<code>ecx_val = 50</code>. That estimate is read off the fitted curve, and its
+own <code>"censored_summary"</code> describes draws whose curve does not cross
+within the prediction range.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
     <div class="dont-index"><p><code><a href="summary.html">summary</a></code>, <code><a href="show_params.html">show_params</a></code>,
-<code><a href="nec.html">nec</a></code>, <code><a href="ecx.html">ecx</a></code>, <code><a href="average_estimates.html">average_estimates</a></code></p></div>
+<code><a href="nec.html">nec</a></code>, <code><a href="ecx.html">ecx</a></code></p></div>
     </div>
 
     <div id="ref-examples">
@@ -247,22 +323,22 @@ scale.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">curve_params</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       model        wi dpar     link parameter   Estimate        Q2.5      Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param 0.8274318   mu identity       top  2.1683084   2.0515539  2.2620465</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param 0.8274318   mu identity       bot -8.4184951 -13.5780477 -5.6830274</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param 0.8274318   mu identity      beta -0.6709559  -1.1783599 -0.1954755</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param 0.8274318   mu identity       nec  1.4610359   1.3608295  1.5277839</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 ecx4param 0.1725682   mu identity       top  2.3077962   2.1421523  2.5009383</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 ecx4param 0.1725682   mu identity       bot -5.6942272  -7.1930136 -4.0032952</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 ecx4param 0.1725682   mu identity      beta  0.9580802   0.7073639  1.1674993</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8 ecx4param 0.1725682   mu identity      ec50  2.3535255   2.1455780  2.5540610</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param 0.8260613   mu identity       top  2.1638790   2.0363814  2.2783254</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param 0.8260613   mu identity       bot -8.9237574 -13.4896079 -5.9465695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param 0.8260613   mu identity      beta -0.7362906  -1.1765478 -0.2691252</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param 0.8260613   mu identity       nec  1.4593504   1.3880961  1.5269884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 ecx4param 0.1739387   mu identity       top  2.2995332   2.1266658  2.4919187</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 ecx4param 0.1739387   mu identity       bot -5.4695310  -7.3197276 -4.1970524</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 ecx4param 0.1739387   mu identity      beta  0.9530213   0.6930029  1.2011801</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 ecx4param 0.1739387   mu identity      ec50  2.3444501   2.1764188  2.5658916</span>
 <span class="r-in"><span><span class="va">nec4param</span> <span class="op">&lt;-</span> <span class="fu"><a href="pull_out.html">pull_out</a></span><span class="op">(</span><span class="va">manec_example</span>, <span class="st">"nec4param"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Pulling out model(s): nec4param</span>
 <span class="r-in"><span><span class="fu">curve_params</span><span class="op">(</span><span class="va">nec4param</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       model wi dpar     link parameter   Estimate       Q2.5      Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param  1   mu identity       top  2.1683084   2.051554  2.2620465</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param  1   mu identity       bot -8.4184951 -13.578048 -5.6830274</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param  1   mu identity      beta -0.6709559  -1.178360 -0.1954755</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param  1   mu identity       nec  1.4610359   1.360830  1.5277839</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param  1   mu identity       top  2.1638790   2.036381  2.2783254</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param  1   mu identity       bot -8.9237574 -13.489608 -5.9465695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param  1   mu identity      beta -0.7362906  -1.176548 -0.2691252</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param  1   mu identity       nec  1.4593504   1.388096  1.5269884</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

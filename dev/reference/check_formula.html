@@ -18,7 +18,7 @@ for usage within bayesnec."><meta property="og:image" content="https://open-aims
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -33,6 +33,11 @@ for usage within bayesnec."><meta property="og:image" content="https://open-aims
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -50,7 +55,7 @@ for usage within bayesnec."><meta property="og:image" content="https://open-aims
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -64,9 +69,12 @@ for usage within bayesnec."><meta property="og:image" content="https://open-aims
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -107,12 +115,15 @@ for usage within <code><a href="bayesnec-package.html">bayesnec</a></code>.</p>
 
 <dl><dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
 <dd><p>An object of class <code><a href="bayesnecformula.html">bayesnecformula</a></code> as returned
-by function <code><a href="bayesnecformula.html">bayesnecformula</a></code>.</p></dd>
+by <code><a href="bayesnecformula.html">bayesnecformula</a></code>, or a fitted <code>bayesnec</code> object.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></code> containing the variables
-specified in <code>formula</code>.</p></dd>
+specified in <code>formula</code>. For a fitted object, omit it to use each stored
+fitting data frame, or supply one data frame to check every stored formula.
+For a hurdle fit, supply the original response data passed to
+<code><a href="bnec_hurdle.html">bnec_hurdle()</a></code>; the growth and survival data are built from it.</p></dd>
 
 
 <dt id="arg-run-par-checks">run_par_checks<a class="anchor" aria-label="anchor" href="#arg-run-par-checks"></a></dt>
@@ -124,8 +135,9 @@ Defaults to <code>FALSE</code>.</p></dd>
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>A validated object of class <code><a href="bayesnecformula.html">bayesnecformula</a></code> and
-<code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></code>.</p>
+    <p>The validated <code><a href="bayesnecformula.html">bayesnecformula</a></code>, or a named list of
+validated formulas by equation, level or component for a model set, grouped,
+hurdle or joint fit.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
@@ -133,7 +145,8 @@ Defaults to <code>FALSE</code>.</p></dd>
 will allow for a successful model fit with the function <code><a href="bnec.html">bnec</a></code>.
 Should all checks pass, the function returns the original formula. Otherwise
 it will fail and requires that the user fixes it until they're able to use
-it with <code><a href="bnec.html">bnec</a></code>.</p>
+it with <code><a href="bnec.html">bnec</a></code>. For a fitted object, the check uses each formula
+and its fitting data stored in the object unless <code>data</code> is supplied.</p>
 <p>The argument <code>run_par_checks</code> is irrelevant for most usages of this
 package because it only applies if three conditions are met: 1) the user has
 specified a group-level effect; 2) the group-level effects is parameter
@@ -173,7 +186,7 @@ our GitHub page. See details about <code>aterms</code> in ?bayesnecformula.</p>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># expect a series of messages for because not all</span></span></span>
 <span class="r-in"><span><span class="co"># nec models have the "bot" parameter</span></span></span>
-<span class="r-in"><span><span class="va">f_2</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">nec</span> <span class="op">+</span> <span class="va">bot</span> <span class="op">|</span> <span class="va">group_1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">f_2</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">nec</span> <span class="op">+</span> <span class="va">bot</span> <span class="op">|</span> <span class="va">group_1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">check_formula</span><span class="op">(</span><span class="fu"><a href="bayesnecformula.html">bnf</a></span><span class="op">(</span><span class="va">f_2</span><span class="op">)</span>, <span class="va">data</span>, run_par_checks <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Performing single parameter checks on all models...</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The parameter(s) "bot" not valid parameters in nec3param. If this was a mistake, check ?models and ?show_params, otherwise ignore.</span>
@@ -184,14 +197,14 @@ our GitHub page. See details about <code>aterms</code> in ?bayesnecformula.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The parameter(s) "bot" not valid parameters in nechormepwr. If this was a mistake, check ?models and ?show_params, otherwise ignore.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The parameter(s) "bot" not valid parameters in nechormepwr01. If this was a mistake, check ?models and ?show_params, otherwise ignore.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(x, "nec") + (nec + bot | group_1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x57c00ae8e4f8&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x64764b5fab48&gt;</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span><span class="co"># runs fine</span></span></span>
 <span class="r-in"><span><span class="va">f_3</span> <span class="op">&lt;-</span> <span class="st">"y | trials(tr) ~ crf(sqrt(x), \"nec3param\")"</span></span></span>
 <span class="r-in"><span><span class="fu">check_formula</span><span class="op">(</span><span class="fu"><a href="bayesnecformula.html">bnf</a></span><span class="op">(</span><span class="va">f_3</span><span class="op">)</span>, <span class="va">data</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(sqrt(x), "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x57c00ae8e4f8&gt;</span>
-<span class="r-in"><span><span class="va">f_4</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x64764b5fab48&gt;</span>
+<span class="r-in"><span><span class="va">f_4</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="fu">check_formula</span><span class="op">(</span><span class="fu"><a href="bayesnecformula.html">bnf</a></span><span class="op">(</span><span class="va">f_4</span><span class="op">)</span>, <span class="va">data</span><span class="op">)</span>, <span class="st">"bayesnecformula"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span></span></span>

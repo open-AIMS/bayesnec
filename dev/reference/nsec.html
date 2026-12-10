@@ -18,7 +18,7 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -33,6 +33,11 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -50,7 +55,7 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -64,9 +69,12 @@ object of class bayesnecfit or bayesmanecfit."><meta property="og:image" content
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -100,14 +108,18 @@ object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or
     <div id="ref-usage">
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">nsec</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
-<span>  sig_val <span class="op">=</span> <span class="fl">0.01</span>,</span>
-<span>  resolution <span class="op">=</span> <span class="fl">200</span>,</span>
+<span>  sig_val <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  resolution <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  x_range <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  xform <span class="op">=</span> <span class="va">identity</span>,</span>
+<span>  xform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"recorded"</span>, <span class="st">"fitted"</span><span class="op">)</span>,</span>
 <span>  prob_vals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.025</span>, <span class="fl">0.975</span><span class="op">)</span>,</span>
 <span>  extrapolate <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  dpar <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  posterior <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  dpar <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pool <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  x_control <span class="op">=</span> <span class="st">"own"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -121,17 +133,18 @@ object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or
 
 
 <dt id="arg-sig-val">sig_val<a class="anchor" aria-label="anchor" href="#arg-sig-val"></a></dt>
-<dd><p>Probability value to use as the lower quantile to test
-significance of the predicted posterior values.</p></dd>
+<dd><p>Probability value for the control posterior quantile used as
+the NSEC reference. Unless supplied, it is taken from the fitted object;
+the default is 0.01 where the object records none.</p></dd>
 
 
 <dt id="arg-resolution">resolution<a class="anchor" aria-label="anchor" href="#arg-resolution"></a></dt>
 <dd><p>The number of unique x values over which to find NSEC.
 The crossing is located by linear interpolation between the two grid values
 that bracket it, so precision saturates well below the grid spacing.
-Increasing the resolution beyond the default of 200 changed the estimate by
-less than 0.01 percent on the fits tested, and increases the run time
-roughly in proportion.</p></dd>
+The default is 500 grid values, matching <span class="pkg">toxval</span>. A finer grid can
+change an interpolated crossing and increases prediction time. With an
+inline predictor transformation the grid is even on the fitted scale.</p></dd>
 
 
 <dt id="arg-x-range">x_range<a class="anchor" aria-label="anchor" href="#arg-x-range"></a></dt>
@@ -139,8 +152,17 @@ roughly in proportion.</p></dd>
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
-<dd><p>A function to apply to the returned estimated concentration
-values.</p></dd>
+<dd><p><code>NULL</code> or <code>identity</code> leaves the estimate on
+<code>x_scale</code>. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details.</p></dd>
+
+
+<dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
+<dd><p><code>"recorded"</code> (the default) returns the predictor on
+its recorded scale. <code>"fitted"</code> returns it on the scale fitted by
+<code><a href="bayesnecformula.html">crf()</a></code>. The scales differ only where <code><a href="bayesnecformula.html">crf()</a></code> transforms the
+predictor inline.</p></dd>
 
 
 <dt id="arg-prob-vals">prob_vals<a class="anchor" aria-label="anchor" href="#arg-prob-vals"></a></dt>
@@ -153,13 +175,21 @@ return the estimated NSEC value. Defaults to 0.5 (median) and 0.025 and
 <dd><p>The bound beyond which the estimate is reported as
 censored. <code>FALSE</code>, the default, censors at the ends of the prediction
 grid. A single number is an upper limit, and a pair of numbers is a lower
-and an upper limit, in that order; the grid is extended to reach them.
+and an upper limit, in that order; points are appended while the original
+grid points and their spacing are retained.
 <code>TRUE</code> is refused here, because every NSEC is read off a fitted curve.
 See the <em>Extrapolation</em> section of <code>nsec</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Further arguments to pass to class specific methods.</p></dd>
+<dd><p>Further arguments to pass to class specific methods. A method
+refuses any argument it does not use.</p></dd>
+
+
+<dt id="arg-posterior">posterior<a class="anchor" aria-label="anchor" href="#arg-posterior"></a></dt>
+<dd><p>A <code><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></code> value indicating if the full
+posterior sample of calculated NSEC values should be returned instead of
+just the median and 95 credible intervals.</p></dd>
 
 
 <dt id="arg-dpar">dpar<a class="anchor" aria-label="anchor" href="#arg-dpar"></a></dt>
@@ -177,53 +207,112 @@ For the count hurdles, <code>"mu"</code> is converted to the positive-count mean
 <code>E[Y | Y &gt; 0]</code> so it matches the growth component returned by
 <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>.</p></dd>
 
+
+<dt id="arg-pool">pool<a class="anchor" aria-label="anchor" href="#arg-pool"></a></dt>
+<dd><p>How observed group levels are combined. <code>"none"</code> returns
+per-level estimates. <code>"mixture"</code> gives each posterior draw to one level, in
+proportion to the levels' observation counts, and keeps it at its position,
+so that draw <em>i</em> of the mixture comes from posterior iteration
+<em>i</em>. Separate fits with different numbers of draws are instead each
+sampled over their full posterior. <code>"mean_estimate"</code> averages the levels'
+estimates at each draw, and <code>"mean_curve"</code> estimates from their weighted
+mean curve. A joint fit defaults to <code>"none"</code>; other fits with spanning group
+terms default to <code>"mixture"</code>.</p></dd>
+
+
+<dt id="arg-x-control">x_control<a class="anchor" aria-label="anchor" href="#arg-x-control"></a></dt>
+<dd><p><code>"own"</code> reads each level's control recorded at fitting, or
+its lowest observed concentration for an older fit or one fitted without
+<code>x_control</code>. <code>"shared"</code> reads the lowest control across levels;
+a single finite number specifies
+the concentration directly. A control below a level's observations
+extrapolates its curve, and gives a warning unless it is the control
+recorded at fitting. Level controls are recorded in the result's
+<code>x_control</code> attribute.</p></dd>
+
 </dl></div>
     <div id="value">
     <h2>Value</h2>
     <p>A vector containing the estimated NSEC value, including upper and
-lower 95% credible interval bounds.</p>
+lower 95% credible interval bounds, or with <code>posterior = TRUE</code> the
+value for each posterior draw. Censored draws are <code>Inf</code> above the
+search range and <code>-Inf</code> below it; attribute <code>"censored"</code>
+records their bounds and positions.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
     <p>NSEC is no-effect toxicity metric that estimates the concentration
-at which the modeled mean response is statistically indistinguishable from
+at which the modelled mean response is statistically indistinguishable from
 the mean control response. See the detailed derivation in
 Fisher and Fox (2023).</p>
+<p>With a fitted group term whose levels span concentrations, the reference
+and curve are predicted for each observed level with its group deviations.
+Terms whose levels each occur at one concentration are set to zero. The
+level of a spanning term observed at only one concentration is excluded from
+the estimate, with a message naming it. The default estimate mixes the
+remaining observed levels by their observation counts;
+<code>pool = "none"</code> returns them separately. A grouped or joint fit already
+separates levels and defaults to <code>pool = "none"</code>.</p>
+<p>On a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, each level of the refit is mixed over
+its own observed group levels. A group term whose values occur in the data
+of more than one level, such as a batch in which two levels were both
+tested, is read at the same value for every level at each posterior draw,
+as often as their observation counts on that term allow. Terms they do not
+share are chosen for each level independently. The levels can therefore be
+contrasted draw by draw, as <code><a href="compare_posterior.html">compare_posterior</a></code> does.</p>
 <p>The reference is the <code>sig_val</code> quantile of the control posterior,
-the control being the predicted mean at the lowest concentration in the
-supplied predictor. That holds for every equation, hormetic ones included:
-the <code>hormesis_def</code> argument selected between the control and the
-maximum of the predicted curve and has been removed, because a target
-below the control is crossed exactly once whatever the curve does above it.</p>
-<p>The attached <code>ecnsec</code> attribute is the percent effect at the NSEC,
+the control being the predicted mean at the control concentration: the
+<code>x_control</code> stated in <code><a href="bnec.html">bnec</a></code>, or else the lowest
+concentration in the supplied predictor. That holds for every equation,
+hormetic ones included, because a target below the control is crossed
+exactly once whatever the curve does above it.
+For a hormesis threshold equation, <code><a href="nec.html">nec</a></code> uses this NSEC as its
+no-effect estimate. Its <code>nec</code> parameter, the concentration at which
+the decline term starts, remains available through
+<code><a href="curve_params.html">curve_params</a></code>.</p>
+<p>Where <code><a href="bayesnecformula.html">crf()</a></code> transforms the predictor inline, as in
+<code>crf(log(concentration))</code>, the curve is searched on a grid even on
+the fitted scale. The crossing is interpolated there and returned on the
+recorded scale through the inverse. <code>x_scale = "fitted"</code> returns the
+fitted-scale crossing. A supplied <code>xform</code> is applied to the crossing
+after <code>x_scale</code> selects its scale. On the default recorded scale,
+an inline transformation gives a warning naming the inverse already
+applied. Pass <code>x_scale = "fitted"</code> to transform the fitted-scale
+crossing. If a transformed range endpoint is infinite, as at
+<code>log(0)</code>, the search keeps the recorded grid because no finite grid
+spans the fitted interval.</p>
+<p>The attribute <code>ecnsec_relativeP</code> is the percent effect at the NSEC,
 defined as <code><a href="ecx.html">ecx</a></code> defines it under <code>type = "absolute"</code>:
-the decline from the control towards zero. Up to 2.1.3 it was measured
-against the fitted range and computed by three different formulas that
-agreed only for a monotonic curve.</p>
-<p>Two consequences follow from the reference being a quantile of the control
-posterior. A <code>sig_val</code> share of the draws have a control at or below the
-reference, and each of those reaches it at the control itself, so the control
-concentration is that draw's NSEC. Fisher and Fox (2023) report the same
-behaviour: the lower credible bound of the NSEC is the lowest concentration
-whenever <code>sig_val</code> is above the quantile the bound is read at, 0.025
-under the default <code>prob_vals</code>. And the crossing is sought at or above the
-control, so extending <code>x_range</code> below the data does not place an estimate
-at a concentration lower than any tested.</p>
-<p>Two limits on that. The value is the lowest <em>observed</em> concentration,
-where Fisher and Fox (2023) report zero concentration, which they reach by
-extrapolating the fitted curve below the data. The two agree where the control
-of the design is a true zero and the predictor is untransformed; otherwise the
-bound reported here is the control rather than the 0 of their Table 3, and a
-transformed predictor returns it on the transformed scale like any other
-estimate. And it applies where the prediction grid begins at the control. Where
+the decline from the control towards zero. It is the same quantity returned
+by <code><a href="ecnsec.html">ecnsec</a></code> for the same options. It is zero where the NSEC is
+the control concentration, and negative where a draw's control is below
+the reference and its NSEC is a later crossing: the response there exceeds
+that draw's own control.</p>
+<p>The reference is a quantile of the control posterior, so some draws start
+at or below it. A draw with a later decreasing crossing takes that crossing.
+Without one, it takes the control concentration unless its response first
+changes away from the effect and later rises above the reference. Such a
+draw shows no decreasing effect in the searched range and is censored there.
+The crossing is sought at or above the control, so extending <code>x_range</code>
+below the data does not place an estimate below any tested concentration.</p>
+<p>Two limits on that. The value is the control concentration, which is the
+lowest <em>observed</em> concentration unless <code><a href="bnec.html">bnec</a></code> was given
+<code>x_control</code>. Fisher and Fox (2023) report zero concentration, which
+they reach by extrapolating the fitted curve below the data. The two agree
+where the control is 0 and the predictor is untransformed; otherwise the
+bound reported here is the control rather than the 0 of their Table 3. And
+it applies where the prediction grid begins at the control. Where
 <code>x_range</code> begins at a higher concentration, a draw already at or below
 the reference at the first grid point reached it somewhere below the range
 asked for, which is not identified within that range: such a draw returns
-<code>NA</code> and is reported with those that never reach the reference.</p>
+<code>-Inf</code> with <code>posterior = TRUE</code> and is reported as lying at or
+below the start of the range.</p>
 <p>Where a draw's curve does not reach the reference at any tested concentration
 its NSEC is above the highest concentration in the prediction grid. Such a
-draw returns <code>NA</code> and is excluded from the summary, which is therefore
-censored above that concentration, and a warning reports how many draws were
+draw returns <code>Inf</code> with <code>posterior = TRUE</code>, keeps its rank
+in the summary and is given no finite value,
+so the summary is censored above that concentration, as the <em>Capping
+and dropping</em> section describes, and a warning reports how many draws were
 affected. Extending <code>x_range</code> will estimate it, at the price of reading
 the curve where there are no data.</p>
 <p>Calls to functions <code><a href="ecx.html">ecx</a></code> and <code>nsec</code> and
@@ -260,42 +349,42 @@ that its estimate equals that value; it is recorded as lying beyond it. The
 summary is then censored: the draw keeps its rank and is given no value, so
 a reported quantile that falls among such draws is the end of the prediction
 range rather than a quantile of the draws that did reach the target.
+With <code>posterior = TRUE</code>, censored draws are returned as <code>Inf</code>
+or <code>-Inf</code>, so <code><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort()</a></code> and <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile()</a></code> retain their
+positions. Attribute <code>"censored"</code> records their bounds and ends.
 Attribute <code>"censored_summary"</code> marks which entries those are, and
 states how many draws lie beyond each end and where the ends are. A draw
 whose curve had already passed the target where the range begins is recorded
 at the other end and reported the same way.</p>
 <p>Which quantile estimator is used depends on whether anything is censored.
-A posterior with no beyond-range draw is summarised exactly as it was up to
-version 2.1.3, with <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></code>'s default type 7, which
-interpolates between two adjacent order statistics. Once any draw is
-censored every reported entry becomes an order statistic instead, because a
-value interpolated across a draw that has no value would be one the
-posterior does not support.
-Every entry therefore changes a little when the first draw is censored,
-including entries at the other end of the interval. Keeping the uncensored
-summary bit-identical to the release was preferred to making the two agree
-at the boundary, because every archived analysis is compared against it.</p>
-<p>Up to version 2.1.3 such a draw was deleted and the remaining draws were
-summarised as though nothing had been removed, which reported an estimate
-lower than the quantity it was labelled as, with an interval narrower than
-the posterior supports. See <code><a href="nec.html">nec</a></code> for the same treatment of a
-threshold parameter, where the draw does have a value and the operation is
-right-censoring in the ordinary sense.</p>
+A posterior with no beyond-range draw is summarised with
+<code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></code>'s default type 7, which interpolates between
+two adjacent order statistics. Once any draw is censored every reported
+entry becomes an order statistic instead, because a value interpolated
+across a draw that has no value would be one the posterior does not
+support. Every entry therefore changes a little when the first draw is
+censored, including entries at the other end of the interval. See
+<code><a href="nec.html">nec</a></code> for the same treatment of a threshold parameter, where
+the draw does have a value and the operation is right-censoring in the
+ordinary sense.</p>
     </div>
     <div id="extrapolation">
     <h2>Extrapolation</h2>
 
 
 <p><code>extrapolate</code> chooses the bound the estimate is censored at, on the
-same predictor scale as <code>x_range</code> and the data, not the scale
-<code>crf()</code> fits on and not the scale <code>xform</code> displays.</p>
+same predictor scale as <code>x_range</code>, the data and the estimate returned
+without <code>xform</code>, not the scale <code><a href="bayesnecformula.html">crf()</a></code> fits on.</p>
 <p><code>TRUE</code> asks for no bound at either end, and is an error here whatever
 the fit is. An NSEC is the concentration at which a fitted curve reaches a
 reference, so reading one means evaluating that curve on a grid, and no grid
 reaches infinity. Name a finite limit instead.</p>
-<p>A finite limit extends the grid the curve is searched on and then censors
-there, so <code>extrapolate</code> does through a checked argument what
-<code>x_range</code> does through an unchecked one: a limit inside the current
+<p>A finite limit appends points to the grid the curve is searched on, at the
+grid's own spacing, and then censors there. The points of the unextended
+grid are kept, so an estimate inside the data is read off the same points
+as without <code>extrapolate</code>. Widening <code>x_range</code> to the same limit
+instead spreads <code>resolution</code> points over the wider range, so its grid
+is coarser and its estimates can differ slightly. A limit inside the current
 range is an error rather than a silent tightening, because it would report
 an estimate as censored at a value the fit had no trouble identifying. Use
 <code>x_range</code> to narrow the range.</p>
@@ -309,12 +398,13 @@ would report the estimate as censored inside the grid the fit was built on,
 so both have to be cleared. <code><a href="nec.html">nec</a></code> measures against that stored
 grid alone, having no <code>x_range</code> of its own, so the two agree on a fit
 whose grid reaches beyond the data and can differ on one whose grid stops
-short of it.</p>
-<p>A lower limit extends the grid but not the search. The reference is a
-quantile of the control posterior, so the control is where the search
+short of it. For each observed level of a group term the range is that
+level's own, from its control to its highest concentration.</p>
+<p>A lower limit below the control does not extend the search. The reference
+is a quantile of the control posterior, so the control is where the search
 begins, and a draw already past the reference there has no identifiable
 crossing at any lower concentration. Such a limit is accepted, and a message
-states that the estimate stays censored at the control.</p>
+states that the search begins at the control.</p>
     </div>
     <div id="references">
     <h2>References</h2>
@@ -324,7 +414,7 @@ doi: 10.1002/etc.5610.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
-    <div class="dont-index"><p><code><a href="bnec.html">bnec</a></code>, <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>, <code><a href="ecx.html">ecx</a></code></p></div>
+    <div class="dont-index"><p><code><a href="epx.html">epx</a></code>, <code><a href="bnec.html">bnec</a></code>, <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>, <code><a href="ecx.html">ecx</a></code></p></div>
     </div>
 
     <div id="ref-examples">
@@ -335,16 +425,16 @@ doi: 10.1002/etc.5610.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">nsec</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Q50      Q2.5     Q97.5 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4739943 0.7656201 1.5506665 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4792325 0.6895788 1.5483469 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"resolution")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 200</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"sig_val")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"toxicity_estimate")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "nsec"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"ecnsec_relativeP")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       50%      2.5%     97.5% </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6.580298  1.286789 12.504725 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7.380699  1.127267 12.842312 </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

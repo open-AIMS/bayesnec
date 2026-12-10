@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -32,6 +32,11 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -49,7 +54,7 @@
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -63,9 +68,12 @@
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -104,9 +112,13 @@
 
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or
-<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> whose distribution family is either
-<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></code> or <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></code>.</p></dd>
+<dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>,
+<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>, <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> or
+<code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>. The
+statistic is defined for the <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></code> and
+<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></code> families. A <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>
+is refused: call <code>dispersion()</code> on the fit of each level, as in
+<code>lapply(fit$fits, dispersion)</code>.</p></dd>
 
 
 <dt id="arg-summary">summary<a class="anchor" aria-label="anchor" href="#arg-summary"></a></dt>
@@ -133,9 +145,17 @@ zero fitted variance whose response is not the fitted value, and <code>NA</code>
 for a draw in which no observation contributes a residual; both cases are
 described under Details and reported when they arise. If <code>summary</code> is
 TRUE, the vector contains the median, 95% credible interval, and posterior
-probability of over-dispersion. For a <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>,
+probability of over-dispersion. For a family other than
+<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></code> or <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></code> the vector
+is empty, <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric()</a></code>. For a <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>,
 <code>summary = FALSE</code> returns a named list of these vectors and
-<code>summary = TRUE</code> returns a data frame with one row per equation.</p>
+<code>summary = TRUE</code> returns a data frame with one row per equation, with
+<code>NA</code> for an equation whose family is not supported. For a
+<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> with elements
+<code>growth</code> and <code>survival</code>, each the result for that component. For
+a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, the result a
+<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> gives, with one element or row per level, each
+computed over that level's rows from one simulation of the whole fit.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
@@ -199,7 +219,7 @@ Highland Statistics Limited.</p>
 <span class="r-in"><span><span class="co"># with the mean, which no count distribution can represent.</span></span></span>
 <span class="r-in"><span><span class="va">mu</span> <span class="op">&lt;-</span> <span class="fl">5</span> <span class="op">+</span> <span class="op">(</span><span class="fl">85</span> <span class="op">-</span> <span class="fl">5</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.3</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="va">nec_data</span><span class="op">$</span><span class="va">x</span> <span class="op">-</span> <span class="fl">1.5</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="va">nec_data</span><span class="op">$</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">nec_data</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">mu</span><span class="op">)</span>, <span class="va">mu</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">nec4param</span> <span class="op">&lt;-</span> <span class="fu"><a href="bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec4param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>, chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">nec4param</span> <span class="op">&lt;-</span> <span class="fu"><a href="bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec4param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>, chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">dispersion</span><span class="op">(</span><span class="va">nec4param</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>

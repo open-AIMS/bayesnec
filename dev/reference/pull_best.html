@@ -20,7 +20,7 @@ so the caller does not have to test the class first."><meta property="og:image" 
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -35,6 +35,11 @@ so the caller does not have to test the class first."><meta property="og:image" 
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -52,7 +57,7 @@ so the caller does not have to test the class first."><meta property="og:image" 
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -66,9 +71,12 @@ so the caller does not have to test the class first."><meta property="og:image" 
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -112,11 +120,13 @@ so the caller does not have to test the class first.</p>
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>,
 <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> or <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> as returned by
-<code><a href="bnec.html">bnec</a></code>.</p></dd>
+<code><a href="bnec.html">bnec</a></code>, or of class <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code> as returned
+by <code><a href="bnec_joint.html">bnec_joint</a></code>, or of class
+<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code> as returned by <code><a href="bnec_group.html">bnec_group</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Not used. Any argument supplied here is refused; see Details.</p></dd>
+<dd><p>Refused except for <code>level</code> on a grouped fit.</p></dd>
 
 </dl></div>
     <div id="value">
@@ -124,50 +134,30 @@ so the caller does not have to test the class first.</p>
     <p>For a <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>, an object of class
 <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>. For a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>, <code>object</code>
 unchanged. For a <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, an object of the same class
-with each component reduced to its own highest-weighted model.</p>
+with each component reduced to its own highest-weighted model. For a
+<code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, <code>object</code> unchanged, because each level
+already has a single equation, the one its own model weights favoured
+when <code><a href="bnec_joint.html">bnec_joint</a></code> chose it. For a
+<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, a named list of selected
+<code><a href="bayesnecfit-class.html">bayesnecfit</a></code> objects by level, or one such fit when
+<code>level</code> names a level.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
     <p>The highest-weighted candidate contributes most to the
 model-averaged estimate, so its fit is the one normally inspected with
-<code><a href="pp_check.html">pp_check</a></code> and <code><a href="check_fit.html">check_fit</a></code>. Selecting it by hand
-requires two things that are not obvious. The weights are held in
-<code>mod_stats</code> and <code><a href="pull_out.html">pull_out</a></code> takes a model name, so the name
-has to be found before it can be passed; and <code>mod_stats</code> exists on a
-<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> alone, so the same code applied to a set that
-<code><a href="screen_models.html">screen_models</a></code> has reduced to one equation — which is returned
-as a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> — reads a <code>NULL</code>. Both cases reach the
-same result here.</p>
-<p>The weight selected on is reported along with the number of candidates it was
-selected from, since the two together are what says whether the selection
-means anything. The highest weight of a flat set of ten candidates is little
-more than the equal share of 0.1, and one such candidate describes the
-model-averaged estimate hardly at all. No warning is raised against a
-threshold, because what counts as a small weight depends on the size of the
-set, and a cut placed anywhere would be either noise on a set of two or false
-comfort on a set of twenty. <code><a href="summary.html">summary</a></code> reports the whole weights
-table, which is what a judgement of a marginal case needs.</p>
-<p>Where two or more candidates hold exactly the same highest weight, the first
-in the order of the set is returned and the tie is reported. Only exact ties
-are detected; two weights differing in the last decimal place are not a tie
-and the larger is taken.</p>
-<p>The object is the only argument. This function selects a model rather than
-re-specifying a fit, so <code>x_range</code>, <code>resolution</code>, <code>sig_val</code>
-and <code>loo_controls</code> are not accepted and are refused rather than
-ignored: honouring them on the <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> branch, where
-<code><a href="pull_out.html">pull_out</a></code> rebuilds the fit, and ignoring them on the
-<code><a href="bayesnecfit-class.html">bayesnecfit</a></code> branch, where nothing is rebuilt, would make the
-returned object depend on the class the caller was told not to test for.
-<code><a href="pull_out.html">pull_out</a></code> takes them alongside a model name, and
-<code><a href="amend.html">amend</a></code> rebuilds a fit that already exists.</p>
-<p>Which equation was selected is reported on both branches, including the
-pass-through, so that a workflow leaves the same record whether or not the
-set had been reduced to one equation before the call. <code>suppressMessages</code>
-silences it.</p>
-<p>The refusal of <code>...</code> is raised in the generic, before dispatch, so a
-method written for another class outside this package cannot take an
-argument of its own either. <code><a href="screen_models.html">screen_models</a></code> and
-<code><a href="amend.html">amend</a></code> are closed to extension in the same way.</p>
+<code><a href="pp_check.html">pp_check</a></code> and <code><a href="check_fit.html">check_fit</a></code>.</p>
+<p>The weight selected on is reported with the number of candidates it was
+selected from: the highest weight of a flat set of ten candidates is little
+more than the equal share of 0.1. No threshold is applied;
+<code><a href="summary.html">summary</a></code> prints the whole weights table. Where two or more
+candidates hold exactly the same highest weight, the first in the order of
+the set is returned and the tie is reported.</p>
+<p>On an ordinary, hurdle or joint fit, any other argument is refused. To rebuild a fit
+at a different <code>x_range</code>, <code>resolution</code>, <code>sig_val</code> or
+<code>loo_controls</code>, use <code><a href="pull_out.html">pull_out</a></code> with a model name, or
+<code><a href="amend.html">amend</a></code>. The selected equation is reported for a
+<code><a href="bayesnecfit-class.html">bayesnecfit</a></code> as well; <code>suppressMessages</code> silences it.</p>
 <p>A <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> is handled one component at a time and
 rewrapped, as <code><a href="screen_models.html">screen_models</a></code> and <code><a href="amend.html">amend</a></code> already do
 for that class. The two components may select different equations: the

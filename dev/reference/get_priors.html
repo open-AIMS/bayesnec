@@ -19,7 +19,7 @@ fitted."><meta property="og:image" content="https://open-aims.github.io/bayesnec
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -34,6 +34,11 @@ fitted."><meta property="og:image" content="https://open-aims.github.io/bayesnec
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -51,7 +56,7 @@ fitted."><meta property="og:image" content="https://open-aims.github.io/bayesnec
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -65,9 +70,12 @@ fitted."><meta property="og:image" content="https://open-aims.github.io/bayesnec
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -109,8 +117,8 @@ fitted.</p>
 <span>  family <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  prior_type <span class="op">=</span> <span class="st">"uninformative"</span>,</span>
 <span>  asymptote_observed <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  model_survival <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  predictor_scale <span class="op">=</span> <span class="st">"auto"</span>,</span>
+<span>  x_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -120,15 +128,18 @@ fitted.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>,
-<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> or <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> as returned by
-<code><a href="bnec.html">bnec</a></code>; or a <code><a href="bayesnecformula.html">bayesnecformula</a></code>, a
-<code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></code> or a <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string that
-can be coerced to one.</p></dd>
+<dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or
+<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> as returned by <code><a href="bnec.html">bnec</a></code>, or
+<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> as returned by <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>;
+or a <code><a href="bayesnecformula.html">bayesnecformula</a></code>, a <code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></code> or a
+<code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string that can be coerced to one. A grouped
+fit from <code><a href="bnec_group.html">bnec_group</a></code> returns priors by level. A
+<code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code> from <code><a href="bnec_joint.html">bnec_joint</a></code> is accepted.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Unused.</p></dd>
+<dd><p>Class-specific arguments, including <code>level</code> for a grouped
+fit. Other arguments are refused by fitted objects.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -151,14 +162,9 @@ the way <code><a href="bnec.html">bnec</a></code> would.</p></dd>
 <dt id="arg-asymptote-observed">asymptote_observed<a class="anchor" aria-label="anchor" href="#arg-asymptote-observed"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></code> declaring whether
 the highest predictor level reached the lower asymptote of the curve.
-<code>FALSE</code> replaces the <code>bot</code> entry, which is how the entries a fit
-under that declaration would use can be read without fitting. See
-<code><a href="bnec.html">bnec</a></code>.</p></dd>
-
-
-<dt id="arg-model-survival">model_survival<a class="anchor" aria-label="anchor" href="#arg-model-survival"></a></dt>
-<dd><p>An optional <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string naming
-the equation for the second block of a joint hurdle or zero-inflated fit. See
+<code>FALSE</code> replaces the <code>bot</code> entry and removes the upper bound of
+the <code>nec</code> and <code>ec50</code> entries, which is how the entries a fit under
+that declaration would use can be read without fitting. See
 <code><a href="bnec.html">bnec</a></code>.</p></dd>
 
 
@@ -168,6 +174,13 @@ whether the predictor is supplied as <code>"concentration"</code>, already
 <code>"log"</code> transformed, or should use the existing <code>"auto"</code> rule.
 See <code><a href="bnec.html">bnec</a></code>.</p></dd>
 
+
+<dt id="arg-x-control">x_control<a class="anchor" aria-label="anchor" href="#arg-x-control"></a></dt>
+<dd><p>The control concentration on the recorded predictor scale,
+as in <code><a href="bnec.html">bnec</a></code>. It sets the lower bound of the default
+<code>nec</code> and <code>ec50</code> priors. A regularising <code>top</code> prior needs an
+observed response at this concentration.</p></dd>
+
 </dl></div>
     <div id="value">
     <h2>Value</h2>
@@ -176,7 +189,14 @@ See <code><a href="bnec.html">bnec</a></code>.</p></dd>
 <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of them, one per model, named as
 <code><a href="bnec.html">bnec</a></code> expects a named prior list to be. For a
 <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of two such
-objects, one per component.</p>
+objects, one per component. For a <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, a named
+list of these results by level. For a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, one
+<code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code>, because the levels share one fit. Where
+every level was fitted one equation, each prior covers that parameter at
+every level, and the object can be passed back to <code><a href="bnec_joint.html">bnec_joint</a></code>
+through <code>prior</code>. Where the levels were fitted different equations, it
+names each level's own parameters, as <code><a href="print.html">print()</a></code> on the fit describes,
+and <code><a href="bnec_joint.html">bnec_joint</a></code> does not accept it.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
@@ -203,16 +223,20 @@ with the curve parameters. They are needed: <code><a href="bnec.html">bnec</a></
 supplied prior whole, so a set handed back without them leaves <span class="pkg">brms</span> to
 put a flat prior on each, which is a different model. See
 <code><a href="bayesnecformula.html">bayesnecformula</a></code>.</p>
-<p>What is left to <span class="pkg">brms</span> and its defaults, and so is not returned, is the
-family's own dispersion parameter (<code>sigma</code>, <code>shape</code>, <code>phi</code>)
-where dispersion is held constant, and the linear predictor of a
-<code>disp(~x)</code> sub-model. Neither can be supplied through
-<code>bnec(prior = )</code> in any case, because the initial-value search matches
-prior names against the model's own parameters and rejects any prior naming
-one outside that set.</p>
+<p>What is left to <span class="pkg">brms</span> and its defaults, and so is not returned from a
+formula, is the family's own dispersion parameter (<code>sigma</code>,
+<code>shape</code>, <code>phi</code>) where dispersion is held constant, and the
+linear predictor of a <code>disp(~x)</code> sub-model. A prior on <code>sigma</code>,
+<code>shape</code> or <code>phi</code> can be added to the set passed to
+<code>bnec(prior = )</code>. It reaches <span class="pkg">brms</span> in place of the default, the
+initial value of that parameter is left to Stan, and <code>get_priors</code> on
+the fit returns it with the curve's priors. A prior on a slope of a
+<code>disp(~x)</code> sub-model, of class <code>"b"</code> with <code>dpar</code> set, is
+refused, because the initial-value search reads it as a curve parameter
+that the equation does not have.</p>
 <p>This is why <code>get_priors</code> is not <code><a href="pull_prior.html">pull_prior</a></code>, which returns
 the whole <code>brmsprior</code> a fit carries – <span class="pkg">brms</span> defaults, duplicated
-vectorized rows and all – and is for looking at rather than for feeding back
+vectorised rows and all – and is for looking at rather than for feeding back
 in.</p>
 <p>The returned priors are specific to a formula generated by <code><a href="bnec.html">bnec()</a></code>.
 Each non-linear parameter in that formula has one population-level
@@ -247,39 +271,39 @@ generates for several parameters.</p>
 <span class="r-in"><span><span class="co"># the priors a fit used, ready to pass back to bnec(prior = )</span></span></span>
 <span class="r-in"><span><span class="fu">get_priors</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $nec4param</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                        prior class coef group resp dpar nlpar</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                 normal(0, 5)     b                       beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(-0.475731934041565, 3.6135432617749)     b                        bot</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   gamma(5, 2.28313180499098)     b                        nec</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    normal(2.63236428713204, 3.6135432617749)     b                        top</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                lb               ub source</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;NA&gt;             &lt;NA&gt;   user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;NA&gt;             &lt;NA&gt;   user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.03234801324009 3.22051966293556   user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;NA&gt;             &lt;NA&gt;   user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                            prior class coef group resp dpar</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      normal(-0.475731934041565, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  lognormal(-0.132723577442522, 1.68292842267636)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        normal(2.63236428713204, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  nlpar               lb               ub tag source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   beta             &lt;NA&gt;             &lt;NA&gt;       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    bot             &lt;NA&gt;             &lt;NA&gt;       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    nec 0.03234801324009 3.22051966293556       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    top             &lt;NA&gt;             &lt;NA&gt;       user</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecx4param</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                        prior class coef group resp dpar nlpar</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                 normal(0, 5)     b                       beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(-0.475731934041565, 3.6135432617749)     b                        bot</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   gamma(5, 2.28313180499098)     b                       ec50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    normal(2.63236428713204, 3.6135432617749)     b                        top</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                lb               ub source</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;NA&gt;             &lt;NA&gt;   user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;NA&gt;             &lt;NA&gt;   user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.03234801324009 3.22051966293556   user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;NA&gt;             &lt;NA&gt;   user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                            prior class coef group resp dpar</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      normal(-0.475731934041565, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  lognormal(-0.132723577442522, 1.68292842267636)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        normal(2.63236428713204, 3.6135432617749)     b                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  nlpar               lb               ub tag source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   beta             &lt;NA&gt;             &lt;NA&gt;       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    bot             &lt;NA&gt;             &lt;NA&gt;       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ec50 0.03234801324009 3.22051966293556       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    top             &lt;NA&gt;             &lt;NA&gt;       user</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># the priors bayesnec would generate, without fitting anything</span></span></span>
-<span class="r-in"><span><span class="fu">get_priors</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">get_priors</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                            prior class coef group resp dpar</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                     normal(0, 5)     b                     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                       beta(5, 2)     b                     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  lognormal(-0.132723577442522, 1.68292842267636)     b                     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  nlpar   lb   ub tag source</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   beta &lt;NA&gt; &lt;NA&gt;       user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    top    0    1       user</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    nec    0 &lt;NA&gt;       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  nlpar               lb               ub tag source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   beta             &lt;NA&gt;             &lt;NA&gt;       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    top                0                1       user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    nec 0.03234801324009 3.22051966293556       user</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

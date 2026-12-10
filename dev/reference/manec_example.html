@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -32,6 +32,11 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -49,7 +54,7 @@
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -63,9 +68,12 @@
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -98,13 +106,15 @@
 
     <div id="format">
     <h2>Format</h2>
-    <p>An object of class <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>. This was created
-to reduce run time in examples and tests, and to give the user an example
-to toy with. This was fitted to <code><a href="bayesnec-package.html">bayesnec</a></code> built-in mock dataset
-(see ?<code><a href="nec_data.html">nec_data</a></code>), using models "nec4param" and "ecx4param".
-The number of chains were set to 2 and number of iterations were 50 only
-to make sure that package size was below 5 Mb. See help files for function
-<code><a href="bnec.html">bnec</a></code> and class <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> for details.</p>
+    <p>An object of class <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>, created to reduce
+run time in examples and tests and to give the user an example to toy with.
+It was fitted to the logit-transformed response of the <code><a href="bayesnec-package.html">bayesnec</a></code>
+built-in mock dataset (see ?<code><a href="nec_data.html">nec_data</a></code>), using the equations
+<code>nec4param</code> and <code>ecx4param</code>. Each of the 2 chains ran 500 warmup
+iterations and 1200 post-warmup draws, with seed 10. Both equations pass
+<code><a href="screen_models.html">screen_models</a></code> at its defaults, with an effective sample size
+of at least 700. The draws are few, to keep the package small. See help files
+for function <code><a href="bnec.html">bnec</a></code> and class <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> for details.</p>
     </div>
     <div id="source">
     <h2>Source</h2>

@@ -22,7 +22,7 @@ https://github.com/open-AIMS/Lum31-tox-assays."><meta property="og:image" conten
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -37,6 +37,11 @@ https://github.com/open-AIMS/Lum31-tox-assays."><meta property="og:image" conten
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -54,7 +59,7 @@ https://github.com/open-AIMS/Lum31-tox-assays."><meta property="og:image" conten
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -68,9 +73,12 @@ https://github.com/open-AIMS/Lum31-tox-assays."><meta property="og:image" conten
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -110,10 +118,27 @@ separate endpoint is scored. The analysis code accompanying the paper is at
     <h2>Format</h2>
     <p>An object of class <code>data.frame</code> with 2904 rows and 10 columns.</p>
     </div>
+    <div id="source">
+    <h2>Source</h2>
+    <p>Australian Institute of Marine Science (2025) A bioluminescent
+bacterial toxicity assay for tropical marine environments. AIMS data record,
+<a href="https://apps.aims.gov.au/metadata/view/6aae0b3b-fe15-47cc-9a11-9fb669479f61" class="external-link">https://apps.aims.gov.au/metadata/view/6aae0b3b-fe15-47cc-9a11-9fb669479f61</a>.
+The data are licensed under Creative Commons Attribution 3.0 Australia
+(CC BY 3.0 AU, <a href="https://creativecommons.org/licenses/by/3.0/au/" class="external-link">https://creativecommons.org/licenses/by/3.0/au/</a>) and
+remain under that licence in this package. They were changed as follows. The
+acute copper and zinc workbooks were combined; the 5 minute reads were
+omitted; the 15 and 30 minute reads were reshaped to one row per well and
+exposure time; the <code>batch</code>, <code>plate</code>, <code>well</code> and
+<code>conc_group</code> identifiers were constructed; and <code>censoring</code> and
+<code>rlu_cens</code> were added. The readings in <code>rlu</code> and the
+concentrations in <code>conc</code> are unchanged.</p>
+    </div>
     <div id="details">
     <h2>Details</h2>
-    <p>This dataset exists to demonstrate group-level terms (see
-<code><a href="../articles/example8.html">vignette("example8")</a></code>). Its design supplies replication at three
+    <p>This dataset exists to demonstrate group-level terms (see the article
+<em>Grouping and factor covariates</em>
+at <a href="https://open-aims.github.io/bayesnec/articles/example8.html">https://open-aims.github.io/bayesnec/articles/example8.html</a>).
+Its design supplies replication at three
 nested scales — four wells within a concentration (<code>conc_group</code>), 33
 plates each spanning a whole dilution series (<code>plate</code>), and two
 toxicants read at two exposure times — so the same data support a
@@ -157,7 +182,9 @@ plates read on the same day, and the October batch sits 4.6-fold below the
 March batches. The published analysis removes this by dividing each plate by
 the median of its four control wells; a group-level term on the control
 parameter estimates the same per-plate factor and propagates its
-uncertainty, which is what <code><a href="../articles/example8.html">vignette("example8")</a></code> compares.</p>
+uncertainty, which is what the article
+<em>Grouping and factor covariates</em>
+(<a href="https://open-aims.github.io/bayesnec/articles/example8.html">https://open-aims.github.io/bayesnec/articles/example8.html</a>) compares.</p>
 <p>The columns are as follows:</p>
 <dl><dt>toxicant</dt>
 <dd><p>The metal tested (fct), <code>"Cu"</code> or <code>"Zn"</code>.</p></dd>
@@ -175,7 +202,8 @@ workbooks, so the level combines toxicant, batch and plate label.</p></dd>
 numbered in ascending concentration within the plate. This is the
 within-concentration grouping factor: every level sits at a single
 concentration, so it cannot have a concentration-response curve of its
-own.</p></dd>
+own. The model weights of a set fitted with a term on it leave out each
+level whole; see the <code>loo_controls</code> argument of <code><a href="bnec.html">bnec</a></code>.</p></dd>
 
 <dt>well</dt>
 <dd><p>Replicate well identifier, unique within plate (fct). Each level

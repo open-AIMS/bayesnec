@@ -20,7 +20,7 @@ available from the per-level weights alone."><meta property="og:image" content="
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">bayesnec</a>
-        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">2.1.3.39</span>
+        <span class="version label label-danger" data-toggle="tooltip" data-placement="bottom" title="In-development version">3.0.0</span>
       </span>
     </div>
 
@@ -35,6 +35,11 @@ available from the per-level weights alone."><meta property="og:image" content="
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+    </li>
+    <li class="divider"></li>
+    <li class="dropdown-header">Getting started</li>
+    <li>
       <a href="../articles/example5.html">Installation and setup</a>
     </li>
     <li>
@@ -52,7 +57,7 @@ available from the per-level weights alone."><meta property="og:image" content="
       <a href="../articles/example3.html">Priors</a>
     </li>
     <li>
-      <a href="../articles/example4.html">Comparing posterior predictions</a>
+      <a href="../articles/example4.html">Comparisons and exceedance probabilities</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
@@ -66,9 +71,12 @@ available from the per-level weights alone."><meta property="og:image" content="
       <a href="../articles/example8.html">Grouping and factor covariates</a>
     </li>
     <li class="divider"></li>
-    <li class="dropdown-header">A worked analysis</li>
+    <li class="dropdown-header">Worked analyses</li>
     <li>
       <a href="../articles/example9.html">A complete analysis workflow</a>
+    </li>
+    <li>
+      <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
   </ul></li>
 <li>
@@ -152,13 +160,29 @@ before any level is fitted.</p></dd>
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p><b>Why the levels can be fitted separately</b></p>
+    <p><b>Reading and pooling levels</b></p>
+<p><code><a href="ecx.html">ecx</a></code>, <code><a href="nsec.html">nsec</a></code>, <code><a href="nec.html">nec</a></code> and
+<code><a href="ecnsec.html">ecnsec</a></code> return one row per fitted level by default. With
+<code>posterior = TRUE</code> and <code>pool = "none"</code>, they return a named list
+of per-level draws. <code>pool = "mixture"</code> combines levels in proportion
+to their observation counts; <code>"mean_estimate"</code> averages their
+estimates and <code>"mean_curve"</code> reads the estimate from their weighted
+mean curves. A NEC parameter has no curve to average, so <code><a href="nec.html">nec()</a></code> does
+not accept <code>"mean_curve"</code>. Each level uses the control recorded at
+fitting, or its own lowest observed concentration if none was stated.
+<code>x_control = "shared"</code> or a
+number reads all levels at one concentration and warns where this lies
+below a level's observations.</p>
+<p><b>Why the levels can be fitted separately</b></p>
 <p>Factor levels partition the data disjointly and share no parameters, so the
 log likelihood is a sum over levels and the expected log predictive density
-is additive. Under pseudo-BMA — the package default — the crossed model
-weights are then exactly the outer product of the per-level weight vectors,
-which is the same identity <code><a href="crossed_weights.html">crossed_weights</a></code> rests on for the two
-blocks of a hurdle fit. See <code><a href="crossed_group_weights.html">crossed_group_weights</a></code>.</p>
+is additive. For pseudo-BMA weights computed without the Bayesian bootstrap,
+the crossed model weights are then exactly the outer product of the
+per-level weight vectors, the identity <code><a href="crossed_weights.html">crossed_weights</a></code> rests
+on for the two blocks of a hurdle fit. The default pseudo-BMA weights use
+the bootstrap, which each level applies to its own observations, so for them
+the outer product approximates the weight of a combination scored on all
+levels together. See <code><a href="crossed_group_weights.html">crossed_group_weights</a></code>.</p>
 <p><b>The family is chosen once</b></p>
 <p>The family chosen from each subset separately could differ between
 levels, which would make the levels incomparable —
@@ -171,18 +195,16 @@ That is a feature, not an oversight: a shared dispersion parameter would
 break the factorisation the crossed weights depend on. A model with structure
 spanning levels — shared dispersion, a group-level effect crossing levels,
 an explicit contrast — is a different model, and is not what this function
-fits.</p>
-<p><b>What this does not do</b></p>
-<p>It does not refit the favoured combination jointly. That is stage 2 of #33
-and lands in the post-processing that the <code>toxval</code> migration moves, so
-it is deliberately out of scope here.</p>
+fits. The favoured combination is not refitted jointly here;
+<code><a href="bnec_joint.html">bnec_joint</a></code> composes the equation each level favours into one
+model and fits it.</p>
 <p><b>Fitting the levels in parallel</b></p>
 <p>A grouped call has two loops that could use a <span class="pkg">future</span> plan: the levels,
 and the models within a level. One plan drives one of them, because
 <span class="pkg">future</span> evaluates a nested future sequentially unless the plan is a
 list, so <code>bnec_group()</code> decides which and says which.</p>
 <p>The two arrangements are counted in rounds of one fit and the smaller is
-taken, a tie going to the models, which is what earlier versions did. Writing
+taken, a tie going to the models. Writing
 <em>L</em> for the levels, <em>M</em> for the equations the formula asks for and
 <em>W</em> for the workers, the levels take <code>ceiling(L / W) * M</code> rounds
 and the models <code>L * ceiling(M / W)</code>. Seven levels of eleven equations
@@ -194,10 +216,10 @@ counted, and <code>plan(list(sequential, ...))</code> asks for the levels in
 sequence explicitly.</p>
 <p>No argument turns this on or off: the plan already holds that state, as it
 does for <code><a href="bnec.html">bnec</a></code>.</p>
-<p>The worked treatment — why the inner worker count needs <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code>, what a
-parallel grouped call does to compilation and to memory, and the warning a
-nested plan emits — is in <code><a href="../articles/example2.html">vignette("example2")</a></code> under <em>The
-levels of a grouped call</em>.</p>
+<p>A worked example, including the nested plan that drives both loops, is in
+the article <em>Grouping and factor covariates</em>
+(<a href="https://open-aims.github.io/bayesnec/articles/example8.html">https://open-aims.github.io/bayesnec/articles/example8.html</a>) under
+<em>Fitting the levels in parallel</em>.</p>
 <p><b>What a plan does and does not reproduce</b></p>
 <p>Each level is given its own seed, realised in the calling session before the
 levels are dispatched and derived from <code>seed</code> where you passed one. The
@@ -211,12 +233,9 @@ does not change an answer. With a <code>seed</code> it repeats with no
 one per level in the order of <code>levels</code>. A regenerated seed cannot be
 trusted to be the same one years later — <code><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int()</a></code>'s algorithm
 changed once already, in R 3.6.0 — and these objects are archived and
-reopened, so the realisation is stored rather than described.</p>
-<p>The estimates a grouped call reports are not those earlier versions reported,
-because the levels are now seeded rather than drawing from the session's
-stream as each is reached. They are another realisation of the same
-weighting. <code><a href="bnec.html">bnec</a></code> describes the rest of what a plan does to a
-fit, and none of that changes here.</p>
+reopened, so the realisation is stored rather than described.
+<code><a href="bnec.html">bnec</a></code> describes the rest of what a plan does to a fit, and none
+of that changes here.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
@@ -230,7 +249,7 @@ fit, and none of that changes here.</p>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://open-aims.github.io/bayesnec/">bayesnec</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">nec_data</span><span class="op">$</span><span class="va">site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">bnec_group</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>,</span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">bnec_group</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>,</span></span>
 <span class="r-in"><span>                  group_var <span class="op">=</span> <span class="st">"site"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="nec.html">nec</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="crossed_group_weights.html">crossed_group_weights</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
