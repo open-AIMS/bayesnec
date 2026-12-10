@@ -33,7 +33,7 @@ fitted.
 
 Model averaging is achieved through a weighted sample of each fitted model's posterior predictions, with weights derived using the `loo_model_weights` function from `loo` [@vehtari2020; @vehtari2017]. Individual `brms` model fits can be extracted from the `mod_fits` element and can be examined individually.
 
-The `model` may also be one of `"all"`, meaning all of the available models will be fit; `"ecx"` meaning only models excluding the $\eta = \text{NEC}$ step parameter will be fit; `"nec"` meaning only models with a specific $\eta = \text{NEC}$ step parameter will be fit; `"bot_free"` meaning only models without a `"bot"` parameter (without a bottom plateau) will be fit; `"zero_bounded"` are models that are bounded to be zero; or `"decline"` excludes all hormesis models, i.e., only allows a strict decline in response across the whole predictor range, or no change, for the constant equation **ecxflat** (see below **Parameter definitions**). There are a range of other pre-defined model groups available. The full list of currently implemented model groups can be seen using:
+The `model` may also be one of `"all"`, meaning all of the available models will be fit; `"ecx"` meaning only models excluding the $\eta = \text{NEC}$ step parameter will be fit; `"nec"` meaning only models with a specific $\eta = \text{NEC}$ step parameter will be fit; `"bot_free"` meaning only models without a `"bot"` parameter (without a bottom plateau) will be fit; `"zero_bounded"` are models that are bounded to be zero; or `"decline"` excludes all hormesis models, that is, only allows a strict decline in response across the whole predictor range, or no change, for the constant equation **ecxflat** (see below **Parameter definitions**). There are a range of other pre-defined model groups available. The full list of currently implemented model groups can be seen using:
 
 
 ``` r
@@ -84,7 +84,7 @@ Where possible we have aimed for consistency in the interpretable meaning of the
 
 $\tau = \text{top}$, usually interpretable as either the y-intercept or the upper plateau representing the mean concentration of the response at zero concentration;
 
-$\eta = \text{NEC}$, the No-Effect-Concentration value (the x concentration value where the breakpoint in the regression is estimated at, see **Model types for *NEC* and *EC~x~* estimation** and [@Fox2010] for more details on parameter based *NEC* estimation);
+$\eta = \text{NEC}$, the no-effect concentration value (the x concentration value where the breakpoint in the regression is estimated at, see **Model types for *NEC* and *EC~x~* estimation** and [@Fox2010] for more details on parameter based *NEC* estimation);
 
 $\beta = \text{beta}$, generally the exponential decay rate of response, either from 0 concentration or from the estimated $\eta$ value, with the exception of the **neclinhorme** model where it represents a linear decay from $\eta$ because slope ($\alpha$) is required for the linear increase;
 
@@ -109,7 +109,7 @@ $$
 
 # Model types for *NEC* and *EC~x~* estimation
 
-In principle all models provide an estimate for "no-effect" toxicity concentration. For the monotone threshold equations, **nec3param**, **nec4param**, **neclin** and **necsigm**, the NEC is estimated directly as the parameter $\eta = \text{NEC}$, the concentration up to which the response stays at its control level, as per @Fox2010. Model strings with **ecx** as a prefix are continuous curve models with no threshold, typically used for extracting ECx values from concentration-response data. In this instance, the NEC reported is the No-Significant-Effect-Concentration [NSEC, see details in @fisherfox2023], defined as the concentration at which the predicted response falls below a lower quantile of the posterior distribution of the control response, which is the predicted mean at the lowest concentration in the supplied predictor (i.e., the response value is significantly lower than that expected in the case of no exposure). The quantile is set by the `sig_val` argument. Its default value of 0.01 corresponds to an alpha value (Type-I error rate) of 0.01 for a one-sided test of significance. The NSEC concept has been recently explored using simulation studies and case study examples, and when combined with the NEC estimates of threshold models within a model‐
+In principle all models provide an estimate for "no-effect" toxicity concentration. For the monotone threshold equations, **nec3param**, **nec4param**, **neclin** and **necsigm**, the NEC is estimated directly as the parameter $\eta = \text{NEC}$, the concentration up to which the response stays at its control level, as per @Fox2010. Model strings with **ecx** as a prefix are continuous curve models with no threshold, typically used for extracting ECx values from concentration–response data. In this instance, the NEC reported is the no-significant-effect concentration [NSEC, see details in @fisherfox2023], defined as the concentration at which the predicted response falls below a lower quantile of the posterior distribution of the control response, which is the predicted mean at the lowest concentration in the supplied predictor (i.e., the response value is significantly lower than that expected in the case of no exposure). The quantile is set by the `sig_val` argument. Its default value of 0.01 corresponds to an alpha value (Type-I error rate) of 0.01 for a one-sided test of significance. The NSEC concept has been recently explored using simulation studies and case study examples, and when combined with the NEC estimates of threshold models within a model‐
 averaging approach, can yield robust estimates of N(S)EC and of their uncertainty within a single
 analysis framework [@fisher2023ieam]. Both NEC and NSEC can be calculated from fitted models using the functions `nec()` and `nsec()`. The significance level used can be adjusted from the default value using `amend()`.
 
@@ -119,7 +119,7 @@ The six hormesis threshold equations, **nechorme**, **nechorme4**, **neclinhorme
 
 Every *EC~x~* is measured from the control, the predicted mean at the lowest concentration in the supplied predictor, taken per posterior draw. The `type` argument chooses the span of which `ecx_val` is a percentage. For `type = "absolute"` (the default) the span extends from the control to 0. For `type = "relative"` it extends from the control to the value the fitted curve tends to as the concentration increases, on the response scale. That value is the `bot` parameter where the equation has one and 0 otherwise, combined with the population intercept of any `ogl()` term, and multiplied by 1 − `zi` for a zero-inflated count family. The estimate is refused where the equation has no `bot` and the family is unbounded below, because there is then no finite span. For `type = "range"` the span extends from the control to the lowest response the curve predicts over the predictor range. The reference is the control minus `ecx_val` per cent of the span. For `type = "direct"`, `ecx_val` is itself the reference, and the concentration at which the curve reaches it is returned.
 
-Measuring from the control is what makes an *EC~x~* well defined for a hormesis model---these allow an initial increase in the response [see @Mattson2008] and include models with the character string `horme` in their name. The reference is below the control and the rising limb is above it, so the curve crosses the reference exactly once. The NSEC reference is also derived from the control, as a quantile of its posterior.
+Measuring from the control is what makes an *EC~x~* well defined for a hormesis model – these allow an initial increase in the response [see @Mattson2008] and include models with the character string `horme` in their name. The reference is below the control and the rising limb is above it, so the curve crosses the reference exactly once. The NSEC reference is also derived from the control, as a quantile of its posterior.
 
 # Model suitability for response types
 
@@ -127,7 +127,7 @@ Models that have an exponential decay (most models with parameter $\beta = \text
 
 @fisher2024 also describe the 0-bounded models as not suitable for the Gaussian family. That restriction has been relaxed since publication, and `bnec` fits these models to a Gaussian response. A Gaussian mean is unconstrained, because the data enter the likelihood only through the residual, so a curve that cannot fall below zero is still a valid description of a response that can. This allows a lower asymptote fixed at zero (representing, for example, complete inhibition of algal growth rate) to be fitted to measurements that include negative values without first replacing them. The [Modelling growth data and other potentially negative response values][e7] article sets out the reasoning, and compares fitting the measurements as recorded with altering them first, for example by replacing negative values with zero.
 
-An exclusion also applies to the 0, 1-bounded families (Binomial, Beta and Beta-Binomial) on an `"identity"` link, and two of the hormesis equations are excluded by it. **nechormepwr** and **nechorme4pwr** include the hormesis term $x_i^{1/(1+e^{\alpha})}$, which has no coefficient to shrink it. The term approaches 1 as $\alpha$ grows, at every concentration above zero, so for any $\tau$ above zero there is an $\alpha$ at which the mean exceeds 1. That holds whatever the predictor range, which is why the exclusion does not depend on the data supplied. The other hormesis equations --- **nechorme**, **nechorme4**, **nechormepwr01**, **ecxhormebc4** and **ecxhormebc5** --- are fitted on these families, because their increase prior to $\eta$ is scaled by a parameter. The initial-value search starts them inside the support: it draws from the priors, and accepts a draw only where the whole initial curve falls within a band built from the replicated level means and their spread, intersected with the support of the mean.
+An exclusion also applies to the 0–1-bounded families (Binomial, Beta and Beta-Binomial) on an `"identity"` link, and two of the hormesis equations are excluded by it. **nechormepwr** and **nechorme4pwr** include the hormesis term $x_i^{1/(1+e^{\alpha})}$, which has no coefficient to shrink it. The term approaches 1 as $\alpha$ grows, at every concentration above zero, so for any $\tau$ above zero there is an $\alpha$ at which the mean exceeds 1. The result is independent of the predictor range, which is why the exclusion does not depend on the data supplied. The other hormesis equations – **nechorme**, **nechorme4**, **nechormepwr01**, **ecxhormebc4** and **ecxhormebc5** – are fitted on these families, because their increase prior to $\eta$ is scaled by a parameter. The initial-value search starts them inside the support: it draws from the priors, and accepts a draw only where the whole initial curve falls within a band built from the replicated level means and their spread, intersected with the support of the mean.
 
 Where the predictor includes negative values, **ecxsigm**, **necsigm**, **nechormepwr** and **nechorme4pwr**, each of which includes a fractional power, are also dropped. The predictor is checked on the scale the model is fitted on, so they are dropped from a fit using `crf(log(x), ...)` whenever a concentration is below 1.
 
@@ -155,7 +155,7 @@ with the respective `brmsformula` being
 #> slope ~ 1
 ```
 
-Because the model contains linear predictors it is not suitable for 0, 1-bounded data (i.e. Binomial and Beta families with an `"identity"` link function). As the model includes a linear decline with concentration, it is also not suitable for 0, `Inf` bounded data (Gamma, Poisson, Negative Binomial with an `"identity"` link).
+Because the model contains linear predictors it is not suitable for 0–1-bounded data (i.e. Binomial and Beta families with an `"identity"` link function). As the model includes a linear decline with concentration, it is also not suitable for data bounded below by zero (Gamma, Poisson, Negative Binomial with an `"identity"` link).
 
 #### ecxexp
 
@@ -190,7 +190,7 @@ The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` 
 
 #### ecx4param
 
-The **ecx4param** model is a 4-parameter sigmoidal decay model, given by the equation:
+The **ecx4param** model is a four-parameter sigmoidal decay model, given by the equation:
 $$y_i = \tau + (\delta - \tau)/(1 + e^{e^{\beta} (\omega - x_i)})$$
 with the respective `brmsformula` being
 
@@ -205,7 +205,7 @@ with the respective `brmsformula` being
 
 #### ecxwb1
 
-The **ecxwb1** model is a 4-parameter sigmoidal decay model which is a slight reformulation of the Weibull1 model of @Ritz2016, given by the equation:
+The **ecxwb1** model is a four-parameter sigmoidal decay model which is a slight reformulation of the Weibull1 model of @Ritz2016, given by the equation:
 $$y_i = \delta + (\tau - \delta) e^{-e^{e^{\beta} (x_i - \omega)}}$$
 with the respective `brmsformula` being
 
@@ -220,7 +220,7 @@ with the respective `brmsformula` being
 
 #### ecxwb1p3
 
-The **ecxwb1p3** model is a 3-parameter sigmoidal decay model which is a slight reformulation of the Weibull1 model of @Ritz2016, given by the equation:
+The **ecxwb1p3** model is a three-parameter sigmoidal decay model which is a slight reformulation of the Weibull1 model of @Ritz2016, given by the equation:
 $$y_i = {0} + (\tau - {0}) e^{-e^{e^{\beta} (x_i - \omega)}}$$
 with the respective `brmsformula` being
 
@@ -236,7 +236,7 @@ The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` 
 
 #### ecxwb2
 
-The **ecxwb2** model is a 4-parameter sigmoidal decay model which is a slight reformulation of the Weibull2 model of @Ritz2016, given by the equation:
+The **ecxwb2** model is a four-parameter sigmoidal decay model which is a slight reformulation of the Weibull2 model of @Ritz2016, given by the equation:
 $$y_i = \delta + (\tau - \delta) (1 - e^{-e^{-e^{\beta} (x_i - \omega)}})$$
 with the respective `brmsformula` being
 
@@ -253,7 +253,7 @@ While very similar to the **ecxwb1** [according to @Ritz2016], fitted **ecxwb1**
 
 #### ecxwb2p3
 
-The **ecxwb2p3** model is a 3-parameter sigmoidal decay model, which is a slight reformulation of the Weibull2 model of @Ritz2016, given by the equation:
+The **ecxwb2p3** model is a three-parameter sigmoidal decay model, which is a slight reformulation of the Weibull2 model of @Ritz2016, given by the equation:
 $$y_i = {0} + (\tau -{0}) (1 - e^{-e^{-e^{\beta} (x_i - \omega)}})$$
 with the respective `brmsformula` being
 
@@ -269,7 +269,7 @@ While very similar to the **ecxwb1p3** [according to @Ritz2016], fitted **ecxwb1
 
 #### ecxll5
 
-The **ecxll5** model is a 5-parameter sigmoidal log-logistic decay model, which is a slight reformulation of the LL.5 model of @Ritz2016, given by the equation:
+The **ecxll5** model is a five-parameter sigmoidal log-logistic decay model, which is a slight reformulation of the LL.5 model of @Ritz2016, given by the equation:
 $$y_i = \delta + (\tau - \delta) / (1 + e^{e^{\beta} (x_i - \omega)})^{e^\phi}$$
 with the respective `brmsformula` being
 
@@ -285,7 +285,7 @@ with the respective `brmsformula` being
 
 #### ecxll4
 
-The **ecxll4** model is a 4-parameter sigmoidal log-logistic decay model which is a slight reformulation of the LL.4 model of @Ritz2016, given by the equation:
+The **ecxll4** model is a four-parameter sigmoidal log-logistic decay model which is a slight reformulation of the LL.4 model of @Ritz2016, given by the equation:
 $$y_i = \delta + (\tau - \delta)/ (1 + e^{e^{\beta} (x_i - \omega)})$$
 with the respective `brmsformula` being
 
@@ -300,7 +300,7 @@ with the respective `brmsformula` being
 
 #### ecxll3
 
-The **ecxll3** model is a 3-parameter sigmoidal log-logistic decay model, which is a slight reformulation of the LL.3 model of @Ritz2016, given by the equation:
+The **ecxll3** model is a three-parameter sigmoidal log-logistic decay model, which is a slight reformulation of the LL.3 model of @Ritz2016, given by the equation:
 $$y_i = 0 + (\tau - 0)/ (1 + e^{e^{\beta} (x_i - \omega)})$$
 with the respective `brmsformula` being
 
@@ -330,7 +330,7 @@ The term `0 * atan(x)` is zero at every concentration and keeps the predictor in
 
 #### ecxhormebc5
 
-The **ecxhormebc5** model is a 5 parameter log-logistic model modified to accommodate a non-linear hormesis at low concentrations. It has been modified from the "Brain-Cousens" (BC.5) model of @Ritz2016, given by the equation:
+The **ecxhormebc5** model is a five-parameter log-logistic model modified to accommodate a non-linear hormesis at low concentrations. It has been modified from the "Brain-Cousens" (BC.5) model of @Ritz2016, given by the equation:
 $$y_i = \delta + (\tau - \delta + e^{\alpha} x_i)/ (1 + e^{e^{\beta} (x_i - \omega)})$$
 with the respective `brmsformula` being
 
@@ -346,7 +346,7 @@ with the respective `brmsformula` being
 
 #### ecxhormebc4
 
-The **ecxhormebc4** model is a 4 parameter log-logistic model similar to the **ecxhormebc5** model but with a lower bound of 0, given by the equation:
+The **ecxhormebc4** model is a four-parameter log-logistic model similar to the **ecxhormebc5** model but with a lower bound of 0, given by the equation:
 $$y_i = 0 + (\tau - 0 + e^{\alpha} x_i)/ (1 + e^{e^{\beta} (x_i - \omega)})$$
 with the respective `brmsformula` being
 
@@ -384,7 +384,7 @@ with the respective `brmsformula` being
 #> nec ~ 1
 ```
 
-Because the model contains linear predictors it is not suitable for 0, 1-bounded data (Binomial and Beta distributions with `"identity"` link). As the model includes a linear decline with concentration, it is also not suitable for 0, `Inf` bounded data (Gamma, Poisson, Negative Binomial with `"identity"` link).
+Because the model contains linear predictors it is not suitable for 0–1-bounded data (Binomial and Beta distributions with `"identity"` link). As the model includes a linear decline with concentration, it is also not suitable for data bounded below by zero (Gamma, Poisson, Negative Binomial with `"identity"` link).
 
 #### nec3param
 
@@ -404,7 +404,7 @@ For Binomial-distributed response data in the case of `"identity"` link this mod
 
 #### nec4param
 
-The **nec4param** model is a 3-parameter decay model with the addition of the *NEC* step function, given by the equation:
+The **nec4param** model is a three-parameter decay model with the addition of the *NEC* step function, given by the equation:
 $$y_i = \delta + (\tau - \delta) e^{-e^{\beta} \left(x_i - \eta \right) f(x_i, \eta)}$$
 with the respective `brmsformula` being
 
@@ -465,11 +465,11 @@ with the respective `brmsformula` being
 #> slope ~ 1
 ```
 
-The **neclinhorme** model is a *hormesis* model [@Mattson2008], allowing an initial increase in the response variable at concentrations below $\eta$. This model contains linear predictors and is not suitable for 0, 1-bounded data (Binomial and Beta distributions with `"identity"` link). As the model includes a linear decline with concentration, it is also not suitable for 0, `Inf` bounded data (Gamma, Poisson, Negative Binomial with `"identity"` link).
+The **neclinhorme** model is a *hormesis* model [@Mattson2008], allowing an initial increase in the response variable at concentrations below $\eta$. This model contains linear predictors and is not suitable for 0–1-bounded data (Binomial and Beta distributions with `"identity"` link). As the model includes a linear decline with concentration, it is also not suitable for data bounded below by zero (Gamma, Poisson, Negative Binomial with `"identity"` link).
 
 #### nechorme4
 
-The **nechorme4** model is a 4-parameter decay model with an *NEC* step function equivalent to **nec4param** with the addition of a linear increase prior to $\eta$, given by the equation:
+The **nechorme4** model is a four-parameter decay model with an *NEC* step function equivalent to **nec4param** with the addition of a linear increase prior to $\eta$, given by the equation:
 $$y_i = \delta + ((\tau + e^{\alpha} x_i) - \delta ) e^{-e^{\beta} \left(x_i - \eta \right) f(x_i, \eta)}$$
 with the respective `brmsformula` being
 
@@ -487,7 +487,7 @@ The **nechorme4** model is a *hormesis* model [@Mattson2008], allowing an initia
 
 #### nechorme4pwr
 
-The **nechorme4pwr** model is a 4-parameter decay model with an *NEC* step function equivalent to **nec4param** with the addition of a power increase prior to $\eta$, given by the equation:
+The **nechorme4pwr** model is a four-parameter decay model with an *NEC* step function equivalent to **nec4param** with the addition of a power increase prior to $\eta$, given by the equation:
 $$y_i = \delta + ((\tau + x_i^{1/(1+e^{\alpha})}) - \delta) e^{-e^{\beta} \left(x_i - \eta \right) f(x_i, \eta)}$$
 with the respective `brmsformula` being
 
@@ -518,7 +518,7 @@ with the respective `brmsformula` being
 #> slope ~ 1
 ```
 
-The **nechormepwr01** model is a *hormesis* model [@Mattson2008], allowing an initial increase in the response variable at concentrations below $\eta$. The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` link function. In this case the linear version (**neclinhorme**) should be used. The increase of **nechormepwr01** is bounded above at 1 by construction, which is what keeps it available on the 0, 1-bounded families. The same bound excludes it from the 0, `Inf` bounded families (Gamma, Poisson, Negative Binomial with an `"identity"` link), whose response may exceed 1.
+The **nechormepwr01** model is a *hormesis* model [@Mattson2008], allowing an initial increase in the response variable at concentrations below $\eta$. The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` link function. In this case the linear version (**neclinhorme**) should be used. The increase of **nechormepwr01** is bounded above at 1 by construction, which is what keeps it available on the 0–1-bounded families. The same bound excludes it from the families with a response bounded below by zero (Gamma, Poisson, Negative Binomial with an `"identity"` link), whose response may exceed 1.
 
 #### necsigm
 
@@ -535,7 +535,7 @@ with the respective `brmsformula` being
 #> d ~ 1
 ```
 
-The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` link function. In addition, there may be theoretical issues with combining a sigmoidal decay model with an *NEC* step function because where there is an upper plateau in the data the location of $\eta$ may become ambiguous. Estimation of No-Effect-Concentrations using this model are not currently recommended without further testing.
+The model is 0-bounded, thus not suitable for the use of a `"logit"` or `"log"` link function. In addition, there may be theoretical issues with combining a sigmoidal decay model with an *NEC* step function because where there is an upper plateau in the data the location of $\eta$ may become ambiguous. Estimation of no-effect concentrations using this model are not currently recommended without further testing.
 
 # Relationship to the `drc` NEC models
 
@@ -556,7 +556,7 @@ Table: **Table 1.** The three NEC functions of `drc`, the parameters each fixes,
 |------------|---------------------------|-------------------------------------|
 | `NEC.4()`  | nothing                   | **nec4param**                       |
 | `NEC.3()`  | $c = 0$                   | **nec3param**                       |
-| `NEC.2()`  | $c = 0$, $d =$ `upper`    | none, by choice --- see below       |
+| `NEC.2()`  | $c = 0$, $d =$ `upper`    | none, by choice – see below       |
 
 The parameters map as $c = \delta$ (`"bot"`), $d = \tau$ (`"top"`),
 $e = \eta$ (`"nec"`) and $b = e^{\beta}$ (`exp("beta")`).
