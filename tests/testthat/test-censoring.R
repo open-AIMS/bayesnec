@@ -281,6 +281,57 @@ test_that("component records combine in draw order, not by component", {
   expect_null(bayesnec:::concat_censoring(list(NULL, NULL), c(10L, 90L)))
 })
 
+test_that("component bounds survive without censored draws", {
+  a <- cens_record(logical(2), logical(2), upper = 5, lower = 1)
+  b <- cens_record(logical(3), logical(3), upper = 8, lower = 2)
+  out <- bayesnec:::concat_censoring(list(a, NULL, b), c(2L, 2L, 3L))
+  expect_equal(c(out$lower, out$upper), c(2, 5))
+  expect_identical(out$above, rep(FALSE, 7))
+  expect_identical(out$below, rep(FALSE, 7))
+  expect_null(bayesnec:::concat_censoring(list(NULL, NULL), c(2L, 3L)))
+})
+
+test_that("an uncensored level still limits mixture and mean estimates", {
+  a <- c(0.2, 0.3)
+  b <- c(0.5, 0.6)
+  attr(a, "censored") <- cens_record(logical(2), logical(2),
+                                      upper = 2, lower = 0.02)
+  attr(b, "censored") <- cens_record(logical(2), logical(2),
+                                      upper = 2, lower = 0.4)
+  mixed <- bayesnec:::pool_estimate_draws(
+    list(a = a, b = b), c(1, 1), "mixture", assignment = c(1, 2)
+  )
+  expect_identical(as.numeric(mixed), c(-Inf, 0.6))
+  expect_equal(attr(mixed, "censored")$lower, 0.4)
+  averaged <- bayesnec:::pool_estimate_draws(
+    list(a = a, b = b), c(1, 1), "mean_estimate"
+  )
+  expect_identical(as.numeric(averaged), c(-Inf, -Inf))
+  expect_equal(attr(averaged, "censored")$lower, 0.4)
+})
+
+test_that("an observed plate mixture keeps its bound without censoring", {
+  spec <- list(n = c(1L, 1L))
+  draws <- list(a = c(0.6, 0.6), b = c(0.7, 0.7))
+  attr(draws$a, "censored") <- cens_record(logical(2), logical(2), 3, 0.02)
+  attr(draws$b, "censored") <- cens_record(logical(2), logical(2), 3, 0.4)
+  local_mocked_bindings(
+    observed_assignment = function(spec, n) c(1L, 2L),
+    .package = "bayesnec"
+  )
+  out <- bayesnec:::pool_observed_draws(draws, spec)
+  expect_equal(attr(out, "censored")$lower, 0.4)
+  expect_identical(attr(out, "censored")$below, c(FALSE, FALSE))
+})
+
+test_that("a model set retains equation bounds without censoring", {
+  skip_on_cran()
+  out <- suppressWarnings(suppressMessages(ecx(manec_example,
+                                                posterior = TRUE)))
+  expect_length(attr(out, "censored")$below, length(out))
+  expect_true(is.finite(attr(out, "censored")$lower))
+})
+
 test_that("concat_censoring reports the bound true of every component", {
   parts <- list(cens_record(c(TRUE, FALSE), c(FALSE, FALSE), upper = 5,
                             lower = 1),

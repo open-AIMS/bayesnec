@@ -105,7 +105,7 @@ joint_fit_cache <- local({
 # a plate term for each toxicant, as the copper and zinc fits of example8 are.
 toxicant_joint_cache <- local({
   cached <- NULL
-  function() {
+  function(return_grouped = FALSE) {
     if (is.null(cached)) {
       d <- observed_fit_data()
       d <- d[d$plate != "p4", , drop = FALSE]
@@ -122,13 +122,74 @@ toxicant_joint_cache <- local({
         family = "gaussian", iter = 300, warmup = 150, chains = 2,
         seed = 558, refresh = 0, resolution = 40
       )))
-      cached <<- suppressWarnings(suppressMessages(bnec_joint(
+      joint <- suppressWarnings(suppressMessages(bnec_joint(
         grouped,
         formula = y ~ crf(x, "ecx4param") + ogl(gr(plate, by = tox)),
         iter = 300, warmup = 150, chains = 2, seed = 558, refresh = 0
       )))
+      cached <<- list(grouped = grouped, joint = joint)
+    }
+    if (return_grouped) cached$grouped else cached$joint
+  }
+})
+
+test_that("mean curves use the plate range in grouped and joint fits", {
+  skip_on_cran()
+  skip_if_not_installed("rstan")
+  for (fit in list(toxicant_joint_cache(TRUE), toxicant_joint_cache())) {
+    for (estimate in list(nsec, ecx)) {
+      base <- suppressMessages(estimate(fit, pool = "mean_curve",
+                                        posterior = TRUE, resolution = 30))
+      stated <- suppressMessages(estimate(fit, pool = "mean_curve",
+                                          posterior = TRUE, resolution = 30,
+                                          x_range = c(0.15, 3)))
+      expect_equal(attr(base, "censored")$lower, 0.15)
+      expect_identical(base, stated)
+      if (identical(estimate, nsec)) {
+        expect_true(any(attr(base, "censored")$below))
+      }
+    }
+  }
+})
+
+different_plate_controls_cache <- local({
+  cached <- NULL
+  function() {
+    if (is.null(cached)) {
+      set.seed(7)
+      x <- c(0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2)
+      d <- expand.grid(x = x, plate = c("p1", "p2", "p3"),
+                       replicate = 1:2, stringsAsFactors = FALSE)
+      a <- d
+      a$y <- 3 * c(p1 = 0.9, p2 = 1, p3 = 1.1)[a$plate] * exp(-1.5 * a$x)
+      b <- d[!(d$plate == "p3" & d$x < 0.4), ]
+      b$y <- 3 * c(p1 = 0.9, p2 = 1, p3 = 1.1)[b$plate] *
+        exp(-0.6 * pmax(b$x - 0.5, 0))
+      a$tox <- "a"
+      b$tox <- "b"
+      dat <- rbind(a, b)
+      dat$y <- dat$y + stats::rnorm(nrow(dat), 0, 0.1)
+      dat$plate <- paste0(dat$tox, dat$plate)
+      dat$tox <- factor(dat$tox)
+      cached <<- suppressWarnings(suppressMessages(bnec_group(
+        y ~ crf(x, "ecx4param") + ogl(plate), data = dat,
+        group_var = "tox", family = "gaussian", iter = 200,
+        warmup = 100, chains = 2, seed = 11, refresh = 0
+      )))
     }
     cached
+  }
+})
+
+test_that("group pools respect a level with a later plate control", {
+  skip_on_cran()
+  skip_if_not_installed("rstan")
+  fit <- different_plate_controls_cache()
+  for (pool in c("mixture", "mean_estimate")) {
+    pooled <- suppressMessages(ecx(fit, pool = pool, posterior = TRUE))
+    expect_equal(attr(pooled, "censored")$lower, 0.4)
+    expect_false(any(is.finite(pooled) & pooled < 0.4))
+    expect_true(any(attr(pooled, "censored")$below))
   }
 })
 

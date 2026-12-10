@@ -576,7 +576,8 @@ censored_end <- function(cens, end = c("above", "below")) {
 #' @param n_draws An \code{\link[base]{integer}} vector, the number of draws
 #' each component contributes, used where its record is \code{NULL}.
 #'
-#' @return A record, or \code{NULL} where no component is censored.
+#' @return A record whenever a component has one, or \code{NULL} when every
+#' component lacks a record.
 #' @noRd
 concat_censoring <- function(parts, n_draws, values = NULL) {
   present <- !vapply(parts, is.null, logical(1))
@@ -602,9 +603,6 @@ concat_censoring <- function(parts, n_draws, values = NULL) {
     # components are combined over their common range.
     above <- above | (!is.na(values) & values > upper)
     below <- below | (!is.na(values) & values < lower)
-  }
-  if (!any(above) && !any(below)) {
-    return(NULL)
   }
   out <- censoring_record(upper, lower, above, below)
   # Components from one bnec() call share a formula, so take the flag from the

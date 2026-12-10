@@ -1005,6 +1005,21 @@ level_x_bounds <- function(object) {
   range(object$fit$data[[x_var]])
 }
 
+#' Common observed range of one level
+#' @param object A level fit, with or without observed plates.
+#' @return Its control and upper concentration, shared by every plate.
+#' @noRd
+member_shared_bounds <- function(object) {
+  bounds <- level_x_bounds(object)
+  spec <- observed_level_spec(object)
+  if (is.null(spec)) {
+    stated <- recorded_x_control(object)
+    return(c(if (is.null(stated)) bounds[1] else stated, bounds[2]))
+  }
+  c(max(observed_level_controls(object, spec)),
+    min(vapply(spec$x, max, numeric(1))))
+}
+
 #' Estimate the weighted mean of observed level curves
 #' @param fits One fit per level.
 #' @param weights Observation counts.
@@ -1024,17 +1039,19 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
   }, numeric(1))
   if (identical(x_control, "shared")) x_control <- min(controls)
   own <- identical(x_control, "own")
+  shared_bounds <- if (own) t(vapply(fits, member_shared_bounds,
+                                    numeric(2)))
   requested <- dots$x_range
   if (is.null(requested) || is.na(requested[1])) {
-    low <- if (own) max(controls) else as.numeric(x_control)
-    high <- if (own) min(bounds[, 2]) else max(bounds[, 2])
+    low <- if (own) max(shared_bounds[, 1]) else as.numeric(x_control)
+    high <- if (own) min(shared_bounds[, 2]) else max(bounds[, 2])
   } else {
     low <- min(requested)
     high <- max(requested)
   }
   if (own) {
-    low <- max(low, max(controls))
-    high <- min(high, min(bounds[, 2]))
+    low <- max(low, max(shared_bounds[, 1]))
+    high <- min(high, min(shared_bounds[, 2]))
   }
   if (!is.finite(low) || !is.finite(high) || low >= high) {
     stop("The levels have no common predictor range for mean_curve.",
@@ -1059,7 +1076,8 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
     if (what %in% c("ecx", "nsec")) {
       # Each level is measured from its own control, so the shared search
       # cannot begin below the highest of them.
-      control_start <- if (own) max(controls) else as.numeric(x_control)
+      control_start <- if (own) max(shared_bounds[, 1]) else
+        as.numeric(x_control)
       recorded <- vapply(fits, function(f) !is.null(recorded_x_control(f)),
                          logical(1))
       label <- if (!own) {

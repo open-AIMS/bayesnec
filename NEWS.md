@@ -406,7 +406,9 @@ the same call returns.
   `"none"`, and other fits to `"mixture"`; `nec()` refuses `"mean_curve"`.
   `x_control = "own"`, the default, reads each level from its own control,
   `"shared"` reads every level from the lowest control, and a number gives
-  the control concentration (#557, #578).
+  the control concentration. Pooled estimates use the range shared by every
+  level and, for observed plates, the range shared by every plate of that
+  level; draws beyond it are censored (#557, #578, #651, #652).
 
 - `autoplot()` and `ggbnec_data()` draw the population curve and credible
   band, with the group deviations at zero, so the estimate lines need not
