@@ -1490,7 +1490,7 @@ We took the exported functions of each version, and the arguments of each functi
 
 <img src="v3-fig-t9-api-1.png" alt="A column of tiles, one row per exported function whose presence, arguments or methods changed in v3, grouped by section; each tile reads added or removed, or lists the changed arguments and the new methods." />
 
-<p class="caption">**Figure 48.** Exported functions whose presence, arguments or methods differ between v2 and v3, grouped by the section of this article that covers them. A tile reads “added” for a function new in v3 and “removed” for one v3 no longer exports. Otherwise it lists the arguments added (+) and removed (−) and each changed default with its old and new values (`resolution 1000→200`), with arguments that only some kinds of fit take after those kinds in italics (single, set, grouped, hurdle, joint, or a class such as `brmsfit`), and after *methods:* the kinds of fit the function did not accept before.</p>
+<p class="caption">**Figure 48.** Exported functions whose presence, arguments or methods differ between v2 and v3, grouped by the section of this article that covers them. A tile reads “added”, and is shaded blue-grey, for a function new in v3, and reads “removed”, on white, for one v3 no longer exports. Otherwise it lists the arguments added (+) and removed (−) and each changed default with its old and new values (`resolution 1000→500`), with arguments that only some kinds of fit take after those kinds in italics (single, set, grouped, hurdle, joint, or a class such as `brmsfit`), and after *methods:* the kinds of fit the function did not accept before.</p>
 
 </div>
 
