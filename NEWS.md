@@ -216,12 +216,12 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - A draw whose curve stays above the NSEC reference no longer contributes the
   control concentration to the NSEC posterior. In 2.1.3.1 the nearest grid
-  point was the control, although the curve did not reach the reference; the
-  draw is now censored (#39, #395).
+  point was the control, although the curve did not reach the reference
+  (#39, #395).
 
 - For a `poisson` or `negbinomial` response with many zeros, the default
   `top` and `bot` priors no longer collapse towards zero, so fitted estimates
-  can change. The priors now use positive responses (#210, #232).
+  can change (#210, #232).
 
 - A `brms` version before 2.23.0 could pass the whole `trials` array to the
   `beta_binomial` likelihood, changing fitted posteriors without a warning.
@@ -275,7 +275,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `ecxll5` no longer fails to initialise when its starting value of `f`
   makes the powered denominator overflow; the curve is evaluated in a
-  numerically stable, equivalent form, and the default priors are unchanged.
+  numerically stable, equivalent form. Model weights and averages of a set
+  that previously lost `ecxll5` can change. The default priors are unchanged.
   `update()` retains the formula stored in a saved fit, so refit a saved
   `ecxll5` object with `bnec()` to use the new form (#600).
 
