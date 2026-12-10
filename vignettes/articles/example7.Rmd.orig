@@ -28,7 +28,7 @@ knitr::opts_chunk$set(
 # Summary
 
 This article examines how different conventions for handling negative
-growth-rate measurements affect concentration-response modelling and the
+growth-rate measurements affect concentration–response modelling and the
 resulting toxicity estimates. Negative growth rates are common in algal toxicity
 tests and other ecological endpoints that measure change over time, yet many
 analytical workflows modify or remove these observations before model fitting.
@@ -78,7 +78,7 @@ However, these negative values are typically removed before fitting, both in
 this package and in others. The reasons are long-standing, and none of
 them is specific to any one piece of software. A negative value cannot be
 expressed as a percentage of the control without the percentage exceeding 100,
-and several commonly used concentration-response equations cannot generate a
+and several commonly used concentration–response equations cannot generate a
 negative mean at all. In addition, a negative growth rate looks anomalous on a
 plot, which may cause the reader to treat it as an error and not as a
 measurement.
@@ -171,7 +171,7 @@ same correction twice, and would also distort the error structure [@Ritz2026].
 
 ## The NSEC
 
-The NSEC is the no-significant-effect-concentration of @fisherfox2023, i.e. the
+The NSEC is the no-significant-effect-concentration of @fisherfox2023, that is, the
 highest concentration at which the modelled mean response is still
 statistically indistinguishable from the modelled control response (read up the
 concentration series, this is the point at which the response first becomes
@@ -236,7 +236,7 @@ because the population fell below a counting limit, is a censored observation
 and not a floored one, and is exempt from the substitution. A response that is
 genuinely zero because the population died is a different process again, for
 which the hurdle and zero-inflated families are designed (see the [Hurdle and
-zero-inflated concentration-response models][e6] article). However, these
+zero-inflated concentration–response models][e6] article). However, these
 families are not a remedy for a substituted negative.
 
 # Zero-asymptote equations under a Gaussian family
@@ -294,7 +294,7 @@ Table: **Table 1.** The six conventions compared, and what the analyst does to t
 | `beta` | floor, scale the response to (0, 1], fit a Beta |
 | `gamma` | floor, fit a Gamma |
 
-Each convention then calls `bnec()` with the package defaults, i.e. the default
+Each convention then calls `bnec()` with the package defaults, that is, the default
 priors derived from its own prepared data, the default declining candidate set
 for its family, and the default model averaging over that set (pseudo-BMA with a
 Bayesian bootstrap, which `bnec()` uses when `loo_controls` is not supplied). No
@@ -1962,7 +1962,7 @@ f2c <- function(x) if (!length(x) || any(is.na(x))) "—" else sprintf("%.2f", x
 ```
 
 Because the toxicity values of the four datasets are on completely different
-concentration scales, each estimate is shown as a ratio, i.e. the estimate from
+concentration scales, each estimate is shown as a ratio, that is, the estimate from
 a convention divided by the `measured` estimate on that dataset, so that a
 ratio of 1 is exact agreement (Figure 7).
 
@@ -2080,7 +2080,7 @@ mechanism, and without a known truth they cannot.
 
 We recommend analysing the growth rates as measured, and letting the model set
 determine the shape of the curve, because nothing in a Gaussian
-concentration-response fit requires the response to be positive. In the
+concentration–response fit requires the response to be positive. In the
 simulation this approach recovers the true ErC50 to within
 `r f1(max(abs(sapply(c("p1","p2","p3","p4"), function(cl) val("measured","ErC50",cl)))))`%
 at each level of measurement precision tested, maintains nominal interval
@@ -2231,7 +2231,7 @@ the fixed priors (as tracked files), the container in which the fits ran, and
 the result tables from which all figures here are transcribed.
 
 All figures quoted are transcribed from the output of the compendium at the
-commit named in its bibliography entry, i.e. `results/metrics.csv` for the
+commit named in its bibliography entry, that is, `results/metrics.csv` for the
 simulation, `results/weights.csv` for the model weights of Table 3, and
 `results/case_estimates.csv` for the case studies. The fits were run against
 `bayesnec` at commit `9269bf6d`, as recorded in the compendium's

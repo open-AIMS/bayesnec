@@ -109,7 +109,7 @@ a fixed exposure, so the response is luminescence in relative light units
 (`?lum31` documents the columns).
 
 We use one plate of the zinc series read at 15 minutes (plate
-`Zn 23Apr24 Rep6B`). A plate is a complete test (i.e., eleven concentrations by
+`Zn 23Apr24 Rep6B`). A plate is a complete test (that is, eleven concentrations by
 four replicate wells). Because the plate reader sets its gain for each read,
 plates are not on a common vertical scale, and taking a single plate avoids that
 difference instead of modelling it. The plate terms that model it are described
@@ -1530,7 +1530,7 @@ are those computed above, and would update with any change to the analysis.
 Concentrations of zinc that reduced the luminescence of the Lum-31 assay by 10%
 and 50% (EC10 and EC50), and the no-significant-effect concentration (NSEC;
 @fisherfox2023), were estimated for one plate read at 15 minutes using the R
-package `bayesnec` [@fisher2024], which fits concentration-response models in
+package `bayesnec` [@fisher2024], which fits concentration–response models in
 Stan through `brms` [@Burkner2017]. Luminescence (relative light units) was
 modelled as a function of log measured zinc concentration, using a gamma
 distribution with an identity link and a group-level intercept for the four
