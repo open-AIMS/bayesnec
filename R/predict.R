@@ -92,7 +92,7 @@ predict.bayesnecfit <- function(object, newdata = NULL, ...) {
 #'  model-averaged predictions in the form \code{?brms::predict.brmsfit}
 #'  describes. \code{average = FALSE} returns a named list by equation.
 #'  \code{average = "add"} returns that list with an \code{average} element
-#'  first, except that one selected equation returns one prediction result.
+#'  first, also where one equation is selected.
 #'
 #' @method predict bayesmanecfit
 #'
@@ -121,22 +121,24 @@ predict.bayesmanecfit <- function(object, summary = TRUE,
             "whether the model averaged predictions are returned.",
             call. = FALSE)
   }
-  if (!shown$equations) {
+  predict_average <- function() {
     if (inherits(shown$fit, "bayesnecfit") &&
         !inherits(shown$fit, "bayesmanecfit")) {
       return(disp_predict(shown$fit$fit, shown$fit$bayesnecformula,
                           summary = summary, robust = robust,
                           probs = probs, ...))
     }
-    return(predict_manec_average(shown$fit, summary = summary,
-                                 robust = robust, probs = probs, ...))
+    predict_manec_average(shown$fit, summary = summary, robust = robust,
+                          probs = probs, ...)
+  }
+  if (isTRUE(average)) {
+    return(predict_average())
   }
   out <- list()
   # Compute the model average before the equations, which also draw from the
   # random number stream, so that it matches predict() with model = NULL.
   if (shown$average) {
-    out$average <- predict_manec_average(shown$fit, summary = summary,
-                                         robust = robust, probs = probs, ...)
+    out$average <- predict_average()
   }
   for (m in shown$model) {
     # Use the equation's brmsfit directly; pull_out() would rebuild the whole

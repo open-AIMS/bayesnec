@@ -77,8 +77,10 @@ test_that("predict() selects averages and equations by average", {
   set.seed(125)
   expect_identical(one, predict(nec4param, newdata = nd))
   set.seed(125)
-  expect_identical(predict(manec_example, newdata = nd,
-                           model = "nec4param", average = "add"), one)
+  one_add <- predict(manec_example, newdata = nd,
+                     model = "nec4param", average = "add")
+  expect_named(one_add, c("average", "nec4param"))
+  expect_identical(one_add$average, one)
   expect_named(predict(manec_example, newdata = nd, average = FALSE),
                manec_example$success_models)
 })

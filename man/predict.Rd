@@ -61,7 +61,7 @@ For a \code{\link{bayesmanecfit}}, \code{average = TRUE} returns
 model-averaged predictions in the form \code{?brms::predict.brmsfit}
 describes. \code{average = FALSE} returns a named list by equation.
 \code{average = "add"} returns that list with an \code{average} element
-first, except that one selected equation returns one prediction result.
+first, also where one equation is selected.
 }
 \description{
 Generates mean posterior predictions for objects fitted by
