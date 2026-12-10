@@ -168,7 +168,9 @@ ecnsec.bnecfit <- function(object, ..., resolution = 500, x_range = NA,
       part <- per_model(pull_equation(object, m))
       list(draws = as.numeric(part)[idx[[m]]],
            above = if (identical(type, "range")) {
-             attr(part, "censored")$above[idx[[m]]]
+             cens <- attr(part, "censored")
+             if (is.null(cens)) rep(FALSE, length(idx[[m]])) else
+               cens$above[idx[[m]]]
            })
     }))
     out <- unlist(lapply(parts, `[[`, "draws"), use.names = FALSE)

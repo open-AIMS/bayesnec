@@ -566,9 +566,8 @@ censored_end <- function(cens, end = c("above", "below")) {
 #' Combine per-component censoring records into one, in draw order
 #'
 #' Concatenating in draw order weights the censored fraction by each
-#' component's share of the draws. The bounds reported are those true of every
-#' component, the smallest upper and the largest lower bound. They differ only
-#' in a set assembled by hand from separately built fits.
+#' component's share of the draws. The shared range takes the smallest upper
+#' and largest lower bound, including records with no censored draw.
 #'
 #' @param parts A \code{\link[base]{list}} of records, one per component, each
 #' already subset to the draws that component contributes, with \code{NULL}
@@ -576,7 +575,8 @@ censored_end <- function(cens, end = c("above", "below")) {
 #' @param n_draws An \code{\link[base]{integer}} vector, the number of draws
 #' each component contributes, used where its record is \code{NULL}.
 #'
-#' @return A record, or \code{NULL} where no component is censored.
+#' @return A record whenever a component has one, or \code{NULL} when every
+#' component lacks a record.
 #' @noRd
 concat_censoring <- function(parts, n_draws, values = NULL) {
   present <- !vapply(parts, is.null, logical(1))
@@ -602,9 +602,6 @@ concat_censoring <- function(parts, n_draws, values = NULL) {
     # components are combined over their common range.
     above <- above | (!is.na(values) & values > upper)
     below <- below | (!is.na(values) & values < lower)
-  }
-  if (!any(above) && !any(below)) {
-    return(NULL)
   }
   out <- censoring_record(upper, lower, above, below)
   # Components from one bnec() call share a formula, so take the flag from the

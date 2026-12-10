@@ -361,6 +361,58 @@ test_that("mean_curve reads the average curve before finding ECx", {
   expect_equal(mean_estimate, c(0.7, 0.7))
 })
 
+test_that("a member uses the range shared by its plates", {
+  fits <- list(plate = list(label = "plate"), plain = list(label = "plain"),
+               recorded = list(label = "recorded"))
+  local_mocked_bindings(
+    level_x_bounds = function(object) c(0.05, 3),
+    observed_level_spec = function(object) {
+      if (object$label %in% c("plate", "recorded")) {
+        list(x = list(c(0.05, 1.5), c(0.15, 2.5)))
+      }
+    },
+    recorded_x_control = function(object) {
+      if (object$label == "plain") 0.1 else
+        if (object$label == "recorded") 0.2
+    },
+    .package = "bayesnec"
+  )
+  expect_equal(bayesnec:::member_shared_bounds(fits$plate), c(0.15, 1.5))
+  expect_equal(bayesnec:::member_shared_bounds(fits$plain), c(0.1, 3))
+  expect_equal(bayesnec:::member_shared_bounds(fits$recorded), c(0.2, 1.5))
+})
+
+test_that("mean_curve censors a crossing before a plate's shared range", {
+  fits <- list(a = list(label = "a"), b = list(label = "b"))
+  local_mocked_bindings(
+    level_x_bounds = function(object) c(0.05, 3),
+    observed_level_spec = function(object) {
+      if (object$label == "a") {
+        list(x = list(c(0.05, 3), c(0.15, 2.5)))
+      }
+    },
+    level_curve_draws = function(object, x_vec, ...) {
+      list(curve = rbind(10 - x_vec, 0 * x_vec),
+           control = c(10, 20), asymptote = 0)
+    },
+    returns_recorded = function(...) TRUE,
+    .package = "bayesnec"
+  )
+  out <- bayesnec:::mean_curve_estimate(
+    fits, c(1, 1), "nsec", list(resolution = 30, posterior = TRUE)
+  )
+  expect_equal(attr(out, "censored")$lower, 0.15)
+  expect_equal(attr(out, "censored")$upper, 2.5)
+  expect_identical(as.numeric(out[2]), -Inf)
+  expect_true(attr(out, "censored")$below[2])
+  expect_message(
+    bayesnec:::mean_curve_estimate(fits, c(1, 1), "nsec",
+                                     list(resolution = 30, posterior = TRUE,
+                                          extrapolate = c(0.05, 3))),
+    "cannot begin below 0.15"
+  )
+})
+
 test_that("mean_curve NSEC starts at the latest own control", {
   fits <- list(a = list(label = "a"), b = list(label = "b"))
   local_mocked_bindings(
