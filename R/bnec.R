@@ -913,7 +913,7 @@ has_removed_survival_arg <- function(args) {
 #'   \code{\link{show_params}}
 #'   
 #' @references
-#' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An {R} Package for
+#' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An R Package for
 #' Concentration-Response Modeling and Estimation of Toxicity Metrics
 #' doi:10.18637/jss.v110.i05.
 #'

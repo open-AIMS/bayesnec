@@ -126,11 +126,14 @@ Extracts the predicted ECx value as desired from an object of class
 \code{\link{bayesnecjointfit}}.
 }
 \details{
-\bold{Every ECx is measured from the control.} The control is the
-predicted mean at the control concentration, taken per posterior draw: the
-\code{x_control} stated in \code{\link{bnec}}, or else the lowest
-concentration in the supplied predictor. \code{type} names what the
-percentage is measured \emph{towards}:
+The control is the predicted mean at the control concentration,
+taken per posterior draw: the \code{x_control} stated in
+\code{\link{bnec}}, or else the lowest concentration in the supplied
+predictor. The span is the response difference of which \code{ecx_val}
+is a percentage, chosen by \code{type}. The reference is the response
+level the curve must reach: the control minus that percentage of the span.
+Under \code{type = "direct"}, \code{ecx_val} is itself the reference.
+The spans for the percentage types are:
 
 \itemize{
 \item \code{"absolute"} (the default) --- control to 0.
@@ -151,16 +154,16 @@ a percentage, and the x value at which the curve reaches it is returned.
 }
 
 Measuring from the control rather than from the maximum of the predicted
-curve is what makes an ECx well defined for a hormesis equation: the target
+curve is what makes an ECx well defined for a hormesis equation: the reference
 response lies below the control, the rising limb lies above it, so the
-curve crosses the target exactly once.
+curve crosses the reference exactly once.
 
 \code{"absolute"} measures towards 0 even for a family whose support is
 unbounded below. This follows OECD TG 201, whose percent inhibition
 rearranges to the same reference and which permits a value above 100 per
 cent rather than truncating it, so \code{ecx_val} is not capped at 100.
 
-Where the curve does not reach the target anywhere in the predictor range
+Where the curve does not reach the reference anywhere in the predictor range
 the ECx is not identified. With \code{posterior = TRUE} the draw is
 \code{Inf}, and a warning reports how many draws were affected.
 
@@ -220,19 +223,19 @@ expected is an error rather than silently ignored.
 }
 \section{Capping and dropping}{
 
-A draw whose curve does not reach the target anywhere in the prediction
+A draw whose curve does not reach the reference anywhere in the prediction
 range has no such concentration in that range, and may have none at any
 concentration. It is not capped at the top of the range, which would assert
 that its estimate equals that value; it is recorded as lying beyond it. The
 summary is then censored: the draw keeps its rank and is given no value, so
 a reported quantile that falls among such draws is the end of the prediction
-range rather than a quantile of the draws that did reach the target.
+range rather than a quantile of the draws that did reach the reference.
 With \code{posterior = TRUE}, censored draws are returned as \code{Inf}
 or \code{-Inf}, so \code{sort()} and \code{quantile()} retain their
 positions. Attribute \code{"censored"} records their bounds and ends.
 Attribute \code{"censored_summary"} marks which entries those are, and
 states how many draws lie beyond each end and where the ends are. A draw
-whose curve had already passed the target where the range begins is recorded
+whose curve had already passed the reference at the range start is recorded
 at the other end and reported the same way.
 
 Which quantile estimator is used depends on whether anything is censored.
@@ -247,13 +250,13 @@ censored, including entries at the other end of the interval. See
 the draw does have a value and the operation is right-censoring in the
 ordinary sense.
 
-A draw whose curve declines away from the target everywhere --- \code{type =
+A draw whose curve declines away from the reference everywhere --- \code{type =
 "direct"} with a response value the curve never attains, and an absolute
-target above a control that is itself negative --- has no such concentration
+reference above a control that is itself negative --- has no such concentration
 at any value of the predictor, not merely none within the range. It is
 reported as at or beyond the top of the range, as is every draw the search
 did not identify. The censored fraction beside the estimate distinguishes
-the two: where it is the whole posterior, no draw reached the target.
+the two: where it is the whole posterior, no draw reached the reference.
 }
 
 \examples{

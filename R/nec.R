@@ -1,5 +1,4 @@
-#' Extracts the predicted NEC value as desired from an object of class
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' Extract the predicted NEC value
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.

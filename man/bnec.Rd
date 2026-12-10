@@ -420,7 +420,7 @@ to its trials --- identifies no concentration-response curve. \code{bnec} fits
 message says so. The equations requested and not fitted are recorded, with
 the reason, by \code{\link{bnec_record}}. The fit states that the response
 did not change over the concentrations tested. No draw of its curve reaches
-an ECx target, so every draw of its ECx is reported as censored above the
+an ECx reference, so every draw of its ECx is reported as censored above the
 upper end of the prediction range. The same holds for every draw of its NSEC
 except those whose level lies at or below the reference, the \code{sig_val}
 quantile of the control posterior. Those draws, about a share \code{sig_val}
@@ -955,7 +955,7 @@ exmp_b <- bnec(y ~ crf(x, model = c("nec4param", "ecx4param")),
 
 }
 \references{
-Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An {R} Package for
+Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An R Package for
 Concentration-Response Modeling and Estimation of Toxicity Metrics
 doi:10.18637/jss.v110.i05.
 
