@@ -168,14 +168,14 @@ logo_integrate_slots <- function(fit, prep, group, level, draw_ids = NULL,
 #' @param r0 The \code{S x L} posterior draws of the deviations.
 #' @param sd The \code{S} posterior draws of the deviations' standard
 #' deviation.
-#' @param nodes Number of Gauss--Legendre nodes on each side of the mode.
+#' @param nodes Number of Gauss–Legendre nodes on each side of the mode.
 #' @param newton_steps Number of Newton steps that locate each integrand's mode.
 #' @param cutoff How far the log integrand falls before the range ends.
 #'
 #' @details Separately for every draw and level, Newton steps from \code{r0},
 #' a draw from the normalised integrand itself, locate its mode and curvature.
 #' A ladder of probes on each side then finds where the log integrand has
-#' fallen by \code{cutoff}, and each side is integrated by Gauss--Legendre
+#' fallen by \code{cutoff}, and each side is integrated by Gauss–Legendre
 #' quadrature over that range. A symmetric rule is not used: where every
 #' observation of a group is censored, the integrand has a plateau on one side
 #' of its mode and a cliff on the other.
@@ -244,7 +244,7 @@ logo_integrate <- function(h, r0, sd, nodes = 10, newton_steps = 2,
   out
 }
 
-#' Gauss--Legendre nodes and weights on the interval -1 to 1
+#' Gauss–Legendre nodes and weights on the interval -1 to 1
 #'
 #' @param n Number of nodes.
 #'

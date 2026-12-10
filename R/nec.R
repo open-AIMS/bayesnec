@@ -224,8 +224,8 @@
 #' \code{TRUE} removes the bound at both ends. It is accepted only where every
 #' component of the reported estimate samples a NEC. An NSEC is read off a
 #' fitted curve and a curve cannot be evaluated on an infinite grid, so where
-#' any component is an NSEC --- which includes the default \code{\link{bnec}}
-#' model set, because that set fits equations of both classes --- \code{TRUE}
+#' any component is an NSEC – which includes the default \code{\link{bnec}}
+#' model set, because that set fits equations of both classes – \code{TRUE}
 #' is an error naming the finite form. A hormesis threshold equation
 #' contributes an NSEC, so \code{TRUE} is refused for a fit or a set that
 #' contains one. For a single fit the class is the one recorded in
@@ -280,7 +280,7 @@
 #'
 #' @references
 #' Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019--2028.
+#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 #' doi: 10.1002/etc.5610.
 #'
 #' Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -289,7 +289,7 @@
 #'
 #' Fox DR (2010). A Bayesian Approach for Determining the No Effect
 #' Concentration and Hazardous Concentration in Ecotoxicology. Ecotoxicology
-#' and Environmental Safety, 73(2), 123--131. doi: 10.1016/j.ecoenv.2009.09.012.
+#' and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
 #'
 #' @examples
 #' library(bayesnec)

@@ -54,7 +54,7 @@ equations excluded and why, and any substitution made in the response.
 }
 \details{
 \code{\link{bnec}} can decline to attempt some of the requested
-equations, and can substitute values that a family cannot represent --- a
+equations, and can substitute values that a family cannot represent – a
 zero under \code{Gamma} or \code{Beta}, a one under \code{Beta}. Both are
 recorded on the returned object, so they can be recovered where the console
 output was not kept, as in a knitted document or a call wrapped in

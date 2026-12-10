@@ -28,7 +28,7 @@ ecx(
 \item{ecx_val}{The desired percentage effect value, defaults to 10. Any
 value above 0 is accepted for every \code{type} except "direct", where it
 is a response value rather than a percentage. Values above 100 are
-meaningful under "absolute" for a response that can go negative --- see
+meaningful under "absolute" for a response that can go negative – see
 Details.}
 
 \item{resolution}{The number of unique x values over which to find ECx.
@@ -136,8 +136,8 @@ Under \code{type = "direct"}, \code{ecx_val} is itself the reference.
 The spans for the percentage types are:
 
 \itemize{
-\item \code{"absolute"} (the default) --- control to 0.
-\item \code{"relative"} --- control to the limit of the expected response
+\item \code{"absolute"} (the default) – control to 0.
+\item \code{"relative"} – control to the limit of the expected response
 curve, on the response scale for each posterior draw. This includes
 any \code{ogl()} intercept or observed-level deviation and, for
 zero-inflated counts, the factor \code{1 - zi}. Refused where the
@@ -147,9 +147,9 @@ positive counts of a negative binomial count hurdle the asymptote is
 their zero-truncated mean at \code{mu = bot}, which needs the shape
 there, and the estimate is refused where the shape is modelled by
 \code{disp(~x)}; see \code{\link{bnec}}.
-\item \code{"range"} --- control to the lowest response the curve
+\item \code{"range"} – control to the lowest response the curve
 predicts over the predictor range.
-\item \code{"direct"} --- \code{ecx_val} is a response value rather than
+\item \code{"direct"} – \code{ecx_val} is a response value rather than
 a percentage, and the x value at which the curve reaches it is returned.
 }
 
@@ -250,9 +250,9 @@ censored, including entries at the other end of the interval. See
 the draw does have a value and the operation is right-censoring in the
 ordinary sense.
 
-A draw whose curve declines away from the reference everywhere --- \code{type =
+A draw whose curve declines away from the reference everywhere – \code{type =
 "direct"} with a response value the curve never attains, and an absolute
-reference above a control that is itself negative --- has no such concentration
+reference above a control that is itself negative – has no such concentration
 at any value of the predictor, not merely none within the range. It is
 reported as at or beyond the top of the range, as is every draw the search
 did not identify. The censored fraction beside the estimate distinguishes

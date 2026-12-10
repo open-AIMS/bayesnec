@@ -27,9 +27,9 @@
 #' \code{\link{ecnsec}} returns, at each level, the percent effect at the
 #' \code{nsec} supplied, which is one value for every level, read off that
 #' level's own curve as \code{\link{ecnsec}} reads it off a single fit.
-#' Its columns are named as those of the \code{\link{ecx}} table ---
+#' Its columns are named as those of the \code{\link{ecx}} table –
 #' \code{Q50}, \code{Q2.5} and \code{Q97.5} under the default
-#' \code{prob_vals} --- where \code{\link{ecnsec}} on a single fit keeps the
+#' \code{prob_vals} – where \code{\link{ecnsec}} on a single fit keeps the
 #' names \code{\link[stats]{quantile}} gives. Its \code{bound_} columns are
 #' empty, because \code{\link{ecnsec}} records no censoring.
 #' \code{\link{exceedance}} returns one row per level, preceded by a
@@ -57,8 +57,8 @@
 #' first level's crossing and report it for the fit.
 #'
 #' The coefficient one level holds on one parameter is named
-#' \code{b_<parameter>_<group_var><level>} in the draws --- \code{b_top_sitea}
-#' for level \code{"a"} of a grouping variable named \code{site} --- where
+#' \code{b_<parameter>_<group_var><level>} in the draws – \code{b_top_sitea}
+#' for level \code{"a"} of a grouping variable named \code{site} – where
 #' every level was fitted the same equation. The level part is the label as
 #' \pkg{brms} renames it, which drops a space and spells out some punctuation,
 #' so level \code{"Site A"} is \code{b_top_siteSiteA}. Where the levels were

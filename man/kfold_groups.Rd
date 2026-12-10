@@ -71,7 +71,7 @@ sampler control and seed, with the fit's initial values and its
 group-level deviations started at zero. As in \code{brms::update()}, its
 chains run on \code{getOption("mc.cores", 1)} cores. A held-out level is
 scored by the log of the mean, over the refit's draws, of the likelihood of
-its observations with its deviations integrated out by Gauss--Legendre
+its observations with its deviations integrated out by Gauss–Legendre
 quadrature, nested where there are two. The other group-level deviations
 are taken at each draw. The likelihood is evaluated by
 \code{brms::log_lik()}, so censoring, the transform of an \code{ogl()} term

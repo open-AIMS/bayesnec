@@ -54,7 +54,7 @@ at a different \code{x_range}, \code{resolution}, \code{sig_val} or
 A \code{\link{bayesnechurdlefit}} is handled one component at a time and
 rewrapped, as \code{\link{screen_models}} and \code{\link{amend}} already do
 for that class. The two components may select different equations: the
-survival component is 0-1 bounded and the growth component need not be, so
+survival component is 0–1 bounded and the growth component need not be, so
 they do not hold the same candidates, let alone weight them alike.
 }
 \examples{

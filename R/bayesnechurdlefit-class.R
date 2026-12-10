@@ -1,7 +1,7 @@
 #' Class \code{bayesnechurdlefit} of models fitted with \code{\link{bnec_hurdle}}
 #'
 #' A pair of ordinary \pkg{bayesnec} fits describing the two components of a
-#' hurdle concentration-response model, held together so that the combined
+#' hurdle concentration–response model, held together so that the combined
 #' endpoint can be derived from them.
 #'
 #' @name bayesnechurdlefit
@@ -18,7 +18,7 @@
 #' @slot formula The \code{\link{bayesnecformula}} supplied by the user.
 #' @slot y_var The response variable name.
 #' @slot n_exposed Number of individuals that entered the experiment.
-#' @slot n_dead Number recorded as dead, i.e. response equal to zero.
+#' @slot n_dead Number recorded as dead, that is, response equal to zero.
 #'
 #' @seealso \code{\link{bnec_hurdle}}, \code{\link{bnec}}
 NULL
@@ -234,7 +234,7 @@ hurdle_check_which <- function(which) {
 #' of every such draw.
 #'
 #' \bold{The combined estimate therefore reduces to the growth estimate
-#' whenever growth is the more sensitive endpoint} --
+#' whenever growth is the more sensitive endpoint} –
 #' which it usually is, since a contaminant that kills has generally slowed
 #' growth at a lower concentration first. This is not a defect of the
 #' combination: the minimum selects the more sensitive component's estimate.

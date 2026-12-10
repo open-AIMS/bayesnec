@@ -5,7 +5,7 @@
 \alias{herbicide}
 \title{Herbicide phytotoxicity data}
 \format{
-An object of class \code{data.frame} with 580 rows and 3 columns.
+An object of class \code{data.frame} with 580 rows and three columns.
 }
 \description{
 Herbicide phytotoxicity dataset from Jones & Kerswell (2003).
@@ -36,7 +36,7 @@ head(herbicide)
 }
 \references{
 Jones RJ, Kerswell AP (2003) Phytotoxicity of Photosystem II (PSII)
-herbicides to coral. Marine Ecology Progress Series, 261: 149-159.
+herbicides to coral. Marine Ecology Progress Series, 261: 149–159.
 doi: 10.3354/meps261149.
 }
 \keyword{datasets}

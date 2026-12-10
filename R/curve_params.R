@@ -1,8 +1,8 @@
 #' Curve parameter estimates from a fitted model
 #'
-#' Reports the parameters of the concentration-response equation itself ---
+#' Returns the parameters of the concentration–response equation itself –
 #' \code{top}, \code{bot}, \code{beta}, \code{nec}, \code{ec50}, \code{slope},
-#' \code{d} and \code{f} --- with their credible intervals, one row per
+#' \code{d} and \code{f} – with their credible intervals, one row per
 #' parameter per equation.
 #'
 #' @name curve_params
@@ -72,7 +72,7 @@
 #'
 #' \bold{\code{xform} applies to \code{nec} and \code{ec50} only.} Those two
 #' are measured on the predictor axis, so where \code{crf()} transforms the
-#' predictor inline --- \code{crf(sqrt(x), ...)} --- they are sampled on the
+#' predictor inline – \code{crf(sqrt(x), ...)} – they are sampled on the
 #' transformed scale. Without \code{xform} they are returned on the recorded
 #' scale by the inverse of the transformation, as \code{\link{nec}} returns
 #' the \code{nec} parameter: exactly where the inverse has a closed form, and
@@ -120,7 +120,7 @@
 #' of these is a row here.
 #'
 #' \code{wi} is the model weight \code{\link{summary}} reports, under whichever
-#' method the set was weighted by --- pseudo-BMA unless \code{loo_controls}
+#' method the set was weighted by – pseudo-BMA unless \code{loo_controls}
 #' asked for stacking. It is 1 for a \code{\link{bayesnecfit}}, which is the
 #' whole of its own set.
 #'
@@ -128,8 +128,8 @@
 #' \code{"mu"} for every ordinary fit, and additionally \code{"hu"} or
 #' \code{"zi"} for a joint two-block fit from
 #' \code{bnec(family = "hurdle_gamma")} or \code{"zero_inflated_beta"}. The two
-#' blocks of such a fit need not use the same equation --- see the
-#' \code{crf(..., survival = )} term in the formula --- so \code{model}
+#' blocks of such a fit need not use the same equation – see the
+#' \code{crf(..., survival = )} term in the formula – so \code{model}
 #' names each block's own equation, and is \code{NA} for a second block whose
 #' equation cannot be identified from the fitted formula.
 #'
@@ -315,7 +315,7 @@ curve_params.bayesnecgroupfit <- function(object, summary = TRUE,
   out
 }
 
-#' The parameters of the concentration-response equations, in reporting order
+#' The parameters of the concentration–response equations, in reporting order
 #'
 #' \code{expand_nec()} holds the same eight names in another order, as
 #' \code{extract_par_order()}. A parameter added for a new equation must be
@@ -398,7 +398,7 @@ model_weights_for <- function(object, mods) {
 #' One for an ordinary fit, two for a joint fit from
 #' \code{bnec(family = "hurdle_gamma")} or \code{"zero_inflated_beta"}, where
 #' the second block has curve parameters of its own named with the \pkg{brms}
-#' distributional parameter as a prefix --- \code{b_hutop_Intercept}.
+#' distributional parameter as a prefix – \code{b_hutop_Intercept}.
 #'
 #' @param family A \code{\link[stats]{family}} object.
 #'
@@ -751,7 +751,7 @@ representative_fit <- function(object) {
 #' \code{\link{bnec}} assigns \code{link = "identity"} to every family it
 #' accepts, so the usual case is silent. Where the caller named a link,
 #' \pkg{brms} applies its inverse to the whole non-linear expression and
-#' \code{top} and \code{bot} are on the link scale --- a \code{top} of 2.5 on a
+#' \code{top} and \code{bot} are on the link scale – a \code{top} of 2.5 on a
 #' \code{log} link is a control response of 12.2.
 #'
 #' @param links A named \code{\link[base]{character}} vector of links, one per

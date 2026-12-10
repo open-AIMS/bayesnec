@@ -1,6 +1,6 @@
 #' fit_bayesnec
 #'
-#' Fits a concentration(dose)-response model using brms
+#' Fits a concentration–response (dose–response) model using brms
 #'
 #' @inheritParams bnec
 #'

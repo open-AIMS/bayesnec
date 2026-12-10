@@ -49,8 +49,8 @@ A plot.
 Plots a \code{\link{bayesnechurdlefit}}
 }
 \details{
-The default plots the combined endpoint only -- the expected
-response per individual exposed -- because that is the quantity a hurdle
+The default plots the combined endpoint only – the expected
+response per individual exposed – because that is the quantity a hurdle
 model exists to estimate. \code{which = "all"} adds the two components as
 separate panels; they are not overlaid because the growth curve is in
 response units and the survival curve is a probability, so sharing one pair

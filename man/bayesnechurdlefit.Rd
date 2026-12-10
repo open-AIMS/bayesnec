@@ -6,7 +6,7 @@
 \title{Class \code{bayesnechurdlefit} of models fitted with \code{\link{bnec_hurdle}}}
 \description{
 A pair of ordinary \pkg{bayesnec} fits describing the two components of a
-hurdle concentration-response model, held together so that the combined
+hurdle concentration–response model, held together so that the combined
 endpoint can be derived from them.
 }
 \details{
@@ -30,7 +30,7 @@ available methods.
 
 \item{\code{n_exposed}}{Number of individuals that entered the experiment.}
 
-\item{\code{n_dead}}{Number recorded as dead, i.e. response equal to zero.}
+\item{\code{n_dead}}{Number recorded as dead, that is, response equal to zero.}
 }}
 
 \seealso{

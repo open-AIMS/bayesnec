@@ -1,10 +1,10 @@
-#' Fit a factorised hurdle (or zero-inflated) concentration-response model
+#' Fit a factorised hurdle (or zero-inflated) concentration–response model
 #'
-#' Fits a two-part concentration-response model as a pair of ordinary
+#' Fits a two-part concentration–response model as a pair of ordinary
 #' \code{\link{bnec}} fits: one for the response of the units that gave a
 #' non-zero value, and a \code{\link[brms]{bernoulli}} model for the probability
 #' of being non-zero. The two are returned together so that the combined
-#' endpoint -- the expected response per unit *exposed* -- can be derived from
+#' endpoint – the expected response per unit *exposed* – can be derived from
 #' them.
 #'
 #' \bold{This covers the zero-inflated case too.} \pkg{brms} names the
@@ -14,11 +14,11 @@
 #' zeros, which neither the Gamma nor the Beta can. The Stan density
 #' \pkg{brms} generates for \code{zero_inflated_beta} is the hurdle form, with
 #' no mixture at zero. One function therefore serves both, and the appropriate
-#' family is chosen from the data -- \code{Gamma} for a positive continuous
+#' family is chosen from the data – \code{Gamma} for a positive continuous
 #' response, \code{Beta} for a proportion on (0, 1).
 #'
 #' Throughout the documentation the two parts are called "growth" and
-#' "survival", after the case they were written for -- individuals that die
+#' "survival", after the case they were written for – individuals that die
 #' contribute a zero and the survivors contribute a measurement. Nothing in the
 #' implementation is specific to that reading: any process producing exact
 #' zeros alongside a positive response fits the same structure. Algal growth
@@ -45,7 +45,7 @@
 #' \code{poisson} for counts. A
 #' two-block family (\code{hurdle_gamma}, \code{zero_inflated_beta}) is refused,
 #' because \code{bnec_hurdle} is itself the two-part model, and so are the
-#' zero-inflated count families, which are mixtures rather than hurdles -- see
+#' zero-inflated count families, which are mixtures rather than hurdles – see
 #' \code{\link{bnec}}. \code{binomial} and \code{beta_binomial} are refused as
 #' well: each needs the number of trials in a \code{trials()} term, and
 #' \code{bnec_hurdle} takes none. For \code{poisson} and \code{negbinomial}, the positive
@@ -94,8 +94,8 @@
 #'
 #' \code{cens()} is the one aterm accepted on a continuous response.
 #' \code{\link{bnec}}
-#' itself carries three -- \code{trials()}, \code{weights()} and
-#' \code{cens()} -- and of those \code{cens()} is the only one whose meaning
+#' itself accepts three – \code{trials()}, \code{weights()} and
+#' \code{cens()} – and of those \code{cens()} is the only one whose meaning
 #' stays unambiguous once the response is split across two models. It is also
 #' the one with a use here that nothing else covers. A growth endpoint can be
 #' both
@@ -111,16 +111,16 @@
 #' component, whose alive/dead response is observed exactly. A row that is both
 #' zero and censored is refused rather than assigned to one of them.
 #'
-#' Under a Gamma growth component the censoring bound cannot be \code{0} --
+#' Under a Gamma growth component the censoring bound cannot be \code{0} –
 #' \code{\link{bnec}} rejects that, correctly, because the censored likelihood
 #' contribution there is \code{F(0) = 0}. The bound has to be the resolution
 #' limit, so the encoding is "at most the smallest resolvable value" rather than
 #' "at most zero".
 #'
 #' The other two are refused by name, with the reason. \code{trials()} has no
-#' meaning for either component, and \code{weights()} is a modelling decision --
+#' meaning for either component, and \code{weights()} is a modelling decision –
 #' whether a weight applies to the growth component, the survival component or
-#' both -- that this function will not make on the user's behalf. Aterms beyond
+#' both – that this function will not make on the user's behalf. Aterms beyond
 #' those three are refused here as well, though they would not reach \pkg{brms}
 #' in any case: \code{\link{model.frame}} drops them for an ordinary
 #' \code{\link{bnec}} fit too. Making the two \code{\link{bnec}} calls directly

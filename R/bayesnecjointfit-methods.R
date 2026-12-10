@@ -197,7 +197,7 @@ joint_row_levels <- function(x) {
 #'
 #' @param object An object of class \code{\link{bayesnecjointfit}}, or an
 #' internal \code{bayesnecjointlevel}.
-#' @param par The curve parameter, e.g. \code{"nec"} or \code{"bot"}.
+#' @param par The curve parameter, for example, \code{"nec"} or \code{"bot"}.
 #' @param level The level, defaulting to the one named on a
 #' \code{bayesnecjointlevel}.
 #'
@@ -227,7 +227,7 @@ joint_level_draws <- function(object, par, level = object$level) {
 #'
 #' @param vars The variable names of the fit, as \code{brms::variables()}
 #' returns them.
-#' @param par The curve parameter, e.g. \code{"nec"} or \code{"bot"}.
+#' @param par The curve parameter, for example, \code{"nec"} or \code{"bot"}.
 #' @param group_var The name of the grouping column.
 #' @param levels The levels of the refit, in the order of its factor.
 #' @param level The level wanted.

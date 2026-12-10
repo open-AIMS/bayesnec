@@ -5,7 +5,7 @@
 \alias{coral_colour}
 \title{Coral colour score under diuron and three climate scenarios}
 \format{
-An object of class \code{data.frame} with 171 rows and 8 columns.
+An object of class \code{data.frame} with 171 rows and eight columns.
 }
 \source{
 The experiment of Flores et al. (2021), \doi{10.1016/j.marpolbul.2021.112582}.
@@ -28,7 +28,7 @@ scenario and concentration, except at 9.6 \eqn{\mu}g/L, where 10 have one
 under 2050 and 5 under 2100. \code{\link{coral_pam}} has a sixth concentration, 29
 \eqn{\mu}g/L, at which the corals died before they could be photographed.
 A chamber sits at one concentration, so it spans no part of the
-concentration-response curve and admits only a displacement --- the
+concentration–response curve and admits only a displacement – the
 within-concentration structure that the article
 \emph{Grouping and factor covariates}
 (\url{https://open-aims.github.io/bayesnec/articles/example8.html}) demonstrates. The article
@@ -39,7 +39,7 @@ out each chamber whole; see the \code{loo_controls} argument of
 \code{\link{bnec}}.
 
 Five concentrations is at the conventional minimum for a
-concentration-response design, and this dataset exists partly to show what
+concentration–response design, and this dataset exists partly to show what
 that limit does. Equations of four curve parameters do not sample reliably
 against five concentrations while equations of three do, and the failure
 appears as divergent transitions rather than as an error.
@@ -51,7 +51,7 @@ values in the two pixel columns together, and \code{proportion} is exactly
 its complement. The fragment that sets the largest value therefore has an
 \code{intensity} of 1 and a \code{proportion} of 0, a boundary a
 \code{Beta} likelihood cannot represent. See the article
-\emph{Hurdle and zero-inflated concentration-response models}
+\emph{Hurdle and zero-inflated concentration–response models}
 (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) for what to
 do with a value on a boundary.
 
@@ -59,7 +59,7 @@ The control concentration is reported as \code{0}. The source file also
 holds a column substituting \code{0.1} for it so that a log predictor can be
 taken; that substitution is not shipped, because substituting at a boundary
 is the practice that the article
-\emph{Hurdle and zero-inflated concentration-response models}
+\emph{Hurdle and zero-inflated concentration–response models}
 (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
 against, and a user who
 wants it can make it and say so.

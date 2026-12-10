@@ -8,20 +8,20 @@
 #' @section What it screens on, and what it does not:
 #'
 #' Sampler diagnostics only. A poor \code{\link{check_fit}} is a \emph{modelling
-#' result} --- the model reproduces the data badly, which is information --- and
+#' result} – the model reproduces the data badly, which is information – and
 #' dropping on it silently would hide exactly what the user needs to see. A
 #' sampler failure is different in kind: the fit is unusable, whatever it says.
 #' So report the two side by side and screen on this one.
 #'
 #' @section Three cases:
 #'
-#' \emph{Nothing failed} --- returns the object unchanged, and says so.
+#' \emph{Nothing failed} – returns the object unchanged, and says so.
 #' \code{\link{amend}} is not called at all.
 #'
-#' \emph{Some failed} --- the failed models the object holds are dropped with
+#' \emph{Some failed} – the failed models the object contains are dropped with
 #' \code{\link{amend}}.
 #'
-#' \emph{Everything failed} --- an error, raised before \code{\link{amend}}
+#' \emph{Everything failed} – an error, raised before \code{\link{amend}}
 #' is called, that gives the reason each model failed. A fit where no candidate
 #' sampled properly is an outcome the analysis has to state, with what failed.
 #' An error raised by \code{\link{amend}} in the other cases is passed on
@@ -31,8 +31,8 @@
 #'
 #' A \code{\link{bayesnechurdlefit}} is screened one component at a time and
 #' rewrapped, as \code{\link{amend}} already does for that class. The two
-#' components may legitimately end up with different model sets --- a model
-#' valid for the 0-1 bounded survival component need not be valid for growth.
+#' components may legitimately end up with different model sets – a model
+#' valid for the 0–1 bounded survival component need not be valid for growth.
 #'
 #' @section Grouped fits:
 #'

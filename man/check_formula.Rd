@@ -19,7 +19,7 @@ For a hurdle fit, supply the original response data passed to
 
 \item{run_par_checks}{See details. A \code{\link[base]{logical}} defining
 whether random terms for specific parameters should be checked against the
-underlying concentration-response model defined in \code{formula}.
+underlying concentration–response model defined in \code{formula}.
 Defaults to \code{FALSE}.}
 }
 \value{
@@ -43,7 +43,7 @@ The argument \code{run_par_checks} is irrelevant for most usages of this
 package because it only applies if three conditions are met: 1) the user has
 specified a group-level effect; 2) the group-level effects is parameter
 specific (e.g. \code{(par | group_variable)} rather than \code{pgl/ogl(group_variable)}); and 3) The user is keen to learn if the specified parameter
-is found in the specified model (via argument \code{model} in the \code{crf} term -- see details in ?bayesnecformula).
+is found in the specified model (via argument \code{model} in the \code{crf} term – see details in ?bayesnecformula).
 
 \strong{NB:} \code{aterms} other than \code{trials()}, \code{weights()} and
 \code{cens()} are currently omitted from \code{\link{model.frame}} output. If

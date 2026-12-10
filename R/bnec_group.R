@@ -1,4 +1,4 @@
-#' Fit a concentration-response model separately at each level of a factor
+#' Fit a concentration–response model separately at each level of a factor
 #'
 #' Fits the model set independently within each level of a grouping factor,
 #' model-averaging within each level, and returns a
@@ -12,7 +12,7 @@
 #' \code{data} that carries the factor.
 #' @param family A \code{\link[stats]{family}} function, string, or \code{NULL}.
 #' If \code{NULL} it is chosen once from the \emph{whole} response and passed
-#' down --- see Details.
+#' down – see Details.
 #' @param predictor_scale The predictor-scale declaration passed to
 #' \code{\link{bnec}} for every level. It is checked against the whole predictor
 #' before any level is fitted.
@@ -48,7 +48,7 @@
 #' \bold{The family is chosen once}
 #'
 #' The family chosen from each subset separately could differ between
-#' levels, which would make the levels incomparable ---
+#' levels, which would make the levels incomparable –
 #' their \code{elpd} contributions would not be on the same scale and the
 #' crossed weights would be meaningless. So it is chosen from the whole response
 #' and passed down.
@@ -58,8 +58,8 @@
 #' Separate fits give each level its own \code{sigma}/\code{shape}/\code{phi}.
 #' That is a feature, not an oversight: a shared dispersion parameter would
 #' break the factorisation the crossed weights depend on. A model with structure
-#' spanning levels --- shared dispersion, a group-level effect crossing levels,
-#' an explicit contrast --- is a different model, and is not what this function
+#' spanning levels – shared dispersion, a group-level effect crossing levels,
+#' an explicit contrast – is a different model, and is not what this function
 #' fits. The favoured combination is not refitted jointly here;
 #' \code{\link{bnec_joint}} composes the equation each level favours into one
 #' model and fits it.
@@ -77,9 +77,9 @@
 #' \emph{W} for the workers, the levels take \code{ceiling(L / W) * M} rounds
 #' and the models \code{L * ceiling(M / W)}. Seven levels of eleven equations
 #' over four workers is 22 against 21, so the levels stay in sequence; over
-#' eight workers it is 11 against 14, so they do not. A nested plan ---
+#' eight workers it is 11 against 14, so they do not. A nested plan –
 #' \code{plan(list(tweak(multisession, workers = 2), tweak(multisession,
-#' workers = I(4))))} --- drives both loops and is honoured without being
+#' workers = I(4))))} – drives both loops and is honoured without being
 #' counted, and \code{plan(list(sequential, ...))} asks for the levels in
 #' sequence explicitly.
 #'
@@ -104,8 +104,8 @@
 #'
 #' What was realised is kept: the returned object carries \code{level_seeds},
 #' one per level in the order of \code{levels}. A regenerated seed cannot be
-#' trusted to be the same one years later --- \code{sample.int()}'s algorithm
-#' changed once already, in R 3.6.0 --- and these objects are archived and
+#' trusted to be the same one years later – \code{sample.int()}'s algorithm
+#' changed once already, in R 3.6.0 – and these objects are archived and
 #' reopened, so the realisation is stored rather than described.
 #' \code{\link{bnec}} describes the rest of what a plan does to a fit, and none
 #' of that changes here.
@@ -523,7 +523,7 @@ fit_model_weights <- function(x) {
 #' @param object An object of class \code{\link{bayesnecgroupfit}}.
 #' @param pooled Optionally, a fit of the same model set to the \emph{whole}
 #' data set, ignoring the factor, as returned by \code{\link{bnec}}. Used to
-#' answer whether the factor matters at all --- see Details.
+#' answer whether the factor matters at all – see Details.
 #'
 #' @details Levels partition the data disjointly and share no parameters, so
 #' \code{elpd} is additive across them:
@@ -568,8 +568,8 @@ fit_model_weights <- function(x) {
 #'
 #' \bold{Does the factor matter at all?}
 #'
-#' Pass \code{pooled} --- a \code{\link{bnec}} fit of the same model set to the
-#' whole data set, with the factor ignored --- and the same additivity gives the
+#' Pass \code{pooled} – a \code{\link{bnec}} fit of the same model set to the
+#' whole data set, with the factor ignored – and the same additivity gives the
 #' third reading. A pooled fit is scored on exactly the same observations as the
 #' levels together are, so their information criteria are directly comparable:
 #' the grouped WAIC is the sum over levels of the best model's WAIC, and the
@@ -585,7 +585,7 @@ fit_model_weights <- function(x) {
 #'
 #' So \code{se_diff} is reported when every level, and the pooled fit, settled
 #' on a single model, and is \code{NA} whenever any of them is
-#' model-averaged --- in which case the difference is a point estimate with no
+#' model-averaged – in which case the difference is a point estimate with no
 #' uncertainty attached, which is worth remembering before reading much into a
 #' small one. Where the values are present the observations are additionally
 #' checked to line up before anything is computed.
@@ -610,7 +610,7 @@ fit_model_weights <- function(x) {
 #' (\code{crossed}), a matrix for two levels and otherwise an array with one
 #' dimension per level, its dimensions named by level; the unrestricted best
 #' combination and its weight; the diagonal weights over the models common to
-#' every level; and --- if \code{pooled} was given --- the
+#' every level; and – if \code{pooled} was given – the
 #' grouped-versus-pooled comparison. Its \code{criterion} is \code{"waic"},
 #' with \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}, or
 #' \code{"looic"}, with \code{looic_grouped}, \code{looic_pooled},
