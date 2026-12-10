@@ -1074,8 +1074,8 @@ mean_curve_estimate <- function(fits, weights, what, dots) {
     }
     grid_lims <- lims
     if (what %in% c("ecx", "nsec")) {
-      # Each level is measured from its own control, so the shared search
-      # cannot begin below the highest of them.
+      # Extending the grid must not move the search start below the shared
+      # control or the highest plate control.
       control_start <- if (own) max(shared_bounds[, 1]) else
         as.numeric(x_control)
       recorded <- vapply(fits, function(f) !is.null(recorded_x_control(f)),
