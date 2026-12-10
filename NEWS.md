@@ -202,10 +202,6 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   `bernoulli`, `binomial`, `beta_binomial` or `Beta` response at one bound in
   every observation (#400, #419, #441).
 
-- Model-averaged estimates and predictions are drawn once when a model set is
-  built and recorded in `w_draw_index`, so `fitted()`, `posterior_epred()`,
-  `ecx()` and `nsec()` give the same result on every call (#216).
-
 - `manec_example` is refitted with two chains of 1200 post-warmup draws,
   where the 2.1.3.1 object held two chains of 50, so values computed from it
   differ (#579).
@@ -220,10 +216,6 @@ the same call returns.
   `pgl(gr(plate, by = toxicant))` fits one standard deviation for each level
   of `by`. A `gr()` grouping in a `(par | group)` term is refused with a
   message giving the `pgl()` and `ogl()` form (#466, #550).
-
-- `bnec()` keeps a boundary shift of the response where `crf()` transforms the
-  predictor, and refuses a transformed response at a boundary
-  (#258).
 
 - `bnec()` uses the intended number of trials where `trials()` contains
   arithmetic; 2.1.3.1 applied it twice.
@@ -260,16 +252,37 @@ the same call returns.
   for that range: all 24 for `c(-Inf, Inf)`, where 2.1.3.1 returned 12
   (#170).
 
-- `plot()` and `autoplot()` draw the NEC and EC10 annotations at the matching
-  point of the curve where the predictor is transformed, apply `xform` to the
-  predictor axis whenever the predictor itself is untransformed, and order
-  the interval correctly under a decreasing `xform` (#160, #161, #268, #417).
-
 - `plot()` and `autoplot()` annotate the same EC10, measured on a gaussian
   fit with `type = "range"`, and label it `EC10`. 2.1.3.1 annotated a
   relative ECx in `plot()` and an absolute one in `autoplot()`. The attempted
   refusal of an absolute ECx for a gaussian equation without `bot` did not
   apply to that fit, and `autoplot()` labelled it `EC[10]`.
+
+- Model-averaged estimates and predictions are drawn once when a model set is
+  built and recorded in `w_draw_index`, so `fitted()`, `posterior_epred()`,
+  `ecx()` and `nsec()` give the same result on every call (#216).
+
+- `ecxll5` no longer fails to initialise when its starting value of `f`
+  makes the powered denominator overflow; the curve is evaluated in a
+  numerically stable, equivalent form, and the default priors are unchanged.
+  `update()` retains the formula stored in a saved fit, so refit a saved
+  `ecxll5` object with `bnec()` to use the new form (#600).
+
+- `bnec()` excludes, before fitting, an equation left with no group-level term
+  on a grouping variable the formula names, and records why. 2.1.3.1 fitted
+  it and then stopped after sampling with "Group-level variable(s) ... not
+  found in dataset" (#470).
+
+- `bnec()` drops a parameter an equation lacks from every `(par | group)` term
+  that names it, and `check_formula()` refuses a missing grouping variable in
+  any such term; 2.1.3.1 did so only for the first (#466, #470).
+
+- `bnec()` refuses a `crf()` predictor written with a formula operator at its
+  top level, such as `crf(-x)`, `crf(x - 1)` or `crf(x^2)`. 2.1.3.1 fitted
+  such a model on `x` alone while `ecx()` and `nsec()` applied the expression
+  to the estimate, so the reported values were wrong. Write `crf(I(x - 1))`
+  or compute a column. `ecx()`, `nsec()` and `autoplot()` refuse an earlier
+  fit with such a predictor (#438, #479).
 
 ### Changed return values
 
@@ -294,13 +307,6 @@ the same call returns.
   it to `"nec"` whatever the equation (#570).
 
 ### Newly refused input
-
-- `bnec()` refuses a `crf()` predictor written with a formula operator at its
-  top level, such as `crf(-x)`, `crf(x - 1)` or `crf(x^2)`. 2.1.3.1 fitted
-  such a model on `x` alone while `ecx()` and `nsec()` applied the expression
-  to the estimate, so the reported values were wrong. Write `crf(I(x - 1))`
-  or compute a column. `ecx()`, `nsec()` and `autoplot()` refuse an earlier
-  fit with such a predictor (#438, #479).
 
 - `bnec()` refuses a brms additional-response term other than `trials()`,
   `weights()`, `cens()` and `rate()`, which 2.1.3.1 passed on after a message.
@@ -744,21 +750,6 @@ the same call returns.
 
 ## Bug fixes
 
-- `ecxll5` no longer fails to initialise when its starting value of `f`
-  makes the powered denominator overflow; the curve is evaluated in a
-  numerically stable, equivalent form, and the default priors are unchanged.
-  `update()` retains the formula stored in a saved fit, so refit a saved
-  `ecxll5` object with `bnec()` to use the new form (#600).
-
-- `bnec()` excludes, before fitting, an equation left with no group-level term
-  on a grouping variable the formula names, and records why. 2.1.3.1 fitted
-  it and then stopped after sampling with "Group-level variable(s) ... not
-  found in dataset" (#470).
-
-- `bnec()` drops a parameter an equation lacks from every `(par | group)` term
-  that names it, and `check_formula()` refuses a missing grouping variable in
-  any such term; 2.1.3.1 did so only for the first (#466, #470).
-
 - `bnec()` accepts a user prior on a group-level standard deviation or on
   `ogl()`, a `lognormal` or `constant()` prior on a curve parameter, and a
   prior taken from a fitted object, whose bounds are stored as `""`. 2.1.3.1
@@ -823,6 +814,17 @@ the same call returns.
   and `ggbnec_data()` refuses an `xform` that is not a function on a model
   set, as it does on a single fit (#278).
 
+- `bnec()` keeps a boundary shift of the response where `crf()` transforms the
+  predictor, and refuses a transformed response at a boundary
+  (#258).
+
+- `plot()` and `autoplot()` draw the NEC and EC10 annotations at the matching
+  point of the curve where the predictor is transformed, apply `xform` to the
+  predictor axis whenever the predictor itself is untransformed, and order
+  the interval correctly under a decreasing `xform` (#160, #161, #268, #417).
+
+- Vignette figures are PNG files, which render in the HTML vignettes (#178).
+
 ## Datasets, documentation and vignettes
 
 - New datasets: `alga`, `coral_colour`, `coral_pam`, `lum31` and `nassarius`
@@ -876,8 +878,6 @@ the same call returns.
   `NEC.2()` has no counterpart (#139). `?models` states that a model group
   names a response shape, and which equations each family excludes (#170,
   #285).
-
-- Vignette figures are PNG files, which render in the HTML vignettes (#178).
 
 # bayesnec 2.1.3.0
 
