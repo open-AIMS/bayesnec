@@ -362,21 +362,24 @@ test_that("mean_curve reads the average curve before finding ECx", {
 })
 
 test_that("a member uses the range shared by its plates", {
-  fits <- list(plate = list(label = "plate"), plain = list(label = "plain"))
+  fits <- list(plate = list(label = "plate"), plain = list(label = "plain"),
+               recorded = list(label = "recorded"))
   local_mocked_bindings(
     level_x_bounds = function(object) c(0.05, 3),
     observed_level_spec = function(object) {
-      if (object$label == "plate") {
+      if (object$label %in% c("plate", "recorded")) {
         list(x = list(c(0.05, 1.5), c(0.15, 2.5)))
       }
     },
     recorded_x_control = function(object) {
-      if (object$label == "plain") 0.1
+      if (object$label == "plain") 0.1 else
+        if (object$label == "recorded") 0.2
     },
     .package = "bayesnec"
   )
   expect_equal(bayesnec:::member_shared_bounds(fits$plate), c(0.15, 1.5))
   expect_equal(bayesnec:::member_shared_bounds(fits$plain), c(0.1, 3))
+  expect_equal(bayesnec:::member_shared_bounds(fits$recorded), c(0.2, 1.5))
 })
 
 test_that("mean_curve censors a crossing before a plate's shared range", {
