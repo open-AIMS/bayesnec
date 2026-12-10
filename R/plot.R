@@ -24,11 +24,12 @@
 #'
 #' # plot model averaged predictions (bayesmanecfit)
 #' plot(manec_example)
-#' # plot the model average and one equation of the set, a panel each
+#' # plot the average of the selected equation
 #' plot(manec_example, model = "nec4param")
-#' # plot every equation of the set without the model average
-#' plot(manec_example, add_ec10 = TRUE, model = manec_example$success_models,
-#'      average = FALSE)
+#' # plot every equation of the set
+#' plot(manec_example, add_ec10 = TRUE, average = FALSE)
+#' # plot the model average followed by every equation
+#' plot(manec_example, average = "add")
 #' }
 NULL
 
@@ -164,19 +165,15 @@ plot.bayesnecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
 #' @order 3
 #'
 #' @param model \code{NULL} (the default), or a \code{\link[base]{character}}
-#' vector naming equations of the model set. Each named equation is plotted in
-#' a panel of its own, which shows the same curve and annotations as
-#' \code{plot()} gives for the \code{\link{bayesnecfit}} that
-#' \code{\link{pull_out}} returns for it. A name that is not an equation of
-#' the set is refused.
-#' @param average A \code{\link[base]{logical}} value indicating if the model
-#' averaged predictions should be plotted. Defaults to \code{TRUE}. Where
-#' \code{model} is also given, the model average takes the first panel and the
-#' named equations follow in the order given. \code{average = FALSE} requires
-#' \code{model}.
+#' vector naming equations, groups or both. Group members absent from the
+#' set are omitted; a directly named absent equation is reported. Selected
+#' equations follow the fitted set's order.
+#' @param average \code{TRUE} (the default) plots the model average of the
+#' selection; \code{FALSE} plots each selected equation; \code{"add"} plots
+#' both, with the average first. A one-equation selection is plotted once.
 #' @param all_models Deprecated, and to be removed in a later release; use
 #' \code{model} and \code{average}. \code{all_models = TRUE} is
-#' \code{model = x$success_models, average = FALSE}, and
+#' \code{model = NULL, average = FALSE}, and
 #' \code{all_models = FALSE} is the default. Supplying it gives a warning, and
 #' supplying it together with \code{model} or \code{average} is an error.
 #'
@@ -211,8 +208,16 @@ plot.bayesmanecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
     new_supplied = !missing(model) || !missing(average)
   )
   legend_pos <- check_position_legend(position_legend)
-  if (is.null(shown$model)) {
-    plot_manec_average(x, ..., CI = CI, add_nec = add_nec,
+  if (!shown$equations && inherits(shown$fit, "bayesnecfit") &&
+      !inherits(shown$fit, "bayesmanecfit")) {
+    return(plot(shown$fit, ..., CI = CI, add_nec = add_nec,
+                position_legend = position_legend, add_ec10 = add_ec10,
+                xform = xform, lxform = lxform, jitter_x = jitter_x,
+                jitter_y = jitter_y, ylab = ylab, xlab = xlab,
+                xticks = xticks))
+  }
+  if (!shown$equations) {
+    plot_manec_average(shown$fit, ..., CI = CI, add_nec = add_nec,
                        legend_pos = legend_pos, add_ec10 = add_ec10,
                        xform = xform, lxform = lxform, jitter_x = jitter_x,
                        jitter_y = jitter_y, ylab = ylab, xlab = xlab,
@@ -225,7 +230,7 @@ plot.bayesmanecfit <- function(x, ..., CI = TRUE, add_nec = TRUE,
     par(mfrow = c(ceiling(n_panels / 2), min(n_panels, 2)),
         mar = c(1.5, 1.5, 1.5, 1.5), oma = c(3, 3, 0, 0))
     if (shown$average) {
-      plot_manec_average(x, ..., CI = CI, add_nec = add_nec,
+      plot_manec_average(shown$fit, ..., CI = CI, add_nec = add_nec,
                          legend_pos = legend_pos, add_ec10 = add_ec10,
                          xform = xform, lxform = lxform, jitter_x = jitter_x,
                          jitter_y = jitter_y, ylab = "", xlab = "",

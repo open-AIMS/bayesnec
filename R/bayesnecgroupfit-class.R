@@ -646,16 +646,34 @@ plot.bayesnecgroupfit <- function(x, ...) {
   # Let through only the first all_models deprecation warning. Each level maps
   # the argument itself, because the levels' equation sets can differ.
   deprecation_seen <- FALSE
+  dots <- list(...)
   once_stale_ne_warning(x, for (i in seq_along(x$levels)) {
-    withCallingHandlers(
-      plot(x$fits[[i]], ...),
-      bayesnec_all_models_deprecated = function(w) {
-        if (deprecation_seen) {
-          invokeRestart("muffleWarning")
+    with_level_error(x$levels[i], with_level_label(x$levels[i],
+      withCallingHandlers(
+        {
+          fit <- x$fits[[i]]
+          level_dots <- dots
+          if (inherits(fit, "bayesnecfit") &&
+              !inherits(fit, "bayesmanecfit") &&
+              any(c("model", "average", "all_models") %in% names(dots))) {
+            resolve_model_average(
+              list(success_models = fit$model), dots[["model"]],
+              if ("average" %in% names(dots)) dots$average else TRUE,
+              dots[["all_models"]],
+              new_supplied = any(c("model", "average") %in% names(dots))
+            )
+            level_dots[c("model", "average", "all_models")] <- NULL
+          }
+          do.call(plot, c(list(fit), level_dots))
+        },
+        bayesnec_all_models_deprecated = function(w) {
+          if (deprecation_seen) {
+            invokeRestart("muffleWarning")
+          }
+          deprecation_seen <<- TRUE
         }
-        deprecation_seen <<- TRUE
-      }
-    )
+      )
+    ))
     title(main = paste0(x$group_var, " = ", x$levels[i]))
   })
   invisible(x)

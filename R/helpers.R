@@ -1083,20 +1083,19 @@ check_no_effect_arg <- function(dots, object) {
 #' Resolve which equations and whether the model average a method shows
 #'
 #' \code{predict()}, \code{plot()} and \code{autoplot()} on a
-#' \code{\link{bayesmanecfit}} take \code{model}, naming equations of the set,
-#' and \code{average}, choosing whether the model average is included. The
+#' \code{\link{bayesmanecfit}} take \code{model}, naming equations or groups,
+#' and \code{average}, choosing which predictions are included. The
 #' deprecated \code{all_models} is mapped onto the two.
 #'
 #' @param x A \code{\link{bayesmanecfit}}.
-#' @param model \code{NULL}, or a character vector of equation names.
-#' @param average A single logical value.
+#' @param model \code{NULL}, or a character vector of equation or group names.
+#' @param average \code{TRUE}, \code{FALSE} or \code{"add"}.
 #' @param all_models \code{NULL}, or the deprecated argument as supplied.
 #' @param new_supplied Whether the calling method was given \code{model} or
 #' \code{average} explicitly.
 #'
-#' @return A list with elements \code{model}, \code{NULL} or a character
-#' vector of equation names in the order given and without duplicates, and
-#' \code{average}, a single logical value.
+#' @return A list with selected equation names in set order, flags for the
+#' average and equations, and the selected fit when an average is requested.
 #'
 #' @importFrom chk chk_flag
 #'
@@ -1120,54 +1119,58 @@ resolve_model_average <- function(x, model, average, all_models = NULL,
       class = c("bayesnec_all_models_deprecated", "warning", "condition"),
       list(message = paste0(
         "`all_models` is deprecated and will be removed in a later ",
-        "release. Use `model` to name the equations to show and ",
-        "`average` to choose whether the model average is shown. ",
-        "`all_models = TRUE` is `model = <fit>$success_models, ",
+        "release. Use `model` to select equations or groups and ",
+        "`average` to choose the average, equations or both. ",
+        "`all_models = TRUE` is `model = NULL, ",
         "average = FALSE`, and `all_models = FALSE` is the default, ",
         "`model = NULL, average = TRUE`."
       ), call = NULL)
     ))
-    # Keep the behaviour all_models had: TRUE shows every equation and no
-    # model average, FALSE the model average alone.
-    if (all_models) {
-      return(list(model = x$success_models, average = FALSE))
-    }
-    return(list(model = NULL, average = TRUE))
+    average <- !all_models
+    model <- NULL
   }
-  chk_flag(average)
+  if (!identical(average, TRUE) && !identical(average, FALSE) &&
+      !identical(average, "add")) {
+    stop("`average` must be TRUE, FALSE or \"add\".", call. = FALSE)
+  }
   if (!is.null(model)) {
     if (!is.character(model) || length(model) == 0 || anyNA(model) ||
         !all(nzchar(model))) {
-      stop("`model` must be NULL or a character vector naming equations of ",
-           "the set.", call. = FALSE)
+      stop("`model` must be NULL or a character vector naming equations or ",
+           "groups.", call. = FALSE)
     }
     model <- unique(model)
-    unknown <- setdiff(model, x$success_models)
-    if (length(unknown) > 0) {
-      groups <- intersect(unknown, names(mod_groups))
-      # `model` names equations, not groups, though pull_out() accepts a group.
-      # Say so, or the refusal reads as though the group were absent.
-      group_note <- if (length(groups) > 0) {
-        paste0(" ", paste0("\"", groups, "\"", collapse = ", "),
-               " names a group of equations (see ?models), not an ",
-               "equation; name the equations themselves.")
-      } else {
-        ""
-      }
-      stop("`model` names ",
-           if (length(unknown) == 1) "an equation" else "equations",
-           " not in this set: ", paste0("\"", unknown, "\"", collapse = ", "),
-           ". The set holds ",
-           paste0("\"", x$success_models, "\"", collapse = ", "), ".",
-           group_note, call. = FALSE)
+    unknown <- setdiff(model, c(mod_groups$all, names(mod_groups)))
+    if (length(unknown)) {
+      stop("Unknown model equation or group: ",
+           paste0("\"", unknown, "\"", collapse = ", "),
+           ". See ?models.", call. = FALSE)
     }
+    absent <- setdiff(setdiff(model, names(mod_groups)), x$success_models)
+    if (length(absent)) {
+      message("Equation(s) not in this set: ",
+              paste0("\"", absent, "\"", collapse = ", "),
+              ". See failed_models() for equations that failed fitting.")
+    }
+    selected <- intersect(x$success_models, expand_model_set(model))
+  } else {
+    selected <- x$success_models
   }
-  if (is.null(model) && !average) {
-    stop("Nothing is selected: `model` is NULL and `average` is FALSE. Name ",
-         "one or more equations in `model`, or set `average = TRUE`.",
-         call. = FALSE)
+  if (!length(selected)) {
+    stop("No selected equation is in this set.", call. = FALSE)
   }
-  list(model = model, average = average)
+  include_average <- !identical(average, FALSE)
+  # A single equation is its own average; drawing it twice adds no information.
+  include_equations <- identical(average, FALSE) ||
+    (identical(average, "add") && length(selected) > 1L)
+  selected_fit <- if (include_average) {
+    if (identical(selected, x$success_models)) x else
+      suppressMessages(pull_out(x, selected))
+  } else {
+    NULL
+  }
+  list(model = selected, average = include_average,
+       equations = include_equations, fit = selected_fit)
 }
 
 #' The stored no-effect posterior of a fit, on the recorded scale

@@ -552,24 +552,16 @@ test_that("all_models = FALSE warns once and draws the model average alone", {
                    "Model averaged predictions")
 })
 
-test_that("model adds a facet per equation after the model average", {
+test_that("a selected average matches pull_out() and add orders facets", {
   skip_on_cran()
   p <- suppressMessages(autoplot(manec_example, model = "nec4param"))
-  m <- facet_models(p)
-  expect_s3_class(m, "factor")
-  expect_identical(levels(m), c("Model averaged predictions", "nec4param"))
-  expect_setequal(as.character(unique(m)), levels(m))
-  # The model-average facet is the plot of the model average alone.
-  avg <- layers_data(p)[[1]]
-  avg <- avg[avg$model == "Model averaged predictions", drawn_columns]
-  alone <- layers_data(suppressMessages(autoplot(manec_example)))[[1]]
-  alone <- alone[, drawn_columns]
-  rownames(avg) <- rownames(alone) <- NULL
-  avg$model <- as.character(avg$model)
-  expect_identical(avg, alone)
+  expect_identical(layers_data(p), layers_data(suppressMessages(
+    autoplot(suppressMessages(pull_out(manec_example, "nec4param")))
+  )))
   # The model average comes first; equation facets follow alphabetically.
   p2 <- suppressMessages(
-    autoplot(manec_example, model = c("nec4param", "ecx4param"))
+    autoplot(manec_example, model = c("nec4param", "ecx4param"),
+             average = "add")
   )
   expect_identical(levels(facet_models(p2)),
                    c("Model averaged predictions", "ecx4param", "nec4param"))
@@ -599,7 +591,7 @@ test_that("multi_facet = FALSE returns a plot per panel, the average first", {
   on.exit(dev.off(), add = TRUE)
   pl <- suppressMessages(
     autoplot(manec_example, model = c("nec4param", "ecx4param"),
-             multi_facet = FALSE, ask = FALSE)
+             average = "add", multi_facet = FALSE, ask = FALSE)
   )
   expect_length(pl, 3)
   expect_identical(
@@ -642,7 +634,7 @@ test_that("plot = FALSE draws nothing and leaves the prompt as it was", {
   # reached devAskNewPage(ask = ask) leaves it off and the change is seen.
   grDevices::devAskNewPage(TRUE)
   off <- count_pages(suppressMessages(
-    autoplot(manec_example, model = "nec4param", multi_facet = FALSE,
+    autoplot(manec_example, average = "add", multi_facet = FALSE,
              plot = FALSE, ask = FALSE)
   ))
   expect_identical(off$pages, 0L)
@@ -652,11 +644,11 @@ test_that("plot = FALSE draws nothing and leaves the prompt as it was", {
   # is set again so that this half does not depend on the half above.
   grDevices::devAskNewPage(TRUE)
   on <- count_pages(suppressMessages(
-    autoplot(manec_example, model = "nec4param", multi_facet = FALSE,
+    autoplot(manec_example, average = "add", multi_facet = FALSE,
              plot = TRUE, ask = FALSE)
   ))
-  expect_length(on$value, 2)
-  expect_identical(on$pages, 2L)
+  expect_length(on$value, 3)
+  expect_identical(on$pages, 3L)
   expect_true(grDevices::devAskNewPage())
   # Drawing changes nothing in what is returned.
   expect_identical(lapply(off$value, layers_data),
@@ -682,18 +674,15 @@ test_that("plot = FALSE opens no device on the deprecated all_models path", {
   )
 })
 
-test_that("autoplot refuses a model outside the set and an empty selection", {
+test_that("autoplot refuses unknown names and invalid arguments", {
   skip_on_cran()
   msg <- tryCatch(autoplot(manec_example, model = c("ecx", "nope")),
                   error = conditionMessage)
-  expect_match(msg, "not in this set: \"ecx\", \"nope\"", fixed = TRUE)
-  # A group name, which pull_out() would accept, is named as such.
-  expect_match(msg, "\"ecx\" names a group of equations", fixed = TRUE)
-  expect_error(autoplot(manec_example, average = FALSE),
-               "Nothing is selected")
+  expect_match(msg, "Unknown model equation or group: \"nope\"", fixed = TRUE)
+  expect_s3_class(autoplot(manec_example, average = FALSE), "ggplot")
   expect_error(autoplot(manec_example, model = character(0)),
                "must be NULL or a character vector")
-  expect_error(autoplot(manec_example, average = NA), "flag")
+  expect_error(autoplot(manec_example, average = NA), "must be TRUE")
   expect_error(autoplot(manec_example, all_models = FALSE, model = NULL),
                "cannot be combined")
 })
@@ -811,11 +800,11 @@ test_that("selected model-set equations draw both marks in either layout", {
   expect_equal(sum(vapply(plot$layers, function(layer) {
     inherits(layer$geom, "GeomVline")
   }, logical(1))), 2L)
-  pages <- quiet_marks(autoplot(manec_example, model = model, nec = FALSE,
+  pages <- quiet_marks(autoplot(manec_example, average = "add", nec = FALSE,
                                 ecx = TRUE, nsec = TRUE, ecx_val = 10,
                                 type = "absolute", resolution = 50,
                                 multi_facet = FALSE, plot = FALSE))
-  expect_length(pages, 2)
+  expect_length(pages, 3)
   expect_true(all(vapply(pages, inherits, logical(1), "ggplot")))
 })
 
@@ -975,15 +964,16 @@ test_that("point_alpha reaches every panel of a model set", {
   expect_true(all(observation_alpha(avg) == 0.3))
   faceted <- suppressMessages(autoplot(
     manec_example, nec = FALSE, model = c("nec4param", "ecx4param"),
+    average = "add",
     point_alpha = 0.3
   ))
   n_obs <- nrow(manec_example$mod_fits[[1]]$fit$data)
   expect_equal(observation_alpha(faceted), rep(0.3, 3 * n_obs))
   pages <- suppressMessages(autoplot(
-    manec_example, nec = FALSE, model = "nec4param", multi_facet = FALSE,
+    manec_example, nec = FALSE, average = "add", multi_facet = FALSE,
     plot = FALSE, point_alpha = 0.3
   ))
-  expect_length(pages, 2)
+  expect_length(pages, 3)
   for (page in pages) {
     expect_equal(observation_alpha(page), rep(0.3, n_obs))
   }
@@ -1437,7 +1427,7 @@ test_that("xlab and ylab label every class autoplot() draws", {
   expect_equal(labels_of(q(autoplot(manec_example, model = "nec4param",
                                     xlab = "Dose", ylab = "Length"))),
                supplied)
-  pages <- q(autoplot(manec_example, model = "nec4param",
+  pages <- q(autoplot(manec_example, average = "add",
                       multi_facet = FALSE, plot = FALSE, xlab = "Dose",
                       ylab = "Length"))
   for (page in pages) expect_equal(labels_of(page), supplied)
@@ -1531,11 +1521,11 @@ test_that("a two-block model set titles each equation as pull_out() does", {
   }, character(1))
   expect_equal(unname(pulled), paste(models, "/ ecxll3"))
   by_name <- unname(pulled[sort(models)])
-  p <- q(autoplot(set, model = models))
+  p <- q(autoplot(set, model = models, average = "add"))
   expect_equal(panel_titles(p), c("Model averaged predictions", by_name))
   p <- q(autoplot(set, model = models, average = FALSE))
   expect_equal(panel_titles(p), by_name)
-  pages <- q(autoplot(set, model = models, multi_facet = FALSE,
+  pages <- q(autoplot(set, model = models, average = "add", multi_facet = FALSE,
                       plot = FALSE))
   expect_equal(vapply(pages, panel_titles, character(1)),
                c("Model averaged predictions", unname(pulled)))

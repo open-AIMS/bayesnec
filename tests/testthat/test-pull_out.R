@@ -2,7 +2,7 @@ test_that("fails without model argument", {
   expect_error(pull_out(manec_example))
 })
 
-test_that("rejects wrong model names/structure, returns original", {
+test_that("reports absent equations and accepts several selections", {
   msg <- "non-existent in current set of models"
   pull_out(manec_example, model = "wrong") |>
     expect_equal(manec_example) |>
@@ -10,8 +10,20 @@ test_that("rejects wrong model names/structure, returns original", {
   pull_out(manec_example, model = NA) |>
     expect_equal(manec_example) |>
     expect_message(msg)
-  pull_out(manec_example, model = c("nec4param", "ecx4param")) |>
-    expect_error()
+  selected <- suppressMessages(pull_out(
+    manec_example, model = c("ecx", "nec4param")
+  ))
+  expect_s3_class(selected, "bayesmanecfit")
+  expect_identical(selected$success_models, manec_example$success_models)
+  expect_message(pull_out(manec_example, c("nec4param", "ecxlin")),
+                 "ecxlin non-existent in current set")
+  group_messages <- character()
+  withCallingHandlers(pull_out(manec_example, "nec"), message = function(m) {
+    group_messages <<- c(group_messages, conditionMessage(m))
+    invokeRestart("muffleMessage")
+  })
+  expect_false(any(grepl("non-existent in current set", group_messages,
+                         fixed = TRUE)))
 })
 
 test_that("pull_out() computes the estimates with the arguments the set records", {
