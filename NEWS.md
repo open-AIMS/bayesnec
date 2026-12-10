@@ -239,7 +239,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   transformation, such as `crf(log(x + 1))`, to the estimate correctly (#196).
 
 - `c()` and `+` recompute the LOO and WAIC criteria of every equation, so
-  the weights of a combined set come from the same settings (#522).
+  the weights of a combined set come from the same settings. In 2.1.3.1,
+  stored criteria scored under different settings could be combined, so
+  model weights could be based on incomparable scores (#522).
 
 - `c()`, `+` and `update()` weight a model set by pseudo-BMA, as `bnec()`
   does; 2.1.3.1 used stacking (#320).
@@ -253,21 +255,18 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   one row for each kept draw of the equation with the most weight, with a
   warning.
 
-- `summary(ecx = TRUE)` reads each ECx over the fit's prediction range and
-  passes `x_range`, `resolution` and `xform` to `ecx()` (#395, #439).
+- `summary(ecx = TRUE)` reads each ECx over the `x_range` given to `bnec()`.
+  In 2.1.3.1 its ECx rows ignored that range and used the data range instead
+  (#395, #439).
 
 - `dispersion()` uses the link the model was fitted with rather than the
   family's default link, so its value changes for a `poisson` or binomial fit
   on the identity link (#247).
 
-- `dispersion()` returns a value where a fitted variance is zero, and leaves
-  the session's random number stream unchanged (#298, #337).
-
-- `plot()` and `autoplot()` annotate the same EC10, measured on a gaussian
-  fit with the span selected by `type = "range"`, and label it `EC10`.
-  2.1.3.1 annotated a relative ECx in `plot()` and an absolute one in
-  `autoplot()`. The check in `ecx()` did not refuse a gaussian equation
-  without `bot`; `autoplot()` labelled its value `EC[10]`.
+- With `newdata`, `update(force_fit = TRUE)` applies the boundary changes
+  used when the family was fitted. In 2.1.3.1 it passed the unadjusted data
+  to `brms`; for example, it did not shift a zero predictor for a Gamma fit,
+  so the refitted model could change (#274, #435).
 
 - Model-averaged estimates and predictions are drawn once when a model set is
   built and recorded in `w_draw_index`, so `fitted()`, `posterior_epred()`,
@@ -283,7 +282,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `bnec()` drops a parameter an equation lacks from every `(par | group)` term
   that names it. In 2.1.3.1 only the first matching term was changed, so a
   later term could prevent an equation from contributing to a model set
-  (#466, #470).
+  (#466).
 
 - A named list passed as `priors` to `amend()` is applied to each equation
   added. In 2.1.3.1 later equations received the first equation's prior or
@@ -316,11 +315,6 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `dispersion(summary = TRUE)` returns a fourth element, `P(>1)`, the
   posterior probability of over-dispersion (#262).
-
-- The `"toxicity_estimate"` attribute of a `nec()` result is `"nec"` where
-  every draw is a sampled NEC, `"nsec"` where every draw is an NSEC, and
-  `"n(s)ec"` where a model set or a hurdle fit combines the two. 2.1.3.1 set
-  it to `"nec"` whatever the equation (#570).
 
 ### Newly refused input
 
@@ -370,8 +364,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 ### Dependencies
 
-- bayesnec no longer imports evaluate. extraDistr is suggested, because brms
-  needs it to evaluate a `beta_binomial` likelihood (#249, #578).
+- bayesnec no longer imports evaluate (#249, #578).
 
 ## Estimates
 
@@ -689,6 +682,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `dispersion_P_over_1`, which the weights table of `summary()` shows where
   the test applies (#262).
 
+- `dispersion()` returns a value where a fitted variance is zero, a case
+  introduced by the corrected fitted-link calculation (#247, #298).
+
 ## Families, formulas and equations
 
 - `bnec()` accepts a `rate()` term for `poisson` and `negbinomial` responses.
@@ -707,6 +703,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `check_formula()` accepts a fitted object and checks its stored formulas
   against the fitting data or a supplied data frame (#614).
 
+- `bnec(family = "beta")` accepts the lower-case family name; 2.1.3.1
+  documented `"Beta"` (#256).
+
+- `crf()` accepts a predictor wrapped in `I()` (#479).
+
 - `bayesnecformula()` and `bnf()` gain `env`, the environment in which a
   formula given as a string is resolved (#319). `models()` gains `max_pars`,
   the largest number of curve parameters an equation may have (#301).
@@ -714,6 +715,13 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `disp()` term need.
 
 ## Plots and predictions
+
+- `plot()` and `autoplot()` annotate the same EC10 on a gaussian fit, using
+  the span selected by `type = "range"`. In 2.1.3.1 `plot()` annotated a
+  relative EC10 and `autoplot()` an absolute one. The absolute calculation
+  returned a value for an equation without `bot`
+  ([#281](https://github.com/open-AIMS/bayesnec/pull/281),
+  [#626](https://github.com/open-AIMS/bayesnec/pull/626)).
 
 - `predict()`, `plot()` and `autoplot()` on a model set gain `model`, which
   selects equations, groups or both, and `average`: `TRUE` returns or draws
@@ -742,6 +750,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `autoplot()` gains `point_alpha`, the opacity of the observation points,
   and every `autoplot()` method takes `xlab` and `ylab` (#533, #565).
 
+- `summary(ecx = TRUE)` accepts `x_range`, `resolution` and `xform` for its
+  ECx rows (#439).
+
 ## Fitting and records
 
 - `bnec()` and `amend()` fit the equations of a model set in parallel under
@@ -756,6 +767,13 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `amend()` has a method for `bayesnecfit`. Adding an equation returns a model
   set (#176).
+
+- `amend()` uses the set's backend, algorithm and `save_pars` when fitting an
+  added equation (#489).
+
+- `c()` and `+` combine equations with different numbers of posterior draws. The
+  model average contains as many draws as the equation with the fewest
+  (#548, #583).
 
 - `pull_best()` returns the equation of a model set with the most model weight
   as a `bayesnecfit` (#324).
@@ -788,9 +806,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   default allowed starting values outside the response bounds, so `Beta`,
   `binomial` and `bernoulli` fits could fail to initialise (#245).
 
-- A model set no longer records an equation as failed after sampling merely
-  because its only group-level term was dropped. In 2.1.3.1 the later
-  model-frame check could not find the grouping variable in the fitted data
+- `bnec()` no longer stops after sampling a model set when an equation has
+  lost its only group-level term. In 2.1.3.1 it rebuilt a model frame from
+  the fitted data, could not find the grouping variable, and returned no fit
   (#470).
 
 - `rhat()` no longer includes independent `prior_*` draws in its convergence
@@ -798,7 +816,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `check_formula()` checks every grouping variable in `(par | group)` terms.
   In 2.1.3.1 a missing variable after the first term reached `brms` without
-  this check (#466, #470).
+  this check (#466).
 
 - `models()` accepts `"decline"` and `"hormesis"`, which 2.1.3.1 failed to
   return, and applies the same family exclusions as `bnec()` when given a
@@ -817,11 +835,29 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `plot = NA` returns the draws, as documented (#84, #244, #302).
 
 - `sample_priors()` draws a bounded prior from the truncated distribution
-  instead of resampling the draws inside the bounds with replacement.
+  instead of resampling the draws inside the bounds with replacement. In
+  2.1.3.1 resampling failed when one or no draw fell inside the bounds.
 
 - `set.seed()` before `bnec()` makes the fit repeatable. In 2.1.3.1 the
   initial-value search called `set.seed(NULL)`, resetting the random stream
   (#310).
+
+- `dispersion()` leaves the session's random number stream unchanged. In
+  2.1.3.1 it reset that stream before drawing posterior predictions for a
+  `poisson` or binomial fit (#337).
+
+- `autoplot()` labels its EC10 annotation `EC10`. In 2.1.3.1 it printed the
+  brackets in `EC[10]`
+  ([#281](https://github.com/open-AIMS/bayesnec/pull/281),
+  [#626](https://github.com/open-AIMS/bayesnec/pull/626)).
+
+- The `"toxicity_estimate"` attribute of a `nec()` result distinguishes NEC,
+  NSEC and N(S)EC draws. In 2.1.3.1 it said `"nec"` even for NSEC draws,
+  contradicting the accompanying message (#570).
+
+- extraDistr is suggested so that LOO can evaluate a `beta_binomial` fit.
+  Without it, LOO for the model fitted in the 2.1.3.1 `example1` vignette
+  stopped on a clean install ([#224](https://github.com/open-AIMS/bayesnec/pull/224)).
 
 - `bnec()` clamps a `bernoulli`, `binomial`, `beta_binomial` or `Beta`
   response of exactly 0 or 1 inside the unit interval when it searches for
@@ -834,8 +870,6 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `bnec()` fits an integer response with negative values as gaussian without a
   `family` argument. 2.1.3.1 did not choose a family for it (#272).
 
-- `bnec(family = "beta")` fits a Beta model, where 2.1.3.1 did not (#256).
-
 - `bnec()` refuses a `binomial` or `beta_binomial` formula without `trials()`
   once, naming the missing term (#442), and refuses a column name that is not
   syntactic, giving its `make.names()` form (#398).
@@ -846,24 +880,22 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `crf(sqrt(log(x) + 1))` is read as written; 2.1.3.1 split its expression at
   the addition and failed to parse it (#479).
 
-- A predictor wrapped in `I()` compiles (#479).
-
-- `update()` keeps the fitted family when given new data (#435).
+- `update()` keeps the fitted family when given new data. In 2.1.3.1 it
+  inferred a family from the new response and compared it with the stored
+  family; a Gamma fit was refused because the tags differed (`"Gamma"` and
+  `"gamma"`) (#435).
 
 - `update()` treats a family equal to the fitted one as unchanged, where
-  2.1.3.1 asked for `force_fit = TRUE`. It fits the boundary-corrected
-  response it checked, and on a model set with one equation left returns a
+  2.1.3.1 asked for `force_fit = TRUE`. It also accepts boundary-corrected
+  new data and, on a model set with one equation left, returns a
   `bayesnecfit` (#256, #274, #288).
 
 - `amend(add = )` works on a `Gamma` fit, excluding the equations `Gamma`
   cannot fit on the identity link (#436).
 
-- `amend()` samples an added equation with the set's backend, algorithm and
-  `save_pars` (#489).
-
-- `c()` combines equations with different numbers of posterior draws, where
-  2.1.3.1 stopped with "subscript out of bounds". The model average contains
-  as many draws as the equation with the fewest (#548, #583).
+- `c()` and `+` accept equations with different numbers of posterior draws. In
+  2.1.3.1 the combination stopped with an error, although `?c.bnecfit` gave
+  no restriction on draw counts (#548, #583).
 
 - `compare_estimates()` and `compare_posterior()` return the names of the fits
   unchanged in `posterior_data`. 2.1.3.1 turned a name such as `"2018"` into
