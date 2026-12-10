@@ -52,7 +52,7 @@ is_bayesnechurdlefit <- function(x) {
 #'
 #' The control is the prediction at the control concentration,
 #' not the first column of the grid, so that \code{x_range} does not change
-#' the reference. It is computed here so that the control and the curve are
+#' the control. It is computed here so that the control and the curve are
 #' truncated to the same draws.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{x}, \code{growth},

@@ -83,11 +83,14 @@
 #' @param ... Additional arguments passed to methods. A method refuses any
 #' argument it does not use.
 #'
-#' @details \bold{Every ECx is measured from the control.} The control is the
-#' predicted mean at the control concentration, taken per posterior draw: the
-#' \code{x_control} stated in \code{\link{bnec}}, or else the lowest
-#' concentration in the supplied predictor. \code{type} names what the
-#' percentage is measured \emph{towards}:
+#' @details The control is the predicted mean at the control concentration,
+#' taken per posterior draw: the \code{x_control} stated in
+#' \code{\link{bnec}}, or else the lowest concentration in the supplied
+#' predictor. The span is the response difference of which \code{ecx_val}
+#' is a percentage, chosen by \code{type}. The reference is the response
+#' level the curve must reach: the control minus that percentage of the span.
+#' Under \code{type = "direct"}, \code{ecx_val} is itself the reference.
+#' The spans for the percentage types are:
 #'
 #' \itemize{
 #'   \item \code{"absolute"} (the default) --- control to 0.
@@ -108,16 +111,16 @@
 #' }
 #'
 #' Measuring from the control rather than from the maximum of the predicted
-#' curve is what makes an ECx well defined for a hormesis equation: the target
+#' curve is what makes an ECx well defined for a hormesis equation: the reference
 #' response lies below the control, the rising limb lies above it, so the
-#' curve crosses the target exactly once.
+#' curve crosses the reference exactly once.
 #'
 #' \code{"absolute"} measures towards 0 even for a family whose support is
 #' unbounded below. This follows OECD TG 201, whose percent inhibition
 #' rearranges to the same reference and which permits a value above 100 per
 #' cent rather than truncating it, so \code{ecx_val} is not capped at 100.
 #'
-#' Where the curve does not reach the target anywhere in the predictor range
+#' Where the curve does not reach the reference anywhere in the predictor range
 #' the ECx is not identified. With \code{posterior = TRUE} the draw is
 #' \code{Inf}, and a warning reports how many draws were affected.
 #'
@@ -183,19 +186,19 @@
 #' \code{"censored"} attribute records the bounds and affected draws.
 #'
 #' @section Capping and dropping:
-#' A draw whose curve does not reach the target anywhere in the prediction
+#' A draw whose curve does not reach the reference anywhere in the prediction
 #' range has no such concentration in that range, and may have none at any
 #' concentration. It is not capped at the top of the range, which would assert
 #' that its estimate equals that value; it is recorded as lying beyond it. The
 #' summary is then censored: the draw keeps its rank and is given no value, so
 #' a reported quantile that falls among such draws is the end of the prediction
-#' range rather than a quantile of the draws that did reach the target.
+#' range rather than a quantile of the draws that did reach the reference.
 #' With \code{posterior = TRUE}, censored draws are returned as \code{Inf}
 #' or \code{-Inf}, so \code{sort()} and \code{quantile()} retain their
 #' positions. Attribute \code{"censored"} records their bounds and ends.
 #' Attribute \code{"censored_summary"} marks which entries those are, and
 #' states how many draws lie beyond each end and where the ends are. A draw
-#' whose curve had already passed the target where the range begins is recorded
+#' whose curve had already passed the reference at the range start is recorded
 #' at the other end and reported the same way.
 #'
 #' Which quantile estimator is used depends on whether anything is censored.
@@ -210,13 +213,13 @@
 #' the draw does have a value and the operation is right-censoring in the
 #' ordinary sense.
 #'
-#' A draw whose curve declines away from the target everywhere --- \code{type =
+#' A draw whose curve declines away from the reference everywhere --- \code{type =
 #' "direct"} with a response value the curve never attains, and an absolute
-#' target above a control that is itself negative --- has no such concentration
+#' reference above a control that is itself negative --- has no such concentration
 #' at any value of the predictor, not merely none within the range. It is
 #' reported as at or beyond the top of the range, as is every draw the search
 #' did not identify. The censored fraction beside the estimate distinguishes
-#' the two: where it is the whole posterior, no draw reached the target.
+#' the two: where it is the whole posterior, no draw reached the reference.
 #'
 #' @examples
 #' \donttest{
@@ -297,8 +300,8 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
       ))
     }
   }
-  # Allow ecx_val > 100: with a positive control, "absolute" then targets a
-  # negative response, as OECD TG 201 permits. An unreached target gives NA
+  # Allow ecx_val > 100: with a positive control, "absolute" then sets a
+  # negative reference, as OECD TG 201 permits. An unreached reference gives NA
   # for that draw, with the warning below.
   if (type != "direct" && ecx_val <= 0) {
     stop("Supplied ecx_val is not in the required range. ",
@@ -367,7 +370,7 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
   attr(ecx_out, "censored") <- cens
   if (sum(above) > 0) {
     warning("The ", object$model, " curve does not reach the ", type,
-            " ECx", ecx_val, " target anywhere in the predictor range for ",
+            " ECx", ecx_val, " reference anywhere in the predictor range for ",
             sum(above), " of ", length(ecx_out), " draws. The estimate is ",
             "censored at ", signif(censored_end(cens, "above"), 3),
             ": those draws keep their rank in the summary and are given no ",
@@ -375,7 +378,7 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
   }
   if (sum(below) > 0) {
     warning("The ", object$model, " curve has already reached the ", type,
-            " ECx", ecx_val, " target where the predictor range begins, for ",
+            " ECx", ecx_val, " reference where the predictor range begins, for ",
             sum(below), " of ", length(ecx_out), " draws. The estimate is ",
             "censored at ", signif(censored_end(cens, "below"), 3), ".",
             call. = FALSE)
@@ -912,10 +915,10 @@ manec_asymptote <- function(object) {
   }))
 }
 
-#' The x value at which each draw reaches its ECx target
+#' The x value at which each draw reaches its ECx reference
 #'
-#' The reference for every type is the control, this draw's predicted mean at
-#' the control concentration.
+#' Each draw's reference is computed from its control and the span chosen by
+#' \code{type}, or taken directly from \code{ecx_val} under \code{"direct"}.
 #'
 #' @param p_samples A draws by grid \code{\link[base]{matrix}} of predicted
 #' means.
@@ -929,7 +932,7 @@ manec_asymptote <- function(object) {
 #' \code{crossing_in_segments()} searches them as the unextended grid.
 #'
 #' @return A \code{\link[base]{numeric}} vector, one value per draw, with a
-#' \code{below_range} attribute marking the draws already past the target
+#' \code{below_range} attribute marking the draws already past the reference
 #' where the grid begins.
 #' @noRd
 ecx_from_posterior <- function(p_samples, x_vec, ecx_val, type, control,
@@ -940,12 +943,12 @@ ecx_from_posterior <- function(p_samples, x_vec, ecx_val, type, control,
   asymptote <- rep_len(asymptote, n_draws)
   # Record which end of the range an NA comes from, as nsec_from_posterior()
   # does: the two ends are opposite statements about the estimate. A curve can
-  # already be below the target where the grid begins when x_range starts above
+  # already be below the reference where the grid begins when x_range starts above
   # the control concentration, where the control is read.
   below_range <- logical(n_draws)
   out <- vapply(seq_len(n_draws), function(i) {
     y <- p_samples[i, ]
-    target <- switch(
+    reference <- switch(
       type,
       absolute = control[i] * (1 - ecx_val / 100),
       relative = control[i] - (control[i] - asymptote[i]) * (ecx_val / 100),
@@ -953,12 +956,12 @@ ecx_from_posterior <- function(p_samples, x_vec, ecx_val, type, control,
         (control[i] - min(y[original], na.rm = TRUE)) * (ecx_val / 100),
       direct = ecx_val
     )
-    val <- crossing_in_segments(y, target, x_vec, original)
+    val <- crossing_in_segments(y, reference, x_vec, original)
     # With no crossing, mark a draw below range only if its first grid response
-    # is at or below a target below the control. Classify every other missing
+    # is at or below a reference below the control. Classify every other missing
     # crossing at the upper end, whether outside the grid or absent altogether.
-    if (is.na(val) && !is.na(y[1]) && !is.na(target) && y[1] <= target &&
-        target < control[i]) {
+    if (is.na(val) && !is.na(y[1]) && !is.na(reference) && y[1] <= reference &&
+        reference < control[i]) {
       below_range[i] <<- TRUE
     }
     val
@@ -967,7 +970,7 @@ ecx_from_posterior <- function(p_samples, x_vec, ecx_val, type, control,
   out
 }
 
-#' The first crossing of an ECx target on a grid that may be extended
+#' The first crossing of an ECx reference on a grid that may be extended
 #'
 #' \code{crossing_x()} finds a root numerically over the whole grid it is
 #' given, so its result depends slightly on the grid's length. The original
@@ -976,29 +979,29 @@ ecx_from_posterior <- function(p_samples, x_vec, ecx_val, type, control,
 #' without the extension.
 #'
 #' @param y One predicted curve.
-#' @param target The response the curve is to reach.
+#' @param reference The response the curve is to reach.
 #' @param x_vec The grid \code{y} is predicted at.
 #' @param original A \code{\link[base]{logical}} vector marking the columns of
 #' the unextended grid.
 #'
-#' @return The crossing, or \code{NA} where the curve has reached the target
+#' @return The crossing, or \code{NA} where the curve has reached the reference
 #' at the start of the grid or does not reach it.
 #' @noRd
-crossing_in_segments <- function(y, target, x_vec, original) {
+crossing_in_segments <- function(y, reference, x_vec, original) {
   n <- length(y)
   first <- min(which(original))
   last <- max(which(original))
   if (first == 1L && last == n) {
-    return(crossing_x(y, target, x_vec))
+    return(crossing_x(y, reference, x_vec))
   }
   for (s in list(seq_len(first), first:last, last:n)) {
     if (length(s) < 2L) next
-    # A segment already at or below the target where it starts has no crossing
+    # A segment already at or below the reference where it starts has no crossing
     # of its own, and the search stops, as crossing_x() stops at the start.
-    if (!is.na(y[s[1]]) && !is.na(target) && y[s[1]] <= target) {
+    if (!is.na(y[s[1]]) && !is.na(reference) && y[s[1]] <= reference) {
       return(NA_real_)
     }
-    val <- crossing_x(y[s], target, x_vec[s])
+    val <- crossing_x(y[s], reference, x_vec[s])
     if (!is.na(val)) return(val)
   }
   NA_real_

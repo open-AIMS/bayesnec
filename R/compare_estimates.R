@@ -54,7 +54,7 @@
 #' prediction range is treated as the estimator reports it: it is given no
 #' value, and it is known only to lie at or beyond the end of the range. This
 #' applies to every comparison type. An ECx or NSEC draw whose curve does not
-#' reach the target is such a draw, and so is a threshold equation's
+#' reach the reference is such a draw, and so is a threshold equation's
 #' \code{nec} draw above the prediction range, which is sampled and has a
 #' number but is reported by \code{\link{nec}} as a bound. In
 #' \code{posterior_list} and \code{posterior_data} such a draw is \code{Inf}
@@ -214,7 +214,7 @@ compare_estimates <- function(x, comparison = "n(s)ec", ecx_val = 10,
   compare_estimate_draws(posterior_list, r_posterior_list)
 }
 
-#' Resolve the control reference shared by compared fits
+#' Resolve the control posterior quantile shared by compared fits
 #' @param objects Fits whose NSEC estimates are compared.
 #' @param sig_val The value supplied by the caller, or \code{NULL}.
 #' @return The supplied or recorded value, or the fitting default.

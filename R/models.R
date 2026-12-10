@@ -26,7 +26,7 @@
 #' \code{top + 0 * atan(x)} so that the fitted object keeps the predictor. The
 #' second term is exactly zero for every predictor value, an infinite one
 #' included. It has no step and no "nec" parameter, so its no-effect estimate
-#' is an NSEC. The curve of no draw reaches an ECx target, so every ECx it
+#' is an NSEC. The curve of no draw reaches an ECx reference, so every ECx it
 #' gives is reported as censored above the upper end of the prediction range,
 #' and so is its NSEC in every draw whose level is above the reference. It
 #' belongs to the "all", "ecx" and "decline" groups and to no other, so the

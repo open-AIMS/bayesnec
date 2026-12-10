@@ -924,7 +924,7 @@ observed_grid_posterior <- function(fit, formula, newdata, spec,
 #' @param object A single fit, model set, or joint level.
 #' @param x_vec A common prediction grid.
 #' @param x_control A number or \code{"own"}.
-#' @param type ECx reference type, for the asymptote.
+#' @param type ECx span type, for the asymptote.
 #' @param dpar Optional hurdle block.
 #' @return A curve matrix, control vector and asymptote vector.
 #' @noRd
