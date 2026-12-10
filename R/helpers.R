@@ -566,9 +566,8 @@ censored_end <- function(cens, end = c("above", "below")) {
 #' Combine per-component censoring records into one, in draw order
 #'
 #' Concatenating in draw order weights the censored fraction by each
-#' component's share of the draws. The bounds reported are those true of every
-#' component, the smallest upper and the largest lower bound. They differ only
-#' in a set assembled by hand from separately built fits.
+#' component's share of the draws. The shared range takes the smallest upper
+#' and largest lower bound, including records with no censored draw.
 #'
 #' @param parts A \code{\link[base]{list}} of records, one per component, each
 #' already subset to the draws that component contributes, with \code{NULL}

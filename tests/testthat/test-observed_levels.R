@@ -399,6 +399,7 @@ test_that("mean_curve censors a crossing before a plate's shared range", {
     fits, c(1, 1), "nsec", list(resolution = 30, posterior = TRUE)
   )
   expect_equal(attr(out, "censored")$lower, 0.15)
+  expect_equal(attr(out, "censored")$upper, 2.5)
   expect_identical(as.numeric(out[2]), -Inf)
   expect_true(attr(out, "censored")$below[2])
   expect_message(
