@@ -198,17 +198,7 @@ ecx(fit_nec, ecx_val = 50, type = "range")     # control to the lowest point
 ecx(fit_nec, ecx_val = 50, type = "relative")  # control to bot, with a warning
 ```
 
-Each version’s EC50 in <a href="#fig-t1-type" class="quarto-xref">Figure 6</a> comes from its own fit, so the two versions also computed the EC50 of one posterior, the v3 `fit_nec`, on a grid of 1,000 concentrations, and we took the difference of each draw from the v2 `"relative"` EC50 of the same draw.
-
-<div id="fig-t1-type-same">
-
-<img src="v3-fig-t1-type-same-1.png" alt="Two histograms on a shared axis. The differences for v3 range lie within the shaded band around zero; those for v3 relative lie about ten grid spacings above zero." />
-
-<p class="caption">**Figure 7.** Difference of each draw’s EC50 under v3 `"range"` (top) and v3 `"relative"` (bottom) from its EC50 under v2 `"relative"`, all computed from the 8,000 draws of the v3 `fit_nec` with `resolution = 1000`, in units of the grid spacing. The shaded band spans half a grid spacing on either side of zero.</p>
-
-</div>
-
-On the same draws, the v3 `"range"` EC50 differs from the v2 `"relative"` EC50 by no more than 0.0016 (<a href="#fig-t1-type-same" class="quarto-xref">Figure 7</a>), within half the grid spacing of 0.0032, which is the change that interpolation is expected to make ([The search grid of an inline transformation](#t1-grid)). The new `"relative"` EC50 differs by up to 0.0603, or 19 grid spacings.
+Each version’s EC50 in <a href="#fig-t1-type" class="quarto-xref">Figure 6</a> comes from its own fit. When both versions computed the EC50 from the same 8,000 draws of the v3 `fit_nec`, on a grid of 1,000 concentrations, the v3 `"range"` EC50 differed from the v2 `"relative"` EC50 of the same draw by at most 0.0016, half the grid spacing of 0.0032.
 
 ## Censored estimates {#t1-censor}
 
@@ -218,11 +208,11 @@ Version 2 placed a posterior draw whose curve did not fall to the target within 
 
 <img src="v3-fig-t1-censor-1.png" alt="Two histograms of EC50 draws. The v2 histogram has a tall spike at the dashed line; the v3 histogram shows only the draws below it." />
 
-<p class="caption">**Figure 8.** EC50 draws of the v3 `fit_nec` with the prediction range ending at the dashed line, computed by the `ecx()` of v2 (blue) and v3 (orange). The label counts the draws that do not reach the target: v2 returned them at the end of the range, where they are drawn, and v3 returns them as `Inf`, which is not drawn.</p>
+<p class="caption">**Figure 7.** EC50 draws of the v3 `fit_nec` with the prediction range ending at the dashed line, computed by the `ecx()` of v2 (blue) and v3 (orange). The label counts the draws that do not reach the target: v2 returned them at the end of the range, where they are drawn, and v3 returns them as `Inf`, which is not drawn.</p>
 
 </div>
 
-Version 2 placed 2,019 of the 8,000 draws at 1.95, and v3 censored 1,911 (<a href="#fig-t1-censor" class="quarto-xref">Figure 8</a>). The v2 count is the larger because it also returned the end of the range for a draw whose curve crosses the target within half a grid step of it. In v3 a censored draw keeps its rank, so `quantile()` and `median()` are correct wherever they fall among the identified draws. A quantile that falls among the censored draws is reported as the end of the range, with a `>=` bound in `attr(, "censored_summary")`. A statistic that uses the value of every draw, such as the mean, is infinite, so code that computes one should read the `censored` attribute. [Comparing toxicity estimates across herbicides](example4.html#comparing-toxicity-estimates-across-herbicides) summarises draws together with their censoring records.
+Version 2 placed 2,019 of the 8,000 draws at 1.95, and v3 censored 1,911 (<a href="#fig-t1-censor" class="quarto-xref">Figure 7</a>). The v2 count is the larger because it also returned the end of the range for a draw whose curve crosses the target within half a grid step of it. In v3 a censored draw keeps its rank, so `quantile()` and `median()` are correct wherever they fall among the identified draws. A quantile that falls among the censored draws is reported as the end of the range, with a `>=` bound in `attr(, "censored_summary")`. A statistic that uses the value of every draw, such as the mean, is infinite, so code that computes one should read the `censored` attribute. [Comparing toxicity estimates across herbicides](example4.html#comparing-toxicity-estimates-across-herbicides) summarises draws together with their censoring records.
 
 ``` r
 # v2 and v3, on the v3 fit_nec
@@ -239,11 +229,11 @@ The NSEC reference is fixed, so the curve of a draw can start at or below it, or
 
 <img src="v3-fig-t1-nsec-censor-1.png" alt="Three panels of stacked horizontal bars, one bar per version. Draws whose control is at or below the reference are at the control in both versions; draws whose curve crosses the reference are almost all at the crossing; draws whose curve stays above the reference are mostly at the control or at 1.55 in v2 and all Inf in v3." />
 
-<p class="caption">**Figure 9.** Where each version placed the NSEC draws of the v3 `fit_nec`, computed by its `nsec()` with the prediction range ending at 1.55, by the predicted curve of the draw (panels) and version (rows). The reference is the 1% quantile of the posterior control. A segment of 250 draws or more is labelled with its number of draws, out of 8,000.</p>
+<p class="caption">**Figure 8.** Where each version placed the NSEC draws of the v3 `fit_nec`, computed by its `nsec()` with the prediction range ending at 1.55, by the predicted curve of the draw (panels) and version (rows). The reference is the 1% quantile of the posterior control. A segment of 250 draws or more is labelled with its number of draws, out of 8,000.</p>
 
 </div>
 
-Both versions returned the control concentration for the 80 draws whose control is already at or below the reference (<a href="#fig-t1-nsec-censor" class="quarto-xref">Figure 9</a>). Of the 4,984 draws whose curve crosses the reference, v2 returned 4,970 within 0.0008 of the v3 crossing, and 14 at the control concentration, because the flat part of the curve before its decline was nearer the reference than any grid point near the crossing. The 2,936 draws whose curve stays above the reference up to 1.55 have no crossing in the range. Version 2 returned the control concentration for 1,712 of them, which states an effect at the lowest concentration where the curve shows none, and v3 censors all of them above 1.55. The NSEC (median and 95% credible interval) was 1.535 (0.032–1.550) under v2 and 1.545 (1.504–\>=1.550) under v3, where `>=` marks a quantile that falls among the censored draws.
+Both versions returned the control concentration for the 80 draws whose control is already at or below the reference (<a href="#fig-t1-nsec-censor" class="quarto-xref">Figure 8</a>). Of the 4,984 draws whose curve crosses the reference, v2 returned 4,970 within 0.0008 of the v3 crossing, and 14 at the control concentration, because the flat part of the curve before its decline was nearer the reference than any grid point near the crossing. The 2,936 draws whose curve stays above the reference up to 1.55 have no crossing in the range. Version 2 returned the control concentration for 1,712 of them, which states an effect at the lowest concentration where the curve shows none, and v3 censors all of them above 1.55. The NSEC (median and 95% credible interval) was 1.535 (0.032–1.550) under v2 and 1.545 (1.504–\>=1.550) under v3, where `>=` marks a quantile that falls among the censored draws.
 
 ## The percent effect at the NSEC and at a stated concentration {#t1-epx}
 
@@ -253,11 +243,11 @@ For each draw, `nsec()` attaches `ecnsec_relativeP`, the percent effect of the d
 
 <img src="v3-fig-t1-ecnsec-1.png" alt="Four rows of intervals: the nsec() attribute under each version, which are close, the v3 ecnsec() result, which equals the v3 attribute, and the v3 epx() reading at the median NSEC, whose interval is wider and starts at zero." />
 
-<p class="caption">**Figure 10.** Percent effect at the NSEC of `fit_nec` under v2 (blue) and v3 (orange), as the median and 95% credible interval. Filled points: the `ecnsec_relativeP` attribute of `nsec()`, and `ecnsec()`, each draw at its own NSEC. Open point: every draw at the median NSEC, from `epx()`.</p>
+<p class="caption">**Figure 9.** Percent effect at the NSEC of `fit_nec` under v2 (blue) and v3 (orange), as the median and 95% credible interval. Filled points: the `ecnsec_relativeP` attribute of `nsec()`, and `ecnsec()`, each draw at its own NSEC. Open point: every draw at the median NSEC, from `epx()`.</p>
 
 </div>
 
-The attribute gave 1.59 (0.27–2.74)% under v2 and 1.42 (0.22–2.48)% under v3 (<a href="#fig-t1-ecnsec" class="quarto-xref">Figure 10</a>); on this declining curve the predicted range and the control are close, so the change of denominator changes little. `ecnsec(fit_nec)` returned 1.42 (0.22–2.48)%, the summary of the attribute. At the median NSEC, `epx()` gave 1.37 (0.00–7.04)%, a wider interval. The NSEC of each draw is the concentration at which its own curve falls to the reference, so the attribute and `ecnsec()` give the effect of every draw at the same point of its curve. `epx()` instead gives the effect of every draw at one concentration. A draw whose `nec` parameter is above that concentration is still on the flat part of its `nec4param` curve there, with an effect of exactly 0, and a draw whose NSEC is below it has declined further than at its own NSEC.
+The attribute gave 1.59 (0.27–2.74)% under v2 and 1.42 (0.22–2.48)% under v3 (<a href="#fig-t1-ecnsec" class="quarto-xref">Figure 9</a>); on this declining curve the predicted range and the control are close, so the change of denominator changes little. `ecnsec(fit_nec)` returned 1.42 (0.22–2.48)%, the summary of the attribute. At the median NSEC, `epx()` gave 1.37 (0.00–7.04)%, a wider interval. The NSEC of each draw is the concentration at which its own curve falls to the reference, so the attribute and `ecnsec()` give the effect of every draw at the same point of its curve. `epx()` instead gives the effect of every draw at one concentration. A draw whose `nec` parameter is above that concentration is still on the flat part of its `nec4param` curve there, with an effect of exactly 0, and a draw whose NSEC is below it has declined further than at its own NSEC.
 
 ``` r
 attr(nsec(fit_nec, posterior = TRUE), "ecnsec_relativeP")
@@ -275,11 +265,11 @@ epx(fit_nec, x = 1.5)                           # at a stated concentration
 
 <img src="v3-fig-t1-params-1.png" alt="Four panels, top, bot, nec and beta, each with one interval per version; the intervals of the two versions are almost identical in every panel." />
 
-<p class="caption">**Figure 11.** Curve parameters of `fit_nec` under v2 (blue) and v3 (orange), as the median and 95% credible interval. The v2 values were taken from the `brmsfit` draws, and the v3 values from `curve_params()`. `top` and `bot` are on the response scale and `nec` on the scale of x; `beta` is the log of the decay rate.</p>
+<p class="caption">**Figure 10.** Curve parameters of `fit_nec` under v2 (blue) and v3 (orange), as the median and 95% credible interval. The v2 values were taken from the `brmsfit` draws, and the v3 values from `curve_params()`. `top` and `bot` are on the response scale and `nec` on the scale of x; `beta` is the log of the decay rate.</p>
 
 </div>
 
-The parameters agree to the second decimal between the versions (<a href="#fig-t1-params" class="quarto-xref">Figure 11</a>); `nec`, for example, was 1.537 (1.501–1.572) under v2 and 1.537 (1.499–1.572) under v3.
+The parameters agree to the second decimal between the versions (<a href="#fig-t1-params" class="quarto-xref">Figure 10</a>); `nec`, for example, was 1.537 (1.501–1.572) under v2 and 1.537 (1.499–1.572) under v3.
 
 ``` r
 # v2
@@ -298,11 +288,11 @@ Both versions called `ecx(ecx_val = 50)` on the v3 `fit_nec` with the prediction
 
 <img src="v3-fig-t1-extrap-1.png" alt="Four rows. The v2 extrapolate row shows only the refusal message; the other three rows are histograms of EC50 draws that extend past the dashed line." />
 
-<p class="caption">**Figure 12.** EC50 draws of the v3 `fit_nec`, computed by the `ecx()` of v2 (blue) and v3 (orange), from a prediction range ending at the dashed line and extended by `extrapolate`, and from `x_range` widened to the same limit. The label counts the draws not identified.</p>
+<p class="caption">**Figure 11.** EC50 draws of the v3 `fit_nec`, computed by the `ecx()` of v2 (blue) and v3 (orange), from a prediction range ending at the dashed line and extended by `extrapolate`, and from `x_range` widened to the same limit. The label counts the draws not identified.</p>
 
 </div>
 
-Version 2 refused `extrapolate`, which its `ecx()` did not have (<a href="#fig-t1-extrap" class="quarto-xref">Figure 12</a>). In v3 the call identified every draw, with a median of 1.937 against 1.937 on the full tested range. Widening `x_range` to 3 gave a median of 1.937 under each version. In v3 these draws differ from those of `extrapolate` by at most 0.000009, because the wider range spreads the same 500 grid points further apart, and the draws of v2 differ from them by up to 0.0015, about half its grid step of 0.0030. Under `type = "absolute"` or `"relative"`, a wider `x_range` therefore gives the estimate that `extrapolate` gives. The two differ on an extension long enough to coarsen the grid inside the data, and under `type = "range"`, where a wider `x_range` also lowers the lowest predicted response and so the target.
+Version 2 refused `extrapolate`, which its `ecx()` did not have (<a href="#fig-t1-extrap" class="quarto-xref">Figure 11</a>). In v3 the call identified every draw, with a median of 1.937 against 1.937 on the full tested range. Widening `x_range` to 3 gave a median of 1.937 under each version. In v3 these draws differ from those of `extrapolate` by at most 0.000009, because the wider range spreads the same 500 grid points further apart, and the draws of v2 differ from them by up to 0.0015, about half its grid step of 0.0030. Under `type = "absolute"` or `"relative"`, a wider `x_range` therefore gives the estimate that `extrapolate` gives. The two differ on an extension long enough to coarsen the grid inside the data, and under `type = "range"`, where a wider `x_range` also lowers the lowest predicted response and so the target.
 
 ``` r
 # v2 and v3, on the v3 fit_nec
@@ -319,11 +309,11 @@ ecx(fit_nec, ecx_val = 50, x_range = lim, extrapolate = 3, posterior = TRUE)
 
 <img src="v3-fig-t1-compare-1.png" alt="One row per version on a probability axis from 0 to 1: a single point for v2 and a bar spanning an interval for v3." />
 
-<p class="caption">**Figure 13.** The probability that the EC50 of `nec4param` exceeds that of `ecx4param`, both from `fit_set` with a shortened prediction range, returned by `compare_estimates()` under v2 (blue) and v3 (orange). A point is a single probability, and a bar the interval from `prob_lower` to `prob_upper`.</p>
+<p class="caption">**Figure 12.** The probability that the EC50 of `nec4param` exceeds that of `ecx4param`, both from `fit_set` with a shortened prediction range, returned by `compare_estimates()` under v2 (blue) and v3 (orange). A point is a single probability, and a bar the interval from `prob_lower` to `prob_upper`.</p>
 
 </div>
 
-Version 2, which placed each censored draw at the end of the range, gave a single probability of 0.00. In v3 the censoring record supports any value from 0.00 to 0.24, and `prob` is `NA` (<a href="#fig-t1-compare" class="quarto-xref">Figure 13</a>). The censored fractions, `censored_first` and `censored_second`, were 0.24 and 1.00. In the returned object, a censored draw in `posterior_data` is `Inf`, as `ecx()` returns it, `diff_data$diff` is `NA` for a censored pair, and `diff_data$indeterminate` marks a pair whose sign is unresolved.
+Version 2, which placed each censored draw at the end of the range, gave a single probability of 0.00. In v3 the censoring record supports any value from 0.00 to 0.24, and `prob` is `NA` (<a href="#fig-t1-compare" class="quarto-xref">Figure 12</a>). The censored fractions, `censored_first` and `censored_second`, were 0.24 and 1.00. In the returned object, a censored draw in `posterior_data` is `Inf`, as `ecx()` returns it, `diff_data$diff` is `NA` for a censored pair, and `diff_data$indeterminate` marks a pair whose sign is unresolved.
 
 ``` r
 fits <- list(nec4param = pull_out(fit_set, model = "nec4param"),
@@ -339,11 +329,11 @@ compare_estimates(fits, comparison = "ecx", ecx_val = 50, x_range = lim)$prob_di
 
 <img src="v3-fig-t1-exceed-1.png" alt="A step curve falling as the threshold rises, which follows the dotted reference curve up to the dashed line and is replaced by a shaded interval above it." />
 
-<p class="caption">**Figure 14.** Probability that the EC50 of `fit_nec`, with the prediction range ending at the dashed line, exceeds a threshold, from `exceedance()` in v3 (orange line); the shaded band is the interval where the censoring record leaves the answer open. The dotted line is the share of the EC50 draws on the full tested range above each threshold.</p>
+<p class="caption">**Figure 13.** Probability that the EC50 of `fit_nec`, with the prediction range ending at the dashed line, exceeds a threshold, from `exceedance()` in v3 (orange line); the shaded band is the interval where the censoring record leaves the answer open. The dotted line is the share of the EC50 draws on the full tested range above each threshold.</p>
 
 </div>
 
-For a threshold inside the range, a draw censored above the end of the range also exceeds the threshold, so the probability is exact: at 1.92 it is 0.81, and the share of the draws on the full range above it is 0.81 (<a href="#fig-t1-exceed" class="quarto-xref">Figure 14</a>). Above the end of the range the answer is the interval from `prob_lower` to `prob_upper`, 0.00 to 0.24 at 1.97, where the share on the full range is 0.04.
+For a threshold inside the range, a draw censored above the end of the range also exceeds the threshold, so the probability is exact: at 1.92 it is 0.81, and the share of the draws on the full range above it is 0.81 (<a href="#fig-t1-exceed" class="quarto-xref">Figure 13</a>). Above the end of the range the answer is the interval from `prob_lower` to `prob_upper`, 0.00 to 0.24 at 1.97, where the share on the full range is 0.04.
 
 ``` r
 # v3
@@ -359,11 +349,11 @@ In v2, `ecx()`, `nsec()`, `compare_estimates()` and `compare_posterior()` took `
 
 <img src="v3-fig-t1-horm-1.png" alt="Top, lettuce biomass rising slightly then declining with concentration, with two overlapping fitted bands. Bottom, EC10 and EC50 intervals for each version, with the v2 peak-based estimate lower than the two control-based estimates." />
 
-<p class="caption">**Figure 15.** Top, the lettuce observations and `fit_lettuce` under v2 (blue) and v3 (orange), as the median and 95% credible band. Bottom, the EC10 and EC50 each version returns (median and 95% credible interval); the open point is the v2 estimate with `hormesis_def = "max"`. The axes are logarithmic, offset by 0.1 mg/L so that the control is shown at 0.</p>
+<p class="caption">**Figure 14.** Top, the lettuce observations and `fit_lettuce` under v2 (blue) and v3 (orange), as the median and 95% credible band. Bottom, the EC10 and EC50 each version returns (median and 95% credible interval); the open point is the v2 estimate with `hormesis_def = "max"`. The axes are logarithmic, offset by 0.1 mg/L so that the control is shown at 0.</p>
 
 </div>
 
-The v2 default returned an EC10 of 3.00 (1.30–7.21) mg/L, and `hormesis_def = "max"` returned 1.80 (0.70–4.50) mg/L (<a href="#fig-t1-horm" class="quarto-xref">Figure 15</a>), because a 10% decline from the peak is reached at a lower concentration than a 10% decline from the control. Version 3 agrees with the v2 default: its EC10 was 2.92 (1.16–6.70) mg/L, and the EC50 was 29.3 (15.4–66.1) under v2 and 28.6 (14.4–67.0) under v3. Removing `hormesis_def` therefore changes the ECx only for a user who chose `"max"`. The percent effect at the NSEC ([The percent effect at the NSEC and at a stated concentration](#t1-epx)) changed in the same way: the `ecnsec_relativeP` attribute was 40.8 (26.6–52.6)% under v2, measured from the peak of each draw’s curve, and 19.2 (3.8–30.4)% under v3, measured from its control. The [hormesis article](example10.html#introduction) sets out the test guidance, which measures inhibition against the control and not against a stimulated response.
+The v2 default returned an EC10 of 3.00 (1.30–7.21) mg/L, and `hormesis_def = "max"` returned 1.80 (0.70–4.50) mg/L (<a href="#fig-t1-horm" class="quarto-xref">Figure 14</a>), because a 10% decline from the peak is reached at a lower concentration than a 10% decline from the control. Version 3 agrees with the v2 default: its EC10 was 2.92 (1.16–6.70) mg/L, and the EC50 was 29.3 (15.4–66.1) under v2 and 28.6 (14.4–67.0) under v3. Removing `hormesis_def` therefore changes the ECx only for a user who chose `"max"`. The percent effect at the NSEC ([The percent effect at the NSEC and at a stated concentration](#t1-epx)) changed in the same way: the `ecnsec_relativeP` attribute was 40.8 (26.6–52.6)% under v2, measured from the peak of each draw’s curve, and 19.2 (3.8–30.4)% under v3, measured from its control. The [hormesis article](example10.html#introduction) sets out the test guidance, which measures inhibition against the control and not against a stimulated response.
 
 ``` r
 # v2
@@ -381,11 +371,11 @@ The six hormesis threshold equations (`nechorme`, `nechorme4`, `neclinhorme`, `n
 
 <img src="v3-fig-t1-nec-1.png" alt="Three panels: nec(), nsec() and the nec row of curve_params(). The v2 nec() interval is at much lower concentrations than the v3 one, which matches nsec(); the v3 curve_params() row matches the v2 nec() interval." />
 
-<p class="caption">**Figure 16.** No-effect estimates of `fit_lettuce` under v2 (blue) and v3 (orange), as the median and 95% credible interval in mg/L.</p>
+<p class="caption">**Figure 15.** No-effect estimates of `fit_lettuce` under v2 (blue) and v3 (orange), as the median and 95% credible interval in mg/L.</p>
 
 </div>
 
-`nec()` returned 1.16 (0.32–3.10) mg/L under v2 and 4.43 (2.68–7.06) mg/L under v3 (<a href="#fig-t1-nec" class="quarto-xref">Figure 16</a>). The v2 value is the `nec` parameter, near the peak of the fitted curve. The v3 value is the NSEC on the declining limb, and agrees with the NSEC that `nsec()` returned under each version (4.50 (2.80–7.31) under v2 and 4.43 (2.68–7.06) under v3). The parameter, from `curve_params()`, was 1.15 (0.31–2.96) mg/L. The change applies wherever one of the six equations contributes, including the model-averaged no-effect estimate of a set and `summary()`. A fit saved under v2 stores the `nec` parameter as its no-effect estimate; v3 warns of this, and `amend(fit)` rebuilds the estimate without refitting. [Reporting a no-effect estimate for a hormetic curve](example10.html#reporting-a-no-effect-estimate-for-a-hormetic-curve) recommends reporting the NSEC with its ECNSEC, the percent effect at the NSEC.
+`nec()` returned 1.16 (0.32–3.10) mg/L under v2 and 4.43 (2.68–7.06) mg/L under v3 (<a href="#fig-t1-nec" class="quarto-xref">Figure 15</a>). The v2 value is the `nec` parameter, near the peak of the fitted curve. The v3 value is the NSEC on the declining limb, and agrees with the NSEC that `nsec()` returned under each version (4.50 (2.80–7.31) under v2 and 4.43 (2.68–7.06) under v3). The parameter, from `curve_params()`, was 1.15 (0.31–2.96) mg/L. The change applies wherever one of the six equations contributes, including the model-averaged no-effect estimate of a set and `summary()`. A fit saved under v2 stores the `nec` parameter as its no-effect estimate; v3 warns of this, and `amend(fit)` rebuilds the estimate without refitting. [Reporting a no-effect estimate for a hormetic curve](example10.html#reporting-a-no-effect-estimate-for-a-hormetic-curve) recommends reporting the NSEC with its ECNSEC, the percent effect at the NSEC.
 
 ``` r
 # v2
@@ -399,17 +389,17 @@ curve_params(fit_lettuce)   # the nec parameter, among the other parameters
 
 ## A transformation with an offset {#t1-offset}
 
-Where the transformation has an offset, as `crf(log(conc + 0.1))` in `fit_lettuce` has, v2 returned the estimators on different scales. `nsec()` and `ecx()` searched a grid of the recorded concentration and returned `log(conc)`, not `log(conc + 0.1)`: all 4,000 EC50 draws, exponentiated, fall on that grid, and none does after 0.1 is subtracted. `nec()` returned the sampled parameter, on the fitted scale `log(conc + 0.1)`. The inverse that gave mg/L was therefore `exp` for `nsec()` and `ecx()` and `exp(x) - 0.1` (`to_mgl` in <a href="#fig-t1-scale-lettuce" class="quarto-xref">Figure 17</a>) for `nec()`, and a user who applied `to_mgl` to every estimate reported each NSEC and ECx 0.1 mg/L too low, for example an NSEC of 4.40 (2.70–7.21) mg/L against 4.50 (2.80–7.31) mg/L. In v3 every estimator returns mg/L by default, `x_scale = "fitted"` returns `log(conc + 0.1)`, and `x_scale = "fitted"` with `xform = to_mgl` returns the default values.
+Where the transformation has an offset, as `crf(log(conc + 0.1))` in `fit_lettuce` has, v2 returned the estimators on different scales. `nsec()` and `ecx()` searched a grid of the recorded concentration and returned `log(conc)`, not `log(conc + 0.1)`: all 4,000 EC50 draws, exponentiated, fall on that grid, and none does after 0.1 is subtracted. `nec()` returned the sampled parameter, on the fitted scale `log(conc + 0.1)`. The inverse that gave mg/L was therefore `exp` for `nsec()` and `ecx()` and `exp(x) - 0.1` (`to_mgl` in <a href="#fig-t1-scale-lettuce" class="quarto-xref">Figure 16</a>) for `nec()`, and a user who applied `to_mgl` to every estimate reported each NSEC and ECx 0.1 mg/L too low, for example an NSEC of 4.40 (2.70–7.21) mg/L against 4.50 (2.80–7.31) mg/L. In v3 every estimator returns mg/L by default, `x_scale = "fitted"` returns `log(conc + 0.1)`, and `x_scale = "fitted"` with `xform = to_mgl` returns the default values.
 
 <div id="fig-t1-scale-lettuce">
 
 <img src="v3-fig-t1-scale-lettuce-1.png" alt="Two panels, nec() and nsec(), with one row per version and setting. The intervals fall into three groups: the log scale between about −1 and 2, mg/L near the dashed line at about 4, and the exponential of mg/L near 80." />
 
-<p class="caption">**Figure 17.** Estimates of `fit_lettuce` under v2 (blue) and v3 (orange) for each setting of `xform` and `x_scale`, where `to_mgl` is `function(x) exp(x) - 0.1` (median and 95% credible interval, with its values above each interval); v2 did not accept `x_scale`. An open point marks a call that warned that `xform` was applied to the recorded concentration. The dashed line is the v3 default NSEC in mg/L. The axis is logarithmic above 1 and linear near 0, so that the negative values of the log scale can be shown.</p>
+<p class="caption">**Figure 16.** Estimates of `fit_lettuce` under v2 (blue) and v3 (orange) for each setting of `xform` and `x_scale`, where `to_mgl` is `function(x) exp(x) - 0.1` (median and 95% credible interval, with its values above each interval); v2 did not accept `x_scale`. An open point marks a call that warned that `xform` was applied to the recorded concentration. The dashed line is the v3 default NSEC in mg/L. The axis is logarithmic above 1 and linear near 0, so that the negative values of the log scale can be shown.</p>
 
 </div>
 
-Code written for v2 that applies `exp` or `to_mgl` to a v3 estimate transforms mg/L a second time. The NSEC was then 83.7 (14.6–1,170) with `exp`, and v3 warned that `xform` was applied to the recorded concentration (<a href="#fig-t1-scale-lettuce" class="quarto-xref">Figure 17</a>).
+Code written for v2 that applies `exp` or `to_mgl` to a v3 estimate transforms mg/L a second time. The NSEC was then 83.7 (14.6–1,170) with `exp`, and v3 warned that `xform` was applied to the recorded concentration (<a href="#fig-t1-scale-lettuce" class="quarto-xref">Figure 16</a>).
 
 ``` r
 to_mgl <- function(x) exp(x) - 0.1   # the inverse of log(conc + 0.1)
@@ -429,11 +419,11 @@ The default `nec` prior is bounded above at the highest concentration tested, in
 
 <img src="v3-fig-t1-bound-1.png" alt="Two histograms of nec draws, one per version, each piled against the upper bound at the highest concentration." />
 
-<p class="caption">**Figure 18.** Posterior draws of the `nec` parameter of `nec3param` on `nec_data` cut at 1.6, under v2 (blue) and v3 (orange). The dashed line is the highest concentration retained, and the shaded band the outer 5% of the range below it. The label gives the largest R-hat over the population-level parameters and the number of divergent transitions.</p>
+<p class="caption">**Figure 17.** Posterior draws of the `nec` parameter of `nec3param` on `nec_data` cut at 1.6, under v2 (blue) and v3 (orange). The dashed line is the highest concentration retained, and the shaded band the outer 5% of the range below it. The label gives the largest R-hat over the population-level parameters and the number of divergent transitions.</p>
 
 </div>
 
-Both fits converged (largest R-hat 1.006 under v2 and 1.004 under v3, with no divergent transitions), and in both the draws pile against the upper bound of the prior (<a href="#fig-t1-bound" class="quarto-xref">Figure 18</a>). In v3, 42% of the draws are within the outer 5% of the prior range, so `nec()` gives the note “The nec3param NEC posterior has 1667 of 4000 draws (42%) within the upper 5% of its prior range, which ends at 1.59. A credible limit near this bound may be set by the prior.”; the estimate, 1.50 (0.12–1.59), is not changed by the note. Version 2 gave 1.52 (0.97–1.59) without a note. [The default priors](example3.html#the-default-priors) explains why such a posterior can appear to be a precise estimate of a threshold the experiment did not reach, and describes `asymptote_observed = FALSE` for such a design.
+Both fits converged (largest R-hat 1.006 under v2 and 1.004 under v3, with no divergent transitions), and in both the draws pile against the upper bound of the prior (<a href="#fig-t1-bound" class="quarto-xref">Figure 17</a>). In v3, 42% of the draws are within the outer 5% of the prior range, so `nec()` gives the note “The nec3param NEC posterior has 1667 of 4000 draws (42%) within the upper 5% of its prior range, which ends at 1.59. A credible limit near this bound may be set by the prior.”; the estimate, 1.50 (0.12–1.59), is not changed by the note. Version 2 gave 1.52 (0.97–1.59) without a note. [The default priors](example3.html#the-default-priors) explains why such a posterior can appear to be a precise estimate of a threshold the experiment did not reach, and describes `asymptote_observed = FALSE` for such a design.
 
 ``` r
 d <- subset(nec_data, x <= 1.6)
@@ -552,17 +542,17 @@ bnec_version(fit_lettuce)
 
 ## The equations in a default set {#t3-sets}
 
-`bnec()` drops from a requested set the equations that the family cannot fit, and fits the rest. Version 2 dropped the zero-bounded equations whenever the likelihood was gaussian, whereas v3 keeps them, because a gaussian mean is unconstrained and a curve that cannot fall below zero can still describe a response that does (see [model suitability](example2b.html#model-suitability-for-response-types) and [zero-asymptote equations](example7.html#zero-asymptote-equations-under-a-gaussian-family)). Version 3 also adds the constant equation `ecxflat` to the `ecx`, `all` and `decline` groups, so a default call fits one more equation. We passed every equation of each version’s `"all"` group to `bnec()` for eight ways of naming a family (five chosen by `bnec()` from responses built from `nec_data`, and three written as constructors), and recorded the equations it went on to fit, without fitting any (<a href="#fig-t3-sets" class="quarto-xref">Figure 19</a>).
+`bnec()` drops from a requested set the equations that the family cannot fit, and fits the rest. Version 2 dropped the zero-bounded equations whenever the likelihood was gaussian, whereas v3 keeps them, because a gaussian mean is unconstrained and a curve that cannot fall below zero can still describe a response that does (see [model suitability](example2b.html#model-suitability-for-response-types) and [zero-asymptote equations](example7.html#zero-asymptote-equations-under-a-gaussian-family)). Version 3 also adds the constant equation `ecxflat` to the `ecx`, `all` and `decline` groups, so a default call fits one more equation. We passed every equation of each version’s `"all"` group to `bnec()` for eight ways of naming a family (five chosen by `bnec()` from responses built from `nec_data`, and three written as constructors), and recorded the equations it went on to fit, without fitting any (<a href="#fig-t3-sets" class="quarto-xref">Figure 18</a>).
 
 <div id="fig-t3-sets">
 
 <img src="v3-fig-t3-sets-1.png" alt="A grid of tiles, one row per equation and one column per way of naming the family, with a pair of tiles per cell for the two versions, coloured where the equation was fitted and grey where it was dropped." />
 
-<p class="caption">**Figure 19.** Equations of the `"all"` group that `bnec()` went on to fit in v2 (blue) and v3 (orange), for eight ways of naming a family; a grey tile is an equation dropped, and a blank tile one the version does not have. The label above each column gives the number fitted in v2 and in v3, and the link passed to `brms`.</p>
+<p class="caption">**Figure 18.** Equations of the `"all"` group that `bnec()` went on to fit in v2 (blue) and v3 (orange), for eight ways of naming a family; a grey tile is an equation dropped, and a blank tile one the version does not have. The label above each column gives the number fitted in v2 and in v3, and the link passed to `brms`.</p>
 
 </div>
 
-For a gaussian response `bnec()` fitted 12 equations in v2 and 24 equations in v3 (<a href="#fig-t3-sets" class="quarto-xref">Figure 19</a>), and the 11 equations that v2 dropped include `nec3param`, `ecxexp` and `ecxll3`. In v2 a family written as a constructor kept the link of its constructor ([The link of a family written as a constructor](#t5-link)), so `Beta()` and `poisson()`, on the logit and log links, fitted 12 and 12 equations without the zero-bounded group, while `Gamma()`, whose inverse link matched none of the link checks of v2, fitted all 23, `neclin` and `ecxlin` included. In v3 these families take the identity link, and the written and chosen columns agree. Version 3 also drops `nechormepwr` and `nechorme4pwr` for a Beta or binomial response, because their unscaled hormesis term can take the mean above 1.
+For a gaussian response `bnec()` fitted 12 equations in v2 and 24 equations in v3 (<a href="#fig-t3-sets" class="quarto-xref">Figure 18</a>), and the 11 equations that v2 dropped include `nec3param`, `ecxexp` and `ecxll3`. In v2 a family written as a constructor kept the link of its constructor ([The link of a family written as a constructor](#t5-link)), so `Beta()` and `poisson()`, on the logit and log links, fitted 12 and 12 equations without the zero-bounded group, while `Gamma()`, whose inverse link matched none of the link checks of v2, fitted all 23, `neclin` and `ecxlin` included. In v3 these families take the identity link, and the written and chosen columns agree. Version 3 also drops `nechormepwr` and `nechorme4pwr` for a Beta or binomial response, because their unscaled hormesis term can take the mean above 1.
 
 Where `ecxflat` takes appreciable model weight, a constant describes the data about as well as the declining curves, i.e. the response may not have changed over the range tested (see [`ecxflat`](example2b.html#ecxflat)). Its ECx and NSEC draws are censored above the prediction range, and are included as such in the model-averaged estimates. Version 3 also fits `ecxflat` alone, with a message, to a `bernoulli`, `binomial`, `beta_binomial` or Beta response with every observation at one bound, where v2 went on to fit every equation requested; a Beta response of 0 throughout is refused ([NEWS](https://open-aims.github.io/bayesnec/news/index.html)).
 
@@ -577,7 +567,7 @@ bnec_record(fit)
 
 ## Functions for a model set
 
-Version 3 adds functions that report on a model set after it is fitted, and functions that reduce or extend it (<a href="#fig-t3-flow" class="quarto-xref">Figure 20</a>). `failed_models()` returns each equation that could not be fitted, with its error, priors and initial values, and `bnec_record()` returns the equations requested, those attempted and those excluded, with the reason for each exclusion. `check_sampling()` returns the sampler diagnostics of each equation, and `screen_models()` drops the equations that fail its cutoffs ([Diagnostics and plotting](#t8)). `pull_best()` returns the equation with the most weight as a `bayesnecfit`. `amend()`, which took only a model set in v2, also accepts a `bayesnecfit`, so that adding an equation to a single fit returns a set. The [multi-model vignette](example2.html#exploring-a-bayesmanecfit-model) applies `check_sampling()` and `screen_models()` to a fitted set, and the analysis workflow article uses `bnec_record()` and `failed_models()` when [fitting the full set](example9.html#fitting-the-full-set) and [screening the model set](example9.html#screening-the-model-set).
+Version 3 adds functions that report on a model set after it is fitted, and functions that reduce or extend it (<a href="#fig-t3-flow" class="quarto-xref">Figure 19</a>). `failed_models()` returns each equation that could not be fitted, with its error, priors and initial values, and `bnec_record()` returns the equations requested, those attempted and those excluded, with the reason for each exclusion. `check_sampling()` returns the sampler diagnostics of each equation, and `screen_models()` drops the equations that fail its cutoffs ([Diagnostics and plotting](#t8)). `pull_best()` returns the equation with the most weight as a `bayesnecfit`. `amend()`, which took only a model set in v2, also accepts a `bayesnecfit`, so that adding an equation to a single fit returns a set. The [multi-model vignette](example2.html#exploring-a-bayesmanecfit-model) applies `check_sampling()` and `screen_models()` to a fitted set, and the analysis workflow article uses `bnec_record()` and `failed_models()` when [fitting the full set](example9.html#fitting-the-full-set) and [screening the model set](example9.html#screening-the-model-set).
 
 <div id="fig-t3-flow">
 
@@ -605,7 +595,7 @@ flowchart LR
   class B,B2,H,key_obj obj
 </pre>
 
-<p class="caption">**Figure 20.** Functions for a model set in v3 and the classes they take and return. A function tinted blue is exported by both v2 and v3 and tinted orange is new in v3, from the `NAMESPACE` of each version; rounded grey boxes are classes.</p>
+<p class="caption">**Figure 19.** Functions for a model set in v3 and the classes they take and return. A function tinted blue is exported by both v2 and v3 and tinted orange is new in v3, from the `NAMESPACE` of each version; rounded grey boxes are classes.</p>
 
 </div>
 
@@ -621,17 +611,17 @@ amend(best, add = "ecx4param")
 
 ## Weights of a recombined set
 
-`bnec()` weights a model set by pseudo-BMA (pseudo Bayesian model averaging) in both versions. In v2, however, a set assembled with `c()`, `+` or `update()` was weighted by stacking, the default of `loo::loo_model_weights()`, without a message. Version 3 weights such a set by the method the set records, which is pseudo-BMA unless the caller named another. The [multi-model vignette](example2.html#bayesnec) does not recommend stacking for most concentration-response experiments, because model averaging in `bayesnec` is intended to capture model uncertainty and not to reduce prediction error. We pulled the three equations out of `fit_set` and combined them again with `c()` (<a href="#fig-t3-weights" class="quarto-xref">Figure 21</a>).
+`bnec()` weights a model set by pseudo-BMA (pseudo Bayesian model averaging) in both versions. In v2, however, a set assembled with `c()`, `+` or `update()` was weighted by stacking, the default of `loo::loo_model_weights()`, without a message. Version 3 weights such a set by the method the set records, which is pseudo-BMA unless the caller named another. The [multi-model vignette](example2.html#bayesnec) does not recommend stacking for most concentration-response experiments, because model averaging in `bayesnec` is intended to capture model uncertainty and not to reduce prediction error. We pulled the three equations out of `fit_set` and combined them again with `c()` (<a href="#fig-t3-weights" class="quarto-xref">Figure 20</a>).
 
 <div id="fig-t3-weights">
 
 <img src="v3-fig-t3-weights-1.png" alt="Two panels of horizontal bars giving the weight of each of three equations in each version, one panel for the set from bnec() and one for the set recombined with c()." />
 
-<p class="caption">**Figure 21.** Model weights of the equations of `fit_set`, from `bnec()` (left) and recombined with `c()` (right), in v2 (blue) and v3 (orange).</p>
+<p class="caption">**Figure 20.** Model weights of the equations of `fit_set`, from `bnec()` (left) and recombined with `c()` (right), in v2 (blue) and v3 (orange).</p>
 
 </div>
 
-From `bnec()`, `nec4param` received a model weight of 0.877 in v2 and 0.832 in v3 (<a href="#fig-t3-weights" class="quarto-xref">Figure 21</a>). Recombined with `c()`, it received 0.850 in v2, a stacking weight that differed from the pseudo-BMA weight of the same fits by 0.027, and 0.823 in v3. A pseudo-BMA weight from `c()` can still differ from that from `bnec()`, because pseudo-BMA uses a Bayesian bootstrap whose result varies between calls. For example, the `c()` call in <a href="#fig-t3-weights" class="quarto-xref">Figure 21</a> and 20 more such calls in v3 gave `nec4param` weights from 0.808 to 0.843.
+From `bnec()`, `nec4param` received a model weight of 0.877 in v2 and 0.832 in v3 (<a href="#fig-t3-weights" class="quarto-xref">Figure 20</a>). Recombined with `c()`, it received 0.850 in v2, a stacking weight that differed from the pseudo-BMA weight of the same fits by 0.027, and 0.823 in v3. A pseudo-BMA weight from `c()` can still differ from that from `bnec()`, because pseudo-BMA uses a Bayesian bootstrap whose result varies between calls. For example, the `c()` call in <a href="#fig-t3-weights" class="quarto-xref">Figure 20</a> and 20 more such calls in v3 gave `nec4param` weights from 0.808 to 0.843.
 
 ``` r
 singles <- lapply(fit_set$success_models, function(m) pull_out(fit_set, model = m))
@@ -641,17 +631,17 @@ recombined$mod_stats
 
 ## Repeated calls on a model set {#t3-repeat}
 
-A model-averaged estimate is formed from draws of each equation in proportion to its weight. Version 2 chose those draws with an unseeded `sample()` at each call, so a repeated call returned a different estimate. Version 3 chooses them once, when the set is built, and stores them in `w_draw_index` (see [reproducibility](example2.html#reproducibility) in the multi-model vignette). We called `nsec()` and `ecx(ecx_val = 10)` 20 times on `fit_set` in each version (<a href="#fig-t3-repeat" class="quarto-xref">Figure 22</a>).
+A model-averaged estimate is formed from draws of each equation in proportion to its weight. Version 2 chose those draws with an unseeded `sample()` at each call, so a repeated call returned a different estimate. Version 3 chooses them once, when the set is built, and stores them in `w_draw_index` (see [reproducibility](example2.html#reproducibility) in the multi-model vignette). We called `nsec()` and `ecx(ecx_val = 10)` 20 times on `fit_set` in each version (<a href="#fig-t3-repeat" class="quarto-xref">Figure 21</a>).
 
 <div id="fig-t3-repeat">
 
 <img src="v3-fig-t3-repeat-1.png" alt="Two panels of lines over 20 calls, one for the NSEC and one for the EC10 lower bound, with a varying line for v2 and a flat line for v3." />
 
-<p class="caption">**Figure 22.** Lower bound (2.5% quantile) of the model-averaged NSEC (left) and EC10 (right) of `fit_set`, over 20 repeated calls in v2 (blue) and v3 (orange).</p>
+<p class="caption">**Figure 21.** Lower bound (2.5% quantile) of the model-averaged NSEC (left) and EC10 (right) of `fit_set`, over 20 repeated calls in v2 (blue) and v3 (orange).</p>
 
 </div>
 
-Over 20 calls, the v2 lower bound of the NSEC ranged from 0.923 to 0.951 and that of the EC10 from 1.4940 to 1.5004, whereas v3 returned the same value at every call (0.957 for the NSEC; <a href="#fig-t3-repeat" class="quarto-xref">Figure 22</a>). The median and upper bound did not vary in v2, so the variation was confined to the lower tail, the end used to set a protective concentration. The fits and the stored draw index differ between the versions, so the figure compares the spread of the calls and not their level.
+Over 20 calls, the v2 lower bound of the NSEC ranged from 0.923 to 0.951 and that of the EC10 from 1.4940 to 1.5004, whereas v3 returned the same value at every call (0.957 for the NSEC; <a href="#fig-t3-repeat" class="quarto-xref">Figure 21</a>). The median and upper bound did not vary in v2, so the variation was confined to the lower tail, the end used to set a protective concentration. The fits and the stored draw index differ between the versions, so the figure compares the spread of the calls and not their level.
 
 ``` r
 replicate(20, nsec(fit_set)[2])
@@ -672,10 +662,10 @@ replicate(20, ecx(fit_set, ecx_val = 10)[2])
 |:---|:---|:---|:---|:---|:---|
 | A named list of fits | runs | runs | each pair of fits in the list | at random |  |
 | One fit of one equation (`fit_nec`) | stops | stops |  |  |  |
-| A model set (`fit_set`) | stops | runs | each pair of equations in the set | at random | <a href="#fig-t3-cmp" class="quarto-xref">Figure 23</a> |
-| A grouped fit (`fit_herb`) | not available | runs | each pair of levels | at random | <a href="#fig-t7-joint" class="quarto-xref">Figure 42</a>, <a href="#fig-t7-group" class="quarto-xref">Figure 41</a> |
-| The joint refit of a grouped fit (`fit_herb_joint`) | not available | runs | each pair of levels | within each draw | <a href="#fig-t7-joint" class="quarto-xref">Figure 42</a> |
-| A hurdle fit (`fit_hurdle`) | not available | runs | growth with survival | at random | <a href="#fig-t6-comp" class="quarto-xref">Figure 30</a> |
+| A model set (`fit_set`) | stops | runs | each pair of equations in the set | at random | <a href="#fig-t3-cmp" class="quarto-xref">Figure 22</a> |
+| A grouped fit (`fit_herb`) | not available | runs | each pair of levels | at random | <a href="#fig-t7-joint" class="quarto-xref">Figure 41</a>, <a href="#fig-t7-group" class="quarto-xref">Figure 40</a> |
+| The joint refit of a grouped fit (`fit_herb_joint`) | not available | runs | each pair of levels | within each draw | <a href="#fig-t7-joint" class="quarto-xref">Figure 41</a> |
+| A hurdle fit (`fit_hurdle`) | not available | runs | growth with survival | at random | <a href="#fig-t6-comp" class="quarto-xref">Figure 29</a> |
 | The joint refit of a hurdle fit (`fit_hurdle_joint`) | not available | runs | growth with survival | within each draw |  |
 
 </div>
@@ -684,7 +674,7 @@ replicate(20, ecx(fit_set, ecx_val = 10)[2])
 
 Every call that ran returned a list with the same five elements, `posterior_list`, `posterior_data`, `diff_list`, `diff_data` and `prob_diff`, so code that reads the result of a call on a named list works unchanged in v3, although the values follow the estimates, which changed between the versions (see [estimators](#t1)). Version 2 stopped on a single fit and on a model set with “Not all objects in x are of class bayesnecfit or bayesmanecfit”. Version 3 still refuses a single fit, with a message that names the input it needs: “compare_posterior() is unavailable for class bayesnecfit. Pass a named list of fits to compare_posterior()”.
 
-In v2 the equations of a set had to be pulled out with `pull_out()` and passed in a named list. We called `compare_posterior()` with `comparison = "nsec"` on `fit_set` in v3 (<a href="#fig-t3-cmp" class="quarto-xref">Figure 23</a>).
+In v2 the equations of a set had to be pulled out with `pull_out()` and passed in a named list. We called `compare_posterior()` with `comparison = "nsec"` on `fit_set` in v3 (<a href="#fig-t3-cmp" class="quarto-xref">Figure 22</a>).
 
 ``` r
 # v2
@@ -699,25 +689,25 @@ compare_posterior(fit_set, comparison = "nsec")
 
 <img src="v3-fig-t3-cmp-1.png" alt="Left, three NSEC intervals, one per equation; right, three histograms of paired differences in NSEC, one per pair of equations, with a dashed line at zero." />
 
-<p class="caption">**Figure 23.** NSEC of the equations of `fit_set` from `compare_posterior(fit_set, comparison = "nsec")` in v3 (orange): left, the median and 95% credible interval of each equation; right, the difference in NSEC between two equations over random pairs of their draws, with zero dashed. Each label gives the proportion of pairs in which the first equation has the larger NSEC, and the number of pairs in which either NSEC is at the lowest concentration, which are counted in that proportion but not drawn.</p>
+<p class="caption">**Figure 22.** NSEC of the equations of `fit_set` from `compare_posterior(fit_set, comparison = "nsec")` in v3 (orange): left, the median and 95% credible interval of each equation; right, the difference in NSEC between two equations over random pairs of their draws, with zero dashed. Each label gives the proportion of pairs in which the first equation has the larger NSEC, and the number of pairs in which either NSEC is at the lowest concentration, which are counted in that proportion but not drawn.</p>
 
 </div>
 
-The NSEC of `nec4param` was 1.54 (1.50–1.58), above those of `ecx4param`, 1.10 (0.75–1.24), and `ecxwb1`, 0.98 (0.56–1.15) (<a href="#fig-t3-cmp" class="quarto-xref">Figure 23</a>). In every pair of draws in which neither NSEC was at the lowest concentration, `nec4param` had the larger NSEC, and over all pairs it was the larger in a proportion of 0.990 against `ecx4param` and 0.990 against `ecxwb1`. These proportions cannot exceed 0.990, because in 1.0% of the draws of `nec4param` the control is already at or below the NSEC reference and the NSEC is the lowest concentration ([Censored estimates](#t1-censor)). The NSECs of `ecx4param` and `ecxwb1` overlap, and `ecx4param` was the larger in 0.805 of the pairs. The three equations were fitted to the same observations, so the proportions describe how far the NSEC depends on the equation fitted, and cannot be interpreted directly as posterior probabilities that two NSECs differ (see the section *What the comparison estimates* in `?compare_posterior`, and the [overview of comparisons](example4.html#overview)).
+The NSEC of `nec4param` was 1.54 (1.50–1.58), above those of `ecx4param`, 1.10 (0.75–1.24), and `ecxwb1`, 0.98 (0.56–1.15) (<a href="#fig-t3-cmp" class="quarto-xref">Figure 22</a>). In every pair of draws in which neither NSEC was at the lowest concentration, `nec4param` had the larger NSEC, and over all pairs it was the larger in a proportion of 0.990 against `ecx4param` and 0.990 against `ecxwb1`. These proportions cannot exceed 0.990, because in 1.0% of the draws of `nec4param` the control is already at or below the NSEC reference and the NSEC is the lowest concentration ([Censored estimates](#t1-censor)). The NSECs of `ecx4param` and `ecxwb1` overlap, and `ecx4param` was the larger in 0.805 of the pairs. The three equations were fitted to the same observations, so the proportions describe how far the NSEC depends on the equation fitted, and cannot be interpreted directly as posterior probabilities that two NSECs differ (see the section *What the comparison estimates* in `?compare_posterior`, and the [overview of comparisons](example4.html#overview)).
 
 ## Equations with different numbers of draws
 
-Version 2 refused to combine fits with different numbers of posterior draws with `c()`. In v3 each equation keeps its own draws, and the model average takes as many draws as the shortest equation has. We combined the fit of `nec3param` to `nec_data` cut at a concentration of 1.6 ([A posterior near a bound of its prior](#t1-bound)), with 4,000 draws, and a fit of `ecxll3` to the same data with 2,000 draws (<a href="#fig-t3-unequal" class="quarto-xref">Figure 24</a>).
+Version 2 refused to combine fits with different numbers of posterior draws with `c()`. In v3 each equation keeps its own draws, and the model average takes as many draws as the shortest equation has. We combined the fit of `nec3param` to `nec_data` cut at a concentration of 1.6 ([A posterior near a bound of its prior](#t1-bound)), with 4,000 draws, and a fit of `ecxll3` to the same data with 2,000 draws (<a href="#fig-t3-unequal" class="quarto-xref">Figure 23</a>).
 
 <div id="fig-t3-unequal">
 
 <img src="v3-fig-t3-unequal-1.png" alt="Stacked horizontal bars of draws per equation for v3, before and after combining, and a line of text giving the v2 refusal." />
 
-<p class="caption">**Figure 24.** Posterior draws of each equation and the draws in the model average formed by `c()`, in dark grey for `nec3param` and light grey for `ecxll3`, by version. A version that refused the call shows its message.</p>
+<p class="caption">**Figure 23.** Posterior draws of each equation and the draws in the model average formed by `c()`, in dark grey for `nec3param` and light grey for `ecxll3`, by version. A version that refused the call shows its message.</p>
 
 </div>
 
-Version 2 stopped with “Each object in the list must have the same dimensions” (<a href="#fig-t3-unequal" class="quarto-xref">Figure 24</a>). Version 3 returned a set whose model average contains 2,000 draws, 1,933 from `nec3param` and 67 from `ecxll3`, in proportion to their model weights (0.97 and 0.03), drawn from all 4,000 draws of `nec3param`. A longer refit of one equation can therefore join a set without being thinned to match the others.
+Version 2 stopped with “Each object in the list must have the same dimensions” (<a href="#fig-t3-unequal" class="quarto-xref">Figure 23</a>). Version 3 returned a set whose model average contains 2,000 draws, 1,933 from `nec3param` and 67 from `ecxll3`, in proportion to their model weights (0.97 and 0.03), drawn from all 4,000 draws of `nec3param`. A longer refit of one equation can therefore join a set without being thinned to match the others.
 
 ``` r
 cut <- subset(nec_data, x <= 1.6)
@@ -733,17 +723,17 @@ fit_cut$sample_size
 
 ## The default `nec` and `ec50` prior {#t4-necprior}
 
-In v2 the default `nec` and `ec50` prior on a non-negative predictor was a gamma with shape 5 and rate `2/m`, where `m` is the median of the observed concentrations, replicates included, or a beta where every concentration was between 0 and 1. In v3 it is a lognormal centred on the median of the log of the distinct positive concentrations (see the [location](example3.html#location) and [width](example3.html#width) of the prior in the priors vignette). Both are truncated to the tested range. We built the prior for `nec_data`, for contaminant A of `nassarius` (24 controls and 18 animals at each of 10 doses), and for `nec_data` with `crf(log(x))` and with every concentration divided by 4 (<a href="#fig-t4-necprior" class="quarto-xref">Figure 25</a>). Version 3 builds them with `get_priors()`; v2 had no such function, so we read its priors with `pull_prior()` from `fit_nec` and from a one-chain fit for each other case.
+In v2 the default `nec` and `ec50` prior on a non-negative predictor was a gamma with shape 5 and rate `2/m`, where `m` is the median of the observed concentrations, replicates included, or a beta where every concentration was between 0 and 1. In v3 it is a lognormal centred on the median of the log of the distinct positive concentrations (see the [location](example3.html#location) and [width](example3.html#width) of the prior in the priors vignette). Both are truncated to the tested range. We built the prior for `nec_data`, for contaminant A of `nassarius` (24 controls and 18 animals at each of 10 doses), and for `nec_data` with `crf(log(x))` and with every concentration divided by 4 (<a href="#fig-t4-necprior" class="quarto-xref">Figure 24</a>). Version 3 builds them with `get_priors()`; v2 had no such function, so we read its priors with `pull_prior()` from `fit_nec` and from a one-chain fit for each other case.
 
 <div id="fig-t4-necprior">
 
 <img src="v3-fig-t4-necprior-1.png" alt="Four panels of prior densities against concentration on a log axis, one curve per version, with tick marks at the tested concentrations." />
 
-<p class="caption">**Figure 25.** Default `nec` prior of `nec4param`, which equals the `ec50` prior of `ecx4param`, in v2 (blue) and v3 (orange), truncated to the bounds each version sets and drawn per log10 unit of concentration. Ticks mark the distinct positive concentrations tested, and where the versions agree the orange line hides the blue.</p>
+<p class="caption">**Figure 24.** Default `nec` prior of `nec4param`, which equals the `ec50` prior of `ecx4param`, in v2 (blue) and v3 (orange), truncated to the bounds each version sets and drawn per log10 unit of concentration. Ticks mark the distinct positive concentrations tested, and where the versions agree the orange line hides the blue.</p>
 
 </div>
 
-For `nec_data` the prior was `gamma(5, 2.28)` truncated to 0.0323 to 3.22 in v2 and `lognormal(-0.133, 1.68)` truncated to 0.0323 to 3.22 in v3 (<a href="#fig-t4-necprior" class="quarto-xref">Figure 25</a>). The change is larger for the `nassarius` design, whose controls, entered by v2 at a tenth of the lowest dose, lowered the median of the observations: v2 placed 0.99 of the prior probability between 0.1 and 1, against 0.39 in v3, whose prior does not depend on replication. With `crf(log(x))` the prior, on the log scale, was `normal(-0.133, 9.63)` truncated to -3.43 to 1.17 in both versions, and nearly flat over the tested range, where its smallest density was 0.94 of its largest. With every concentration between 0 and 1, v2 used `beta(2, 2)` truncated to 0.00809 to 0.805, which is symmetric about 0.5 whatever concentrations were tested. Against a median distinct concentration of 0.22, the median of the prior was 0.47 under v2 and 0.14 under v3. Version 3 also scales the default `top` and `bot` priors of a `poisson` or `negbinomial` response that contains zeros from its positive values ([the default priors](example3.html#the-default-priors)).
+For `nec_data` the prior was `gamma(5, 2.28)` truncated to 0.0323 to 3.22 in v2 and `lognormal(-0.133, 1.68)` truncated to 0.0323 to 3.22 in v3 (<a href="#fig-t4-necprior" class="quarto-xref">Figure 24</a>). The change is larger for the `nassarius` design, whose controls, entered by v2 at a tenth of the lowest dose, lowered the median of the observations: v2 placed 0.99 of the prior probability between 0.1 and 1, against 0.39 in v3, whose prior does not depend on replication. With `crf(log(x))` the prior, on the log scale, was `normal(-0.133, 9.63)` truncated to -3.43 to 1.17 in both versions, and nearly flat over the tested range, where its smallest density was 0.94 of its largest. With every concentration between 0 and 1, v2 used `beta(2, 2)` truncated to 0.00809 to 0.805, which is symmetric about 0.5 whatever concentrations were tested. Against a median distinct concentration of 0.22, the median of the prior was 0.47 under v2 and 0.14 under v3. Version 3 also scales the default `top` and `bot` priors of a `poisson` or `negbinomial` response that contains zeros from its positive values ([the default priors](example3.html#the-default-priors)).
 
 ``` r
 unit <- transform(nec_data, x = x / 4)
@@ -759,17 +749,17 @@ get_priors(y ~ crf(x, model = "nec4param"), data = unit)
 
 ## Prior sets and `asymptote_observed` {#t4-settings}
 
-Version 3 adds two settings to `bnec()`, `amend()` and `get_priors()` that change the default priors; in v2 a default prior could be changed only by supplying another through `prior`. `prior_type = "regularizing"` replaces the default `"uninformative"` set with narrower priors ([choosing a prior set](example3.html#choosing-a-prior-set), and [the regularising priors](example9.html#the-regularising-priors) in the analysis workflow article). `asymptote_observed = FALSE` declares that the response at the highest concentration had not fallen to the lower asymptote of the curve. It removes the upper bound of the `nec` and `ec50` priors, and replaces the `bot` prior with one whose central 95% spans from the floor of the response to the mean response at the highest concentration ([the default priors](example3.html#the-default-priors)). `bnec()` in v3 gives a message before fitting where the response is still declining between the two highest concentrations. We built the priors of the curve parameters on `nec_data` under each setting with `get_priors()`, and the default priors of v2 with the internal function that its `bnec()` calls, checked against the priors stored on its `fit_nec` (<a href="#fig-t4-settings" class="quarto-xref">Figure 26</a>).
+Version 3 adds two settings to `bnec()`, `amend()` and `get_priors()` that change the default priors; in v2 a default prior could be changed only by supplying another through `prior`. `prior_type = "regularizing"` replaces the default `"uninformative"` set with narrower priors ([choosing a prior set](example3.html#choosing-a-prior-set), and [the regularising priors](example9.html#the-regularising-priors) in the analysis workflow article). `asymptote_observed = FALSE` declares that the response at the highest concentration had not fallen to the lower asymptote of the curve. It removes the upper bound of the `nec` and `ec50` priors, and replaces the `bot` prior with one whose central 95% spans from the floor of the response to the mean response at the highest concentration ([the default priors](example3.html#the-default-priors)). `bnec()` in v3 gives a message before fitting where the response is still declining between the two highest concentrations. We built the priors of the curve parameters on `nec_data` under each setting with `get_priors()`, and the default priors of v2 with the internal function that its `bnec()` calls, checked against the priors stored on its `fit_nec` (<a href="#fig-t4-settings" class="quarto-xref">Figure 25</a>).
 
 <div id="fig-t4-settings">
 
 <img src="v3-fig-t4-settings-1.png" alt="A grid of text cells, one row per curve parameter and one column for each version&#39;s default set and for each v3 prior setting, giving each prior and shading the cells whose prior a setting changes." />
 
-<p class="caption">**Figure 26.** Default priors of the curve parameters on `nec_data` in v2 and v3, and the priors in v3 under each setting, each read from an equation that takes the parameter; v2 took neither setting. A default column gives the distribution, with the `nec` and `ec50` priors bounded to the tested range; a cell under a setting gives what the setting changes from the v3 default, shaded lilac where it changes the prior and grey where it does not.</p>
+<p class="caption">**Figure 25.** Default priors of the curve parameters on `nec_data` in v2 and v3, and the priors in v3 under each setting, each read from an equation that takes the parameter; v2 took neither setting. A default column gives the distribution, with the `nec` and `ec50` priors bounded to the tested range; a cell under a setting gives what the setting changes from the v3 default, shaded lilac where it changes the prior and grey where it does not.</p>
 
 </div>
 
-Under `prior_type = "regularizing"` the priors of `top`, `bot`, `nec`, `ec50`, `d` and `f` changed, and under `asymptote_observed = FALSE` those of `bot`, `nec` and `ec50`. For `nec4param` (<a href="#fig-t4-settings" class="quarto-xref">Figure 26</a>), the `"regularizing"` set narrows `top` from `beta(5, 2)` to `beta(21.3, 2.79)` and `bot` from `beta(2, 5)` to `beta(6.46, 29)`. It narrows the standard deviation of the `nec` prior, in units of log concentration, from 1.68 to 1.42 on `crf(x)` and from 9.63 to 1.42 on `crf(log(x))`. Under `asymptote_observed = FALSE`, `bot` becomes `beta(1, 20.7)`, with 0.89 of its mass below 0.1, and the `nec` prior places 0.23 of its probability above the highest concentration on `crf(x)` and 0.70 on `crf(log(x))`. For a logged predictor in such a design, the priors vignette recommends supplying a prior through `prior` ([the default priors](example3.html#the-default-priors)).
+Under `prior_type = "regularizing"` the priors of `top`, `bot`, `nec`, `ec50`, `d` and `f` changed, and under `asymptote_observed = FALSE` those of `bot`, `nec` and `ec50`. For `nec4param` (<a href="#fig-t4-settings" class="quarto-xref">Figure 25</a>), the `"regularizing"` set narrows `top` from `beta(5, 2)` to `beta(21.3, 2.79)` and `bot` from `beta(2, 5)` to `beta(6.46, 29)`. It narrows the standard deviation of the `nec` prior, in units of log concentration, from 1.68 to 1.42 on `crf(x)` and from 9.63 to 1.42 on `crf(log(x))`. Under `asymptote_observed = FALSE`, `bot` becomes `beta(1, 20.7)`, with 0.89 of its mass below 0.1, and the `nec` prior places 0.23 of its probability above the highest concentration on `crf(x)` and 0.70 on `crf(log(x))`. For a logged predictor in such a design, the priors vignette recommends supplying a prior through `prior` ([the default priors](example3.html#the-default-priors)).
 
 ``` r
 # v3
@@ -789,17 +779,17 @@ get_priors(y ~ crf(x, model = "nec4param"), data = nec_data,
 
 ## The link of a family written as a constructor {#t5-link}
 
-In v2 a family written as a constructor call kept the default link of its constructor, so `family = Beta()` fitted on the logit link, although `bnec()` chose the identity link for the same response when no family was given. Version 3 puts a family written without a link on the identity link, honours a link that is written, as in `Beta(link = "logit")`, and refuses a link other than identity, log or logit. `update()` applies the same rules, and a family object stored in a variable keeps its links. Code that relied on `Beta()` for the logit link must now write the link. The [single-model vignette](example1.html#examples) recommends the identity link, because the native link of each family adds a non-linear transformation to equations that are already non-linear. We added `family = Beta()` to the call of `fit_nec` and fitted it in each version (<a href="#fig-t5-beta" class="quarto-xref">Figure 27</a>).
+In v2 a family written as a constructor call kept the default link of its constructor, so `family = Beta()` fitted on the logit link, although `bnec()` chose the identity link for the same response when no family was given. Version 3 puts a family written without a link on the identity link, honours a link that is written, as in `Beta(link = "logit")`, and refuses a link other than identity, log or logit. `update()` applies the same rules, and a family object stored in a variable keeps its links. Code that relied on `Beta()` for the logit link must now write the link. The [single-model vignette](example1.html#examples) recommends the identity link, because the native link of each family adds a non-linear transformation to equations that are already non-linear. We added `family = Beta()` to the call of `fit_nec` and fitted it in each version (<a href="#fig-t5-beta" class="quarto-xref">Figure 26</a>).
 
 <div id="fig-t5-beta">
 
 <img src="v3-fig-t5-beta-1.png" alt="Left, the nec_data observations with two fitted curves and bands, one per version; right, three panels of intervals for the NEC, EC10 and EC50, with family = Beta() and with no family given, in each version." />
 
-<p class="caption">**Figure 27.** `nec4param` fitted to `nec_data` with `family = Beta()` in v2 (blue) and v3 (orange). Left, fitted mean and 95% credible band, with the link each version fitted on in the legend. Right, the NEC, EC10 and EC50 (median and 95% credible interval) of that fit (filled) and of the same call with no family given, `fit_nec` (open).</p>
+<p class="caption">**Figure 26.** `nec4param` fitted to `nec_data` with `family = Beta()` in v2 (blue) and v3 (orange). Left, fitted mean and 95% credible band, with the link each version fitted on in the legend. Right, the NEC, EC10 and EC50 (median and 95% credible interval) of that fit (filled) and of the same call with no family given, `fit_nec` (open).</p>
 
 </div>
 
-In v3 the call gave the same model as `fit_nec`, with the same NEC, 1.54 (1.50–1.57). In v2 it fitted another model, whose curve begins its decline earlier and more gradually, and whose NEC, 1.43 (1.37–1.49), was lower than that of `fit_nec`, 1.54 (1.50–1.57), with no overlap between the intervals (<a href="#fig-t5-beta" class="quarto-xref">Figure 27</a>). Its `top` and `bot` were on the logit scale: `top` was 2.08, or 0.889 on the response scale.
+In v3 the call gave the same model as `fit_nec`, with the same NEC, 1.54 (1.50–1.57). In v2 it fitted another model, whose curve begins its decline earlier and more gradually, and whose NEC, 1.43 (1.37–1.49), was lower than that of `fit_nec`, 1.54 (1.50–1.57), with no overlap between the intervals (<a href="#fig-t5-beta" class="quarto-xref">Figure 26</a>). Its `top` and `bot` were on the logit scale: `top` was 2.08, or 0.889 on the response scale.
 
 ``` r
 fit_beta <- bnec(y ~ crf(x, model = "nec4param"), data = nec_data,
@@ -869,17 +859,17 @@ bnec(y ~ crf(x, model = "nec4param"), data = na.omit(d))
 
 ## A stated control concentration {#t5-xcontrol}
 
-Some data sets contain no control observations, for example where the control was published only as a mean and standard deviation. Version 2 used the lowest concentration of such data as the control, as v3 does unless `x_control` gives the concentration of the control; `bnec()` then uses it for the priors, the prediction grid and the default control of the estimators (`?bnec`). We fitted `ecx4param` to a simulated Beta response tested from 1 to 16 with no control rows, in each version, and in v3 also with `x_control = 0` (<a href="#fig-t5-xcontrol" class="quarto-xref">Figure 28</a>).
+Some data sets contain no control observations, for example where the control was published only as a mean and standard deviation. Version 2 used the lowest concentration of such data as the control, as v3 does unless `x_control` gives the concentration of the control; `bnec()` then uses it for the priors, the prediction grid and the default control of the estimators (`?bnec`). We fitted `ecx4param` to a simulated Beta response tested from 1 to 16 with no control rows, in each version, and in v3 also with `x_control = 0` (<a href="#fig-t5-xcontrol" class="quarto-xref">Figure 27</a>).
 
 <div id="fig-t5-xcontrol">
 
 <img src="v3-fig-t5-xcontrol-1.png" alt="Left, observations at five concentrations with two fitted curves extending to zero; right, three panels of intervals for the EC10, EC50 and NSEC, by version and with and without x_control." />
 
-<p class="caption">**Figure 28.** Left, the simulated series and the fitted curve of v3 (median and 95% credible band) without `x_control` (dashed) and with `x_control = 0` (solid), which coincide from 1 to 16. Right, the EC10, EC50 and NSEC (median and 95% credible interval) in v2 (blue) and v3 (orange); open points are the v3 fit with `x_control = 0`.</p>
+<p class="caption">**Figure 27.** Left, the simulated series and the fitted curve of v3 (median and 95% credible band) without `x_control` (dashed) and with `x_control = 0` (solid), which coincide from 1 to 16. Right, the EC10, EC50 and NSEC (median and 95% credible interval) in v2 (blue) and v3 (orange); open points are the v3 fit with `x_control = 0`.</p>
 
 </div>
 
-Without `x_control` the default `ec50` prior is bounded below at 1 in both versions, the lowest concentration in the data, and with `x_control = 0` at 0, where the prediction grid also starts (<a href="#fig-t5-xcontrol" class="quarto-xref">Figure 28</a>). From 1 to 16 the medians of the two v3 curves differ by at most 0.0011, so the estimates change only because they are measured against the response at 0 instead of at 1. Without the argument the EC10 was 2.43 (2.10–3.27) in v2 and 2.37 (2.07–3.14) in v3; with `x_control = 0` it was 1.85 (1.44–3.11), and the NSEC of v3 changed from 2.11 (1.33–2.81) to 1.85 (0.80–2.56). The curve below 1 is an extrapolation, about which `bnec()` gives a message where `x_control` is below every observation.
+Without `x_control` the default `ec50` prior is bounded below at 1 in both versions, the lowest concentration in the data, and with `x_control = 0` at 0, where the prediction grid also starts (<a href="#fig-t5-xcontrol" class="quarto-xref">Figure 27</a>). From 1 to 16 the medians of the two v3 curves differ by at most 0.0011, so the estimates change only because they are measured against the response at 0 instead of at 1. Without the argument the EC10 was 2.43 (2.10–3.27) in v2 and 2.37 (2.07–3.14) in v3; with `x_control = 0` it was 1.85 (1.44–3.11), and the NSEC of v3 changed from 2.11 (1.33–2.81) to 1.85 (0.80–2.56). The curve below 1 is an extrapolation, about which `bnec()` gives a message where `x_control` is below every observation.
 
 ``` r
 set.seed(586)
@@ -899,13 +889,13 @@ nsec(fit_xc0)
 
 ## The size of a fitted object {#t5-size}
 
-In v3 a fit no longer stores the matrix of posterior predictions (`pred_vals$posterior`), a model set no longer stores its averaged counterpart (`w_pred_vals$posterior`), and a fit keeps from the environment of its formula only the objects the formula names (see [memory](example2.html#memory) in the multi-model vignette). Code that read `pred_vals$posterior` must now compute the matrix with `posterior_epred()`; objects saved by v2 keep it. We serialised `fit_set` and `fit_nec` in each version (<a href="#fig-t5-size" class="quarto-xref">Figure 29</a>).
+In v3 a fit no longer stores the matrix of posterior predictions (`pred_vals$posterior`), a model set no longer stores its averaged counterpart (`w_pred_vals$posterior`), and a fit keeps from the environment of its formula only the objects the formula names (see [memory](example2.html#memory) in the multi-model vignette). Code that read `pred_vals$posterior` must now compute the matrix with `posterior_epred()`; objects saved by v2 keep it. We serialised `fit_set` and `fit_nec` in each version (<a href="#fig-t5-size" class="quarto-xref">Figure 28</a>).
 
 <div id="fig-t5-size">
 
 <img src="v3-fig-t5-size-1.png" alt="Paired horizontal bars of object size in megabytes for fit_set and fit_nec, one bar per version." />
 
-<p class="caption">**Figure 29.** Serialised size of `fit_set` and `fit_nec` in v2 (blue) and v3 (orange).</p>
+<p class="caption">**Figure 28.** Serialised size of `fit_set` and `fit_nec` in v2 (blue) and v3 (orange).</p>
 
 </div>
 
@@ -958,11 +948,11 @@ We simulated 30 animals at each of 8 concentrations from 0 to 5, with growth dra
 
 <img src="v3-fig-t6-comp-1.png" alt="Simulated growth data with deaths as zeros, the curve of a single bnec() fit and the combined curve of a bnec_hurdle() fit, beside the NEC, EC10, EC50 and NSEC of each endpoint." />
 
-<p class="caption">**Figure 30.** `fit_hurdle`: blue, `bnec()` with deaths as zeros in v2; orange, `bnec_hurdle()` in v3. Left, the observations (open circles are deaths) with the v2 curve and the v3 combined curve (median and 95% credible band). Right, the NEC, EC10, EC50 and NSEC of each endpoint (median and 95% credible interval); dashed lines mark the simulated NECs of growth (1.0) and survival (2.0).</p>
+<p class="caption">**Figure 29.** `fit_hurdle`: blue, `bnec()` with deaths as zeros in v2; orange, `bnec_hurdle()` in v3. Left, the observations (open circles are deaths) with the v2 curve and the v3 combined curve (median and 95% credible band). Right, the NEC, EC10, EC50 and NSEC of each endpoint (median and 95% credible interval); dashed lines mark the simulated NECs of growth (1.0) and survival (2.0).</p>
 
 </div>
 
-The `bnec_hurdle()` fit gave a growth NEC of 1.07 (0.80–1.36) and a survival NEC of 2.17 (1.89–2.57), each including its simulated value, and its combined NEC equalled the growth NEC, which was the smaller (<a href="#fig-t6-comp" class="quarto-xref">Figure 30</a>). The v2 fit gave a NEC of 1.58 (1.31–1.83), an interval that excludes both simulated values. To make that fit, v2 shifted the 77 zero responses to 0.193, a tenth of the smallest positive response, without a message. Version 3 makes this shift under a Gamma family with a message that suggests `family = hurdle_gamma()` where the zeros record deaths ([Fitting entry points and input checks](#t5)).
+The `bnec_hurdle()` fit gave a growth NEC of 1.07 (0.80–1.36) and a survival NEC of 2.17 (1.89–2.57), each including its simulated value, and its combined NEC equalled the growth NEC, which was the smaller (<a href="#fig-t6-comp" class="quarto-xref">Figure 29</a>). The v2 fit gave a NEC of 1.58 (1.31–1.83), an interval that excludes both simulated values. To make that fit, v2 shifted the 77 zero responses to 0.193, a tenth of the smallest positive response, without a message. Version 3 makes this shift under a Gamma family with a message that suggests `family = hurdle_gamma()` where the zeros record deaths ([Fitting entry points and input checks](#t5)).
 
 The combined EC10 of the `bnec_hurdle()` fit was 1.26 (1.01–1.53), equal to the growth EC10, because in every posterior draw the growth EC10 was below the survival NEC, below which the `nec3param` survival curve is flat. The combined EC50 of 2.21 (2.04–2.41) was lower than the growth EC50 of 2.32 (2.13–2.50) and the survival EC50 of 2.84 (2.58–3.10), because by that concentration both components had declined. The v2 fit gave an EC10 of 1.66 (1.39–1.90) and an NSEC of 1.72 (1.46–1.93), both higher than those of the combined endpoint, and an EC50 of 2.10 (1.87–2.32), whose interval overlaps that of the combined EC50.
 
@@ -995,25 +985,25 @@ compare_posterior(fit_hurdle, comparison = "nec")
 
 ## The kinds of group-level term {#t7-terms}
 
-A group-level term gives each level of a grouping variable, such as a plate, a tank or a batch, its own deviation from the fitted curve, with a standard deviation that the levels share. `bnec()` in v3 accepts four kinds of group-level term, which differ in the part of the curve that the deviation of a level changes (<a href="#fig-t7-terms" class="quarto-xref">Figure 31</a>). `ogl(g)` displaces the curve of each level vertically at all concentrations, `(par | g)` gives one named parameter a deviation (e.g. `(top | g)` gives each level its own control response), and `pgl(g)` gives every parameter of the equation a deviation. `hgl(g)`, new in v3, displaces the curve of each level along the concentration axis ([Horizontal deviations with `hgl()`](#t7-hgl)). The grouping article sets out which term suits which kind of grouping ([Types of grouping](example8.html#types-of-grouping)).
+A group-level term gives each level of a grouping variable, such as a plate, a tank or a batch, its own deviation from the fitted curve, with a standard deviation that the levels share. `bnec()` in v3 accepts four kinds of group-level term, which differ in the part of the curve that the deviation of a level changes (<a href="#fig-t7-terms" class="quarto-xref">Figure 30</a>). `ogl(g)` displaces the curve of each level vertically at all concentrations, `(par | g)` gives one named parameter a deviation (e.g. `(top | g)` gives each level its own control response), and `pgl(g)` gives every parameter of the equation a deviation. `hgl(g)`, new in v3, displaces the curve of each level along the concentration axis ([Horizontal deviations with `hgl()`](#t7-hgl)). The grouping article sets out which term suits which kind of grouping ([Types of grouping](example8.html#types-of-grouping)).
 
 <div id="fig-t7-terms">
 
 <img src="v3-fig-t7-terms-1.png" alt="Four panels of a declining curve on a log concentration axis, each with four grey curves of levels spread about a black population curve in a different way." />
 
-<p class="caption">**Figure 31.** The curves of four levels (grey) about the population curve (black) of `ecx4param` under each kind of group-level term, in the form v3 fits on a Gamma response. The deviations are chosen for illustration, not fitted.</p>
+<p class="caption">**Figure 30.** The curves of four levels (grey) about the population curve (black) of `ecx4param` under each kind of group-level term, in the form v3 fits on a Gamma response. The deviations are chosen for illustration, not fitted.</p>
 
 </div>
 
 ## Grouping syntax inside a term {#t7-syntax}
 
-The grouping inside `ogl()`, `pgl()` and `hgl()` may combine variables, as the grouping of a `brms` term may. We captured, without sampling, the formula that each version’s `bnec()` passes to `brms::brm()` for `ecx4param` with each term (<a href="#fig-t7-syntax" class="quarto-xref">Figure 32</a>). The data were a simulated Gamma response at six concentrations, with four plates tested in each of two batches, so that each plate label occurs in both batches, and with plates p1 and p2 tested with toxicant A and p3 and p4 with toxicant B (the plate design).
+The grouping inside `ogl()`, `pgl()` and `hgl()` may combine variables, as the grouping of a `brms` term may. We captured, without sampling, the formula that each version’s `bnec()` passes to `brms::brm()` for `ecx4param` with each term (<a href="#fig-t7-syntax" class="quarto-xref">Figure 31</a>). The data were a simulated Gamma response at six concentrations, with four plates tested in each of two batches, so that each plate label occurs in both batches, and with plates p1 and p2 tested with toxicant A and p3 and p4 with toxicant B (the plate design).
 
 <div id="fig-t7-syntax">
 
 <img src="v3-fig-t7-syntax-1.png" alt="A grid of the brms group-level formula lines for nine group-level terms, one column for v2 and one for v3, with the v2 cells shaded by whether they match v3." />
 
-<p class="caption">**Figure 32.** The group-level lines of the `brms` formula that each version builds for `ecx4param` with each term: the parameters before the colon and their group-level terms after it. The fill of a v2 cell gives whether its formula is the same as that of v3, differs from it, or was refused before fitting.</p>
+<p class="caption">**Figure 31.** The group-level lines of the `brms` formula that each version builds for `ecx4param` with each term: the parameters before the colon and their group-level terms after it. The fill of a v2 cell gives whether its formula is the same as that of v3, differs from it, or was refused before fitting.</p>
 
 </div>
 
@@ -1039,13 +1029,13 @@ Version 2 left the prior of each group-level standard deviation at the `brms` de
 
 Version 2 added an `ogl()` deviation to the curve, so a negative deviation could take the mean of a Gamma or Beta response below zero, and a positive one could take a Beta mean above 1, where the likelihood is undefined. Version 3 multiplies the mean of such a family, or its odds for a Beta response, by the exponential of the deviation (`y ~ bnecmu * exp(ogl)` on a Gamma response), and applies a deviation on `top` or `bot` in the same way through `topgl` and `botgl`. Their standard deviations are therefore on the log or log-odds scale and are named `sd(topgl_Intercept)` and `sd(botgl_Intercept)`, so code written for v2 that reads `sd(top_Intercept)` or `sd(bot_Intercept)` needs to change. For an equation whose deviation can still take the mean outside the bounds of the family, such as `nechorme4`, v3 fits at `adapt_delta = 0.99` unless the call sets it, where v2 used the `brms` default of 0.8. The priors vignette describes these deviations and the exceptions ([Multiplicative deviations](example3.html#multiplicative-deviations) and [Exceptions and the `adapt_delta` setting](example3.html#exceptions-and-the-adapt_delta-setting)).
 
-We drew the deviation of one level under each version’s default priors, on the plate design and on its response rescaled to a proportion as a Beta response (<a href="#fig-t7-gprior" class="quarto-xref">Figure 33</a>). Under v2, the prior probability that the level’s mean fell below zero was 0.06 at the control mean of the Gamma response and 0.40 at its lowest mean, and the probability that a Beta mean fell outside 0 to 1 was 0.74 at both; under v3 each was 0.00. The prior probability that a level’s EC50 was more than twice or less than half the population EC50 fell from 0.96 to 0.22, and that of the slope from 0.96 to 0.18.
+We drew the deviation of one level under each version’s default priors, on the plate design and on its response rescaled to a proportion as a Beta response (<a href="#fig-t7-gprior" class="quarto-xref">Figure 32</a>). Under v2, the prior probability that the level’s mean fell below zero was 0.06 at the control mean of the Gamma response and 0.40 at its lowest mean, and the probability that a Beta mean fell outside 0 to 1 was 0.74 at both; under v3 each was 0.00. The prior probability that a level’s EC50 was more than twice or less than half the population EC50 fell from 0.96 to 0.22, and that of the slope from 0.96 to 0.18.
 
 <div id="fig-t7-gprior">
 
 <img src="v3-fig-t7-gprior-1.png" alt="Two panels of points, one row per group-level deviation, giving prior probabilities between 0 and 1 for v2 and v3." />
 
-<p class="caption">**Figure 33.** Prior probability that one level of a group-level term has a value more than twice or less than half the population value (left), or a mean outside the range its family allows (right), under the default priors of v2 (blue) and v3 (orange) on the plate design. Each probability is from 100,000 draws of a standard deviation from the prior and of a normal deviation with that standard deviation.</p>
+<p class="caption">**Figure 32.** Prior probability that one level of a group-level term has a value more than twice or less than half the population value (left), or a mean outside the range its family allows (right), under the default priors of v2 (blue) and v3 (orange) on the plate design. Each probability is from 100,000 draws of a standard deviation from the prior and of a normal deviation with that standard deviation.</p>
 
 </div>
 
@@ -1063,17 +1053,17 @@ get_priors(y ~ crf(log(x), model = "ecx4param") + (ec50 | plate),
 
 ## Horizontal deviations with `hgl()` {#t7-hgl}
 
-`hgl(g)`, new in v3, gives each level of `g` a deviation on `nec` in an NEC equation and on `ec50` in an ECx equation, so that one term places a horizontal deviation over a model set. It represents an error in the concentration that a level received, such as a dilution prepared slightly too strong ([Grouping within a concentration](example8.html#grouping-within-a-concentration)). Both versions can write this deviation for one equation as `(nec | g)` or `(ec50 | g)`, but over a set of equations only as both. We captured, without sampling, the group-level lines that each version’s `bnec()` writes for each of its equations under `(ec50 | g) + (nec | g)`, and in v3 also under `hgl(g)` (<a href="#fig-t7-hset" class="quarto-xref">Figure 34</a>).
+`hgl(g)`, new in v3, gives each level of `g` a deviation on `nec` in an NEC equation and on `ec50` in an ECx equation, so that one term places a horizontal deviation over a model set. It represents an error in the concentration that a level received, such as a dilution prepared slightly too strong ([Grouping within a concentration](example8.html#grouping-within-a-concentration)). Both versions can write this deviation for one equation as `(nec | g)` or `(ec50 | g)`, but over a set of equations only as both. We captured, without sampling, the group-level lines that each version’s `bnec()` writes for each of its equations under `(ec50 | g) + (nec | g)`, and in v3 also under `hgl(g)` (<a href="#fig-t7-hset" class="quarto-xref">Figure 33</a>).
 
 <div id="fig-t7-hset">
 
 <img src="v3-fig-t7-hset-1.png" alt="A grid with one row per equation and one column per version and call, each cell naming the parameter given a horizontal deviation, or dropped or excluded." />
 
-<p class="caption">**Figure 34.** The parameter given a horizontal deviation in each equation, by version and call, captured from the call that `bnec()` passes to `brms` without sampling. A cell reads “dropped” for an equation written with no group-level term on `g`, and “excluded” for one removed from the set before fitting.</p>
+<p class="caption">**Figure 33.** The parameter given a horizontal deviation in each equation, by version and call, captured from the call that `bnec()` passes to `brms` without sampling. A cell reads “dropped” for an equation written with no group-level term on `g`, and “excluded” for one removed from the set before fitting.</p>
 
 </div>
 
-Both versions placed the deviation on `nec` in the NEC equations and on `ec50` in the ECx equations that have it, and in v3 `hgl(g)` placed it as `(ec50 | g) + (nec | g)` did (<a href="#fig-t7-hset" class="quarto-xref">Figure 34</a>). The versions differ, however, in the equations with neither parameter. Version 2 dropped the term from `ecxlin`, `ecxexp` and `ecxsigm` with a message and sampled each without it. We fitted `ecx4param` and `ecxexp` as a set with `(ec50 | g) + (nec | g)` under each version, with one chain of 300 iterations. Version 2 sampled `ecx4param` and `ecxexp` and then stopped with `Group-level variable(s) "g" not found in dataset.`, so the call returned no fit. After sampling, `bnec()` looked up `g` in the data stored with the `ecxexp` fit, which contains only the variables of the formula without the term. Version 3 excludes `ecxlin`, `ecxexp`, `ecxsigm` and `ecxflat` before fitting, with a message that names them, and refuses a call in which every equation is excluded; from the same call it fitted `ecx4param`.
+Both versions placed the deviation on `nec` in the NEC equations and on `ec50` in the ECx equations that have it, and in v3 `hgl(g)` placed it as `(ec50 | g) + (nec | g)` did (<a href="#fig-t7-hset" class="quarto-xref">Figure 33</a>). The versions differ, however, in the equations with neither parameter. Version 2 dropped the term from `ecxlin`, `ecxexp` and `ecxsigm` with a message and sampled each without it. We fitted `ecx4param` and `ecxexp` as a set with `(ec50 | g) + (nec | g)` under each version, with one chain of 300 iterations. Version 2 sampled `ecx4param` and `ecxexp` and then stopped with `Group-level variable(s) "g" not found in dataset.`, so the call returned no fit. After sampling, `bnec()` looked up `g` in the data stored with the `ecxexp` fit, which contains only the variables of the formula without the term. Version 3 excludes `ecxlin`, `ecxexp`, `ecxsigm` and `ecxflat` before fitting, with a message that names them, and refuses a call in which every equation is excluded; from the same call it fitted `ecx4param`.
 
 For a single ECx equation, `hgl()` therefore fits the model that `(ec50 | g)` fitted in v2. We simulated a dilution design to compare the horizontal deviation with a vertical one, `ogl()`, and the horizontal fits of v2 and v3. Four plates were tested at eight concentrations doubling from 1 to 128, with three wells in each dilution (the wells of one plate at one concentration). The log concentration of each dilution was displaced from its nominal value by a normal deviation with standard deviation 0.3, and the response was drawn from a Gamma distribution about an `ecx4param` curve with an EC50 of 16. In each version we fitted `ecx4param` with `ogl(dilution)` and with a horizontal deviation per dilution, `hgl(dilution)` in v3 and `(ec50 | dilution)` in v2.
 
@@ -1081,21 +1071,21 @@ For a single ECx equation, `hgl()` therefore fits the model that `(ec50 | g)` fi
 
 <img src="v3-fig-t7-hgl-1.png" alt="Two panels, v2 and v3, of the fitted horizontal deviation of each dilution against its simulated displacement, with points near a dashed line of slope minus one." />
 
-<p class="caption">**Figure 35.** Horizontal deviation of each dilution (posterior median and 95% credible interval) against the simulated displacement of its log concentration, by version. The deviation is added to `ec50`, so a dilution that received too much toxicant has a negative deviation; the dashed line has a slope of −1. Colour gives the nominal concentration.</p>
+<p class="caption">**Figure 34.** Horizontal deviation of each dilution (posterior median and 95% credible interval) against the simulated displacement of its log concentration, by version. The deviation is added to `ec50`, so a dilution that received too much toxicant has a negative deviation; the dashed line has a slope of −1. Colour gives the nominal concentration.</p>
 
 </div>
 
-Except at 1, 2 and 4, where the curve is nearly flat and the deviations were shrunk towards zero, the horizontal deviations followed the simulated displacements, with a correlation between their posterior medians and the displacements of −0.95 under v2 and −0.95 under v3 (<a href="#fig-t7-hgl" class="quarto-xref">Figure 35</a>). The 32 displacements had a standard deviation of 0.35, and the standard deviation of the horizontal deviations was estimated at 0.47 (0.31–0.76) under v2 and 0.46 (0.31–0.71) under v3.
+Except at 1, 2 and 4, where the curve is nearly flat and the deviations were shrunk towards zero, the horizontal deviations followed the simulated displacements, with a correlation between their posterior medians and the displacements of −0.95 under v2 and −0.95 under v3 (<a href="#fig-t7-hgl" class="quarto-xref">Figure 34</a>). The 32 displacements had a standard deviation of 0.35, and the standard deviation of the horizontal deviations was estimated at 0.47 (0.31–0.76) under v2 and 0.46 (0.31–0.71) under v3.
 
 <div id="fig-t7-hgl-est">
 
 <img src="v3-fig-t7-hgl-est-1.png" alt="Three panels, EC10, EC50 and NSEC, each with intervals for the vertical and horizontal fits in v2 and v3, and dashed lines at the simulated EC10 and EC50." />
 
-<p class="caption">**Figure 36.** EC10, EC50 and NSEC of the dilution design with a vertical deviation per dilution, `ogl(dilution)`, and with a horizontal one, written `(ec50 | dilution)` in v2 (median and 95% credible interval; blue v2, orange v3). Dashed lines mark the EC10 and EC50 of the simulated curve; the simulation defines no NSEC.</p>
+<p class="caption">**Figure 35.** EC10, EC50 and NSEC of the dilution design with a vertical deviation per dilution, `ogl(dilution)`, and with a horizontal one, written `(ec50 | dilution)` in v2 (median and 95% credible interval; blue v2, orange v3). Dashed lines mark the EC10 and EC50 of the simulated curve; the simulation defines no NSEC.</p>
 
 </div>
 
-The horizontal fits gave medians of the EC50 from 15.95 to 16.38 and of the EC10 from 4.89 to 5.07 in both versions (<a href="#fig-t7-hgl-est" class="quarto-xref">Figure 36</a>). The intervals of the EC10 and EC50 all included the value of the simulated curve, 5.59 and 16.93. The vertical fits differ between the versions, because v2 added the `ogl()` deviation to the mean and v3 multiplies the mean by its exponential ([Default priors and the scale of a deviation](#t7-gpriors)). Their medians of the EC50 and NSEC were 17.15 and 4.56 in v2 and 15.72 and 6.10 in v3, each within the interval of v2. The `ogl(dilution)` fit of v2 had 377 divergent transitions, and the other fits none ([Fits behind the examples](#fits)). In v3 the NSEC was 3.37 (1.84–5.10) with the horizontal deviation and 6.10 (3.02–9.08) with the vertical one.
+The horizontal fits gave medians of the EC50 from 15.95 to 16.38 and of the EC10 from 4.89 to 5.07 in both versions (<a href="#fig-t7-hgl-est" class="quarto-xref">Figure 35</a>). The intervals of the EC10 and EC50 all included the value of the simulated curve, 5.59 and 16.93. The vertical fits differ between the versions, because v2 added the `ogl()` deviation to the mean and v3 multiplies the mean by its exponential ([Default priors and the scale of a deviation](#t7-gpriors)). Their medians of the EC50 and NSEC were 17.15 and 4.56 in v2 and 15.72 and 6.10 in v3, each within the interval of v2. The `ogl(dilution)` fit of v2 had 377 divergent transitions, and the other fits none ([Fits behind the examples](#fits)). In v3 the NSEC was 3.37 (1.84–5.10) with the horizontal deviation and 6.10 (3.02–9.08) with the vertical one.
 
 ``` r
 set.seed(596, kind = "Mersenne-Twister", normal.kind = "Inversion",
@@ -1149,11 +1139,11 @@ We simulated a decline of `nec4param` shape at seven concentrations from 0 to 3,
 
 <img src="v3-fig-t7-tanks-1.png" alt="Left, simulated tank data with three fitted curves; right, bars of the model weight of nec4param, ecx4param and ecxlin under v2 and v3." />
 
-<p class="caption">**Figure 37.** Left, the tank set and the fitted curve of each equation in v3 (medians). Right, the model weight of each equation by version (blue v2, orange v3), and in v3 with `leave_out = "observation"` (pale orange).</p>
+<p class="caption">**Figure 36.** Left, the tank set and the fitted curve of each equation in v3 (medians). Right, the model weight of each equation by version (blue v2, orange v3), and in v3 with `leave_out = "observation"` (pale orange).</p>
 
 </div>
 
-`ecxlin`, a straight line that misses the threshold in the data, received a model weight of 0.19 under v2 and \<0.01 under v3 (<a href="#fig-t7-tanks" class="quarto-xref">Figure 37</a>). The observation score in v3 gave weights close to those of v2 (0.19 to `ecxlin`), so on these data leaving out each tank appears to give a curve of the wrong shape little weight, whereas leaving out one observation does not. The model-averaged no-effect estimate changed with the weights, and was 1.08 (0.26–1.29) under v2 and 1.16 (0.80–1.29) under v3. In v3, `amend(x, loo_controls = list(leave_out = "group"))` recomputes the weights of a set fitted with the observation score.
+`ecxlin`, a straight line that misses the threshold in the data, received a model weight of 0.19 under v2 and \<0.01 under v3 (<a href="#fig-t7-tanks" class="quarto-xref">Figure 36</a>). The observation score in v3 gave weights close to those of v2 (0.19 to `ecxlin`), so on these data leaving out each tank appears to give a curve of the wrong shape little weight, whereas leaving out one observation does not. The model-averaged no-effect estimate changed with the weights, and was 1.08 (0.26–1.29) under v2 and 1.16 (0.80–1.29) under v3. In v3, `amend(x, loo_controls = list(leave_out = "group"))` recomputes the weights of a set fitted with the observation score.
 
 ``` r
 set.seed(529)
@@ -1181,11 +1171,11 @@ The leave-one-out score behind model weights is computed by Pareto-smoothed impo
 
 <img src="v3-fig-t7-pareto-1.png" alt="Three panels, one per equation, of jittered Pareto k values per observation in v2 and v3 and per tank in v3, with a dashed line at 0.7." />
 
-<p class="caption">**Figure 38.** Pareto *k* of the tank set by equation, per observation in each version and, in v3, per tank, the score behind its default weights (blue v2, orange v3; points jittered vertically). The black bar marks the mean of each row, the dashed line 0.7, and the count at the right the number of values at or above 0.7.</p>
+<p class="caption">**Figure 37.** Pareto *k* of the tank set by equation, per observation in each version and, in v3, per tank, the score behind its default weights (blue v2, orange v3; points jittered vertically). The black bar marks the mean of each row, the dashed line 0.7, and the count at the right the number of values at or above 0.7.</p>
 
 </div>
 
-In the tank set, the *k* values of the score that leaves out each tank were lower than those per observation, with means of 0.30, 0.26 and 0.14 for `nec4param`, `ecx4param` and `ecxlin`, against 0.39, 0.39 and 0.42 per observation in v3 (<a href="#fig-t7-pareto" class="quarto-xref">Figure 38</a>). One tank, t16 of `nec4param` at a concentration of 2.5, had a *k* of 0.91, which `check_fit()` names. Because `nec4param` has most of the weight (0.82), its weight should be read as approximate, and `amend(fit_tank, loo_controls = list(refit = TRUE))` replaces the flagged tank’s contribution with one from a refit without it.
+In the tank set, the *k* values of the score that leaves out each tank were lower than those per observation, with means of 0.30, 0.26 and 0.14 for `nec4param`, `ecx4param` and `ecxlin`, against 0.39, 0.39 and 0.42 per observation in v3 (<a href="#fig-t7-pareto" class="quarto-xref">Figure 37</a>). One tank, t16 of `nec4param` at a concentration of 2.5, had a *k* of 0.91, which `check_fit()` names. Because `nec4param` has most of the weight (0.82), its weight should be read as approximate, and `amend(fit_tank, loo_controls = list(refit = TRUE))` replaces the flagged tank’s contribution with one from a refit without it.
 
 ``` r
 # v3, with fit_tank from Model weights under a within-concentration group term
@@ -1201,11 +1191,11 @@ amend(fit_tank, loo_controls = list(refit = TRUE))
 
 <img src="v3-fig-t7-gsd-1.png" alt="Intervals of the tank standard deviation for nec4param, ecx4param and ecxlin under v2 and v3, with a dashed line at the simulated 0.5." />
 
-<p class="caption">**Figure 39.** Tank standard deviation of each equation in the tank set (posterior median and 95% credible interval) from `brms::VarCorr()`, in v2 (blue) and v3 (orange). The dashed line marks the simulated value.</p>
+<p class="caption">**Figure 38.** Tank standard deviation of each equation in the tank set (posterior median and 95% credible interval) from `brms::VarCorr()`, in v2 (blue) and v3 (orange). The dashed line marks the simulated value.</p>
 
 </div>
 
-For the tank set, `group_level_sd()` in v3 returned the same medians and intervals as `VarCorr()` and the tank standard deviation of each equation differed by less than 0.02 between the versions (<a href="#fig-t7-gsd" class="quarto-xref">Figure 39</a>). The standard deviation of `ecxlin`, 1.14 (0.85–1.58) in v3, was 3.1 times that of `nec4param`, 0.37 (0.23–0.57), and the intervals of `nec4param` and `ecx4param` include the simulated 0.5 whereas that of `ecxlin` does not. The tank deviations of `ecxlin` therefore appear to take up the departure of the data from a straight line, which would explain the weight that the observation score gave `ecxlin` (<a href="#fig-t7-tanks" class="quarto-xref">Figure 37</a>).
+For the tank set, `group_level_sd()` in v3 returned the same medians and intervals as `VarCorr()` and the tank standard deviation of each equation differed by less than 0.02 between the versions (<a href="#fig-t7-gsd" class="quarto-xref">Figure 38</a>). The standard deviation of `ecxlin`, 1.14 (0.85–1.58) in v3, was 3.1 times that of `nec4param`, 0.37 (0.23–0.57), and the intervals of `nec4param` and `ecx4param` include the simulated 0.5 whereas that of `ecxlin` does not. The tank deviations of `ecxlin` therefore appear to take up the departure of the data from a straight line, which would explain the weight that the observation score gave `ecxlin` (<a href="#fig-t7-tanks" class="quarto-xref">Figure 36</a>).
 
 ``` r
 # fit_tank from Model weights under a within-concentration group term
@@ -1228,11 +1218,11 @@ We simulated a decline from 10 to 1 with an EC50 of 1.2 at seven concentrations 
 
 <img src="v3-fig-t7-batch-1.png" alt="Three panels, EC10 absolute, EC10 range and NSEC, with default intervals for v2 and v3 and one interval per batch for v3." />
 
-<p class="caption">**Figure 40.** EC10 under `type = "absolute"` and `type = "range"`, and NSEC, of the batch design (median and 95% credible interval; blue v2, orange v3): at the defaults, and in v3 also per batch with `pool = "none"` (open points). The v2 row of the range panel is its `type = "relative"`.</p>
+<p class="caption">**Figure 39.** EC10 under `type = "absolute"` and `type = "range"`, and NSEC, of the batch design (median and 95% credible interval; blue v2, orange v3): at the defaults, and in v3 also per batch with `pool = "none"` (open points). The v2 row of the range panel is its `type = "relative"`.</p>
 
 </div>
 
-Under `type = "absolute"` the default EC10 was 0.59 (0.49–0.68) under v2 and 0.59 (0.50–0.68) under v3, and the per-batch medians in v3 ranged from 0.55 to 0.62, rising from batch b1 to batch b4 (<a href="#fig-t7-batch" class="quarto-xref">Figure 40</a>), although the batches do not differ in sensitivity: a batch displaced upwards has a higher control, so a 10% reduction from its control towards zero is reached further along its curve. Under `type = "range"` the displacement of a batch cancels from the difference between its control and the lowest point of its curve, and the EC10 was 0.55 (0.48–0.62) under v2 and 0.54 (0.47–0.62) under v3, with the per-batch medians in v3 at 0.54.
+Under `type = "absolute"` the default EC10 was 0.59 (0.49–0.68) under v2 and 0.59 (0.50–0.68) under v3, and the per-batch medians in v3 ranged from 0.55 to 0.62, rising from batch b1 to batch b4 (<a href="#fig-t7-batch" class="quarto-xref">Figure 39</a>), although the batches do not differ in sensitivity: a batch displaced upwards has a higher control, so a 10% reduction from its control towards zero is reached further along its curve. Under `type = "range"` the displacement of a batch cancels from the difference between its control and the lowest point of its curve, and the EC10 was 0.55 (0.48–0.62) under v2 and 0.54 (0.47–0.62) under v3, with the per-batch medians in v3 at 0.54.
 
 The NSEC changed more, and was 0.99 (0.56–1.28) under v2 and 0.33 (0.10–0.45) under v3, with per-batch medians in v3 of 0.32 to 0.33. The NSEC is the concentration at which the curve falls below the lower 1% quantile of the control. The control of the population curve includes the uncertainty in the mean displacement of the four batches, which places that quantile well below the median control, whereas the control of an observed batch is estimated from that batch’s own observations, so that in v2 the NSEC was higher than the EC10 of either type, and in v3 lower. `autoplot()` still draws the population curve, so its estimate lines need not fall where that curve equals the corresponding response.
 
@@ -1265,13 +1255,13 @@ nsec(fit_batch, pool = "none")
 
 `bnec_group()`, new in v3, fits a model set separately at each level of a factor, with a seed derived for each level, and returns a `bayesnecgroupfit`. Its estimators return one row per level, `compare_posterior()` compares the levels, `update()` refits each level, `amend()` adds or drops an equation at each level, and `c()` and `+` combine two grouped fits of the same data and levels into a model set at each level (<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a> lists the other methods). For a grouped fit of model sets, `crossed_group_weights()` gives the model weight of each combination of per-level equations ([Copper against zinc](example8.html#copper-against-zinc)). Version 2 had no such function, and its nearest result was a separate `bnec()` call for each level. The grouping article sets out when a factor is fitted with `bnec_group()` and when with a group-level term ([Types of grouping](example8.html#types-of-grouping)).
 
-We compared `fit_herb` in v3 with one `bnec()` call per herbicide in v2 ([The fits used in the examples](#example-fits)). The NEC posteriors of each herbicide overlapped between the versions (<a href="#fig-t7-group" class="quarto-xref">Figure 41</a>). In µg/L, the median NEC of diuron was 0.670 under v2 and 0.670 under v3, and that of atrazine 7.50 under v2 and 7.51 under v3. `compare_posterior()` gave a probability that the atrazine NEC exceeds the diuron NEC of 1.00 under v2 and 1.00 under v3. For a single equation, `bnec_group()` therefore appears to give what separate `bnec()` calls gave in v2, with the levels held in one object.
+We compared `fit_herb` in v3 with one `bnec()` call per herbicide in v2 ([The fits used in the examples](#example-fits)). The NEC posteriors of each herbicide overlapped between the versions (<a href="#fig-t7-group" class="quarto-xref">Figure 40</a>). In µg/L, the median NEC of diuron was 0.670 under v2 and 0.670 under v3, and that of atrazine 7.50 under v2 and 7.51 under v3. `compare_posterior()` gave a probability that the atrazine NEC exceeds the diuron NEC of 1.00 under v2 and 1.00 under v3. For a single equation, `bnec_group()` therefore appears to give what separate `bnec()` calls gave in v2, with the levels held in one object.
 
 <div id="fig-t7-group">
 
 <img src="v3-fig-t7-group-1.png" alt="Two panels, atrazine and diuron, each with overlapping posterior densities of the NEC from v2 and v3." />
 
-<p class="caption">**Figure 41.** Posterior density of the NEC of `nec4param` for atrazine and diuron (µg/L): one `bnec()` call per herbicide in v2 (blue) and `fit_herb` in v3 (orange).</p>
+<p class="caption">**Figure 40.** Posterior density of the NEC of `nec4param` for atrazine and diuron (µg/L): one `bnec()` call per herbicide in v2 (blue) and `fit_herb` in v3 (orange).</p>
 
 </div>
 
@@ -1293,13 +1283,13 @@ compare_posterior(fit_herb, comparison = "nec")
 
 `bnec_joint()`, new in v3, also has a method for a grouped fit, which refits the levels as one model with a separate value of each curve parameter for each level and returns a `bayesnecjointfit`. `compare_posterior()` on such a fit pairs the levels within each posterior draw, so that a difference includes any correlation between the estimates of the levels ([Comparisons with `compare_posterior()`](#t3-compare)). Where the levels share a group-level term, such as a batch in which both were tested, the joint refit retains the dependence between them, which separate fits do not ([Joint refit of copper and zinc](example8.html#joint-refit-of-copper-and-zinc)).
 
-We refitted `fit_herb` with `bnec_joint()` (`fit_herb_joint`). The NEC of diuron was 0.670 (0.614–0.723) µg/L from `fit_herb` and 0.669 (0.615–0.723) µg/L from `fit_herb_joint`, and that of atrazine 7.51 (6.55–8.44) and 7.49 (6.55–8.46) µg/L (<a href="#fig-t7-joint" class="quarto-xref">Figure 42</a>); with no group-level term shared between the herbicides, the joint refit reproduced the grouped fit. `compare_posterior(fit_herb_joint, comparison = "nec")` gave a probability of 1.00 that the atrazine NEC exceeds the diuron NEC.
+We refitted `fit_herb` with `bnec_joint()` (`fit_herb_joint`). The NEC of diuron was 0.670 (0.614–0.723) µg/L from `fit_herb` and 0.669 (0.615–0.723) µg/L from `fit_herb_joint`, and that of atrazine 7.51 (6.55–8.44) and 7.49 (6.55–8.46) µg/L (<a href="#fig-t7-joint" class="quarto-xref">Figure 41</a>); with no group-level term shared between the herbicides, the joint refit reproduced the grouped fit. `compare_posterior(fit_herb_joint, comparison = "nec")` gave a probability of 1.00 that the atrazine NEC exceeds the diuron NEC.
 
 <div id="fig-t7-joint">
 
 <img src="v3-fig-t7-joint-1.png" alt="Two panels, atrazine and diuron, each with the NEC interval from fit_herb and from its bnec_joint() refit in v3." />
 
-<p class="caption">**Figure 42.** NEC of atrazine and diuron in v3 (median and 95% credible interval, µg/L) from `fit_herb` (filled points) and from its `bnec_joint()` refit `fit_herb_joint` (open points).</p>
+<p class="caption">**Figure 41.** NEC of atrazine and diuron in v3 (median and 95% credible interval, µg/L) from `fit_herb` (filled points) and from its `bnec_joint()` refit `fit_herb_joint` (open points).</p>
 
 </div>
 
@@ -1333,17 +1323,17 @@ compare_posterior(fit_herb_joint, comparison = "nec")
 
 Version 3 accepts a `disp()` term in the formula. `disp(~x)` models the dispersion parameter on the predictor, and `disp("power")`, `disp("twosided")` and `disp("loglinear")` model it as a function of the fitted mean, whereas v2 fitted a constant dispersion parameter ([Non-constant dispersion](example1.html#non-constant-dispersion)). On a Gamma response a constant dispersion parameter gives a constant coefficient of variation, and `disp("power")` suits a response whose coefficient of variation is lower at the control, where the mean is high, than at high concentrations.
 
-We simulated 12 Gamma responses at each of 7 concentrations from 0.1 to 100, with the mean declining from about 18 to 2 and a standard deviation of 0.8 × mean^0.4. Because `disp("power")` makes the standard deviation of a Gamma response proportional to mean^(1 − `c1`/2), this implies `c1` = 1.2. We fitted `ecx4param` with a Gamma family in each version, with constant dispersion in v2 and with `+ disp("power")` in v3, and computed the 95% posterior prediction interval at each concentration. The predictive distribution there is a mixture of one Gamma distribution per posterior draw, so we took its quantiles from the mean and shape of every draw, which gives a smooth band where quantiles of simulated responses would not.
+We simulated 12 Gamma responses at each of 7 concentrations from 0.1 to 100, with the mean declining from about 18 to 2 and a standard deviation of 0.8 × mean^0.4. Because `disp("power")` makes the standard deviation of a Gamma response proportional to mean^(1 − `c1`/2), this implies `c1` = 1.2. We fitted `ecx4param` with a Gamma family in each version, with constant dispersion in v2 and with `+ disp("power")` in v3. From the posterior draws of each fit we computed two intervals, each around the posterior median, as [Consequences for the intervals and estimates](example1.html#consequences-for-the-intervals-and-estimates) does for its variance function: the 95% credible interval of the fitted mean, from `posterior_epred()`, and the 95% prediction interval of a new observation, from `posterior_predict()`. The prediction interval used 20 calls of `posterior_predict()`, 30,000 draws at each concentration, because the 1,500 posterior draws of each fit gave noisy interval edges.
 
 <div id="fig-t7-disp">
 
-<img src="v3-fig-t7-disp-1.png" alt="Two panels of the simulated responses on a log concentration axis with a shaded 95% prediction band: a constant-dispersion fit in v2 and a disp(&quot;power&quot;) fit in v3." />
+<img src="v3-fig-t7-disp-1.png" alt="Two panels on log axes with the simulated responses: the credible interval of the fitted mean, where the v2 and v3 bands nearly coincide, and the prediction interval, where the v2 band is wider at low concentrations and narrower at high concentrations than the v3 band." />
 
-<p class="caption">**Figure 43.** 95% posterior prediction intervals of `ecx4param` on the simulated Gamma response, with constant dispersion in v2 (blue) and `disp("power")` in v3 (orange). Points are the observations.</p>
+<p class="caption">**Figure 42.** `ecx4param` fitted to the simulated Gamma response with constant dispersion in v2 (blue) and with `disp("power")` in v3 (orange), on log axes. The left panel shows the 95% credible interval of the fitted mean and the right panel the 95% prediction interval of a new observation, each as a band around the posterior median. Points are the observations.</p>
 
 </div>
 
-At the control the observations ranged from 15.1 to 21.4, and the prediction interval spanned 9.0–30.2 with constant dispersion in v2 and 13.7–23.0 with `disp("power")` in v3 (<a href="#fig-t7-disp" class="quarto-xref">Figure 43</a>). At a concentration of 100 the observations ranged from 0.6 to 4.4, and the intervals spanned 1.0–3.4 and 0.4–4.7. A single coefficient of variation therefore gave an interval wider than the data at the control and narrower than the data at the highest concentration. The exponent `c1` was estimated at 1.29 (0.95–1.69), an interval that includes the simulated 1.2. The default prior bounds `c1` between 0 and 4 for a Gamma response, which admits a coefficient of variation that rises as the mean falls, as here, but not one that is highest at the control.
+The two fits describe the same mean curve: their posterior medians of the fitted mean differ by at most 2.4% of the v3 median, and their credible intervals overlap at every concentration (<a href="#fig-t7-disp" class="quarto-xref">Figure 42</a>, left). The credible interval of the fitted mean at the control was 16.2–20.0 under constant dispersion and is 17.3–19.0 under `disp("power")`, and at a concentration of 100 it was 1.7–2.3 and is 1.5–2.6, because `disp("power")` gives the closely grouped control replicates more weight and the variable replicates at high concentrations less. The prediction intervals differ more (<a href="#fig-t7-disp" class="quarto-xref">Figure 42</a>, right). At the control the observations ranged from 15.1 to 21.4, and the prediction interval spanned 8.9–30.2 under constant dispersion in v2 and spans 13.7–22.9 under `disp("power")` in v3. At a concentration of 100 the observations ranged from 0.6 to 4.4, and the intervals spanned 1.0–3.4 and 0.4–4.7. A single coefficient of variation therefore gave a prediction interval wider than the data at the control and narrower than the data at the highest concentration. The exponent `c1` was estimated at 1.29 (0.95–1.69), an interval that includes the simulated 1.2. The default prior bounds `c1` between 0 and 4 for a Gamma response, which admits a coefficient of variation that rises as the mean falls, as here, but not one that is highest at the control.
 
 `dispersion()` in v3 also accepts a model set, returning one row per equation, a `bayesnechurdlefit`, returning one result for each component, and a `bnec_joint()` refit. Under `summary = TRUE` it adds `P(>1)`, the posterior probability of over-dispersion, and it converts the linear predictor to the mean with the link the model was fitted with, whereas v2 used the default link of the family and accepted only a single fit.
 
@@ -1353,7 +1343,6 @@ x <- rep(c(0.1, 0.3, 1, 3, 10, 30, 100), each = 12)
 mu <- 2 + 16 / (1 + exp((log(x) - log(6)) * exp(0.5)))
 shape <- (mu / (0.8 * mu^0.4))^2
 d <- data.frame(x = x, y = rgamma(length(x), shape = shape, rate = shape / mu))
-nd <- data.frame(x = exp(seq(log(0.1), log(100), length.out = 120)))
 
 # v2
 fit <- bnec(y ~ crf(log(x), model = "ecx4param"), data = d,
@@ -1365,20 +1354,24 @@ fit <- bnec(y ~ crf(log(x), model = "ecx4param") + disp("power"), data = d,
             family = Gamma(link = "identity"), seed = 333,
             chains = 2, iter = 1500, warmup = 750)
 
-mu <- brms::posterior_epred(pull_brmsfit(fit), newdata = nd)
-shape <- brms::posterior_epred(pull_brmsfit(fit), newdata = nd, dpar = "shape")
-q_mix <- function(p, a, m) {
-  uniroot(function(q) mean(pgamma(q, shape = a, rate = a / m)) - p,
-          range(qgamma(p, shape = a, rate = a / m)), tol = 1e-10)$root
+disp_grid <- data.frame(x = exp(seq(log(0.1), log(100), length.out = 100)))
+disp_bands <- function(fit) {
+  bfit <- pull_brmsfit(fit)
+  quants <- function(mat) {
+    data.frame(x = disp_grid$x,
+               lo = apply(mat, 2, quantile, 0.025),
+               md = apply(mat, 2, median),
+               hi = apply(mat, 2, quantile, 0.975))
+  }
+  list(credible = quants(brms::posterior_epred(bfit, newdata = disp_grid)),
+       prediction = quants(do.call(rbind, replicate(20, simplify = FALSE,
+         brms::posterior_predict(bfit, newdata = disp_grid)))))
 }
-sapply(seq_len(nrow(nd)), function(i) {
-  c(q_mix(0.025, shape[, i], mu[, i]), q_mix(0.975, shape[, i], mu[, i]))
-})
+set.seed(333)
+disp_bands(fit)
 ```
 
 # Diagnostics and plotting {#t8}
-
-v3 applies a stricter default R-hat cutoff than v2, and adds `check_sampling()`, `screen_models()` and `check_fit()` to check a fit after sampling. `autoplot()` takes `model` and `average` for a model set in place of `all_models`, draws the no-effect estimate of a fit with an inline-transformed predictor on the scale of its axis, and draws on the fitted scale with `x_scale = "fitted"`.
 
 ## Convergence cutoffs
 
@@ -1394,44 +1387,45 @@ check_sampling(fit_set)
 screen_models(fit_set)
 ```
 
-## The `model` and `average` arguments for a model set
+## The `model` and `average` arguments for a model set {#t8-model}
 
-In v2, `autoplot()` and `plot()` of a model set draw either the model average or, with `all_models = TRUE`, each equation without the average, and `predict()` returns only the model-averaged predictions. In v3 all three take `model`, which names equations of the set, and `average`, which chooses whether the model average is included. `all_models = TRUE` is the same as `model = object$success_models` with `average = FALSE`, and `autoplot()` and `plot()` still accept it with a warning that it is deprecated. We drew `fit_set` with `all_models = TRUE` in v2 and with `model = "nec4param"` in v3 (<a href="#fig-t8-model" class="quarto-xref">Figure 44</a>).
+In v2, `autoplot()` and `plot()` of a model set drew either the model average or, with `all_models = TRUE`, each equation without the average, and `predict()` returned only the model-averaged predictions. In v3 all three take `model` and `average`. `model` selects equations of the set, named as `bnec(model = )` takes them: as equations, such as `"nec4param"`, as groups of equations, such as `"ecx"`, or both. `average` is `TRUE` for the model average of the selected equations, `FALSE` for each selected equation, or `"add"` for the model average followed by each equation, and a selection of one equation is drawn once. `all_models = TRUE` is the same as `average = FALSE`, and `autoplot()` and `plot()` still accept it with a warning that it is deprecated. We drew `fit_set` with `all_models = TRUE` in v2 and with `average = "add"` in v3 (<a href="#fig-t8-model" class="quarto-xref">Figure 43</a>).
 
 <div id="fig-t8-model">
 
 <img src="v3-fig-themes-t8_set_autoplot_CRAN.png" alt="Panels of nec_data with a fitted curve and a vertical no-effect line, one per equation: nec4param, ecx4param and ecxwb1, drawn by v2." />
 
-<img src="v3-fig-themes-t8_set_autoplot_release.png" alt="Panels of nec_data with a fitted curve and a vertical no-effect line, the model average and nec4param, drawn by v3." />
+<img src="v3-fig-themes-t8_set_autoplot_release.png" alt="Panels of nec_data with a fitted curve and a vertical no-effect line, the model average and then one per equation: ecx4param, ecxwb1 and nec4param, drawn by v3." />
 
-<p class="caption">**Figure 44.** `autoplot()` of `fit_set`, with `all_models = TRUE` in v2 (top) and `model = "nec4param"` in v3 (bottom).</p>
+<p class="caption">**Figure 43.** `autoplot()` of `fit_set`, with `all_models = TRUE` in v2 (top) and `average = "add"` in v3 (bottom).</p>
 
 </div>
 
-v2 drew the 3 equations in separate panels, with no panel for the model average. v3 drew the model average, with a no-effect estimate of 1.53 (0.99–1.57), beside `nec4param`, with its NEC of 1.54 (1.50–1.57). [Multi model usage](example2.html#exploring-a-bayesmanecfit-model) draws every equation of a set without the average.
+Version 2 drew the three equations in separate panels, with no panel for the model average. Version 3 draws the model average, with a no-effect estimate of 1.53 (0.99–1.57), followed by the three equations: `nec4param` with an NEC of 1.54 (1.50–1.57), and `ecx4param` and `ecxwb1` with NSECs of 1.10 (0.75–1.24) and 0.98 (0.56–1.15). The no-effect line of the model average is the model-averaged N(S)EC, which mixes NEC draws of `nec4param` with NSEC draws of the ECx equations in proportion to their model weights. `model = "ecx"` selects `ecx4param` and `ecxwb1` from `fit_set`. [Multi model usage](example2.html#exploring-a-bayesmanecfit-model) draws every equation of a set without the average.
 
 ``` r
 # v2
 autoplot(fit_set, all_models = TRUE)
 # v3
-autoplot(fit_set, model = "nec4param")
-autoplot(fit_set, model = fit_set$success_models, average = FALSE)
-predict(fit_set, model = "nec4param", average = FALSE)
+autoplot(fit_set, average = "add")
+autoplot(fit_set, average = FALSE)         # each equation, as all_models = TRUE
+autoplot(fit_set, model = "ecx")           # the average of ecx4param and ecxwb1
+predict(fit_set, model = "nec4param")      # nec4param alone
 ```
 
 ## Checks of the fit at each concentration
 
-`check_fit()`, new in v3, compares the observed mean and standard deviation of the response at each concentration with those of data sets simulated from the fit, and flags a posterior predictive p-value below 0.05 or above 0.95. On a grouped fit it returns one table per level. `bnec()` prints a message, and `summary()` of a model set names the equation, where the observed and simulated mean or standard deviation of the control differ by a factor of more than 1.15 in either direction. In v2 the nearest function was `dispersion()`, which gives one statistic over all observations. We applied `check_fit()` to `fit_diuron` (<a href="#fig-t8-check" class="quarto-xref">Figure 45</a>).
+`check_fit()`, new in v3, compares the observed mean and standard deviation of the response at each concentration with those of data sets simulated from the fit, and flags a posterior predictive p-value below 0.05 or above 0.95. On a grouped fit it returns one table per level. `bnec()` prints a message, and `summary()` of a model set names the equation, where the observed and simulated mean or standard deviation of the control differ by a factor of more than 1.15 in either direction. In v2 the nearest function was `dispersion()`, which gives one statistic over all observations. We applied `check_fit()` to `fit_diuron` (<a href="#fig-t8-check" class="quarto-xref">Figure 44</a>).
 
 <div id="fig-t8-check">
 
 <img src="v3-fig-t8-check-1.png" alt="Two panels, the mean and the standard deviation of the response, each with an orange bar and a black cross at each of six concentrations." />
 
-<p class="caption">**Figure 45.** `check_fit(fit_diuron)` in v3 (orange): the observed mean and standard deviation of the response at each concentration (crosses) against the 95% interval of the values simulated from the fit (bars).</p>
+<p class="caption">**Figure 44.** `check_fit(fit_diuron)` in v3 (orange): the observed mean and standard deviation of the response at each concentration (crosses) against the 95% interval of the values simulated from the fit (bars).</p>
 
 </div>
 
-The observed mean was outside the simulated interval at 3 of the 6 concentrations, including the control, the lowest concentration, where the observed mean of 0.698 is above the interval of 0.644–0.693 (<a href="#fig-t8-check" class="quarto-xref">Figure 45</a>). The observed standard deviation was below the simulated interval at 4 concentrations, which suggests that the fitted model allows more variation between replicates than the data show. `nsec()` takes its reference from the control, so a mismatch there is the one most likely to change a reported NSEC. [A complete analysis workflow](example9.html#fit-diagnostics) applies `check_fit()` to a model set.
+The observed mean was outside the simulated interval at 3 of the 6 concentrations, including the control, the lowest concentration, where the observed mean of 0.698 is above the interval of 0.644–0.693 (<a href="#fig-t8-check" class="quarto-xref">Figure 44</a>). The observed standard deviation was below the simulated interval at 4 concentrations, which suggests that the fitted model allows more variation between replicates than the data show. `nsec()` takes its reference from the control, so a mismatch there is the one most likely to change a reported NSEC. [A complete analysis workflow](example9.html#fit-diagnostics) applies `check_fit()` to a model set.
 
 ``` r
 # v3
@@ -1441,14 +1435,14 @@ plot(check_fit(fit_diuron))
 
 ## The NEC annotation on a transformed predictor
 
-Where the formula transforms the predictor inline, as in `crf(log(concentration))`, `autoplot()` in v2 drew its NEC line at the value `nec()` returns on the fitted scale, against an axis in recorded concentration ([The scale of a returned estimate](#t1-scale)). In v3 the line and the axis are on one scale ([The scale of the predictor](example1.html#the-scale-of-the-predictor)). We called `autoplot(fit_diuron)` under each version (<a href="#fig-t8-annot" class="quarto-xref">Figure 46</a>).
+Where the formula transforms the predictor inline, as in `crf(log(concentration))`, `autoplot()` in v2 drew its NEC line at the value `nec()` returns on the fitted scale, against an axis in recorded concentration ([The scale of a returned estimate](#t1-scale)). In v3 the line and the axis are on one scale ([The scale of the predictor](example1.html#the-scale-of-the-predictor)). We called `autoplot(fit_diuron)` under each version (<a href="#fig-t8-annot" class="quarto-xref">Figure 45</a>).
 
 <div id="fig-t8-annot">
 
 <img src="v3-fig-themes-t8_autoplot_diuron_CRAN.png" alt="The diuron observations and fitted nec4param curve against concentration, with a vertical NEC line, drawn by v2." width="49%" /> <img src="v3-fig-themes-t8_autoplot_diuron_release.png" alt="The diuron observations and fitted nec4param curve against concentration, with a vertical NEC line, drawn by v3." width="49%" />
 
 
-<p class="caption">**Figure 46.** `autoplot(fit_diuron)` in v2 (left) and v3 (right).</p>
+<p class="caption">**Figure 45.** `autoplot(fit_diuron)` in v2 (left) and v3 (right).</p>
 
 </div>
 
@@ -1460,14 +1454,14 @@ autoplot(fit_diuron)
 
 ## The fitted axis of `autoplot()`
 
-In both versions, `autoplot()` on a fit with a transformed predictor draws the curve against the recorded concentration by default, so a series spanning several orders of magnitude is compressed into the left of the axis. Version 3 adds `x_scale = "fitted"`, which draws the curve, observations and estimate lines on the fitted scale, with the axis labelled in recorded concentrations. We drew `fit_lettuce` at the defaults in v2 and with `x_scale = "fitted"` in v3 (<a href="#fig-t8-axis" class="quarto-xref">Figure 47</a>).
+In both versions, `autoplot()` on a fit with a transformed predictor draws the curve against the recorded concentration by default, so a series spanning several orders of magnitude is compressed into the left of the axis. Version 3 adds `x_scale = "fitted"`, which draws the curve, observations and estimate lines on the fitted scale, with the axis labelled in recorded concentrations. We drew `fit_lettuce` at the defaults in v2 and with `x_scale = "fitted"` in v3 (<a href="#fig-t8-axis" class="quarto-xref">Figure 46</a>).
 
 <div id="fig-t8-axis">
 
 <img src="v3-fig-themes-lettuce_autoplot_CRAN.png" alt="Lettuce shoot weight against concentration with the fitted nechorme curve and a vertical no-effect line, drawn by v2 on the recorded axis." width="49%" /> <img src="v3-fig-themes-lettuce_autoplot_fitted_release.png" alt="Lettuce shoot weight against concentration with the fitted nechorme curve and a vertical no-effect line, drawn by v3 on the fitted axis." width="49%" />
 
 
-<p class="caption">**Figure 47.** `autoplot()` of `fit_lettuce`, at the defaults in v2 (left) and with `x_scale = "fitted"` in v3 (right). The no-effect line was the `nec` parameter in v2 and is the NSEC in v3.</p>
+<p class="caption">**Figure 46.** `autoplot()` of `fit_lettuce`, at the defaults in v2 (left) and with `x_scale = "fitted"` in v3 (right). The no-effect line was the `nec` parameter in v2 and is the NSEC in v3.</p>
 
 </div>
 
@@ -1484,19 +1478,19 @@ autoplot(fit_lettuce, x_scale = "fitted")
 
 ## Exported functions and their arguments
 
-We took the exported functions of each version, and the arguments of each function and its methods, from the installed library with `formals()` (<a href="#fig-t9-api" class="quarto-xref">Figure 48</a>). `summary()`, `autoplot()`, `plot()`, `predict()` and `update()` are generics of other packages and are compared through their `bayesnec` methods.
+We took the exported functions of each version, and the arguments of each function and its methods, from the installed library with `formals()` (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>). `summary()`, `autoplot()`, `plot()`, `predict()` and `update()` are generics of other packages and are compared through their `bayesnec` methods.
 
 <div id="fig-t9-api">
 
 <img src="v3-fig-t9-api-1.png" alt="A column of tiles, one row per exported function whose presence, arguments or methods changed in v3, grouped by section; each tile reads added or removed, or lists the changed arguments and the new methods." />
 
-<p class="caption">**Figure 48.** Exported functions whose presence, arguments or methods differ between v2 and v3, grouped by the section of this article that covers them. A tile reads “added”, and is shaded blue-grey, for a function new in v3, and reads “removed”, on white, for one v3 no longer exports. Otherwise it lists the arguments added (+) and removed (−) and each changed default with its old and new values (`resolution 1000→500`), with arguments that only some kinds of fit take after those kinds in italics (single, set, grouped, hurdle, joint, or a class such as `brmsfit`), and after *methods:* the kinds of fit the function did not accept before.</p>
+<p class="caption">**Figure 47.** Exported functions whose presence, arguments or methods differ between v2 and v3, grouped by the section of this article that covers them. A tile reads “added”, and is shaded blue-grey, for a function new in v3, and reads “removed”, on white, for one v3 no longer exports. Otherwise it lists the arguments added (+) and removed (−) and each changed default with its old and new values (`resolution 1000→500`), with arguments that only some kinds of fit take after those kinds in italics (single, set, grouped, hurdle, joint, or a class such as `brmsfit`), and after *methods:* the kinds of fit the function did not accept before.</p>
 
 </div>
 
-Version 3 adds 22 exported functions, changes the arguments of 24 that both versions have and adds methods to one other function (<a href="#fig-t9-api" class="quarto-xref">Figure 48</a>). It removes `average_estimates()` ([Calls refused before fitting](#t5-refusals) gives the replacement). In v3 the default `sig_val` of `amend()`, `compare_estimates()`, `compare_posterior()`, `ecnsec()`, `nsec()`, `pull_out()` and `update()` is `NULL` (<a href="#fig-t9-api" class="quarto-xref">Figure 48</a>), which takes the value `bnec()` recorded on the fit: 0.01 unless the `bnec()` call gave another. In v2 the default of `amend()`, `compare_estimates()`, `compare_posterior()`, `nsec()` and `update()` was 0.01, whatever `sig_val` the fit was made with, so a fit made with another value needed it passed again.
+Version 3 adds 22 exported functions, changes the arguments of 24 that both versions have and adds methods to one other function (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>). It removes `average_estimates()` ([Calls refused before fitting](#t5-refusals) gives the replacement). In v3 the default `sig_val` of `amend()`, `compare_estimates()`, `compare_posterior()`, `ecnsec()`, `nsec()`, `pull_out()` and `update()` is `NULL` (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>), which takes the value `bnec()` recorded on the fit: 0.01 unless the `bnec()` call gave another. In v2 the default of `amend()`, `compare_estimates()`, `compare_posterior()`, `nsec()` and `update()` was 0.01, whatever `sig_val` the fit was made with, so a fit made with another value needed it passed again.
 
-The terms of the formula are not exported functions and are not in <a href="#fig-t9-api" class="quarto-xref">Figure 48</a>. In v3, `crf()` takes `survival`, which names the survival equation of a hurdle fit, as in `crf(x, model = "ecxexp", survival = "nec3param")` ([The factorised route](example6.html#the-factorised-route)), and the new terms include `hgl()` ([Horizontal deviations with `hgl()`](#t7-hgl)) and `disp()` ([Dispersion as a function of the mean](#t7-disp)). [Grouping and factor covariates](example8.html#group-level-term-syntax) describes the syntax of each group-level term.
+The terms of the formula are not exported functions and are not in <a href="#fig-t9-api" class="quarto-xref">Figure 47</a>. In v3, `crf()` takes `survival`, which names the survival equation of a hurdle fit, as in `crf(x, model = "ecxexp", survival = "nec3param")` ([The factorised route](example6.html#the-factorised-route)), and the new terms include `hgl()` ([Horizontal deviations with `hgl()`](#t7-hgl)) and `disp()` ([Dispersion as a function of the mean](#t7-disp)). [Grouping and factor covariates](example8.html#group-level-term-syntax) describes the syntax of each group-level term.
 
 ``` r
 getNamespaceExports("bayesnec")
@@ -1536,13 +1530,13 @@ data(package = "bayesnec")$results[, "Item"]
 
 # Vignettes and articles {#t10}
 
-Version 2 shipped all 6 of its sources as vignettes. In v3, only [Single model usage](example1.html), [Multi model usage](example2.html), [Model details](example2b.html) and [Priors](example3.html) ship with the package, and the others are articles on the package website, which `vignette()` does not list. `example4` and `example5` became articles, retitled [Comparisons and exceedance probabilities](example4.html) (“Comparing posterior predictions” in v2) and [Installation and setup](example5.html) (“Running `bayesnec`” in v2). The articles new in v3 are [Hurdle and zero-inflated concentration-response models](example6.html) (`example6`), [Modelling growth data and other potentially negative response values](example7.html) (`example7`), [Grouping and factor covariates](example8.html) (`example8`), [A complete analysis workflow](example9.html) (`example9`) and [Hormesis and the no-significant-effect concentration](example10.html) (`example10`). We counted the lines of each source at the commit of each version (<a href="#fig-t10" class="quarto-xref">Figure 49</a>).
+Version 2 shipped all 6 of its sources as vignettes. In v3, only [Single model usage](example1.html), [Multi model usage](example2.html), [Model details](example2b.html) and [Priors](example3.html) ship with the package, and the others are articles on the package website, which `vignette()` does not list. `example4` and `example5` became articles, retitled [Comparisons and exceedance probabilities](example4.html) (“Comparing posterior predictions” in v2) and [Installation and setup](example5.html) (“Running `bayesnec`” in v2). The articles new in v3 are [Hurdle and zero-inflated concentration-response models](example6.html) (`example6`), [Modelling growth data and other potentially negative response values](example7.html) (`example7`), [Grouping and factor covariates](example8.html) (`example8`), [A complete analysis workflow](example9.html) (`example9`) and [Hormesis and the no-significant-effect concentration](example10.html) (`example10`). We counted the lines of each source at the commit of each version (<a href="#fig-t10" class="quarto-xref">Figure 48</a>).
 
 <div id="fig-t10">
 
 <img src="v3-fig-t10-1.png" alt="Horizontal bars of the number of source lines of example1 to example10, a blue bar for v2 and an orange bar for v3, each source labelled with its title." />
 
-<p class="caption">**Figure 49.** Lines of each vignette or article source in v2 (blue) and v3 (orange), labelled with its title in v3. A source marked as an article is a pkgdown article in v3 and was a vignette in v2. A source without a bar for a version did not exist there.</p>
+<p class="caption">**Figure 48.** Lines of each vignette or article source in v2 (blue) and v3 (orange), labelled with its title in v3. A source marked as an article is a pkgdown article in v3 and was a vignette in v2. A source without a bar for a version did not exist there.</p>
 
 </div>
 
@@ -1556,21 +1550,21 @@ vignette(package = "bayesnec")
 
 # Fits behind the examples {#fits}
 
-We summarised the sampling of the population-level parameters and, where present, the group-level and dispersion parameters of each `brmsfit` in each fit object (<a href="#fig-fits" class="quarto-xref">Figure 50</a>).
+We summarised the sampling of the population-level parameters and, where present, the group-level and dispersion parameters of each `brmsfit` in each fit object (<a href="#fig-fits" class="quarto-xref">Figure 49</a>).
 
 <div id="fig-fits">
 
 <img src="v3-fig-fits-1.png" alt="Three panels of points, one row per fit, in blue for v2 and orange for v3, with a dashed limit line in each panel." />
 
-<p class="caption">**Figure 50.** Sampler diagnostics of each fit in v2 (blue) and v3 (orange), over every equation or component of the object: the largest R-hat, the smallest bulk or tail effective sample size, and the largest share of divergent transitions among the retained draws of an equation. The dashed lines are the default limits of `check_sampling()` in v3. A fit with one point was made under one version only.</p>
+<p class="caption">**Figure 49.** Sampler diagnostics of each fit in v2 (blue) and v3 (orange), over every equation or component of the object: the largest R-hat, the smallest bulk or tail effective sample size, and the largest share of divergent transitions among the retained draws of an equation. The dashed lines are the default limits of `check_sampling()` in v3. A fit with one point was made under one version only.</p>
 
 </div>
 
-Of the 34 combinations of fit and version, 4 exceed an R-hat of 1.01, fall below an effective sample size of 400, or have divergent transitions in more than 0.125% of the retained draws of an equation or component (<a href="#fig-fits" class="quarto-xref">Figure 50</a>): dilution series, ecx4param, vertical term, in v2 (R-hat 1.014, effective sample size 317, divergent transitions 9.4%); dilution series, ecx4param, vertical term, in v3 (R-hat 1.014); fit_lettuce, in v3 (effective sample size 374); and simulated Gamma series, ecx4param, in v2 (effective sample size 362). Each fit has at most 3 equations or components, fewer than the default model set.
+Of the 34 combinations of fit and version, 4 exceed an R-hat of 1.01, fall below an effective sample size of 400, or have divergent transitions in more than 0.125% of the retained draws of an equation or component (<a href="#fig-fits" class="quarto-xref">Figure 49</a>): dilution series, ecx4param, vertical term, in v2 (R-hat 1.014, effective sample size 317, divergent transitions 9.4%); dilution series, ecx4param, vertical term, in v3 (R-hat 1.014); fit_lettuce, in v3 (effective sample size 374); and simulated Gamma series, ecx4param, in v2 (effective sample size 362). Each fit has at most 3 equations or components, fewer than the default model set.
 
 # Provenance {#provenance}
 
-We compared `bayesnec` v2, installed from its source package on CRAN, with v3, built from the package repository at commit `5b3c06ca`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the v3 fits were sampled under earlier builds of v3; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `5b3c06ca` and found identical. Every estimate and diagnostic of v3 was then extracted under the build at `5b3c06ca`.
+We compared `bayesnec` v2, installed from its source package on CRAN, with v3, built from the package repository at commit `5b3c06ca`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the v3 fits were sampled under earlier builds of v3; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `5b3c06ca` and found identical. Every estimate and diagnostic of v3 was then extracted under the build at `5b3c06ca`, except the `autoplot()` of a model set in [The `model` and `average` arguments for a model set](#t8-model) and the intervals in [Dispersion as a function of the mean](#t7-disp), which were computed under the later build at `ea9984e3`. The changes between the two builds alter no other value shown here.
 
 The fits used R 4.6.1, `brms` 2.23.0, `rstan` 2.32.7 and `loo` 2.8.0 on Debian Linux under WSL2, with the `rstan` backend and the seed given in each call. Unless the call of an example says otherwise, each fit used the `bnec()` sampling defaults: four chains of 10,000 iterations, of which 8,000 were warm-up, giving 8,000 posterior draws. The fits to the simulated Gamma series of [Dispersion as a function of the mean](#t7-disp) used two chains of 1,500 iterations, 750 of them warm-up. The fits of `nec3param` and `ecxll3` to `nec_data` cut at 1.6 used seed 584 and `adapt_delta = 0.95`, and `set.seed(587)` before `c()` fixed the share of draws taken from each. [Fits behind the examples](#fits) summarises the sampling of every fit. The exported functions and their arguments were taken from the installed library of each version. Counts of source files and lines, including the line counts of the vignettes, and the source file that defines each exported function, were taken from the package repository at the commit of each version (`6f6bd25d` for v2). The scripts that make each fit and extract its results, and the stored fits and results, are kept outside the package. All values in this article are taken from those stored results when the article is built, and no model is fitted then. The article was rendered with Quarto 1.10.18.
 
