@@ -5,30 +5,65 @@
 \alias{herbicide}
 \title{Herbicide phytotoxicity data}
 \format{
-An object of class \code{data.frame} with 580 rows and three columns.
+A \code{data.frame} with 580 rows and three columns:
+\describe{
+\item{herbicide}{The herbicide, in lower case (chr). \code{"irgarol"} is
+Irgarol 1051.}
+\item{concentration}{The herbicide concentration in \eqn{\mu}{u}g/L (dbl).
+The control is stored as 0.1.}
+\item{fvfm}{Effective quantum yield of photosystem II,
+\eqn{\Delta F / F_m'}{DeltaF/Fm'} (dbl), a proportion recorded to two
+decimal places.}
+}
 }
 \description{
-Herbicide phytotoxicity dataset from Jones & Kerswell (2003).
+Effective quantum yield of photosystem II in the symbiotic dinoflagellates
+of the coral \emph{Seriatopora hystrix}, after a 10-hour exposure to one of
+seven photosystem II herbicides, from Jones and Kerswell (2003).
 }
 \details{
-The response data (Fv/Fm) Chlorophyll fluorescence measurements of symbiotic
-dinoflagellates still in the host tissue of the coral
-(in hospite or in vivo) were measured using a DIVING-PAM chlorophyll
-fluorometer (Walz) on vertical planes of tissue 2 to 3 cm above the base of
-the corals, using either a 6 mm (Acropora formosa) or 2 mm
-(Seriatopora hystrix) fibre-optic probe. Parameters measured were the
-maximum potential quantum yield (Fv/Fm).
+Fragments of \emph{S. hystrix} 1–2 cm long were exposed in static 24-hour
+tests, in 200 mL of filtered seawater at 25 °C under low artificial light,
+with acetone as the carrier. Effective quantum yield
+(\eqn{\Delta F / F_m'}{DeltaF/Fm'}), which Jones and Kerswell (2003) call
+the maximum effective quantum yield, was measured with a DIVING-PAM
+fluorometer (Walz) on the illuminated fragments at the end of the 10-hour
+light period. These are the readings summarised in Figure 1 of the paper.
+The tests also recorded the maximum quantum yield of dark-adapted fragments
+(\eqn{F_v / F_m}{Fv/Fm}) at 24 hours, which is not included. Despite its
+name, the column \code{fvfm} contains the effective quantum yield.
 
-Additional information on each of the herbicides included is available from
-the original publication Jones & Kerswell (2003).
+The herbicides are Irgarol 1051, diuron, ametryn, hexazinone, atrazine,
+simazine and tebuthiuron. The paper also tested ioxynil, which is omitted
+because yield at its highest concentration, 1000 \eqn{\mu}{u}g/L, was still
+95 per cent of the control. Each herbicide was tested at a control and at
+five to eight concentrations, from 0.3 \eqn{\mu}{u}g/L (1 \eqn{\mu}{u}g/L
+for atrazine and 3 \eqn{\mu}{u}g/L for simazine) up to between 30 and 1000
+\eqn{\mu}{u}g/L. Three replicate containers of four fragments were used at
+each concentration, giving 12 readings, except for hexazinone, with 11
+readings in the control and five at 100 \eqn{\mu}{u}g/L. The container is
+not recorded.
 
-The columns are as follows:
+The control (seawater with the carrier and no herbicide) is stored as a
+concentration of 0.1 \eqn{\mu}{u}g/L, not 0, which is where the paper draws
+the control on the logarithmic axis of its Figure 1. No fragment was exposed
+to 0.1 \eqn{\mu}{u}g/L. On a log scale this value places the control a
+factor of three below the lowest concentration of five of the herbicides, a
+factor of 10 below that of atrazine and a factor of 30 below that of
+simazine, so the distance between the control and the lowest concentration
+is set by the stored value and not by the design. For Irgarol 1051, ametryn
+and diuron, yield had already declined by 9–26 per cent at
+0.3 \eqn{\mu}{u}g/L, so a no-effect concentration or a low ECx estimated on
+a log scale is between the control and 0.3 \eqn{\mu}{u}g/L and depends on
+the value stored for the control. The default priors on \code{nec} and
+\code{ec50} are also bounded below by the lowest value of the predictor. To
+treat the control differently, set \code{concentration} to 0 where it is 0.1
+before applying the chosen treatment.
 
-\describe{
-\item{herbicide}{The herbicide (chr).}
-\item{concentration}{The treatment concentration in \eqn{\mu}{u}g / L (dbl).}
-\item{fvfm}{Maximum effective quantum yield (dbl).}
-}
+Twenty-three readings of \code{fvfm} are 0. Each is a yield below the
+recording step of 0.01 that was rounded down (see \emph{Zeros from rounding}
+in the article \emph{Hurdle and zero-inflated concentration–response
+models}, \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
 }
 \examples{
 head(herbicide)

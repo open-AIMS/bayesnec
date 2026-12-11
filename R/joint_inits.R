@@ -32,8 +32,9 @@ joint_start_values <- function(init, source, formula, data, family, priors,
   if (supplied) {
     return(list(init = init, record = list(origin = "user")))
   }
-  code <- brms::make_stancode(formula, data = data, family = family,
-                              prior = priors)
+  code <- with_fixed_notation(
+    brms::make_stancode(formula, data = data, family = family, prior = priors)
+  )
   sdata <- brms::make_standata(formula, data = data, family = family,
                                prior = priors)
   declarations <- joint_stan_parameters(code, sdata)

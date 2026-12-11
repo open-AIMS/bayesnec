@@ -349,3 +349,29 @@ test_that("an equation the rule admits stores every grouping variable (#470)", {
     expect_identical(dim(grid$newdata), c(1000L, 1L), info = m)
   }
 })
+
+test_that("a small constant in an inline transformation reaches Stan intact", {
+  # R deparses 0.000075 as 7.5e-05, which brms used to write as 7.5e - 05.
+  scipen <- getOption("scipen")
+  seen <- new.env(parent = emptyenv())
+  local_mocked_bindings(
+    brm = function(...) {
+      args <- list(...)
+      args$empty <- TRUE
+      seen$code <- brms::stancode(do.call(brms::brm, args))
+      stop("stop before compiling")
+    },
+    .package = "bayesnec"
+  )
+  d <- data.frame(x = rep(c(0, 0.00075, 0.0075, 0.075, 0.75), each = 4),
+                  y = rep(c(40, 38, 30, 15, 5), each = 4))
+  expect_error(suppressMessages(suppressWarnings(bayesnec:::fit_bayesnec(
+    formula = bnf(y ~ crf(log(x + 0.000075), "ecxll3")), data = d,
+    model = "ecxll3",
+    brm_args = list(family = poisson(link = "identity"), init = list(list()),
+                    chains = 1, iter = 10)
+  ))))
+  expect_match(seen$code, "0.000075", fixed = TRUE)
+  expect_false(grepl("e - 0", seen$code, fixed = TRUE))
+  expect_identical(getOption("scipen"), scipen)
+})

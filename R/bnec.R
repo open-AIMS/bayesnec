@@ -508,7 +508,7 @@ has_removed_survival_arg <- function(args) {
 #' historical controls – and never a quantity computed from the dataset being
 #' analysed. Dividing by a constant is harmless; dividing by a random quantity
 #' is the problem. Responses that are already proportions on their own terms,
-#' such as the maximum quantum yield in \code{\link{herbicide}} or a survival
+#' such as the effective quantum yield in \code{\link{herbicide}} or a survival
 #' fraction, need no divisor at all.
 #'
 #' \bold{Two-block (hurdle and zero-inflated) families}

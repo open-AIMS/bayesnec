@@ -17,6 +17,7 @@ bibliography: bayesnec.bib
 [e3]: example3.html
 [e4]: https://open-aims.github.io/bayesnec/articles/example4.html
 [e5]: https://open-aims.github.io/bayesnec/articles/example5.html
+[e9]: https://open-aims.github.io/bayesnec/articles/example9.html
 
 # `bayesnec`
 
@@ -57,7 +58,7 @@ exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 4e3,
               cores = getOption("mc.cores", 1))
 ```
 
-Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We raise `adapt_delta` from its default of 0.8 to 0.99, which makes the sampler take smaller steps and so reduces the number of divergent transitions, and we pass `seed` so that the sampler, and therefore the diagnostics below, are the same each time the example is run. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file – doing so can be a useful way of fitting large model sets (i.e. `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
+Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. The [Comparisons and exceedance probabilities][e4] and [A complete analysis workflow][e9] articles fit model sets to real data. We raise `adapt_delta` from its default of 0.8 to 0.99, which makes the sampler take smaller steps and so reduces the number of divergent transitions, and we pass `seed` so that the sampler, and therefore the diagnostics below, are the same each time the example is run. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file – doing so can be a useful way of fitting large model sets (i.e. `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
 
 Whenever the `model` argument of `crf` is a model set, or a concatenation of specific models, `bnec` will return an object of class `bayesmanecfit`.
 
@@ -458,10 +459,10 @@ Table: **Table 1.** Elapsed time to fit the `"decline"` set without `ecxflat` un
 | plan | cores in use | runs | seconds | range | change vs no plan |
 |---|---|---|---|---|---|
 | no plan | 4, one per chain | 2 | 299.5 | 293.7–305.3 | -- |
-| `workers = 2` | 2, one per model | 3 | 226.4 | 216.3–240.5 | -24% |
-| `workers = 4` | 4, one per model | 2 | 174.2 | 167.8–180.6 | -42% |
-| `workers = 8` | 8, one per model | 2 | 149.9 | 146.7–153.2 | -50% |
-| `workers = 5`, `cores = 4` | 20, four per model | 2 | 153.5 | 149.7–157.3 | -49% |
+| `workers = 2` | 2, one per model | 3 | 226.4 | 216.3–240.5 | −24% |
+| `workers = 4` | 4, one per model | 2 | 174.2 | 167.8–180.6 | −42% |
+| `workers = 8` | 8, one per model | 2 | 149.9 | 146.7–153.2 | −50% |
+| `workers = 5`, `cores = 4` | 20, four per model | 2 | 153.5 | 149.7–157.3 | −49% |
 
 The cores listed in Table 1 are those used for sampling. The elapsed time decreased as the number of workers increased, and was halved with eight workers, while five workers sampling four chains each (20 cores in total) took about as long as eight workers (153.5 against 149.9 seconds). Compilation is single-threaded for each program, so a run with no plan compiles the thirteen programs one after another on one core, whereas a plan of *n* workers compiles *n* at a time. This is why two workers completed the fit in 24 per cent less time than the nominally four-core baseline.
 

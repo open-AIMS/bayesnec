@@ -33,30 +33,65 @@ NULL
 
 #' Herbicide phytotoxicity data
 #'
-#' Herbicide phytotoxicity dataset from Jones & Kerswell (2003).
+#' Effective quantum yield of photosystem II in the symbiotic dinoflagellates
+#' of the coral \emph{Seriatopora hystrix}, after a 10-hour exposure to one of
+#' seven photosystem II herbicides, from Jones and Kerswell (2003).
 #'
-#' The response data (Fv/Fm) Chlorophyll fluorescence measurements of symbiotic
-#' dinoflagellates still in the host tissue of the coral
-#' (in hospite or in vivo) were measured using a DIVING-PAM chlorophyll
-#' fluorometer (Walz) on vertical planes of tissue 2 to 3 cm above the base of
-#' the corals, using either a 6 mm (Acropora formosa) or 2 mm
-#' (Seriatopora hystrix) fibre-optic probe. Parameters measured were the
-#' maximum potential quantum yield (Fv/Fm).
+#' Fragments of \emph{S. hystrix} 1–2 cm long were exposed in static 24-hour
+#' tests, in 200 mL of filtered seawater at 25 °C under low artificial light,
+#' with acetone as the carrier. Effective quantum yield
+#' (\eqn{\Delta F / F_m'}{DeltaF/Fm'}), which Jones and Kerswell (2003) call
+#' the maximum effective quantum yield, was measured with a DIVING-PAM
+#' fluorometer (Walz) on the illuminated fragments at the end of the 10-hour
+#' light period. These are the readings summarised in Figure 1 of the paper.
+#' The tests also recorded the maximum quantum yield of dark-adapted fragments
+#' (\eqn{F_v / F_m}{Fv/Fm}) at 24 hours, which is not included. Despite its
+#' name, the column \code{fvfm} contains the effective quantum yield.
 #'
-#' Additional information on each of the herbicides included is available from
-#' the original publication Jones & Kerswell (2003).
+#' The herbicides are Irgarol 1051, diuron, ametryn, hexazinone, atrazine,
+#' simazine and tebuthiuron. The paper also tested ioxynil, which is omitted
+#' because yield at its highest concentration, 1000 \eqn{\mu}{u}g/L, was still
+#' 95 per cent of the control. Each herbicide was tested at a control and at
+#' five to eight concentrations, from 0.3 \eqn{\mu}{u}g/L (1 \eqn{\mu}{u}g/L
+#' for atrazine and 3 \eqn{\mu}{u}g/L for simazine) up to between 30 and 1000
+#' \eqn{\mu}{u}g/L. Three replicate containers of four fragments were used at
+#' each concentration, giving 12 readings, except for hexazinone, with 11
+#' readings in the control and five at 100 \eqn{\mu}{u}g/L. The container is
+#' not recorded.
 #'
-#' The columns are as follows:
+#' The control (seawater with the carrier and no herbicide) is stored as a
+#' concentration of 0.1 \eqn{\mu}{u}g/L, not 0, which is where the paper draws
+#' the control on the logarithmic axis of its Figure 1. No fragment was exposed
+#' to 0.1 \eqn{\mu}{u}g/L. On a log scale this value places the control a
+#' factor of three below the lowest concentration of five of the herbicides, a
+#' factor of 10 below that of atrazine and a factor of 30 below that of
+#' simazine, so the distance between the control and the lowest concentration
+#' is set by the stored value and not by the design. For Irgarol 1051, ametryn
+#' and diuron, yield had already declined by 9–26 per cent at
+#' 0.3 \eqn{\mu}{u}g/L, so a no-effect concentration or a low ECx estimated on
+#' a log scale is between the control and 0.3 \eqn{\mu}{u}g/L and depends on
+#' the value stored for the control. The default priors on \code{nec} and
+#' \code{ec50} are also bounded below by the lowest value of the predictor. To
+#' treat the control differently, set \code{concentration} to 0 where it is 0.1
+#' before applying the chosen treatment.
 #'
-#' \describe{ 
-#'\item{herbicide}{The herbicide (chr).}
-#'\item{concentration}{The treatment concentration in \eqn{\mu}{u}g / L (dbl).}
-#'\item{fvfm}{Maximum effective quantum yield (dbl).}
-#' }
+#' Twenty-three readings of \code{fvfm} are 0. Each is a yield below the
+#' recording step of 0.01 that was rounded down (see \emph{Zeros from rounding}
+#' in the article \emph{Hurdle and zero-inflated concentration–response
+#' models}, \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
 #'
 #' @name herbicide
 #' @docType data
-#' @format An object of class `data.frame` with 580 rows and three columns.
+#' @format A \code{data.frame} with 580 rows and three columns:
+#' \describe{
+#'   \item{herbicide}{The herbicide, in lower case (chr). \code{"irgarol"} is
+#'     Irgarol 1051.}
+#'   \item{concentration}{The herbicide concentration in \eqn{\mu}{u}g/L (dbl).
+#'     The control is stored as 0.1.}
+#'   \item{fvfm}{Effective quantum yield of photosystem II,
+#'     \eqn{\Delta F / F_m'}{DeltaF/Fm'} (dbl), a proportion recorded to two
+#'     decimal places.}
+#' }
 #' @keywords datasets
 #' @examples
 #' head(herbicide)
@@ -556,5 +591,74 @@ NULL
 #' (2021) Combined effects of climate change and the herbicide diuron on the
 #' coral Acropora millepora. Marine Pollution Bulletin, 169: 112582.
 #' doi: 10.1016/j.marpolbul.2021.112582.
+#'
+NULL
+
+#' Reproduction and survival of Daphnia magna exposed to chlordane
+#'
+#' Total offspring and days alive of each of 60 \emph{Daphnia magna} in a
+#' 21-day chronic reproduction test with the organochlorine insecticide
+#' chlordane, from Manar et al. (2009). The daphnids were held individually,
+#' ten at each of six concentrations including the control, and the survival
+#' and offspring of each were recorded daily from day 0 to day 21. These are
+#' the \code{chlordan} data of the \code{morse} package (Baudrot and Charles
+#' 2021) summarised to one row per daphnid. Delignette-Muller et al. (2014)
+#' used the same data as the worked example of their model of reproduction
+#' over individual-days.
+#'
+#' \code{offspring} is the number of offspring released over the 21 days,
+#' including any released in the interval in which the parent died.
+#' \code{days_alive} is the integral of the survival record by the trapezoidal
+#' rule, so a daphnid found dead at a census is taken to have died halfway
+#' through the interval before it, as in Delignette-Muller et al. (2014) and
+#' \code{morse}. With \code{days_alive} as the exposure
+#' (\code{offspring | rate(days_alive)} in the formula of \code{\link{bnec}}),
+#' the fitted response is offspring per day alive, which Delignette-Muller et
+#' al. (2014) proposed so that reproduction can be modelled separately from
+#' mortality without discarding the offspring of daphnids that died.
+#'
+#' Forty-two of the 60 daphnids lived for all 21 days. Seven died at
+#' 2.9 \eqn{\mu}{u}g/L, all on days 19–21, and eight at 7 \eqn{\mu}{u}g/L, the
+#' first by day 3, so \code{days_alive} varies most at the highest
+#' concentration (2.5 to 21 days). One daphnid died at each of 0.18, 0.73 and
+#' 1.82 \eqn{\mu}{u}g/L. The \code{morse} help page gives the concentrations in
+#' \eqn{\mu}{u}g/L and does not say whether they are measured or nominal.
+#'
+#' @format A \code{data.frame} with 60 rows and four columns:
+#' \describe{
+#'   \item{conc}{Chlordane concentration in \eqn{\mu}{u}g/L (dbl), one of 0,
+#'     0.18, 0.73, 1.82, 2.9 and 7.}
+#'   \item{replicate}{The daphnid, numbered 1 to 60 as in \code{morse} (int).}
+#'   \item{offspring}{Total offspring released from day 0 to day 21 (int).}
+#'   \item{days_alive}{Days the daphnid was alive between day 0 and day 21
+#'     (dbl).}
+#' }
+#'
+#' @source The \code{chlordan} data of the \code{morse} package, version 3.3.1
+#' (\url{https://cran.r-project.org/src/contrib/Archive/morse/morse_3.3.1.tar.gz}),
+#' licensed GPL (>= 2). The values are unchanged in \code{morse} 3.6.1. The
+#' script \code{data-raw/chlordane.R} in the GitHub repository
+#' (\url{https://github.com/open-AIMS/bayesnec}) computes \code{offspring} and
+#' \code{days_alive} from the daily records.
+#'
+#' @name chlordane
+#' @docType data
+#' @keywords datasets
+#' @examples
+#' head(chlordane)
+#' aggregate(cbind(offspring, days_alive) ~ conc, chlordane, mean)
+#'
+#' @references
+#' Manar R, Bessi H, Vasseur P (2009) Reproductive effects and bioaccumulation
+#' of chlordane in \emph{Daphnia magna}. Environmental Toxicology and Chemistry,
+#' 28(10): 2150–2159. doi: 10.1897/08-564.1.
+#'
+#' Delignette-Muller ML, Lopes C, Veber P, Charles S (2014) Statistical
+#' handling of reproduction data for exposure-response modeling. Environmental
+#' Science & Technology, 48(13): 7544–7551. doi: 10.1021/es502009r.
+#'
+#' Baudrot V, Charles S (2021) morse: an R-package to analyse toxicity test
+#' data. Journal of Open Source Software, 6(68): 3200.
+#' doi: 10.21105/joss.03200.
 #'
 NULL

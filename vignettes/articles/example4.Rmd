@@ -103,7 +103,7 @@ log_x <- scale_x_continuous(transform = "log10",
 
 `herbicide` [@jones2003] contains the effective quantum yield of photosystem II
 in the symbiotic dinoflagellates of the coral *Seriatopora hystrix*, measured
-after a ten-hour exposure to each of seven photosystem II inhibiting herbicides
+after a 10-hour exposure to each of seven photosystem II inhibiting herbicides
 (<https://doi.org/10.3354/meps261149>). Three replicate containers of four
 corals were held at each concentration. However, the container is not recorded
 in `herbicide`, so no group-level term can be included for it and the fits below
@@ -124,12 +124,12 @@ ggplot(herbicide, aes(x = concentration, y = fvfm, colour = herbicide)) +
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp4-herbicide-raw-1.png" alt="Effective quantum yield against herbicide concentration on a log axis, in seven panels, one for each herbicide." width="72%" />
-<p class="caption">**Figure 1.** Effective quantum yield of the symbionts of *Seriatopora hystrix* against concentration, in one panel for each of the seven herbicides in `herbicide`. Each point is one reading. The concentration axis is on a log scale and differs between panels.</p>
+<p class="caption">**Figure 1.** Effective quantum yield of the symbionts of *Seriatopora hystrix* against concentration, in one panel for each of the seven herbicides in `herbicide`. Each point is one reading. The concentration axis is on a log scale and differs between panels. The control is drawn at 0.1 µg/L.</p>
 </div>
 
 Effective quantum yield declines with concentration for all seven herbicides (Figure 1),
 although the concentration at which it does so differs by about two orders of
-magnitude among them. For example, yield is at half its lowest-dose mean by
+magnitude among them. For example, yield is at half its control mean by
 1 µg/L of irgarol and 3 µg/L of diuron or ametryn, against 100 µg/L of
 tebuthiuron and 300 µg/L of simazine (the highest concentration simazine was
 tested at).
@@ -266,7 +266,7 @@ ggplot(ggbnec_data(fits_herb), aes(x = x_e, colour = panel, fill = panel)) +
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp4-herbicides-1.png" alt="Effective quantum yield against herbicide concentration on a log axis, in seven panels, each with the model-averaged curve, its credible band and three vertical lines for the N(S)EC." width="72%" />
-<p class="caption">**Figure 3.** The model-averaged fit of the screened `"decline"` set to each herbicide, in one panel for each. Points are the readings, the dashed line and band are the posterior median and 95% credible interval of the fitted curve, and the three grey vertical lines are the median N(S)EC and its 95% credible interval. The concentration axis is on a log scale and differs between panels.</p>
+<p class="caption">**Figure 3.** The model-averaged fit of the screened `"decline"` set to each herbicide, in one panel for each. Points are the readings, the dashed line and band are the posterior median and 95% credible interval of the fitted curve, and the three grey vertical lines are the median N(S)EC and its 95% credible interval. The concentration axis is on a log scale and differs between panels. The control is drawn at 0.1 µg/L.</p>
 </div>
 
 In Figure 3, the fitted band follows the observations down for each herbicide, with the
@@ -492,7 +492,7 @@ derived, the probability is 0.000, which indicates that its N(S)EC
 is very likely below the guideline value. `prob_lower` and `prob_upper` are equal to `prob` for each herbicide, because 0.43 µg/L is within the range of concentrations at which each herbicide was tested, and so a draw censored beyond that range (counted in `n_above` and `n_below`) is known to be on one side of the threshold (see *Censored draws* in `?exceedance`).
 
 These N(S)ECs describe one endpoint of one coral species (the effective quantum
-yield of its symbionts after a ten-hour exposure), whereas a PC99 is intended
+yield of its symbionts after a 10-hour exposure), whereas a PC99 is intended
 to protect 99% of species. For diuron we therefore read the probability as a
 statement about this endpoint only, and not as evidence of whether the guideline
 value protects corals in general.

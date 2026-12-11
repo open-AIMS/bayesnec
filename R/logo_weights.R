@@ -508,7 +508,9 @@ logo_refit_level <- function(base, o, group, level, g) {
   if (!is.null(o$call_args$seed)) {
     args$seed <- o$call_args$seed
   }
-  refit <- suppressWarnings(suppressMessages(do.call(update, args)))
+  refit <- suppressWarnings(suppressMessages(
+    with_fixed_notation(do.call(update, args))
+  ))
   if (ndraws(refit) == 0) {
     stop("the refit returned no draws.", call. = FALSE)
   }
