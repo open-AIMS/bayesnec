@@ -93,8 +93,8 @@ Adds or drops models from both components of a
 }
 \details{
 Applied to both components, so that the two model sets stay in
-step. Where a model is valid for one component but not the other -- the
-survival component is 0-1 bounded and the growth component may not be --
+step. Where a model is valid for one component but not the other – the
+survival component is 0–1 bounded and the growth component may not be –
 \code{\link{bnec}} will drop it from that component only, and the sets will
 legitimately differ.
 

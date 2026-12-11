@@ -356,7 +356,7 @@ hu_block_formula <- function(model, x_var, dpar) {
 #'
 #' @param predictor A \code{\link[base]{numeric}} vector.
 #' @param response A \code{\link[base]{numeric}} vector; zero denotes the
-#' hurdle, e.g. an individual that did not survive.
+#' hurdle, for example, an individual that did not survive.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{x} and \code{y}.
 #'

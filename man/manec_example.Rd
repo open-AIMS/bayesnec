@@ -9,7 +9,7 @@ An object of class \code{\link{bayesmanecfit}}, created to reduce
 run time in examples and tests and to give the user an example to toy with.
 It was fitted to the logit-transformed response of the \code{\link{bayesnec}}
 built-in mock dataset (see ?\code{\link{nec_data}}), using the equations
-\code{nec4param} and \code{ecx4param}. Each of the 2 chains ran 500 warmup
+\code{nec4param} and \code{ecx4param}. Each of the two chains ran 500 warmup
 iterations and 1200 post-warmup draws, with seed 10. Both equations pass
 \code{\link{screen_models}} at its defaults, with an effective sample size
 of at least 700. The draws are few, to keep the package small. See help files

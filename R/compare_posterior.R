@@ -43,7 +43,7 @@
 #' refit uses its own record.
 #'
 #' @details \code{type} is passed to \code{\link{ecx}} and takes the same four
-#' values, all measured from the control --- the predicted mean at the lowest
+#' values, all measured from the control – the predicted mean at the lowest
 #' concentration in the supplied predictor, per posterior draw. "absolute" (the
 #' default) measures to 0, "relative" to the equation's theoretical asymptote,
 #' "range" to the lowest response the curve predicts, and "direct" takes a
@@ -155,7 +155,7 @@ compare_posterior.default <- function(x, comparison = "n(s)ec", ecx_val = 10,
 #'
 #' This is the natural companion to \code{\link{crossed_group_weights}}. That
 #' answers which \emph{equation} best describes each level; this answers whether
-#' the levels differ in the \emph{quantity being reported} --- the \emph{NEC},
+#' the levels differ in the \emph{quantity being reported} – the \emph{NEC},
 #' an ECx, or the fitted curve. A factor covariate analysis usually wants both,
 #' and they can disagree: two levels can favour the same model form while
 #' differing in where the threshold falls, and vice versa.

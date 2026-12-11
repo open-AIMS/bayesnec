@@ -88,7 +88,7 @@ a \code{\link{bayesmanecfit}} it returns the model-averaged estimate. None
 of these is a row here.
 
 \code{wi} is the model weight \code{\link{summary}} reports, under whichever
-method the set was weighted by --- pseudo-BMA unless \code{loo_controls}
+method the set was weighted by – pseudo-BMA unless \code{loo_controls}
 asked for stacking. It is 1 for a \code{\link{bayesnecfit}}, which is the
 whole of its own set.
 
@@ -96,8 +96,8 @@ whole of its own set.
 \code{"mu"} for every ordinary fit, and additionally \code{"hu"} or
 \code{"zi"} for a joint two-block fit from
 \code{bnec(family = "hurdle_gamma")} or \code{"zero_inflated_beta"}. The two
-blocks of such a fit need not use the same equation --- see the
-\code{crf(..., survival = )} term in the formula --- so \code{model}
+blocks of such a fit need not use the same equation – see the
+\code{crf(..., survival = )} term in the formula – so \code{model}
 names each block's own equation, and is \code{NA} for a second block whose
 equation cannot be identified from the fitted formula.
 
@@ -122,9 +122,9 @@ leading \code{level} column and sorted by level before weight, matching
 \code{\link{nec}} and \code{\link{ecx}} on that class.
 }
 \description{
-Reports the parameters of the concentration-response equation itself ---
+Returns the parameters of the concentration–response equation itself –
 \code{top}, \code{bot}, \code{beta}, \code{nec}, \code{ec50}, \code{slope},
-\code{d} and \code{f} --- with their credible intervals, one row per
+\code{d} and \code{f} – with their credible intervals, one row per
 parameter per equation.
 }
 \details{
@@ -175,7 +175,7 @@ message names any that is not the identity.
 
 \bold{\code{xform} applies to \code{nec} and \code{ec50} only.} Those two
 are measured on the predictor axis, so where \code{crf()} transforms the
-predictor inline --- \code{crf(sqrt(x), ...)} --- they are sampled on the
+predictor inline – \code{crf(sqrt(x), ...)} – they are sampled on the
 transformed scale. Without \code{xform} they are returned on the recorded
 scale by the inverse of the transformation, as \code{\link{nec}} returns
 the \code{nec} parameter: exactly where the inverse has a closed form, and

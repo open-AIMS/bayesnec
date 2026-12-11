@@ -85,7 +85,7 @@ estimated in a single posterior.
 
 The factorised and joint routes give equivalent inference where the two
 components are independent, so a joint refit of the same pair of equations
-adds nothing on its own -- the estimates differ only by Monte Carlo noise.
+adds nothing on its own – the estimates differ only by Monte Carlo noise.
 What it adds is the ability to write structure that spans the two blocks,
 which the factorisation cannot express by construction: a group-level effect
 shared between response and survival makes the two posteriors dependent, and

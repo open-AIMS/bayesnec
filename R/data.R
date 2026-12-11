@@ -4,7 +4,7 @@
 #' measurements as a function of a concentration axis.
 #' Data simulated by Diego Barneche.
 #'
-#' @format A data frame with 100 rows and 2 variables:
+#' @format A data frame with 100 rows and two variables:
 #' \itemize{
 #'    \item x: Concentration (predictor) axis.
 #'    \item y: Response.
@@ -19,7 +19,7 @@ NULL
 #' run time in examples and tests and to give the user an example to toy with.
 #' It was fitted to the logit-transformed response of the \code{\link{bayesnec}}
 #' built-in mock dataset (see ?\code{\link{nec_data}}), using the equations
-#' \code{nec4param} and \code{ecx4param}. Each of the 2 chains ran 500 warmup
+#' \code{nec4param} and \code{ecx4param}. Each of the two chains ran 500 warmup
 #' iterations and 1200 post-warmup draws, with seed 10. Both equations pass
 #' \code{\link{screen_models}} at its defaults, with an effective sample size
 #' of at least 700. The draws are few, to keep the package small. See help files
@@ -56,14 +56,14 @@ NULL
 #'
 #' @name herbicide
 #' @docType data
-#' @format An object of class `data.frame` with 580 rows and 3 columns.
+#' @format An object of class `data.frame` with 580 rows and three columns.
 #' @keywords datasets
 #' @examples
 #' head(herbicide)
 #'
 #' @references
 #' Jones RJ, Kerswell AP (2003) Phytotoxicity of Photosystem II (PSII)
-#' herbicides to coral. Marine Ecology Progress Series, 261: 149-159.
+#' herbicides to coral. Marine Ecology Progress Series, 261: 149–159.
 #' doi: 10.3354/meps261149.
 #'
 NULL
@@ -77,16 +77,16 @@ NULL
 #' these data are used to illustrate. Unpublished data from the Australian
 #' Institute of Marine Science.
 #'
-#' This dataset exists to demonstrate the hurdle concentration-response models
+#' This dataset exists to demonstrate the hurdle concentration–response models
 #' (see \code{\link{bnec_hurdle}} and the article
-#' \emph{Hurdle and zero-inflated concentration-response models}
+#' \emph{Hurdle and zero-inflated concentration–response models}
 #' at \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
 #' Exposure both suppresses growth in the snails that live and kills others, so an
 #' analysis of the survivors alone silently conditions on survival.
 #'
 #' \bold{Mortality is recorded as a zero growth value}, with \code{alive}
 #' giving the same information as an explicit indicator. In the source records
-#' deaths were not coded that way: they appeared as one of four traces --- a
+#' deaths were not coded that way: they appeared as one of four traces – a
 #' sentinel value far below the real data, a blank position in a row of the
 #' file, a row missing from a treatment that ran, or a treatment missing from
 #' the file entirely because nothing in it survived. Reconstructing them is
@@ -98,7 +98,7 @@ NULL
 #' its own starting size, and that referencing carries enough error to put a
 #' strongly suppressed individual below zero. They are retained rather than
 #' floored because flooring is the practice that the article
-#' \emph{Hurdle and zero-inflated concentration-response models}
+#' \emph{Hurdle and zero-inflated concentration–response models}
 #' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
 #' against; a Gamma fit requires handling them explicitly.
 #'
@@ -121,13 +121,13 @@ NULL
 #'
 #' The contaminants are anonymised and the dose units are not stated. Dose
 #' values are the tested nominal concentrations on an undisclosed scale, so
-#' their relative spacing --- and therefore every toxicity estimate derived
-#' from them --- is preserved.
+#' their relative spacing – and therefore every toxicity estimate derived
+#' from them – is preserved.
 #'
 #' The columns are as follows:
 #'
 #' \describe{
-#' \item{contaminant}{The test, anonymised as A--D (fct).}
+#' \item{contaminant}{The test, anonymised as A–D (fct).}
 #' \item{dose}{Nominal exposure concentration, undisclosed units (dbl).}
 #' \item{tank}{Row of the source file within a treatment, unique within
 #'   contaminant (chr). It does not identify the tank a snail was held in.}
@@ -155,7 +155,7 @@ NULL
 #'
 #' @name nassarius
 #' @docType data
-#' @format An object of class `data.frame` with 1208 rows and 6 columns.
+#' @format An object of class `data.frame` with 1208 rows and six columns.
 #' @keywords datasets
 #' @examples
 #' head(nassarius)
@@ -165,7 +165,7 @@ NULL
 #' Trenfield MA, van Dam JW, Harford AJ, Parry D, Streten C, Gibb K,
 #' van Dam RA (2016) A chronic toxicity test for the tropical marine snail
 #' Nassarius dorsatus to assess the toxicity of copper, aluminium, gallium,
-#' and molybdenum. Environmental Toxicology and Chemistry, 35(7): 1788-1795.
+#' and molybdenum. Environmental Toxicology and Chemistry, 35(7): 1788–1795.
 #' doi: 10.1002/etc.3331.
 #'
 NULL
@@ -195,20 +195,20 @@ NULL
 #' values, with \code{sgr_source} marking them. Where density was recorded as
 #' \code{0} the source set the growth rate to \code{0}. That substitution
 #' repays a look: a growth rate of \code{0} means "no change", and it sits in
-#' the middle of the observed range --- above every genuinely negative value in
-#' the same test --- so a culture that was lost entirely is recorded as
+#' the middle of the observed range – above every genuinely negative value in
+#' the same test – so a culture that was lost entirely is recorded as
 #' \emph{less} affected than one that was merely declining. Correcting it in
 #' the shipped data would remove the example, and substitution at a boundary is
 #' the practice that the article
-#' \emph{Hurdle and zero-inflated concentration-response models}
+#' \emph{Hurdle and zero-inflated concentration–response models}
 #' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
 #' against.
 #'
 #' \bold{The two species grow on very different scales,} which is why they were
-#' run over different exposure durations --- seven days for
+#' run over different exposure durations – seven days for
 #' \emph{C. proliferum} against three for \emph{R. salina}. Symbiodiniaceae
-#' divide slowly, and control cultures multiplied only about 2--3 fold over the
-#' whole exposure, against about 17--73 fold for \emph{R. salina}; control
+#' divide slowly, and control cultures multiplied only about 2–3 fold over the
+#' whole exposure, against about 17–73 fold for \emph{R. salina}; control
 #' growth rates differ by roughly an order of magnitude between them. Only
 #' \emph{R. salina} was driven below the counting resolution, in 16 of its 85
 #' cultures under contaminant A and 4 of its 70 under contaminant B;
@@ -221,14 +221,14 @@ NULL
 #' Wherever a density was measured, the growth rate satisfies
 #' \code{sgr = (log(density) - log(density_initial)) / days}. That holds
 #' exactly for contaminant A, and to the three decimals the source rounded to
-#' for contaminant B --- itself a milder instance of the same recording
+#' for contaminant B – itself a milder instance of the same recording
 #' problem. \code{density_initial} and \code{days} are supplied so that growth
 #' rates can be recomputed and the censoring bound derived.
 #'
 #' The contaminants are anonymised and the exposure units are not stated. Dose
 #' values are the tested nominal concentrations on an undisclosed scale, so
-#' their relative spacing --- and therefore every toxicity estimate derived
-#' from them --- is preserved. \bold{The two contaminants are on different
+#' their relative spacing – and therefore every toxicity estimate derived
+#' from them – is preserved. \bold{The two contaminants are on different
 #' undisclosed scales and their dose values are not comparable with each
 #' other.}
 #'
@@ -258,7 +258,7 @@ NULL
 #'
 #' @name alga
 #' @docType data
-#' @format An object of class `data.frame` with 310 rows and 9 columns.
+#' @format An object of class `data.frame` with 310 rows and nine columns.
 #' @keywords datasets
 #' @examples
 #' head(alga)
@@ -279,9 +279,9 @@ NULL
 #' \emph{Grouping and factor covariates}
 #' at \url{https://open-aims.github.io/bayesnec/articles/example8.html}).
 #' Its design supplies replication at three
-#' nested scales --- four wells within a concentration (\code{conc_group}), 33
+#' nested scales – four wells within a concentration (\code{conc_group}), 33
 #' plates each spanning a whole dilution series (\code{plate}), and two
-#' toxicants read at two exposure times --- so the same data support a
+#' toxicants read at two exposure times – so the same data support a
 #' within-concentration group term, an across-concentration one, and a factor
 #' covariate.
 #'
@@ -318,7 +318,7 @@ NULL
 #' reads of one plate share a gain setting. No detection limit is recorded for
 #' the instrument, so the bound is an inference from the readings rather than a
 #' stated resolution, and estimates are more sensitive to it in the arms where
-#' more readings reach the floor --- 28 per cent for copper at 30 minutes,
+#' more readings reach the floor – 28 per cent for copper at 30 minutes,
 #' against 0.9 per cent for zinc at 15.
 #'
 #' Auto-scale gain also means absolute luminescence is not comparable between
@@ -342,7 +342,7 @@ NULL
 #' \item{conc_group}{The four wells at one concentration on one plate (fct),
 #'   numbered in ascending concentration within the plate. This is the
 #'   within-concentration grouping factor: every level sits at a single
-#'   concentration, so it cannot have a concentration-response curve of its
+#'   concentration, so it cannot have a concentration–response curve of its
 #'   own. The model weights of a set fitted with a term on it leave out each
 #'   level whole; see the \code{loo_controls} argument of \code{\link{bnec}}.}
 #' \item{well}{Replicate well identifier, unique within plate (fct). Each level
@@ -406,7 +406,7 @@ NULL
 #' under 2050 and 5 under 2100. \code{\link{coral_pam}} has a sixth concentration, 29
 #' \eqn{\mu}g/L, at which the corals died before they could be photographed.
 #' A chamber sits at one concentration, so it spans no part of the
-#' concentration-response curve and admits only a displacement --- the
+#' concentration–response curve and admits only a displacement – the
 #' within-concentration structure that the article
 #' \emph{Grouping and factor covariates}
 #' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}) demonstrates. The article
@@ -417,7 +417,7 @@ NULL
 #' \code{\link{bnec}}.
 #'
 #' Five concentrations is at the conventional minimum for a
-#' concentration-response design, and this dataset exists partly to show what
+#' concentration–response design, and this dataset exists partly to show what
 #' that limit does. Equations of four curve parameters do not sample reliably
 #' against five concentrations while equations of three do, and the failure
 #' appears as divergent transitions rather than as an error.
@@ -429,7 +429,7 @@ NULL
 #' its complement. The fragment that sets the largest value therefore has an
 #' \code{intensity} of 1 and a \code{proportion} of 0, a boundary a
 #' \code{Beta} likelihood cannot represent. See the article
-#' \emph{Hurdle and zero-inflated concentration-response models}
+#' \emph{Hurdle and zero-inflated concentration–response models}
 #' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) for what to
 #' do with a value on a boundary.
 #'
@@ -437,7 +437,7 @@ NULL
 #' holds a column substituting \code{0.1} for it so that a log predictor can be
 #' taken; that substitution is not shipped, because substituting at a boundary
 #' is the practice that the article
-#' \emph{Hurdle and zero-inflated concentration-response models}
+#' \emph{Hurdle and zero-inflated concentration–response models}
 #' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
 #' against, and a user who
 #' wants it can make it and say so.
@@ -471,7 +471,7 @@ NULL
 #'
 #' @name coral_colour
 #' @docType data
-#' @format An object of class `data.frame` with 171 rows and 8 columns.
+#' @format An object of class `data.frame` with 171 rows and eight columns.
 #' @keywords datasets
 #' @examples
 #' head(coral_colour)
@@ -545,7 +545,7 @@ NULL
 #'
 #' @name coral_pam
 #' @docType data
-#' @format An object of class `data.frame` with 414 rows and 5 columns.
+#' @format An object of class `data.frame` with 414 rows and five columns.
 #' @keywords datasets
 #' @examples
 #' head(coral_pam)

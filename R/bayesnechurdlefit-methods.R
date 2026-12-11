@@ -33,9 +33,9 @@ hurdle_no_combined <- function(what) {
 #' \code{ndraws} and \code{draw_ids}.
 #'
 #' @details The combined curve is the product of the growth curve and the
-#' probability of survival, i.e. the expected response per individual
+#' probability of survival, that is, the expected response per individual
 #' \emph{exposed}. Draws are paired by row, which is valid because the two
-#' posteriors are independent -- see \code{\link{bnec_hurdle}}.
+#' posteriors are independent – see \code{\link{bnec_hurdle}}.
 #' Without \code{newdata}, a group term spanning concentrations is predicted
 #' for its observed levels and mixed by their observation counts. A level
 #' observed at one concentration is excluded.
@@ -743,8 +743,8 @@ hurdle_rewrap <- function(object, growth, survival) {
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #'
 #' @details Applied to both components, so that the two model sets stay in
-#' step. Where a model is valid for one component but not the other -- the
-#' survival component is 0-1 bounded and the growth component may not be --
+#' step. Where a model is valid for one component but not the other – the
+#' survival component is 0–1 bounded and the growth component may not be –
 #' \code{\link{bnec}} will drop it from that component only, and the sets will
 #' legitimately differ.
 #'
@@ -1181,8 +1181,8 @@ hurdle_ne_axis_map <- function(object, xform) {
 #' @param ylab Y axis label. Defaults to a label describing \code{which}.
 #' @param xlab X axis label.
 #'
-#' @details The default plots the combined endpoint only -- the expected
-#' response per individual exposed -- because that is the quantity a hurdle
+#' @details The default plots the combined endpoint only – the expected
+#' response per individual exposed – because that is the quantity a hurdle
 #' model exists to estimate. \code{which = "all"} adds the two components as
 #' separate panels; they are not overlaid because the growth curve is in
 #' response units and the survival curve is a probability, so sharing one pair

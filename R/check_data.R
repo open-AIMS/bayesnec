@@ -477,7 +477,7 @@ capitalise_first <- function(x) {
 #' \code{\link{bayesnecformula}}.
 #' @param family The validated response family.
 #' @param group An optional factor or character vector defining independent
-#' concentration-response series.
+#' concentration–response series.
 #' @param blocks Character vector naming the response blocks to assess, or a
 #' named list giving them separately for each group level.
 #' @param alpha The one-sided significance level of the contrast.
@@ -1779,7 +1779,7 @@ constant_fallback_levels <- function(data, family, group, group_name,
 #' a shift off the boundary computed on the transformed scale cannot reach the
 #' fit. This names the variable and the remedy instead.
 #'
-#' @param expr The response as written in the formula, e.g. \code{"log(y)"}.
+#' @param expr The response as written in the formula, for example, \code{"log(y)"}.
 #' @param fam_tag The family name, as \code{family$family} gives it.
 #' @param bound The boundary the family excludes, 0 or 1.
 #' @param hint Optional further advice appended to the message.

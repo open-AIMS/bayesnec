@@ -169,7 +169,7 @@ spanning_level_spec <- function(object) {
 #' \code{a/b} fits a term for \code{a} and one for \code{a:b}, as in
 #' \pkg{brms}, so it gives two sets.
 #'
-#' @param expr The grouping expression of one term, e.g. \code{batch/plate}.
+#' @param expr The grouping expression of one term, for example, \code{batch/plate}.
 #' @return A list of character vectors, one per grouping factor.
 #' @noRd
 group_term_vars <- function(expr) {

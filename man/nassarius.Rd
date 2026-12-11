@@ -5,7 +5,7 @@
 \alias{nassarius}
 \title{Chronic snail toxicity data with mortality}
 \format{
-An object of class \code{data.frame} with 1208 rows and 6 columns.
+An object of class \code{data.frame} with 1208 rows and six columns.
 }
 \source{
 Unpublished data from the Australian Institute of Marine Science.
@@ -19,16 +19,16 @@ these data are used to illustrate. Unpublished data from the Australian
 Institute of Marine Science.
 }
 \details{
-This dataset exists to demonstrate the hurdle concentration-response models
+This dataset exists to demonstrate the hurdle concentration–response models
 (see \code{\link{bnec_hurdle}} and the article
-\emph{Hurdle and zero-inflated concentration-response models}
+\emph{Hurdle and zero-inflated concentration–response models}
 at \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
 Exposure both suppresses growth in the snails that live and kills others, so an
 analysis of the survivors alone silently conditions on survival.
 
 \bold{Mortality is recorded as a zero growth value}, with \code{alive}
 giving the same information as an explicit indicator. In the source records
-deaths were not coded that way: they appeared as one of four traces --- a
+deaths were not coded that way: they appeared as one of four traces – a
 sentinel value far below the real data, a blank position in a row of the
 file, a row missing from a treatment that ran, or a treatment missing from
 the file entirely because nothing in it survived. Reconstructing them is
@@ -40,7 +40,7 @@ obtained by referencing each individual to a baseline mean rather than to
 its own starting size, and that referencing carries enough error to put a
 strongly suppressed individual below zero. They are retained rather than
 floored because flooring is the practice that the article
-\emph{Hurdle and zero-inflated concentration-response models}
+\emph{Hurdle and zero-inflated concentration–response models}
 (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
 against; a Gamma fit requires handling them explicitly.
 
@@ -63,13 +63,13 @@ design.
 
 The contaminants are anonymised and the dose units are not stated. Dose
 values are the tested nominal concentrations on an undisclosed scale, so
-their relative spacing --- and therefore every toxicity estimate derived
-from them --- is preserved.
+their relative spacing – and therefore every toxicity estimate derived
+from them – is preserved.
 
 The columns are as follows:
 
 \describe{
-\item{contaminant}{The test, anonymised as A--D (fct).}
+\item{contaminant}{The test, anonymised as A–D (fct).}
 \item{dose}{Nominal exposure concentration, undisclosed units (dbl).}
 \item{tank}{Row of the source file within a treatment, unique within
 contaminant (chr). It does not identify the tank a snail was held in.}
@@ -102,7 +102,7 @@ with(nassarius, table(contaminant, alive))
 Trenfield MA, van Dam JW, Harford AJ, Parry D, Streten C, Gibb K,
 van Dam RA (2016) A chronic toxicity test for the tropical marine snail
 Nassarius dorsatus to assess the toxicity of copper, aluminium, gallium,
-and molybdenum. Environmental Toxicology and Chemistry, 35(7): 1788-1795.
+and molybdenum. Environmental Toxicology and Chemistry, 35(7): 1788–1795.
 doi: 10.1002/etc.3331.
 }
 \keyword{datasets}

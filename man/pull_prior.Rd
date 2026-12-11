@@ -53,7 +53,7 @@ Extracts the priors from an object of class
 \details{
 Returns the whole \code{\link[brms]{brmsprior}} each fit carries,
 \pkg{brms} defaults and duplicated vectorised rows included, which is what to
-use for looking at a fit. It is not accepted by \code{bnec(prior = )} --
+use for looking at a fit. It is not accepted by \code{bnec(prior = )} –
 \code{\link{get_priors}} is the function for feeding priors back in.
 
 Before reusing these rows in a \pkg{brms} formula that adds population-level

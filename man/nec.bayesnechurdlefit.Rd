@@ -106,7 +106,7 @@ range, at the smaller of the two components' upper limits, which is true
 of every such draw.
 
 \bold{The combined estimate therefore reduces to the growth estimate
-whenever growth is the more sensitive endpoint} --
+whenever growth is the more sensitive endpoint} –
 which it usually is, since a contaminant that kills has generally slowed
 growth at a lower concentration first. This is not a defect of the
 combination: the minimum selects the more sensitive component's estimate.

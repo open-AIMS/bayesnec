@@ -1052,7 +1052,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - Addition of `herbicide data` ([`2b13ef5`](https://github.com/open-AIMS/bayesnec/commit/2b13ef5)).
 
-- streamlined `check_*` functions for negative predictors vectors -- no error anymore (via `check_data`), now drop models with informative message (via `check_models`) ([`f134311`](https://github.com/open-AIMS/bayesnec/commit/f134311)).
+- streamlined `check_*` functions for negative predictors vectors – no error anymore (via `check_data`), now drop models with informative message (via `check_models`) ([`f134311`](https://github.com/open-AIMS/bayesnec/commit/f134311)).
 
 # bayesnec 2.0
 
@@ -1098,7 +1098,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - There are multiple options for model weights calculation from the loo package. The default is "pseudobma BB".
 
-- There is now a compare_posterior function that also includes a bootstrapping procedure. This can be used to compare model fits across different datasets, or even different model sets for the same dataset (ie nec v ecx models). Please see the vignette for examples of usage.
+- There is now a compare_posterior function that also includes a bootstrapping procedure. This can be used to compare model fits across different datasets, or even different model sets for the same dataset (i.e. nec v ecx models). Please see the vignette for examples of usage.
 
 - There is a vignette detailing the models available in bayesnec. Note that not all models are suitable for all families, and also depending if link functions are used.
 

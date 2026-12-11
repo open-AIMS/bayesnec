@@ -141,7 +141,7 @@
 #' observations, and a model-averaged fit includes the draws of its own
 #' equations. The comparison then contrasts two estimates of one quantity from
 #' one dataset, pairing their draws as if they were independent, and
-#' \code{prob_diff} describes how far the two posteriors overlap, i.e. how much
+#' \code{prob_diff} describes how far the two posteriors overlap, that is, how much
 #' the estimate depends on the equation fitted. How far it can be read as a
 #' posterior probability is uncertain, because no joint posterior of the two
 #' estimates is defined.

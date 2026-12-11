@@ -42,7 +42,7 @@ Each element is named for the model and holds \code{model}, the error
 inside the range of the response and left initialisation to Stan.
 
 \code{prior} and \code{init} are \code{NULL} where the model failed before
-they were built -- a formula or data problem rather than a sampling one.
+they were built – a formula or data problem rather than a sampling one.
 
 \code{\link{pull_out}} carries the record across unchanged, since it subsets
 a set that has already been fitted rather than refitting it.

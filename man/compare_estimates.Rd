@@ -27,7 +27,7 @@ its combined estimate.}
 \item{ecx_val}{The desired percentage effect value, defaults to 10. Any
 value above 0 is accepted for every \code{type} except "direct", where it
 is a response value rather than a percentage. Values above 100 are
-meaningful under "absolute" for a response that can go negative --- see
+meaningful under "absolute" for a response that can go negative – see
 Details.}
 
 \item{type}{A \code{\link[base]{character}} vector, taking values of
@@ -174,7 +174,7 @@ with \code{\link{pull_out}}, as in the examples, are fitted to the same
 observations, and a model-averaged fit includes the draws of its own
 equations. The comparison then contrasts two estimates of one quantity from
 one dataset, pairing their draws as if they were independent, and
-\code{prob_diff} describes how far the two posteriors overlap, i.e. how much
+\code{prob_diff} describes how far the two posteriors overlap, that is, how much
 the estimate depends on the equation fitted. How far it can be read as a
 posterior probability is uncertain, because no joint posterior of the two
 estimates is defined.

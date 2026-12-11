@@ -318,7 +318,7 @@ exp_traced_predictions <- function(init, x, pred_fct, fct_args) {
 #'
 #' For a single chain's init list that fails prediction checks, attempt to
 #' fix it by re-drawing one parameter at a time while holding the others
-#' fixed.  Targets \code{slope}, \code{d} and \code{beta} -- the parameters
+#' fixed.  Targets \code{slope}, \code{d} and \code{beta} – the parameters
 #' most likely to push hormesis / sigmoidal predictions out of range.
 #'
 #' @param init A named \code{\link[base]{list}} of init values for one chain.
@@ -875,9 +875,9 @@ make_good_inits <- function(model, x, y, family, n_trials = 1e4, seed = NULL,
 #' @param response A \code{\link[base]{numeric}} vector; zero denotes a
 #' non-survivor.
 #' @param priors An object of class \code{\link[brms]{brmsprior}} covering both
-#' blocks, i.e. containing both \code{top} and \code{hutop} and so on.
+#' blocks, that is, containing both \code{top} and \code{hutop} and so on.
 #' @param model_survival The equation used for the second block, which need not
-#' be the one used for the response block. Defaults to \code{NULL}, i.e. the
+#' be the one used for the response block. Defaults to \code{NULL}, that is, the
 #' same as \code{model}.
 #'
 #' @details Each block is primed from the view of the data it actually models,
@@ -887,7 +887,7 @@ make_good_inits <- function(model, x, y, family, n_trials = 1e4, seed = NULL,
 #' initialised is survival.
 #'
 #' Both passes reuse the same \code{pred_<model>()} prediction function, which
-#' expects unprefixed parameter names -- the \code{hu} prefix is stripped before
+#' expects unprefixed parameter names – the \code{hu} prefix is stripped before
 #' the search and restored afterwards.
 #'
 #' @seealso \code{\link{make_good_inits}}

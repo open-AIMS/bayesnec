@@ -78,7 +78,7 @@
 #' 
 #' @references
 #' Fisher R, Fox DR (2023). Introducing the no significant effect concentration 
-#' (NSEC).Environmental Toxicology and Chemistry, 42(9), 2019--2028. 
+#' (NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 #' doi: 10.1002/etc.5610.
 #'
 #' Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -87,7 +87,7 @@
 #' 
 #' Fox DR (2010). A Bayesian Approach for Determining the No Effect
 #' Concentration and Hazardous Concentration in Ecotoxicology. Ecotoxicology
-#' and Environmental Safety, 73(2), 123--131. doi: 10.1016/j.ecoenv.2009.09.012.
+#' and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
 #'
 #' @examples
 #' \donttest{
@@ -191,7 +191,7 @@ summary.bayesnecfit <- function(object, ..., ecx = FALSE,
 #' The threshold for flagging a candidate model that mis-states the control:
 #' the summary reports a model whose observed control statistic differs from
 #' the simulated one by more than this ratio, either way. Defaults to 1.15.
-#' Thresholded on the ratio rather than the posterior predictive p-value ---
+#' Thresholded on the ratio rather than the posterior predictive p-value –
 #' see \code{\link{check_fit}}.
 #' @param check_fit A \code{\link[base]{logical}} vector of length 1. Whether
 #' to run the control lack-of-fit check and report it in the summary block.
