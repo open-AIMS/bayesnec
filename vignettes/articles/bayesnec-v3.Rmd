@@ -1,5 +1,5 @@
 ---
-title: "bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics"
+title: "bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics"
 ---
 
 <!-- Generated from the change report by build_article.R; edit the report, not this file. -->
@@ -15,7 +15,7 @@ This article compares the CRAN release 2.1.3.1, called v2 below, with 3.0.0, cal
 
 Some of the changes correct a defect of v2: behaviour that was wrong by v2’s own documentation, because v2 returned a wrong value or label, failed on input that its documentation or vignettes accepted, contradicted its documentation, or changed the state of the session outside the call. A result reported from v2 under the condition that triggered such a defect needs checking. The other changes are deliberate changes of design, or new features, and a v2 result that they alter was correct by the definitions of v2. The [NEWS](https://open-aims.github.io/bayesnec/news/index.html) page lists the corrections under Corrected results, where the value a user would report changed, and under Bug fixes otherwise.
 
-The corrections that changed a reported value concern:
+Corrected results on the NEWS page lists every correction that changed a reported value. Those with an example here concern:
 
 - an NSEC whose posterior draws included a curve that stayed above the reference throughout the prediction range, to which v2 gave the control concentration ([Censored estimates](#t1-censor))
 - the NSEC and ECx of a fit whose inline transformation has an offset, such as `crf(log(conc + 0.1))`, which v2 returned without the offset ([A transformation with an offset](#t1-offset))
@@ -638,7 +638,7 @@ Version 3 corrects a defect of v2 in the weights of a set assembled with `c()`, 
 
 </div>
 
-From `bnec()`, `nec4param` received a model weight of 0.877 in v2 and 0.832 in v3 (<a href="#fig-t3-weights" class="quarto-xref">Figure 20</a>). Recombined with `c()`, it received 0.850 in v2, a stacking weight that differed from the pseudo-BMA weight of the same fits by 0.027, and 0.823 in v3. A pseudo-BMA weight from `c()` can still differ from that from `bnec()`, because pseudo-BMA uses a Bayesian bootstrap whose result varies between calls. For example, the `c()` call in <a href="#fig-t3-weights" class="quarto-xref">Figure 20</a> and 20 more such calls in v3 gave `nec4param` weights from 0.808 to 0.843.
+From `bnec()`, `nec4param` received a model weight of 0.877 in v2 and 0.832 in v3 (<a href="#fig-t3-weights" class="quarto-xref">Figure 20</a>). Recombined with `c()`, it received 0.850 in v2, a stacking weight that differed from the pseudo-BMA weight of the same fits by 0.027, and 0.821 in v3. A pseudo-BMA weight from `c()` can still differ from that from `bnec()`, because pseudo-BMA uses a Bayesian bootstrap whose result varies between calls. For example, the `c()` call in <a href="#fig-t3-weights" class="quarto-xref">Figure 20</a> and 20 more such calls in v3 gave `nec4param` weights from 0.808 to 0.843.
 
 ``` r
 singles <- lapply(fit_set$success_models, function(m) pull_out(fit_set, model = m))
@@ -1160,7 +1160,7 @@ We simulated a decline of `nec4param` shape at seven concentrations from 0 to 3,
 
 </div>
 
-`ecxlin`, a straight line that misses the threshold in the data, received a model weight of 0.19 under v2 and \<0.01 under v3 (<a href="#fig-t7-tanks" class="quarto-xref">Figure 36</a>). The observation score in v3 gave weights close to those of v2 (0.19 to `ecxlin`), so on these data leaving out each tank appears to give a curve of the wrong shape little weight, whereas leaving out one observation does not. The model-averaged no-effect estimate changed with the weights, and was 1.08 (0.26–1.29) under v2 and 1.16 (0.80–1.29) under v3. In v3, `amend(x, loo_controls = list(leave_out = "group"))` recomputes the weights of a set fitted with the observation score.
+`ecxlin`, a straight line that misses the threshold in the data, received a model weight of 0.19 under v2 and \<0.01 under v3 (<a href="#fig-t7-tanks" class="quarto-xref">Figure 36</a>). The observation score in v3 gave weights close to those of v2 (0.20 to `ecxlin`), so on these data leaving out each tank appears to give a curve of the wrong shape little weight, whereas leaving out one observation does not. The model-averaged no-effect estimate changed with the weights, and was 1.08 (0.26–1.29) under v2 and 1.16 (0.80–1.29) under v3. In v3, `amend(x, loo_controls = list(leave_out = "group"))` recomputes the weights of a set fitted with the observation score.
 
 ``` r
 set.seed(529)
@@ -1418,7 +1418,7 @@ In v2, `autoplot()` and `plot()` of a model set drew either the model average or
 
 </div>
 
-Version 2 drew the three equations in separate panels, with no panel for the model average. Version 3 draws the model average, with a no-effect estimate of 1.53 (0.99–1.57), followed by the three equations: `nec4param` with an NEC of 1.54 (1.50–1.57), and `ecx4param` and `ecxwb1` with NSECs of 1.10 (0.75–1.24) and 0.98 (0.56–1.15). The no-effect line of the model average is the model-averaged N(S)EC, which mixes NEC draws of `nec4param` with NSEC draws of the ECx equations in proportion to their model weights. `model = "ecx"` selects `ecx4param` and `ecxwb1` from `fit_set`. Every equation of a set is drawn without the average in [Multi model usage](example2.html#exploring-a-bayesmanecfit-model).
+Version 2 drew the three equations in separate panels, with no panel for the model average. Version 3 draws the model average, with a no-effect estimate of 1.53 (0.99–1.57), followed by the three equations in alphabetical order: `ecx4param` and `ecxwb1`, with NSECs of 1.10 (0.75–1.24) and 0.98 (0.56–1.15), and `nec4param`, with an NEC of 1.54 (1.50–1.57). The no-effect line of the model average is the model-averaged N(S)EC, which mixes NEC draws of `nec4param` with NSEC draws of the ECx equations in proportion to their model weights. `model = "ecx"` selects `ecx4param` and `ecxwb1` from `fit_set`. Every equation of a set is drawn without the average in [Multi model usage](example2.html#exploring-a-bayesmanecfit-model).
 
 ``` r
 # v2
@@ -1539,7 +1539,7 @@ Version 3 corrects a defect of v2 in `manec_example`, the model set used in the 
 
 </div>
 
-Version 3 adds `alga`, `coral_colour`, `coral_pam`, `lum31` and `nassarius`, each analysed in an article: `coral_colour` and `coral_pam` in [Comparisons and exceedance probabilities](example4.html#diuron-under-climate-scenarios), `nassarius` in [Hurdle and zero-inflated concentration-response models](example6.html#the-nassarius-data), `alga` in [Modelling growth data and other potentially negative response values](example7.html#worked-case-studies), and `lum31` in [Grouping and factor covariates](example8.html#the-bioluminescence-data) and [A complete analysis workflow](example9.html#the-case-study). The lettuce data of `fit_lettuce` are installed with v3 as the file `extdata/hormesis_lettuce_1993.csv`, not as a dataset, and are analysed in [Hormesis and the no-significant-effect concentration](example10.html#lettuce-shoot-biomass). `manec_example` was refitted for v3, with 2,400 draws per equation in place of 100.
+Version 3 adds `alga`, `coral_colour`, `coral_pam`, `lum31` and `nassarius`, each analysed in an article: `coral_colour` and `coral_pam` in [Comparisons and exceedance probabilities](example4.html#diuron-under-climate-scenarios), `nassarius` in [Hurdle and zero-inflated concentration–response models](example6.html#the-nassarius-data), `alga` in [Modelling growth data and other potentially negative response values](example7.html#worked-case-studies), and `lum31` in [Grouping and factor covariates](example8.html#the-bioluminescence-data) and [A complete analysis workflow](example9.html#the-case-study). The lettuce data of `fit_lettuce` are installed with v3 as the file `extdata/hormesis_lettuce_1993.csv`, not as a dataset, and are analysed in [Hormesis and the no-significant-effect concentration](example10.html#lettuce-shoot-biomass). `manec_example` was refitted for v3, with 2,400 draws per equation in place of 100.
 
 ``` r
 data(package = "bayesnec")$results[, "Item"]
@@ -1547,7 +1547,7 @@ data(package = "bayesnec")$results[, "Item"]
 
 # Vignettes and articles {#t10}
 
-Version 2 shipped all six of its sources as vignettes. In v3, only [Single model usage](example1.html), [Multi model usage](example2.html), [Model details](example2b.html) and [Priors](example3.html) ship with the package, and the others are articles on the package website, which `vignette()` does not list. `example4` and `example5` became articles, retitled [Comparisons and exceedance probabilities](example4.html) (“Comparing posterior predictions” in v2) and [Installation and setup](example5.html) (“Running `bayesnec`” in v2). The articles new in v3 are [Hurdle and zero-inflated concentration-response models](example6.html) (`example6`), [Modelling growth data and other potentially negative response values](example7.html) (`example7`), [Grouping and factor covariates](example8.html) (`example8`), [A complete analysis workflow](example9.html) (`example9`) and [Hormesis and the no-significant-effect concentration](example10.html) (`example10`). We counted the lines of each source at the commit of each version (<a href="#fig-t10" class="quarto-xref">Figure 48</a>).
+Version 2 shipped all six of its sources as vignettes. In v3, only [Single model usage](example1.html), [Multi model usage](example2.html), [Model details](example2b.html) and [Priors](example3.html) ship with the package, and the others are articles on the package website, which `vignette()` does not list. `example4` and `example5` became articles, retitled [Comparisons and exceedance probabilities](example4.html) (“Comparing posterior predictions” in v2) and [Installation and setup](example5.html) (“Running `bayesnec`” in v2). The articles new in v3 are [Hurdle and zero-inflated concentration–response models](example6.html) (`example6`), [Modelling growth data and other potentially negative response values](example7.html) (`example7`), [Grouping and factor covariates](example8.html) (`example8`), [A complete analysis workflow](example9.html) (`example9`) and [Hormesis and the no-significant-effect concentration](example10.html) (`example10`). We counted the lines of each source at the commit of each version (<a href="#fig-t10" class="quarto-xref">Figure 48</a>).
 
 <div id="fig-t10">
 
@@ -1581,7 +1581,7 @@ Of the 34 combinations of fit and version, four exceed an R-hat of 1.01, fall be
 
 # Provenance {#provenance}
 
-We compared `bayesnec` v2, installed from its source package on CRAN, with v3, built from the package repository at commit `5b3c06ca`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the v3 fits were sampled under earlier builds of v3; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `5b3c06ca` and found identical. Every estimate and diagnostic of v3 was then extracted under the build at `5b3c06ca`, except the `autoplot()` of a model set in [The `model` and `average` arguments for a model set](#t8-model) and the intervals in [Dispersion as a function of the mean](#t7-disp), which were computed under the later build at `ea9984e3`. The changes between the two builds alter no other value shown here.
+We compared `bayesnec` v2, installed from its source package on CRAN, with v3, built from the package repository at commit `ea9984e3`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the v3 fits were sampled under earlier builds of v3; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `ea9984e3` and found identical. Every estimate and diagnostic of v3 was then extracted under the build at `ea9984e3`, except the outcome of the short fit of `ecx4param` and `ecxexp` in [Horizontal deviations with `hgl()`](#t7-hgl), which samples a model each time it runs and was recorded under the earlier build at `5b3c06ca`.
 
 The fits used R 4.6.1, `brms` 2.23.0, `rstan` 2.32.7 and `loo` 2.8.0 on Debian Linux under WSL2, with the `rstan` backend and the seed given in each call. Unless the call of an example says otherwise, each fit used the `bnec()` sampling defaults: four chains of 10,000 iterations, of which 8,000 were warm-up, giving 8,000 posterior draws. The fits to the simulated Gamma series of [Dispersion as a function of the mean](#t7-disp) used two chains of 1,500 iterations, 750 of them warm-up. The fits of `nec3param` and `ecxll3` to `nec_data` cut at 1.6 used seed 584 and `adapt_delta = 0.95`, and `set.seed(587)` before `c()` fixed the share of draws taken from each. [Fits behind the examples](#fits) summarises the sampling of every fit. The exported functions and their arguments were taken from the installed library of each version. Counts of source files and lines, including the line counts of the vignettes, and the source file that defines each exported function, were taken from the package repository at the commit of each version (`6f6bd25d` for v2). The scripts that make each fit and extract its results, and the stored fits and results, are kept outside the package. All values in this article are taken from those stored results when the article is built, and no model is fitted then. The article was rendered with Quarto 1.10.18.
 
