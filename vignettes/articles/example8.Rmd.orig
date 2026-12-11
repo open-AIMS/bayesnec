@@ -51,7 +51,7 @@ set_weights <- function(x) {
 
 # Overview
 
-Concentration-response experiments are rarely a single series with completely
+Concentration–response experiments are rarely a single series with completely
 independent replicates. Replicates are often held in shared vessels (e.g. tanks,
 vials or chambers), and a test may be repeated on several plates, in several
 batches, or for several chemicals. Ignoring that structure treats observations

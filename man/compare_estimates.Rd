@@ -27,7 +27,7 @@ its combined estimate.}
 \item{ecx_val}{The desired percentage effect value, defaults to 10. Any
 value above 0 is accepted for every \code{type} except "direct", where it
 is a response value rather than a percentage. Values above 100 are
-meaningful under "absolute" for a response that can go negative --- see
+meaningful under "absolute" for a response that can go negative – see
 Details.}
 
 \item{type}{A \code{\link[base]{character}} vector, taking values of
@@ -99,7 +99,7 @@ In the differences and the probabilities, a draw that lies beyond the
 prediction range is treated as the estimator reports it: it is given no
 value, and it is known only to lie at or beyond the end of the range. This
 applies to every comparison type. An ECx or NSEC draw whose curve does not
-reach the target is such a draw, and so is a threshold equation's
+reach the reference is such a draw, and so is a threshold equation's
 \code{nec} draw above the prediction range, which is sampled and has a
 number but is reported by \code{\link{nec}} as a bound. In
 \code{posterior_list} and \code{posterior_data} such a draw is \code{Inf}
@@ -174,7 +174,7 @@ with \code{\link{pull_out}}, as in the examples, are fitted to the same
 observations, and a model-averaged fit includes the draws of its own
 equations. The comparison then contrasts two estimates of one quantity from
 one dataset, pairing their draws as if they were independent, and
-\code{prob_diff} describes how far the two posteriors overlap, i.e. how much
+\code{prob_diff} describes how far the two posteriors overlap, that is, how much
 the estimate depends on the equation fitted. How far it can be read as a
 posterior probability is uncertain, because no joint posterior of the two
 estimates is defined.

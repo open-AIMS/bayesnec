@@ -214,7 +214,7 @@ epx_recorded_x <- function(object, x, x_scale, extrapolate,
   as.numeric(inverse(x))
 }
 
-#' Validate the percentage reference
+#' Validate the percentage span
 #' @param object A fitted object.
 #' @param type The requested floor.
 #' @param mc The call, for the relative rename warning.

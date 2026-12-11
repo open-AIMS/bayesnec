@@ -1,7 +1,7 @@
 #' Best crossed model combination from a factorised hurdle fit
 #'
 #' Returns the growth and survival model pair carrying the highest crossed
-#' weight, i.e. the single combination \code{\link{crossed_weights}} favours.
+#' weight, that is, the single combination \code{\link{crossed_weights}} favours.
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #'
@@ -14,7 +14,7 @@
 #' Selecting a single combination discards the rest of the crossed table, which
 #' is a real loss where the weights are spread. Prefer model-averaged estimates
 #' from the factorised fit itself unless a single fit is needed for a reason
-#' the factorisation cannot serve -- coupling the two blocks through a shared
+#' the factorisation cannot serve – coupling the two blocks through a shared
 #' group-level effect being the main one.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{growth},
@@ -99,7 +99,7 @@ best_crossed <- function(object) {
 #'
 #' The factorised and joint routes give equivalent inference where the two
 #' components are independent, so a joint refit of the same pair of equations
-#' adds nothing on its own -- the estimates differ only by Monte Carlo noise.
+#' adds nothing on its own – the estimates differ only by Monte Carlo noise.
 #' What it adds is the ability to write structure that spans the two blocks,
 #' which the factorisation cannot express by construction: a group-level effect
 #' shared between response and survival makes the two posteriors dependent, and

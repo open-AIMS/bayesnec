@@ -93,21 +93,17 @@ label.}
 the x-axis.}
 
 \item{model}{\code{NULL} (the default), or a \code{\link[base]{character}}
-vector naming equations of the model set. Each named equation is plotted in
-a panel of its own, which shows the same curve and annotations as
-\code{plot()} gives for the \code{\link{bayesnecfit}} that
-\code{\link{pull_out}} returns for it. A name that is not an equation of
-the set is refused.}
+vector naming equations, groups or both. Group members absent from the
+set are omitted; a directly named absent equation is reported. Selected
+equations follow the fitted set's order.}
 
-\item{average}{A \code{\link[base]{logical}} value indicating if the model
-averaged predictions should be plotted. Defaults to \code{TRUE}. Where
-\code{model} is also given, the model average takes the first panel and the
-named equations follow in the order given. \code{average = FALSE} requires
-\code{model}.}
+\item{average}{\code{TRUE} (the default) plots the model average of the
+selection; \code{FALSE} plots each selected equation; \code{"add"} plots
+both, with the average first. A one-equation selection is plotted once.}
 
 \item{all_models}{Deprecated, and to be removed in a later release; use
 \code{model} and \code{average}. \code{all_models = TRUE} is
-\code{model = x$success_models, average = FALSE}, and
+\code{model = NULL, average = FALSE}, and
 \code{all_models = FALSE} is the default. Supplying it gives a warning, and
 supplying it together with \code{model} or \code{average} is an error.}
 }
@@ -130,10 +126,11 @@ plot(nec4param, add_ec10 = TRUE)
 
 # plot model averaged predictions (bayesmanecfit)
 plot(manec_example)
-# plot the model average and one equation of the set, a panel each
+# plot the average of the selected equation
 plot(manec_example, model = "nec4param")
-# plot every equation of the set without the model average
-plot(manec_example, add_ec10 = TRUE, model = manec_example$success_models,
-     average = FALSE)
+# plot every equation of the set
+plot(manec_example, add_ec10 = TRUE, average = FALSE)
+# plot the model average followed by every equation
+plot(manec_example, average = "add")
 }
 }

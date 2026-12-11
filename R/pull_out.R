@@ -8,8 +8,8 @@
 #'
 #' @param manec An object of class \code{\link{bayesmanecfit}} as returned by
 #' \code{\link{bnec}}.
-#' @param model A \code{\link[base]{character}} string indicating
-#' which model or suite of models to pull out.
+#' @param model A character vector naming equations, groups or both. Equations
+#' not in the set are reported; group members not in the set are omitted.
 #' @param x_range,resolution,sig_val As for \code{\link{bnec}}. Each is taken
 #' from \code{manec} unless supplied.
 #' @param ... Not used. An argument supplied here is refused.
@@ -36,9 +36,8 @@
 #' "leave_out" and "refit" are ignored, with a message; use
 #' \code{\link{amend}} to change them.
 #'
-#' @return If \code{model} is a string representing a single model, an object
-#' of class \code{\link{bayesnecfit}}; If \code{model} is instead a string
-#' depicting a suite of models, and object of class \code{\link{bayesmanecfit}}.
+#' @return A \code{\link{bayesnecfit}} for one selected equation, or a
+#' \code{\link{bayesmanecfit}} for several.
 #'
 #' @seealso \code{\link{bnec}}, \code{\link{models}},
 #' \code{\link{pull_best}}.
@@ -51,6 +50,7 @@
 #' # use "ecx" to get all ECx-containing models
 #' # (only one ["ecx4param"] in this minimal example)
 #' ecx_models <- pull_out(manec_example, model = "ecx")
+#' two_models <- pull_out(manec_example, c("nec4param", "ecx4param"))
 #' }
 #'
 #' @export
@@ -86,9 +86,6 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
     manec$survival <- do.call(pull_out, c(list(manec$survival), args))
     return(manec)
   }
-  if (length(model) > 1) {
-    stop("Argument model can only take one value. See ?pull_out and ?models.")
-  }
   old_method <- fit_weights_method(manec)
   supplied_loo <- NULL
   fits <- recover_prebayesnecfit(manec)
@@ -117,13 +114,9 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
   expand_call <- expand_args[c("x_range", "resolution", "sig_val",
                                "loo_controls")]
   existing <- names(fits)
-  msets <- names(mod_groups)
-  if (any(model %in% msets)) {
-    group_mods <- intersect(model, msets)
-    model <- union(model, unname(unlist(mod_groups[group_mods])))
-    model <- setdiff(model, msets)
-  }
-  to_go <- intersect(model, existing)
+  direct <- setdiff(model, names(mod_groups))
+  model <- expand_model_set(model)
+  to_go <- intersect(existing, model)
   if (length(to_go) == 0) {
     message("Model(s) ", paste0(model, collapse = ", "),
             " non-existent in current set of models: ",
@@ -132,8 +125,8 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
             " modelled response distribution. If needed, add desired model(s)",
             " via function amend (see ?amend).\n Returning original object.")
     return(manec)
-  } else if (!all(model %in% existing)) {
-    non_existing <- setdiff(model, existing)
+  } else if (!all(direct %in% existing)) {
+    non_existing <- setdiff(direct, existing)
     message("Model(s) ", paste0(non_existing, collapse = ", "),
             " non-existent in current set of models: ",
             paste0(existing, collapse = ", "), ".\n",

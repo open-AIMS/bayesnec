@@ -165,9 +165,21 @@ fitted.bayesnecgroupfit <- function(object, newdata = NULL, ...,
 #' @export
 predict.bayesnecgroupfit <- function(object, newdata = NULL, ...,
                                     level = NULL) {
+  dots <- list(...)
   group_method(object, level, function(fit, lev) {
-    predict(fit, newdata = group_prediction_data(newdata, lev, object$levels),
-            ...)
+    level_dots <- dots
+    if (inherits(fit, "bayesnecfit") &&
+        !inherits(fit, "bayesmanecfit") &&
+        any(c("model", "average") %in% names(dots))) {
+      resolve_model_average(
+        list(success_models = fit$model), dots[["model"]],
+        if ("average" %in% names(dots)) dots$average else TRUE
+      )
+      level_dots[c("model", "average")] <- NULL
+    }
+    do.call(predict, c(list(object = fit,
+                            newdata = group_prediction_data(
+                              newdata, lev, object$levels)), level_dots))
   })
 }
 

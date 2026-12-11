@@ -5,7 +5,7 @@
 \alias{alga}
 \title{Marine microalgal growth inhibition data with censored cell counts}
 \format{
-An object of class \code{data.frame} with 310 rows and 9 columns.
+An object of class \code{data.frame} with 310 rows and nine columns.
 }
 \source{
 Unpublished data from the Australian Institute of Marine Science.
@@ -35,20 +35,20 @@ treatment the recording process actually justifies.
 values, with \code{sgr_source} marking them. Where density was recorded as
 \code{0} the source set the growth rate to \code{0}. That substitution
 repays a look: a growth rate of \code{0} means "no change", and it sits in
-the middle of the observed range --- above every genuinely negative value in
-the same test --- so a culture that was lost entirely is recorded as
+the middle of the observed range – above every genuinely negative value in
+the same test – so a culture that was lost entirely is recorded as
 \emph{less} affected than one that was merely declining. Correcting it in
 the shipped data would remove the example, and substitution at a boundary is
 the practice that the article
-\emph{Hurdle and zero-inflated concentration-response models}
+\emph{Hurdle and zero-inflated concentration–response models}
 (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
 against.
 
 \bold{The two species grow on very different scales,} which is why they were
-run over different exposure durations --- seven days for
+run over different exposure durations – seven days for
 \emph{C. proliferum} against three for \emph{R. salina}. Symbiodiniaceae
-divide slowly, and control cultures multiplied only about 2--3 fold over the
-whole exposure, against about 17--73 fold for \emph{R. salina}; control
+divide slowly, and control cultures multiplied only about 2–3 fold over the
+whole exposure, against about 17–73 fold for \emph{R. salina}; control
 growth rates differ by roughly an order of magnitude between them. Only
 \emph{R. salina} was driven below the counting resolution, in 16 of its 85
 cultures under contaminant A and 4 of its 70 under contaminant B;
@@ -61,14 +61,14 @@ count is a much larger error in growth rate.
 Wherever a density was measured, the growth rate satisfies
 \code{sgr = (log(density) - log(density_initial)) / days}. That holds
 exactly for contaminant A, and to the three decimals the source rounded to
-for contaminant B --- itself a milder instance of the same recording
+for contaminant B – itself a milder instance of the same recording
 problem. \code{density_initial} and \code{days} are supplied so that growth
 rates can be recomputed and the censoring bound derived.
 
 The contaminants are anonymised and the exposure units are not stated. Dose
 values are the tested nominal concentrations on an undisclosed scale, so
-their relative spacing --- and therefore every toxicity estimate derived
-from them --- is preserved. \bold{The two contaminants are on different
+their relative spacing – and therefore every toxicity estimate derived
+from them – is preserved. \bold{The two contaminants are on different
 undisclosed scales and their dose values are not comparable with each
 other.}
 

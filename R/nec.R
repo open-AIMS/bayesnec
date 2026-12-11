@@ -1,5 +1,4 @@
-#' Extracts the predicted NEC value as desired from an object of class
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' Extract the predicted NEC value
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
@@ -198,7 +197,7 @@
 #' threshold equation's \code{nec} is a sampled parameter: a draw above the top
 #' of the prediction range has a value, and that value is known to exceed the
 #' bound, which is right-censoring in the ordinary sense. An NSEC or an ECx is
-#' read off a fitted curve: a draw whose curve never reaches the target has no
+#' read off a fitted curve: a draw whose curve never reaches the reference has no
 #' such concentration in the range and may have none at any concentration, so
 #' the draw is not capped at the bound, it is recorded as lying beyond it. Both
 #' are reported the same way in the summary. With \code{posterior = TRUE},
@@ -225,8 +224,8 @@
 #' \code{TRUE} removes the bound at both ends. It is accepted only where every
 #' component of the reported estimate samples a NEC. An NSEC is read off a
 #' fitted curve and a curve cannot be evaluated on an infinite grid, so where
-#' any component is an NSEC --- which includes the default \code{\link{bnec}}
-#' model set, because that set fits equations of both classes --- \code{TRUE}
+#' any component is an NSEC – which includes the default \code{\link{bnec}}
+#' model set, because that set fits equations of both classes – \code{TRUE}
 #' is an error naming the finite form. A hormesis threshold equation
 #' contributes an NSEC, so \code{TRUE} is refused for a fit or a set that
 #' contains one. For a single fit the class is the one recorded in
@@ -281,7 +280,7 @@
 #'
 #' @references
 #' Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019--2028.
+#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 #' doi: 10.1002/etc.5610.
 #'
 #' Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -290,7 +289,7 @@
 #'
 #' Fox DR (2010). A Bayesian Approach for Determining the No Effect
 #' Concentration and Hazardous Concentration in Ecotoxicology. Ecotoxicology
-#' and Environmental Safety, 73(2), 123--131. doi: 10.1016/j.ecoenv.2009.09.012.
+#' and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
 #'
 #' @examples
 #' library(bayesnec)

@@ -25,7 +25,7 @@ Love](https://badges.frapsoft.com/os/v2/open-source.svg?v=103)
 Overview
 --------
 
-`bayesnec` fits concentration-response (dose-response) models by Bayesian
+`bayesnec` fits concentration–response (dose–response) models by Bayesian
 methods through [`brms`](https://github.com/paul-buerkner/brms), and estimates
 effect concentrations (ECx), the no-effect concentration (NEC, see
 [Fox 2010](https://doi.org/10.1016/j.ecoenv.2009.09.012)), the

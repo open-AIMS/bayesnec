@@ -70,7 +70,7 @@ designs admit which of these approaches is set out in the
 For each pair of fits, `compare_posterior` pairs the posterior draws of an
 estimate from one fit with those from the other at random, and subtracts one
 from the other within each pair. It returns these differences, and in
-`prob_diff` the proportion of them above zero, i.e. the probability that the
+`prob_diff` the proportion of them above zero, that is, the probability that the
 first fit has the higher estimate. This proportion estimates a posterior
 probability where the two posteriors are independent, which is the case for
 fits to separate data that share no parameter, such as the levels of a
@@ -164,7 +164,7 @@ are 0, all of them for
 `r min(herbicide$concentration[fvfm_zero])` µg/L or more, where their curves
 fall lowest. A 0 is therefore a yield below `r fvfm_step / 2` that was rounded
 down, and not a separate outcome (see *Zeros from rounding* in [Hurdle and
-zero-inflated concentration-response models][e6]). We treat these readings as left-censored at
+zero-inflated concentration–response models][e6]). We treat these readings as left-censored at
 `r fvfm_step / 2`, which states only that the true value is at or below that
 bound (see *Censoring* in [Single model usage][e1]). Shifting each 0 to a fixed
 small value instead, as `bnec()` does for an uncensored Beta response, would
@@ -886,7 +886,7 @@ each concentration below 9.6 µg/L.
 We compare three estimates across the scenarios, for both endpoints: the EC50,
 which is the estimate @flores2021 compared, and the EC10 and the N(S)EC, which
 describe smaller effects or none. `compare_posterior` is called once for each estimate
-and endpoint, and the table collates `prob_diff` from each call, i.e. the
+and endpoint, and the table collates `prob_diff` from each call, that is, the
 probability that the first scenario of each pair has the higher estimate.
 
 ```{r cmp-coral}
@@ -1179,7 +1179,7 @@ colour response declines under at least one scenario.
 
 The fits shown were made when this article was precompiled, so the estimates
 are those of the package version it ships with. No call names `iter`, `warmup`
-or `control`, so the defaults of `bnec()` apply (4 chains of 10000 iterations
+or `control`, so the defaults of `bnec()` apply (four chains of 10000 iterations
 with 8000 warmup), under `seed = 228`. `compare_posterior` pairs the draws under
 its own `seed` argument, so its results do not depend on the session's random
 number stream.

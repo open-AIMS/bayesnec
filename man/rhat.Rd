@@ -62,7 +62,7 @@ rhat(nec4param)
 Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C. (2021).
 Rank-normalization, folding, and localization: An improved Rhat for assessing
 convergence of MCMC (with discussion). \emph{Bayesian Analysis}, 16(2),
-667--718. doi:10.1214/20-BA1221
+667–718. doi:10.1214/20-BA1221
 }
 \seealso{
 \code{\link{check_sampling}}, \code{\link{screen_models}}

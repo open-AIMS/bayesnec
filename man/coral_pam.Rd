@@ -5,7 +5,7 @@
 \alias{coral_pam}
 \title{Coral photosynthetic yield under diuron and three climate scenarios}
 \format{
-An object of class \code{data.frame} with 414 rows and 5 columns.
+An object of class \code{data.frame} with 414 rows and five columns.
 }
 \source{
 Flores F, Uthicke S, Patel F, Negri A, Marques J, Sarit K (2020)

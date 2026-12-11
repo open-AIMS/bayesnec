@@ -149,18 +149,17 @@ Where \code{which = "all"}, the panel titles name the curves and
 \code{NULL} leaves the axis unlabelled.}
 
 \item{model}{\code{NULL} (the default), or a \code{\link[base]{character}}
-vector naming equations of the model set. Each named equation is drawn in a
-panel of its own, which shows the same curve and annotations as
-\code{autoplot()} gives for the \code{\link{bayesnecfit}} that
-\code{\link{pull_out}} returns for it. A name that is not an equation of
-the set is refused.}
+vector naming equations, groups or both. Group members absent from the
+set are omitted; a directly named absent equation is reported. The selected
+equations follow the order of the fitted set.}
 
-\item{average}{Should the model averaged predictions be plotted? Defaults
-to TRUE. Where \code{model} is also given, the model average takes the
-first panel. \code{average = FALSE} requires \code{model}.}
+\item{average}{\code{TRUE} (the default) draws the model average of the
+selection; \code{FALSE} draws each selected equation; \code{"add"} draws
+both, with the average first. A one-equation selection is drawn once.}
 
 \item{plot}{Should output \code{\link[ggplot2]{ggplot}} output be plotted?
-Only relevant if \code{model} is given and \code{multi_facet = FALSE}.}
+Only relevant if several curves are selected and
+\code{multi_facet = FALSE}.}
 
 \item{ask}{Indicates if the user is prompted before a new page is plotted.
 Only relevant if \code{plot = TRUE} and \code{multi_facet = FALSE}.}
@@ -170,17 +169,16 @@ new page. Only relevant if \code{plot = TRUE} and
 \code{multi_facet = FALSE}.}
 
 \item{multi_facet}{Should all plots be plotted in one single panel via
-facets? Defaults to TRUE, in which case the facets of the named equations
-are ordered by name. Only relevant if \code{model} is given. With
+facets? Defaults to TRUE, in which case the facets of the selected equations
+are ordered by name. Only relevant if several curves are selected. With
 \code{multi_facet = FALSE}, one \code{\link[ggplot2]{ggplot}} is built for
 each panel, drawn in turn only where \code{plot = TRUE}, and the list of
 them is returned invisibly, the model average
-first where it is requested and then the equations in the order given in
-\code{model}.}
+first where it is requested and then the equations in set order.}
 
 \item{all_models}{Deprecated, and to be removed in a later release; use
 \code{model} and \code{average}. \code{all_models = TRUE} is
-\code{model = object$success_models, average = FALSE}, and
+\code{model = NULL, average = FALSE}, and
 \code{all_models = FALSE} is the default. Supplying it gives a warning, and
 supplying it together with \code{model} or \code{average} is an error.}
 }
@@ -222,17 +220,18 @@ autoplot(nec4param, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10)
 
 # plot model averaged predictions
 autoplot(manec_example)
-# plot the model average and each equation of the set, a facet each
+# plot the average of the selected equations
 autoplot(manec_example, ecx = TRUE, ecx_val = 50,
          model = c("nec4param", "ecx4param"))
-# plot the equations alone, without the model average
-autoplot(manec_example, model = manec_example$success_models,
-         average = FALSE)
+# plot each equation of the set
+autoplot(manec_example, average = FALSE)
+# plot the average, then each equation
+autoplot(manec_example, average = "add")
 }
 \dontrun{
 # plots multiple models, one at a time, with interactive prompt
 autoplot(manec_example, ecx = TRUE, ecx_val = 50,
-         model = manec_example$success_models, average = FALSE,
+         average = FALSE,
          multi_facet = FALSE)
 }
 }

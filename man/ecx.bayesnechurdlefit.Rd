@@ -27,7 +27,7 @@
 \item{ecx_val}{The desired percentage effect value, defaults to 10. Any
 value above 0 is accepted for every \code{type} except "direct", where it
 is a response value rather than a percentage. Values above 100 are
-meaningful under "absolute" for a response that can go negative --- see
+meaningful under "absolute" for a response that can go negative – see
 Details.}
 
 \item{resolution}{The number of unique x values over which to find ECx.

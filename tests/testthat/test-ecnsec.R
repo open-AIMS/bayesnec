@@ -120,6 +120,35 @@ test_that("model-set effects retain each equation's NSEC reference", {
   }
 })
 
+test_that("model-set range flags span equations without records", {
+  skip_on_cran()
+  fit <- manec_example
+  models <- names(fit$mod_fits)[1:2]
+  fit$mod_fits <- fit$mod_fits[models]
+  fit$success_models <- models
+  fit$sample_size <- 4L
+  local_mocked_bindings(
+    pull_draw_index = function(...) stats::setNames(
+      list(1:2, 1:2), models
+    ),
+    pull_equation = function(object, model) list(model = model),
+    ecnsec = function(object, ...) {
+      out <- c(10, 20)
+      if (identical(object$model, models[2])) {
+        attr(out, "censored") <- bayesnec:::censoring_record(
+          100, 0, c(FALSE, TRUE), c(FALSE, FALSE)
+        )
+      }
+      out
+    },
+    .package = "bayesnec"
+  )
+  out <- bayesnec:::ecnsec.bnecfit(fit, type = "range", posterior = TRUE)
+  expect_length(out, 4L)
+  expect_identical(attr(out, "censored")$above,
+                   c(FALSE, FALSE, FALSE, TRUE))
+})
+
 test_that("range effects beyond the search grid are censored", {
   skip_on_cran()
   range <- c(0, 0.05)

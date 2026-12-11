@@ -22,6 +22,13 @@ CRAN release. `R-CMD-check.yaml` runs on push only for those two branches, and
 every other branch is checked through its pull request instead, so a push to a
 branch with no pull request open is not checked.
 
+`predev` stages work for RF's review before it is merged into `dev`, and never
+publishes the pkgdown site. The root of the site always shows the CRAN release,
+published from `master`, and `/dev/` shows `dev`; the pkgdown workflow chooses
+the location from the branch, not the version number. Read predev's vignettes
+and articles in a local render, as described under "Reading a rendered
+vignette", and never send a reviewer a site URL for predev content.
+
 Each push to a branch with an open pull request starts an `R-CMD-check` run and
 cancels any run still in progress on that pull request. Changing the pull
 request's base does the same, so retarget a stacked pull request only after its

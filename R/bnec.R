@@ -186,9 +186,9 @@ has_removed_survival_arg <- function(args) {
 #' \code{FALSE} states that the series stopped short of the asymptote, which
 #' changes the \code{bot} prior, removes the upper bound of the \code{nec} and
 #' \code{ec50} priors, and widens the initial-value search. The \code{bot}
-#' prior's central 95% then spans from the floor of the response --- zero for
+#' prior's central 95% then spans from the floor of the response – zero for
 #' every family but gaussian, and zero for a gaussian response that is
-#' non-negative throughout --- to the mean response at the end of the predictor
+#' non-negative throughout – to the mean response at the end of the predictor
 #' series, so that mean is read as an upper bound on \code{bot} rather than as
 #' an estimate of it. That is the anchor the \code{"regularizing"} set already
 #' locates \code{bot} at: the highest predictor value alone on a replicated
@@ -260,9 +260,9 @@ has_removed_survival_arg <- function(args) {
 #' asymptote the data cannot distinguish those fourteen from the equations that
 #' estimate \code{bot},
 #' so a model set holding both is reported. Whether the response can reach the
-#' floor is a property of the endpoint rather than of the data --- zero is
+#' floor is a property of the endpoint rather than of the data – zero is
 #' attainable for a lethality endpoint and usually not for a growth or
-#' photosynthetic yield endpoint --- so the set is left as requested and the
+#' photosynthetic yield endpoint – so the set is left as requested and the
 #' choice is the user's. \code{models()$bot_free} returns the fourteen, and
 #' \code{models()$zero_bounded} returns the eleven that fall to zero.
 #' @param predictor_scale A \code{\link[base]{character}} string declaring the
@@ -293,10 +293,10 @@ has_removed_survival_arg <- function(args) {
 #' \bold{Overview}
 #'
 #' \code{\link{bnec}} serves as a wrapper for (currently) 24 (mostly) non-linear
-#' equations that are classically applied to concentration(dose)-response
+#' equations that are classically applied to concentration–response (dose–response)
 #' problems. The primary goal of these equations is to provide the user with
-#' estimates of No-Effect-Concentration (NEC),
-#' No-Significant-Effect-Concentration (NSEC), and Effect-Concentration
+#' estimates of no-effect concentration (NEC),
+#' no-significant-effect concentration (NSEC), and effect concentration
 #' (of specified percentage 'x', *ECx*) thresholds.
 #' These in turn are fitted through the \code{\link[brms]{brm}} function from
 #' package \pkg{brms} and therefore further arguments to \code{\link[brms]{brm}}
@@ -332,12 +332,12 @@ has_removed_survival_arg <- function(args) {
 #' parameter will be fit; "nec" meaning only models with a specific NEC step
 #' parameter will be fit; "bot_free" meaning only models without a "bot"
 #' parameter (without a bottom plateau) will be fit; "zero_bounded" are models
-#' that are bounded to be zero; or "decline" excludes all hormesis models, i.e.,
+#' that are bounded to be zero; or "decline" excludes all hormesis models, that is,
 #' only allows a strict decline in response across the whole predictor range,
 #' or no change, for the constant equation "ecxflat".
 #' Each group names a shape rather than a set of equations admissible for a
-#' given response --- "decline" includes the linear-decay models, which are
-#' dropped for a zero-bounded or 0, 1 bounded response --- so a group string is
+#' given response – "decline" includes the linear-decay models, which are
+#' dropped for a zero-bounded or 0–1 bounded response – so a group string is
 #' filtered by the same family check that \code{model = "all"} is. See
 #' \code{\link{models}}.
 #' The constant equation "ecxflat", whose mean does not change with
@@ -347,7 +347,7 @@ has_removed_survival_arg <- function(args) {
 #' Notice that if one of these group strings is provided together with a
 #' user-specified named list for the \code{\link[brms]{brm}}'s argument
 #' \code{prior}, the list names need to contain
-#' the actual model names, and not the group string , e.g. if
+#' the actual model names, and not the group string , for example, if
 #' \code{model = "ecx"} and \code{prior = my_priors} then
 #' \code{names(my_priors)} must contain \code{models("ecx")}. To check
 #' available models and associated parameters for each group,
@@ -374,14 +374,14 @@ has_removed_survival_arg <- function(args) {
 #' \bold{A response that does not vary}
 #'
 #' A bernoulli, binomial, beta_binomial, beta or zero_inflated_beta response
-#' whose every observation is at one bound of its family --- every value 0 or
+#' whose every observation is at one bound of its family – every value 0 or
 #' every value 1, or for a counted response every count 0 or every count equal
-#' to its trials --- identifies no concentration-response curve. \code{bnec} fits
+#' to its trials – identifies no concentration–response curve. \code{bnec} fits
 #' "ecxflat" alone to such a response, whatever model set was requested, and a
 #' message says so. The equations requested and not fitted are recorded, with
 #' the reason, by \code{\link{bnec_record}}. The fit states that the response
 #' did not change over the concentrations tested. No draw of its curve reaches
-#' an ECx target, so every draw of its ECx is reported as censored above the
+#' an ECx reference, so every draw of its ECx is reported as censored above the
 #' upper end of the prediction range. The same holds for every draw of its NSEC
 #' except those whose level lies at or below the reference, the \code{sig_val}
 #' quantile of the control posterior. Those draws, about a share \code{sig_val}
@@ -458,8 +458,8 @@ has_removed_survival_arg <- function(args) {
 #'   # identity on the mean, and refused: hu must be fitted on identity
 #' }
 #'
-#' The dispersion links --- \code{link_phi}, \code{link_shape},
-#' \code{link_sigma} --- are outside this altogether. No curve is fitted on
+#' The dispersion links – \code{link_phi}, \code{link_shape},
+#' \code{link_sigma} – are outside this altogether. No curve is fitted on
 #' them and writing one says nothing about the scale \code{top}, \code{bot}
 #' and \code{nec} are reported on, so whatever you write there is carried
 #' through unchanged and whatever you do not keeps the family's own default.
@@ -468,15 +468,15 @@ has_removed_survival_arg <- function(args) {
 #' under any link.
 #'
 #' A family that does not reach \code{\link{bnec}} written as a constructor
-#' call --- one held in a variable, one read back off a fitted object with
-#' \code{fit$family}, or one passed through \code{do.call} --- is a case
+#' call – one held in a variable, one read back off a fitted object with
+#' \code{fit$family}, or one passed through \code{do.call} – is a case
 #' intent cannot be read from at all. The object's own links are honoured, and
 #' where the mean link is not the identity a message says which one was taken.
 #'
 #' Only \code{identity}, \code{log} and \code{logit} are fitted on; any other
 #' link is refused with an error naming the family. Note that \code{log} and
 #' \code{logit} exclude the zero-bounded equations, since a mean decaying onto
-#' zero cannot produce the negative values those link scales require --- see
+#' zero cannot produce the negative values those link scales require – see
 #' \code{\link{models}}.
 #'
 #' Code written for versions before 3.0.0 that passes a constructed family
@@ -493,7 +493,7 @@ has_removed_survival_arg <- function(args) {
 #' beforehand. Dividing every observation by the same estimated quantity
 #' correlates them, discards the uncertainty in the divisor and biases
 #' effective doses upwards (Ritz et al. 2026). Nothing is gained by doing so,
-#' because \code{ecx(type = "absolute")} -- the default -- already measures the
+#' because \code{ecx(type = "absolute")} – the default – already measures the
 #' decline relative to the fitted control value, one posterior draw at a time,
 #' which is the estimand that paper recommends. Dividing by the maximum
 #' observed response is worse again than dividing by the control mean: an
@@ -504,8 +504,8 @@ has_removed_survival_arg <- function(args) {
 #' The "Beta" and "zero_inflated_beta" families are the case where a divisor
 #' may genuinely be needed, since both require a response on the open interval
 #' (0, 1). Where one is needed it must be a constant fixed in advance of the
-#' analysis -- a physiological or design ceiling, or a value from accumulated
-#' historical controls -- and never a quantity computed from the dataset being
+#' analysis – a physiological or design ceiling, or a value from accumulated
+#' historical controls – and never a quantity computed from the dataset being
 #' analysed. Dividing by a constant is harmless; dividing by a random quantity
 #' is the problem. Responses that are already proportions on their own terms,
 #' such as the maximum quantum yield in \code{\link{herbicide}} or a survival
@@ -515,13 +515,13 @@ has_removed_survival_arg <- function(args) {
 #'
 #' The families "hurdle_gamma", "zero_inflated_beta", "hurdle_poisson" and
 #' "hurdle_negbinomial" fit data where exposure
-#' both produces zero responses -- individuals that died, colonies that failed
-#' -- and suppresses the response of those that did not. Zeros in the response
+#' both produces zero responses – individuals that died, colonies that failed
+#' – and suppresses the response of those that did not. Zeros in the response
 #' denote the former, and the fit gains a second parameter block giving the
-#' probability of a zero its own concentration-response curve.
+#' probability of a zero its own concentration–response curve.
 #' \code{\link{show_params}} lists the response-block parameters; the second
 #' block carries the same names with a prefix (\code{hutop}, \code{hunec} for
-#' "hurdle_gamma"; \code{zitop}, \code{zinec} for "zero_inflated_beta" --
+#' "hurdle_gamma"; \code{zitop}, \code{zinec} for "zero_inflated_beta" –
 #' \pkg{brms} names the block \code{hu} in one case and \code{zi} in the
 #' other).
 #'
@@ -566,8 +566,8 @@ has_removed_survival_arg <- function(args) {
 #' in the joint and factorised routes. The fitted \code{top} and \code{bot}
 #' parameters remain on the underlying \code{mu} scale.
 #'
-#' Naming these families is enough --- \code{family = "hurdle_gamma"},
-#' \code{hurdle_gamma()}, \code{family = "zero_inflated_beta"} --- since
+#' Naming these families is enough – \code{family = "hurdle_gamma"},
+#' \code{hurdle_gamma()}, \code{family = "zero_inflated_beta"} – since
 #' bayesnec assigns the link on both blocks; see \strong{The link} and
 #' \code{zero_inflated_beta(link = "identity", link_zi = "identity")}
 #' respectively. bayesnec keeps
@@ -583,7 +583,7 @@ has_removed_survival_arg <- function(args) {
 #' definition of "decline from control" all carry over unchanged. The practical
 #' consequence is that \code{hutop} and \code{hunec} describe surviving rather
 #' than dying; \code{hunec} is the same concentration either way. See the
-#' article \emph{Hurdle and zero-inflated concentration-response models}
+#' article \emph{Hurdle and zero-inflated concentration–response models}
 #' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}).
 #'
 #' None of the joint families is selected automatically: a response
@@ -611,7 +611,7 @@ has_removed_survival_arg <- function(args) {
 #'
 #' \code{"zero_inflated_poisson"} and \code{"zero_inflated_negbinomial"} are
 #' also available, and they take the ordinary single-block path: the
-#' concentration-response curve is fitted to \code{mu}, and \pkg{brms} estimates
+#' concentration–response curve is fitted to \code{mu}, and \pkg{brms} estimates
 #' a single constant \code{zi} alongside it. They get no second bayesnec
 #' equation, no \code{crf(..., survival = )}, and no \code{zi} curve.
 #'
@@ -640,10 +640,10 @@ has_removed_survival_arg <- function(args) {
 #' argument:
 #'
 #' \itemize{
-#'   \item \code{zi} and \code{mu} trade off against one another -- a low count
-#'   rate is either a small \code{mu} or a large \code{zi} -- and the data
+#'   \item \code{zi} and \code{mu} trade off against one another – a low count
+#'   rate is either a small \code{mu} or a large \code{zi} – and the data
 #'   separate them only through the shape of the positive counts. In a
-#'   concentration-response design \code{mu} runs from large at the control to
+#'   concentration–response design \code{mu} runs from large at the control to
 #'   near zero at the top concentration, so a \code{zi} curve would be well
 #'   informed at the low concentrations and almost unidentified at the high ones
 #'   that set the threshold. A hurdle has no such problem: every zero belongs to
@@ -657,7 +657,7 @@ has_removed_survival_arg <- function(args) {
 #' }
 #'
 #' Which gives the rule for choosing between the two. If you can tell which
-#' zeros are structural -- the individual died, the replicate failed -- you have
+#' zeros are structural – the individual died, the replicate failed – you have
 #' a hurdle, and a two-block family or \code{\link{bnec_hurdle}} is the right
 #' model. Zero-inflation is for when you cannot. For a count hurdle use
 #' \code{"hurdle_poisson"} or \code{"hurdle_negbinomial"} jointly, or pass the
@@ -665,7 +665,7 @@ has_removed_survival_arg <- function(args) {
 #' model comparison.
 #'
 #' Two consequences are worth noting. \code{zi} is a nuisance parameter here,
-#' not part of the concentration-response description, and \code{disp()} is
+#' not part of the concentration–response description, and \code{disp()} is
 #' refused for both families because the dispersion parameter describes the
 #' count component while the response is the mixture. Second, predictions are on
 #' the scale of the mixture rather than of \code{mu}:
@@ -747,7 +747,7 @@ has_removed_survival_arg <- function(args) {
 #' includes any misfit of the curve at that concentration, and the score of a
 #' curve of the wrong shape is reduced only slightly. For such a term each level
 #' is instead left out whole. For each posterior draw, the level's deviation is integrated
-#' out of the joint likelihood of its observations by Gauss--Legendre
+#' out of the joint likelihood of its observations by Gauss–Legendre
 #' quadrature on each side of its mode, with the other group-level deviations
 #' held at their drawn values, so that the curve has to predict the level. This
 #' is supported for one such grouping with up to two independent normal
@@ -826,7 +826,7 @@ has_removed_survival_arg <- function(args) {
 #' }
 #'
 #' No argument turns this on or off: the plan already holds that state.
-#' \code{cores} is a different matter -- it reaches \code{\link[brms]{brm}}
+#' \code{cores} is a different matter – it is passed to \code{\link[brms]{brm}}
 #' through \code{...} as it always has, and under a plan it is honoured rather
 #' than overridden. \pkg{future} and \pkg{future.apply} are Suggests, so with
 #' either absent, or no plan set, the models are fitted in sequence exactly as
@@ -837,7 +837,7 @@ has_removed_survival_arg <- function(args) {
 #'
 #' Chains and models compete for the same cores. Unless you pass \code{cores}
 #' yourself, each model in a parallel plan samples its chains one after another,
-#' so \code{workers = 4} uses four cores in total -- the same four
+#' so \code{workers = 4} uses four cores in total – the same four
 #' \code{\link[brms]{brm}} already uses for the chains of one model. Only
 #' above that is a plan asking for anything more.
 #'
@@ -846,22 +846,22 @@ has_removed_survival_arg <- function(args) {
 #' cleanly: measured on the \code{"decline"} set of
 #' \code{vignette("example2")}, a first run took 300 s with no plan and 150 s
 #' over eight workers. Run again with the programs already built, the same
-#' comparison is 99 s against 101 s -- nothing, because what a plan was
+#' comparison is 99 s against 101 s – nothing, because what a plan was
 #' overlapping has already been done.
 #'
 #' Supply a \code{seed} if the run has to match a sequential one; see
 #' \emph{Reproducing a fit} above for what a plan does and does not repeat.
 #'
-#' The model-averaged quantities -- the averaged
-#' \code{nec}, its interval, the stored prediction grid -- are not reproduced
+#' The model-averaged quantities – the averaged
+#' \code{nec}, its interval, the stored prediction grid – are not reproduced
 #' between a sequential and a parallel run even with a \code{seed}, because
 #' \code{expand_manec()} draws from the session's RNG stream, which a
 #' sequential run advances and a parallel one leaves alone;
 #' \code{set.seed()} in your session fixes that draw under a plan, so a
 #' parallel run repeats itself.
 #'
-#' The worked treatment -- measured run times, which backend a forked plan
-#' needs, how to tell a plan that has stalled, and what memory does -- is in
+#' The worked treatment – measured run times, which backend a forked plan
+#' needs, how to tell a plan that has stalled, and what memory does – is in
 #' \code{vignette("example2")}.
 #'
 #' \bold{Additional technical notes}
@@ -913,12 +913,12 @@ has_removed_survival_arg <- function(args) {
 #'   \code{\link{show_params}}
 #'   
 #' @references
-#' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An {R} Package for
+#' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An R Package for
 #' Concentration-Response Modeling and Estimation of Toxicity Metrics
 #' doi:10.18637/jss.v110.i05.
 #'
 #' Fisher R, Fox DR (2023). Introducing the no significant effect concentration 
-#' (NSEC).Environmental Toxicology and Chemistry, 42(9), 2019--2028. 
+#' (NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 #' doi: 10.1002/etc.5610.
 #'
 #' Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -927,12 +927,12 @@ has_removed_survival_arg <- function(args) {
 #'
 #' Ritz C, Gerhard D, Streibig JC (2026). Better alternatives than normalizing
 #' to control: case studies with algae toxicity and dose-response analysis.
-#' Environmental and Ecological Statistics, 33, 35-55.
+#' Environmental and Ecological Statistics, 33, 35–55.
 #' doi:10.1007/s10651-025-00698-y.
 #' 
 #' Fox DR (2010). A Bayesian Approach for Determining the No Effect
 #' Concentration and Hazardous Concentration in Ecotoxicology. Ecotoxicology
-#' and Environmental Safety, 73(2), 123--131. doi: 10.1016/j.ecoenv.2009.09.012.
+#' and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
 #'
 #' @examples
 #' \dontrun{

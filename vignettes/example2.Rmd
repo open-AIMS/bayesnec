@@ -24,7 +24,7 @@ The background of `bayesnec` is covered in the [Single model usage][e1] vignette
 
 It is also possible to obtain all individual model fits from the fitted `bayesnecfit` model object if required using the `pull_out` function, and also to update an existing model fit with additional models, or to drop models using the function `amend`.
 
-Multi-model inference can be useful where there are a range of plausible models that could be used [@Burnham2002] and has been recently adopted in ecotoxicology for Species Sensitivity Distribution (SSD) model inference [@Thorley2018]. The approach may have considerable value in concentration-response modelling because there is often no *a priori* knowledge of the functional form that the response relationship should take. In this case model averaging can be a useful way of allowing the data to drive the model selection process, with weights proportional to how well the individual models fits the data. Well-fitting models will have high weights, dominating the model averaged outcome. Conversely, poorly fitting models will have very low model weights and will therefore have little influence on the outcome. Where multiple models fit the data equally well, these can equally influence the outcome, and the resultant posterior predictions reflect that model uncertainty. It is possible to specify the `"stacking"` method [@Yao2018] for model weights if desired (through the argument `loo_controls`) which aims to minimise prediction error. We do not currently recommend using stacking weights given the typical sample sizes associated with most concentration—response experiments, and because the main motivation for model averaging within the `bayesnec` package is to properly capture model uncertainty rather than reduce prediction error.
+Multi-model inference can be useful where there are a range of plausible models that could be used [@Burnham2002] and has been recently adopted in ecotoxicology for Species Sensitivity Distribution (SSD) model inference [@Thorley2018]. The approach may have considerable value in concentration–response modelling because there is often no *a priori* knowledge of the functional form that the response relationship should take. In this case model averaging can be a useful way of allowing the data to drive the model selection process, with weights proportional to how well the individual models fits the data. Well-fitting models will have high weights, dominating the model averaged outcome. Conversely, poorly fitting models will have very low model weights and will therefore have little influence on the outcome. Where multiple models fit the data equally well, these can equally influence the outcome, and the resultant posterior predictions reflect that model uncertainty. It is possible to specify the `"stacking"` method [@Yao2018] for model weights if desired (through the argument `loo_controls`) which aims to minimise prediction error. We do not currently recommend using stacking weights given the typical sample sizes associated with most concentration–response experiments, and because the main motivation for model averaging within the `bayesnec` package is to properly capture model uncertainty rather than reduce prediction error.
 
 # Examples
 
@@ -57,7 +57,7 @@ exp_5 <- bnec(y ~ crf(x, model = "decline"), data = df_, iter = 4e3,
               cores = getOption("mc.cores", 1))
 ```
 
-Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We raise `adapt_delta` from its default of 0.8 to 0.99, which makes the sampler take smaller steps and so reduces the number of divergent transitions, and we pass `seed` so that the sampler, and therefore the diagnostics below, are the same each time the example is run. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file---doing so can be a useful way of fitting large model sets (ie `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
+Here we run `bnec` using `model =  "decline"` using a simulated data example for a Gaussian-distributed response variable. We raise `adapt_delta` from its default of 0.8 to 0.99, which makes the sampler take smaller steps and so reduces the number of divergent transitions, and we pass `seed` so that the sampler, and therefore the diagnostics below, are the same each time the example is run. We are using the `"decline"` set here because we are not going to consider hormesis (these allow an initial increase in the response), largely to save time in fitting this example. Moreover, you might want to consider saving the output as an `.RData` file – doing so can be a useful way of fitting large model sets (i.e. `model = "all"`, or `model = "decline"`) at a convenient time (this can be very slow, and may be run overnight for example) so you can reload them later to explore, plot, extract values, and amend the model set as required.
 
 Whenever the `model` argument of `crf` is a model set, or a concatenation of specific models, `bnec` will return an object of class `bayesmanecfit`.
 
@@ -216,7 +216,7 @@ This extracts the **ecx4param** model from the `bayesmanecfit` and create a new 
 
 
 ``` r
-autoplot(exp_5, model = exp_5$success_models, average = FALSE)
+autoplot(exp_5, average = FALSE)
 ```
 
 <div class="figure" style="text-align: center">
@@ -331,7 +331,7 @@ Here `screen_models()` dropped 1 of the 15 candidates, and its message names it 
 
 ### Extracting toxicity values
 
-The models prefixed with **ecx** are all models that do not have the *NEC* as a parameter in the model. That is, they are smooth curves as a function of concentration and have no breakpoint (no true No-Effect-Concentration, NEC). Thus the reported no-effect toxicity estimate is the NSEC [@fisherfox2023] (see the [Model details][e2b] vignette for more details). The no-effect estimate of the hormesis threshold equations, **nechorme**, **nechorme4**, **neclinhorme**, **nechormepwr**, **nechorme4pwr** and **nechormepwr01**, is also an NSEC, because the fitted response at their $\eta$ parameter can be above the control. A model averaged *NEC* based only on threshold models therefore comes from the four monotone threshold equations, **nec3param**, **nec4param**, **neclin** and **necsigm**. The `"nec"` model group also includes the hormesis threshold equations, so `model = "nec"` gives a pure *NEC* only for a set fitted without them, such as the `"decline"` set used here. We can use the helper functions `pull_out` and `amend` to alter the model set as required. `pull_out` has a `model` argument and can be used to pull a single model out (as above) or to pull out a specific set of models.
+The models prefixed with **ecx** are all models that do not have the *NEC* as a parameter in the model. That is, they are smooth curves as a function of concentration and have no breakpoint (no true no-effect concentration, NEC). Thus the reported no-effect toxicity estimate is the NSEC [@fisherfox2023] (see the [Model details][e2b] vignette for more details). The no-effect estimate of the hormesis threshold equations, **nechorme**, **nechorme4**, **neclinhorme**, **nechormepwr**, **nechorme4pwr** and **nechormepwr01**, is also an NSEC, because the fitted response at their $\eta$ parameter can be above the control. A model averaged *NEC* based only on threshold models therefore comes from the four monotone threshold equations, **nec3param**, **nec4param**, **neclin** and **necsigm**. The `"nec"` model group also includes the hormesis threshold equations, so `model = "nec"` gives a pure *NEC* only for a set fitted without them, such as the `"decline"` set used here. We can use the helper functions `pull_out` and `amend` to alter the model set as required. `pull_out` has a `model` argument and can be used to pull a single model out (as above) or to pull out a specific set of models.
 
 We can use this to obtain first a set of *NEC* only models from the existing set.
 
@@ -340,7 +340,7 @@ We can use this to obtain first a set of *NEC* only models from the existing set
 exp_5_nec <- pull_out(exp_5, model = "nec")
 ```
 
-In this case, because we have already fitted `"decline"` models, we can ignore the message regarding the missing *NEC* models---these are all models that are not appropriate for the family and link `bnec` selected for these data, or allow hormesis, which we did not consider in this example.
+In this case, because we have already fitted `"decline"` models, we can ignore the message regarding the missing *NEC* models – these are all models that are not appropriate for the family and link `bnec` selected for these data, or allow hormesis, which we did not consider in this example.
 
 Now we have two model sets, an *NEC* set, and a mixed *NEC* and *ECx* set. Of course, before we use this model set for any inference, we would need to check the chain mixing and `acf` plot for each of the input models. For the `"decline"` set, the equation with the highest weight is **nec4param**. 
 
@@ -457,11 +457,11 @@ Table: **Table 1.** Elapsed time to fit the `"decline"` set without `ecxflat` un
 
 | plan | cores in use | runs | seconds | range | change vs no plan |
 |---|---|---|---|---|---|
-| no plan | 4, one per chain | 2 | 299.5 | 293.7-305.3 | -- |
-| `workers = 2` | 2, one per model | 3 | 226.4 | 216.3-240.5 | -24% |
-| `workers = 4` | 4, one per model | 2 | 174.2 | 167.8-180.6 | -42% |
-| `workers = 8` | 8, one per model | 2 | 149.9 | 146.7-153.2 | -50% |
-| `workers = 5`, `cores = 4` | 20, four per model | 2 | 153.5 | 149.7-157.3 | -49% |
+| no plan | 4, one per chain | 2 | 299.5 | 293.7–305.3 | -- |
+| `workers = 2` | 2, one per model | 3 | 226.4 | 216.3–240.5 | -24% |
+| `workers = 4` | 4, one per model | 2 | 174.2 | 167.8–180.6 | -42% |
+| `workers = 8` | 8, one per model | 2 | 149.9 | 146.7–153.2 | -50% |
+| `workers = 5`, `cores = 4` | 20, four per model | 2 | 153.5 | 149.7–157.3 | -49% |
 
 The cores listed in Table 1 are those used for sampling. The elapsed time decreased as the number of workers increased, and was halved with eight workers, while five workers sampling four chains each (20 cores in total) took about as long as eight workers (153.5 against 149.9 seconds). Compilation is single-threaded for each program, so a run with no plan compiles the thirteen programs one after another on one core, whereas a plan of *n* workers compiles *n* at a time. This is why two workers completed the fit in 24 per cent less time than the nominally four-core baseline.
 

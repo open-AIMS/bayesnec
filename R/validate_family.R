@@ -234,7 +234,7 @@ bnec_default_family <- function(fam, keep = list()) {
 #' @param family An object of class \code{\link[stats]{family}}.
 #'
 #' @details The marker is private. It is dropped wherever the family leaves
-#' bayesnec --- into a \code{brmsfit}, or into a returned fit object --- so
+#' bayesnec – into a \code{brmsfit}, or into a returned fit object – so
 #' that it is never serialised into anything a user holds or compares.
 #'
 #' @return An object of class \code{\link[stats]{family}}.

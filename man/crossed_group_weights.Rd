@@ -11,7 +11,7 @@ crossed_group_weights(object, pooled = NULL)
 
 \item{pooled}{Optionally, a fit of the same model set to the \emph{whole}
 data set, ignoring the factor, as returned by \code{\link{bnec}}. Used to
-answer whether the factor matters at all --- see Details.}
+answer whether the factor matters at all – see Details.}
 }
 \value{
 A \code{\link[base]{list}} with the per-level weight vectors
@@ -19,7 +19,7 @@ A \code{\link[base]{list}} with the per-level weight vectors
 (\code{crossed}), a matrix for two levels and otherwise an array with one
 dimension per level, its dimensions named by level; the unrestricted best
 combination and its weight; the diagonal weights over the models common to
-every level; and --- if \code{pooled} was given --- the
+every level; and – if \code{pooled} was given – the
 grouped-versus-pooled comparison. Its \code{criterion} is \code{"waic"},
 with \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}, or
 \code{"looic"}, with \code{looic_grouped}, \code{looic_pooled},
@@ -73,8 +73,8 @@ the question a reader of the analysis actually has.
 
 \bold{Does the factor matter at all?}
 
-Pass \code{pooled} --- a \code{\link{bnec}} fit of the same model set to the
-whole data set, with the factor ignored --- and the same additivity gives the
+Pass \code{pooled} – a \code{\link{bnec}} fit of the same model set to the
+whole data set, with the factor ignored – and the same additivity gives the
 third reading. A pooled fit is scored on exactly the same observations as the
 levels together are, so their information criteria are directly comparable:
 the grouped WAIC is the sum over levels of the best model's WAIC, and the
@@ -90,7 +90,7 @@ point estimate in \code{mod_stats} and none of the pointwise values.
 
 So \code{se_diff} is reported when every level, and the pooled fit, settled
 on a single model, and is \code{NA} whenever any of them is
-model-averaged --- in which case the difference is a point estimate with no
+model-averaged – in which case the difference is a point estimate with no
 uncertainty attached, which is worth remembering before reading much into a
 small one. Where the values are present the observations are additionally
 checked to line up before anything is computed.

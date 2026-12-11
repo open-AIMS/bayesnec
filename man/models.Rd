@@ -39,7 +39,7 @@ change over the range tested. Its formula is written
 \code{top + 0 * atan(x)} so that the fitted object keeps the predictor. The
 second term is exactly zero for every predictor value, an infinite one
 included. It has no step and no "nec" parameter, so its no-effect estimate
-is an NSEC. The curve of no draw reaches an ECx target, so every ECx it
+is an NSEC. The curve of no draw reaches an ECx reference, so every ECx it
 gives is reported as censored above the upper end of the prediction range,
 and so is its NSEC in every draw whose level is above the reference. It
 belongs to the "all", "ecx" and "decline" groups and to no other, so the
@@ -76,13 +76,13 @@ and are not suitable for the Gaussian family, or any family modelled using a
 logit or log link function. Models with a linear decay
 (containing the string "lin" in their name) are not suitable for modelling
 families that are zero bounded (Gamma, Poisson, Negative binomial) using an
-identity link, nor for families that are 0, 1 bounded (bernoulli, binomial,
+identity link, nor for families that are 0–1 bounded (bernoulli, binomial,
 beta, beta_binomial) using an identity link. Note that the linear-decay
 restriction applies to the models containing "lin" only
 ("neclin", "neclinhorme", "ecxlin"); the hormesis models that also carry a
-"slope" parameter are retained for 0, 1 bounded families, with two
+"slope" parameter are retained for 0–1 bounded families, with two
 exceptions. Models whose hormesis term raises the predictor to a power with
-no coefficient ("nechormepwr", "nechorme4pwr") are excluded for 0, 1 bounded
+no coefficient ("nechormepwr", "nechorme4pwr") are excluded for 0–1 bounded
 families under an identity link. The term
 \code{x^(1 / (1 + exp(slope)))} contributes exactly 1 at \code{x = 1}
 whatever "slope" is, and below the threshold the decay factor is 1, so the
@@ -125,7 +125,7 @@ zero. A \code{\link{bnec}} call is unaffected, because the same internal
 check described above drops them where the family requires it; what the
 group name does not do is state which equations that check will keep. Code
 that needs the admissible set should ask for it directly, by passing the
-numeric range --- \code{models(c(0, 1))} --- rather than reading a group.
+numeric range – \code{models(c(0, 1))} – rather than reading a group.
 
 The \code{"bot_free"} group contains fourteen of the fifteen equations of
 the \code{"all"} group with no \code{bot} parameter. It includes the eleven
@@ -158,7 +158,7 @@ parameter including thresholds outside the predictor range.
 \code{NEC.4()} \tab nothing \tab \code{"nec4param"} \cr
 \code{NEC.3()} \tab \code{c = 0} \tab \code{"nec3param"} \cr
 \code{NEC.2()} \tab \code{c = 0}, \code{d = upper} \tab none, by choice
---- see below \cr
+– see below \cr
 }
 
 The parameters map as \code{c = }"bot", \code{d = }"top",
@@ -189,7 +189,7 @@ documented one.
 \code{NEC.2()} fixes the upper asymptote at a constant, and has no
 \code{bayesnec} equivalent by choice. Doing so asserts that the control
 response is exactly that constant with no error, which is only defensible
-for data normalised to a control --- and normalising to an \emph{estimated}
+for data normalised to a control – and normalising to an \emph{estimated}
 control discards the control's uncertainty and propagates none of it into
 the \emph{NEC}, which is the practice \code{bnec} warns about via its
 internal normalisation check. Where the upper bound is genuinely

@@ -43,8 +43,8 @@
 #' with a free dispersion parameter that parameter absorbs exactly the
 #' discrepancy the global statistic measures. On the packaged
 #' \code{manec_example} the global Pearson ratio is 1.011, with a 95% interval
-#' of 0.71 to 1.44 --- a
-#' clean bill of health --- while the same fit simulates about 27% more
+#' of 0.71 to 1.44, which includes 1, so the global statistic detects no
+#' overdispersion. The same fit, however, simulates about 27% more
 #' variability than the data show in the control region. A global summary is
 #' structurally incapable of showing that, which is why this check is
 #' \emph{local}.
@@ -54,8 +54,8 @@
 #' \code{\link{nsec}} sets its reference from the \code{sig_val} quantile of the
 #' posterior of the control mean, so the width of that posterior sets the
 #' reference. Overstate control variability and the reference falls, the curve
-#' crosses it later, and \emph{NSEC} moves right --- a less protective number.
-#' Understate it and \emph{NSEC} moves left. A curve pulled away from the
+#' crosses it later, and \emph{NSEC} increases – a less protective number.
+#' Understate it and \emph{NSEC} decreases. A curve pulled away from the
 #' control data biases the same reference in location rather than spread. The
 #' control row is flagged for that reason.
 #'
@@ -72,8 +72,8 @@
 #' pseudo-BMA weights \code{\link{bnec}} computes by default or stacking
 #' weights requested through \code{loo_controls}. The control is a handful of
 #' rows out of many, so a candidate model can hold high weight while fitting the
-#' control badly --- it wins on the bulk of the curve and pays almost nothing
-#' for the control. For a \code{\link{bayesmanecfit}} the per-model rows are
+#' control badly – its weight depends almost entirely on its fit to the rest
+#' of the curve. For a \code{\link{bayesmanecfit}} the per-model rows are
 #' therefore reported alongside the averaged rows, or the table could not say
 #' which model is doing the damage.
 #'
@@ -758,8 +758,8 @@ print.checkfit <- function(x, ...) {
 #'
 #' @details For a \code{\link{bayesnechurdlefit}} one table is returned per
 #' component, following the precedent \code{\link{dispersion}} sets. The two
-#' carry different response vectors --- growth is fitted on survivors only,
-#' survival on every individual --- so there is no single table that describes
+#' use different response vectors – growth is fitted on survivors only,
+#' survival on every individual – so there is no single table that describes
 #' both.
 #'
 #' @param combined A \code{\link[base]{logical}} vector of length 1. If

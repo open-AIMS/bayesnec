@@ -2,7 +2,7 @@
 % Please edit documentation in R/bnec_group.R
 \name{bnec_group}
 \alias{bnec_group}
-\title{Fit a concentration-response model separately at each level of a factor}
+\title{Fit a concentration–response model separately at each level of a factor}
 \usage{
 bnec_group(
   formula,
@@ -24,7 +24,7 @@ bnec_group(
 
 \item{family}{A \code{\link[stats]{family}} function, string, or \code{NULL}.
 If \code{NULL} it is chosen once from the \emph{whole} response and passed
-down --- see Details.}
+down – see Details.}
 
 \item{predictor_scale}{The predictor-scale declaration passed to
 \code{\link{bnec}} for every level. It is checked against the whole predictor
@@ -72,7 +72,7 @@ levels together. See \code{\link{crossed_group_weights}}.
 \bold{The family is chosen once}
 
 The family chosen from each subset separately could differ between
-levels, which would make the levels incomparable ---
+levels, which would make the levels incomparable –
 their \code{elpd} contributions would not be on the same scale and the
 crossed weights would be meaningless. So it is chosen from the whole response
 and passed down.
@@ -82,8 +82,8 @@ and passed down.
 Separate fits give each level its own \code{sigma}/\code{shape}/\code{phi}.
 That is a feature, not an oversight: a shared dispersion parameter would
 break the factorisation the crossed weights depend on. A model with structure
-spanning levels --- shared dispersion, a group-level effect crossing levels,
-an explicit contrast --- is a different model, and is not what this function
+spanning levels – shared dispersion, a group-level effect crossing levels,
+an explicit contrast – is a different model, and is not what this function
 fits. The favoured combination is not refitted jointly here;
 \code{\link{bnec_joint}} composes the equation each level favours into one
 model and fits it.
@@ -101,9 +101,9 @@ taken, a tie going to the models. Writing
 \emph{W} for the workers, the levels take \code{ceiling(L / W) * M} rounds
 and the models \code{L * ceiling(M / W)}. Seven levels of eleven equations
 over four workers is 22 against 21, so the levels stay in sequence; over
-eight workers it is 11 against 14, so they do not. A nested plan ---
+eight workers it is 11 against 14, so they do not. A nested plan –
 \code{plan(list(tweak(multisession, workers = 2), tweak(multisession,
-workers = I(4))))} --- drives both loops and is honoured without being
+workers = I(4))))} – drives both loops and is honoured without being
 counted, and \code{plan(list(sequential, ...))} asks for the levels in
 sequence explicitly.
 
@@ -128,8 +128,8 @@ does not change an answer. With a \code{seed} it repeats with no
 
 What was realised is kept: the returned object carries \code{level_seeds},
 one per level in the order of \code{levels}. A regenerated seed cannot be
-trusted to be the same one years later --- \code{sample.int()}'s algorithm
-changed once already, in R 3.6.0 --- and these objects are archived and
+trusted to be the same one years later – \code{sample.int()}'s algorithm
+changed once already, in R 3.6.0 – and these objects are archived and
 reopened, so the realisation is stored rather than described.
 \code{\link{bnec}} describes the rest of what a plan does to a fit, and none
 of that changes here.

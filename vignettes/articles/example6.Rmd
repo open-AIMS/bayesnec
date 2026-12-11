@@ -502,7 +502,7 @@ On the growth panel, the no-effect estimate of the average is an N(S)EC of 0.034
 In the joint route, `bnec(family = "hurdle_gamma")` fits one model with two
 parameter blocks. `brms` names the second block `hu` (or `zi` for the
 zero-inflated families), and `bayesnec` gives that block its own
-concentration-response curve, with the block name as a prefix on each of its
+concentration–response curve, with the block name as a prefix on each of its
 non-linear parameters (e.g. `top` belongs to the response block and `hutop` to
 the survival block). Because the likelihood factorises, the factorised and
 joint routes give equivalent inference, so the choice between them depends on
@@ -514,7 +514,7 @@ Table: **Table 2.** The factorised and joint routes to a hurdle model compared.
 |---|---|---|
 | different equation on each block | yes, via `crf(..., survival = )` | yes, via `crf(..., survival = )` |
 | model averaging | full crossed set via `crossed_weights()` | response block only |
-| coupling the blocks (e.g. shared group-level effect) | no — breaks the factorisation | yes |
+| coupling the blocks (e.g. shared group-level effect) | no – breaks the factorisation | yes |
 | number of fits | two | one |
 
 We recommend the factorised route by default, because it makes the crossed model
@@ -709,7 +709,7 @@ joint hurdle families include the same normalisation in their density.
 of a zero is unknown. An observed zero can then arise from either the count
 distribution or the added zero-probability component. The likelihood contains
 both possibilities in one mixture term and cannot be fitted as two independent
-models. `bayesnec` fits the concentration-response curve to the count mean and
+models. `bayesnec` fits the concentration–response curve to the count mean and
 holds the zero-inflation probability constant for these families.
 
 For count hurdles, the response of survivors is `E[Y | Y > 0]`.
@@ -953,8 +953,8 @@ autoplot(zib_f, which = "all", ecx = TRUE, ecx_val = 50,
 
 # The origin of the zeros
 
-A hurdle model assumes that each zero is structural, i.e. that it marks a unit
-that died or failed. A zero in concentration-response data can instead be a value
+A hurdle model assumes that each zero is structural, that is, that it marks a unit
+that died or failed. A zero in concentration–response data can instead be a value
 rounded down at the recording resolution, a negative value replaced by zero, or
 a genuine measurement near zero. Conversely, a death can be recorded by leaving
 the unit out of the data, so that the zero it should contribute is missing. The
@@ -1033,7 +1033,7 @@ and not an endpoint. In addition, the `mu` block would be biased upward at high
 concentrations, because conditioning on `y > 0` truncates precisely the smallest
 values.
 
-Each of these zeros is instead a value known only to lie in `[0, 0.005)`, i.e.
+Each of these zeros is instead a value known only to lie in `[0, 0.005)`, that is,
 a censored observation (see the Censoring section of [Single model usage][e1]).
 The default `bayesnec` behaviour of nudging zeros to `min(y[y > 0]) / 10` is
 crude, but defensible in this case, because 0.001 falls inside the true
@@ -1081,7 +1081,7 @@ Table: **Table 3.** The state behind a recorded zero, its true value, and the ki
 | state | true value | kind of zero |
 |---|---|---|
 | individual died / replicate failed | undefined | **structural** |
-| individual shrank / population declined | negative | **floored** — a substituted value |
+| individual shrank / population declined | negative | **floored** – a substituted value |
 | no measurable change | ≈ 0 | **genuine** |
 
 A hurdle model assumes structural zeros (Table 3). Growth endpoints, however, frequently
@@ -1138,8 +1138,8 @@ Table: **Table 4.** The likelihood contribution of a unit whose growth was measu
 
 | treatment | contribution | what it asserts |
 |---|---|---|
-| keep `y`, on a real-line scale | `f(y; µ(x), σ)` | the true value **is** `y` — true |
-| floor to zero | `f(0; µ(x), σ)` | the true value **is** 0 — false |
+| keep `y`, on a real-line scale | `f(y; µ(x), σ)` | the true value **is** `y` – true |
+| floor to zero | `f(0; µ(x), σ)` | the true value **is** 0 – false |
 
 The first row of Table 4 is the remedy the guideline points to (i.e. keep the value, and
 choose a regression function able to accommodate it). Its contribution is

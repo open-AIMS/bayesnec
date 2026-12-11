@@ -19,7 +19,7 @@ table for such a fit.
 }
 \description{
 Returns the growth and survival model pair carrying the highest crossed
-weight, i.e. the single combination \code{\link{crossed_weights}} favours.
+weight, that is, the single combination \code{\link{crossed_weights}} favours.
 }
 \details{
 The crossed weights are the outer product of the two components'
@@ -31,7 +31,7 @@ for a joint refit: \code{\link{bnec_joint}} takes it directly.
 Selecting a single combination discards the rest of the crossed table, which
 is a real loss where the weights are spread. Prefer model-averaged estimates
 from the factorised fit itself unless a single fit is needed for a reason
-the factorisation cannot serve -- coupling the two blocks through a shared
+the factorisation cannot serve – coupling the two blocks through a shared
 group-level effect being the main one.
 }
 \examples{

@@ -566,9 +566,8 @@ censored_end <- function(cens, end = c("above", "below")) {
 #' Combine per-component censoring records into one, in draw order
 #'
 #' Concatenating in draw order weights the censored fraction by each
-#' component's share of the draws. The bounds reported are those true of every
-#' component, the smallest upper and the largest lower bound. They differ only
-#' in a set assembled by hand from separately built fits.
+#' component's share of the draws. The shared range takes the smallest upper
+#' and largest lower bound, including records with no censored draw.
 #'
 #' @param parts A \code{\link[base]{list}} of records, one per component, each
 #' already subset to the draws that component contributes, with \code{NULL}
@@ -576,7 +575,8 @@ censored_end <- function(cens, end = c("above", "below")) {
 #' @param n_draws An \code{\link[base]{integer}} vector, the number of draws
 #' each component contributes, used where its record is \code{NULL}.
 #'
-#' @return A record, or \code{NULL} where no component is censored.
+#' @return A record whenever a component has one, or \code{NULL} when every
+#' component lacks a record.
 #' @noRd
 concat_censoring <- function(parts, n_draws, values = NULL) {
   present <- !vapply(parts, is.null, logical(1))
@@ -602,9 +602,6 @@ concat_censoring <- function(parts, n_draws, values = NULL) {
     # components are combined over their common range.
     above <- above | (!is.na(values) & values > upper)
     below <- below | (!is.na(values) & values < lower)
-  }
-  if (!any(above) && !any(below)) {
-    return(NULL)
   }
   out <- censoring_record(upper, lower, above, below)
   # Components from one bnec() call share a formula, so take the flag from the
@@ -1086,20 +1083,19 @@ check_no_effect_arg <- function(dots, object) {
 #' Resolve which equations and whether the model average a method shows
 #'
 #' \code{predict()}, \code{plot()} and \code{autoplot()} on a
-#' \code{\link{bayesmanecfit}} take \code{model}, naming equations of the set,
-#' and \code{average}, choosing whether the model average is included. The
+#' \code{\link{bayesmanecfit}} take \code{model}, naming equations or groups,
+#' and \code{average}, choosing which predictions are included. The
 #' deprecated \code{all_models} is mapped onto the two.
 #'
 #' @param x A \code{\link{bayesmanecfit}}.
-#' @param model \code{NULL}, or a character vector of equation names.
-#' @param average A single logical value.
+#' @param model \code{NULL}, or a character vector of equation or group names.
+#' @param average \code{TRUE}, \code{FALSE} or \code{"add"}.
 #' @param all_models \code{NULL}, or the deprecated argument as supplied.
 #' @param new_supplied Whether the calling method was given \code{model} or
 #' \code{average} explicitly.
 #'
-#' @return A list with elements \code{model}, \code{NULL} or a character
-#' vector of equation names in the order given and without duplicates, and
-#' \code{average}, a single logical value.
+#' @return A list with selected equation names in set order, flags for the
+#' average and equations, and the selected fit when an average is requested.
 #'
 #' @importFrom chk chk_flag
 #'
@@ -1123,54 +1119,58 @@ resolve_model_average <- function(x, model, average, all_models = NULL,
       class = c("bayesnec_all_models_deprecated", "warning", "condition"),
       list(message = paste0(
         "`all_models` is deprecated and will be removed in a later ",
-        "release. Use `model` to name the equations to show and ",
-        "`average` to choose whether the model average is shown. ",
-        "`all_models = TRUE` is `model = <fit>$success_models, ",
+        "release. Use `model` to select equations or groups and ",
+        "`average` to choose the average, equations or both. ",
+        "`all_models = TRUE` is `model = NULL, ",
         "average = FALSE`, and `all_models = FALSE` is the default, ",
         "`model = NULL, average = TRUE`."
       ), call = NULL)
     ))
-    # Keep the behaviour all_models had: TRUE shows every equation and no
-    # model average, FALSE the model average alone.
-    if (all_models) {
-      return(list(model = x$success_models, average = FALSE))
-    }
-    return(list(model = NULL, average = TRUE))
+    average <- !all_models
+    model <- NULL
   }
-  chk_flag(average)
+  if (!identical(average, TRUE) && !identical(average, FALSE) &&
+      !identical(average, "add")) {
+    stop("`average` must be TRUE, FALSE or \"add\".", call. = FALSE)
+  }
   if (!is.null(model)) {
     if (!is.character(model) || length(model) == 0 || anyNA(model) ||
         !all(nzchar(model))) {
-      stop("`model` must be NULL or a character vector naming equations of ",
-           "the set.", call. = FALSE)
+      stop("`model` must be NULL or a character vector naming equations or ",
+           "groups.", call. = FALSE)
     }
     model <- unique(model)
-    unknown <- setdiff(model, x$success_models)
-    if (length(unknown) > 0) {
-      groups <- intersect(unknown, names(mod_groups))
-      # `model` names equations, not groups, though pull_out() accepts a group.
-      # Say so, or the refusal reads as though the group were absent.
-      group_note <- if (length(groups) > 0) {
-        paste0(" ", paste0("\"", groups, "\"", collapse = ", "),
-               " names a group of equations (see ?models), not an ",
-               "equation; name the equations themselves.")
-      } else {
-        ""
-      }
-      stop("`model` names ",
-           if (length(unknown) == 1) "an equation" else "equations",
-           " not in this set: ", paste0("\"", unknown, "\"", collapse = ", "),
-           ". The set holds ",
-           paste0("\"", x$success_models, "\"", collapse = ", "), ".",
-           group_note, call. = FALSE)
+    unknown <- setdiff(model, c(mod_groups$all, names(mod_groups)))
+    if (length(unknown)) {
+      stop("Unknown model equation or group: ",
+           paste0("\"", unknown, "\"", collapse = ", "),
+           ". See ?models.", call. = FALSE)
     }
+    absent <- setdiff(setdiff(model, names(mod_groups)), x$success_models)
+    if (length(absent)) {
+      message("Equation(s) not in this set: ",
+              paste0("\"", absent, "\"", collapse = ", "),
+              ". See failed_models() for equations that failed fitting.")
+    }
+    selected <- intersect(x$success_models, expand_model_set(model))
+  } else {
+    selected <- x$success_models
   }
-  if (is.null(model) && !average) {
-    stop("Nothing is selected: `model` is NULL and `average` is FALSE. Name ",
-         "one or more equations in `model`, or set `average = TRUE`.",
-         call. = FALSE)
+  if (!length(selected)) {
+    stop("No selected equation is in this set.", call. = FALSE)
   }
-  list(model = model, average = average)
+  include_average <- !identical(average, FALSE)
+  # A single equation is its own average; drawing it twice adds no information.
+  include_equations <- identical(average, FALSE) ||
+    (identical(average, "add") && length(selected) > 1L)
+  selected_fit <- if (include_average) {
+    if (identical(selected, x$success_models)) x else
+      suppressMessages(pull_out(x, selected))
+  } else {
+    NULL
+  }
+  list(model = selected, average = include_average,
+       equations = include_equations, fit = selected_fit)
 }
 
 #' The stored no-effect posterior of a fit, on the recorded scale
@@ -2367,39 +2367,38 @@ sub_x_transformation <- function(value, formula) {
        list(.bnec_x_value = value), enclos = formula_env(formula))
 }
 
-#' The x value at which a curve first crosses a target response
+#' The x value at which a curve first crosses a reference response
 #'
 #' Interpolates linearly between the two grid points that bracket the
-#' crossing. Returns \code{NA} where the curve does not reach the target
+#' crossing. Returns \code{NA} where the curve does not reach the reference
 #' within the predictor range, since the estimate is not identified there.
 #'
-#' A curve at or below the target at the first grid point returns
+#' A curve at or below the reference at the first grid point returns
 #' \code{x_start}: a search for a sign change cannot tell it from a curve that
-#' never reaches the target. This also covers a hormetic curve that starts
-#' below the target, whose first crossing would be on its rising limb. A
-#' curve that starts above a target anchored on the control crosses only on
+#' never reaches the reference. This also covers a hormetic curve that starts
+#' below the reference, whose first crossing would be on its rising limb. A
+#' curve that starts above a reference anchored on the control crosses only on
 #' its descending limb.
 #'
 #' @param y A \code{\link[base]{numeric}} vector, one draw's predicted curve
 #' over \code{x_vec}.
-#' @param target A \code{\link[base]{numeric}} value, the response level
+#' @param reference A \code{\link[base]{numeric}} value, the response level
 #' sought.
 #' @param x_vec A \code{\link[base]{numeric}} vector of predictor values.
 #' @param x_start The value returned where the curve has already reached the
-#' target at the first grid point. The default \code{NA_real_} suits an ECx
-#' target, which cannot be met before the grid begins. The NSEC callers pass
+#' reference at the first grid point. The default \code{NA_real_} suits an ECx
+#' reference, which cannot be met before the grid begins. The NSEC callers pass
 #' the control concentration, which is the estimate for such a draw.
 #' @return A \code{\link[base]{numeric}} value, or \code{NA}.
 #'
 #' @noRd
-crossing_x <- function(y, target, x_vec, x_start = NA_real_) {
-  if (all(is.na(y)) || is.na(target)) {
+crossing_x <- function(y, reference, x_vec, x_start = NA_real_) {
+  if (all(is.na(y)) || is.na(reference)) {
     return(NA_real_)
   }
-  # y[1] rather than the first value that is not NA: x_start means the target is
-  # already met where the grid begins, and a curve whose first prediction is
-  # missing says nothing about that, so it falls through to the search.
-  if (!is.na(y[1]) && y[1] <= target) {
+  # Check y[1]: x_start applies only when the curve meets the reference at
+  # the grid start. A missing first prediction cannot establish that.
+  if (!is.na(y[1]) && y[1] <= reference) {
     return(x_start)
   }
   # nsec_from_posterior() can pass a single value where x_range leaves one
@@ -2407,7 +2406,7 @@ crossing_x <- function(y, target, x_vec, x_start = NA_real_) {
   if (length(y) < 2) {
     return(NA_real_)
   }
-  val <- suppressWarnings(min(zero_crossings(y - target)))
+  val <- suppressWarnings(min(zero_crossings(y - reference)))
   if (!is.finite(val)) {
     return(NA_real_)
   }
@@ -3296,7 +3295,7 @@ check_nsec_no_type <- function(dots) {
 #' Report the draws whose estimate is not identified
 #'
 #' A no-effect or ECx estimate has no value for any draw whose curve does not
-#' reach the target within the predictor range, so its summary is censored.
+#' reach the reference within the predictor range, so its summary is censored.
 #' \code{ecx()} and \code{nsec()} warn as they build such a posterior. This
 #' reports it for a path that summarises a posterior built elsewhere, such as
 #' \code{nec()}, which reads what \code{expand_nec()} stored at fit time.
@@ -3325,7 +3324,7 @@ warn_censored_draws <- function(values, estimate = "estimate", n_below = 0,
     if (n_missing > 0) {
       raise(paste0("The ", estimate, " is not identified for ", n_missing,
                    " of ", length(values), " draws, whose curve does not ",
-                   "reach the target anywhere in the predictor range. Those ",
+                   "reach the reference anywhere in the predictor range. Those ",
                    "draws return NA and are excluded from the summary."))
     }
     if (n_below > 0) {

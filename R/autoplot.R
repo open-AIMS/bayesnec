@@ -97,17 +97,18 @@
 #'
 #' # plot model averaged predictions
 #' autoplot(manec_example)
-#' # plot the model average and each equation of the set, a facet each
+#' # plot the average of the selected equations
 #' autoplot(manec_example, ecx = TRUE, ecx_val = 50,
 #'          model = c("nec4param", "ecx4param"))
-#' # plot the equations alone, without the model average
-#' autoplot(manec_example, model = manec_example$success_models,
-#'          average = FALSE)
+#' # plot each equation of the set
+#' autoplot(manec_example, average = FALSE)
+#' # plot the average, then each equation
+#' autoplot(manec_example, average = "add")
 #' }
 #' \dontrun{
 #' # plots multiple models, one at a time, with interactive prompt
 #' autoplot(manec_example, ecx = TRUE, ecx_val = 50,
-#'          model = manec_example$success_models, average = FALSE,
+#'          average = FALSE,
 #'          multi_facet = FALSE)
 #' }
 NULL
@@ -183,32 +184,30 @@ autoplot.bayesnecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
 #' @order 2
 #'
 #' @param model \code{NULL} (the default), or a \code{\link[base]{character}}
-#' vector naming equations of the model set. Each named equation is drawn in a
-#' panel of its own, which shows the same curve and annotations as
-#' \code{autoplot()} gives for the \code{\link{bayesnecfit}} that
-#' \code{\link{pull_out}} returns for it. A name that is not an equation of
-#' the set is refused.
-#' @param average Should the model averaged predictions be plotted? Defaults
-#' to TRUE. Where \code{model} is also given, the model average takes the
-#' first panel. \code{average = FALSE} requires \code{model}.
+#' vector naming equations, groups or both. Group members absent from the
+#' set are omitted; a directly named absent equation is reported. The selected
+#' equations follow the order of the fitted set.
+#' @param average \code{TRUE} (the default) draws the model average of the
+#' selection; \code{FALSE} draws each selected equation; \code{"add"} draws
+#' both, with the average first. A one-equation selection is drawn once.
 #' @param plot Should output \code{\link[ggplot2]{ggplot}} output be plotted?
-#' Only relevant if \code{model} is given and \code{multi_facet = FALSE}.
+#' Only relevant if several curves are selected and
+#' \code{multi_facet = FALSE}.
 #' @param ask Indicates if the user is prompted before a new page is plotted.
 #' Only relevant if \code{plot = TRUE} and \code{multi_facet = FALSE}.
 #' @param newpage Indicates if the first set of plots should be plotted to a
 #' new page. Only relevant if \code{plot = TRUE} and
 #' \code{multi_facet = FALSE}.
 #' @param multi_facet Should all plots be plotted in one single panel via
-#' facets? Defaults to TRUE, in which case the facets of the named equations
-#' are ordered by name. Only relevant if \code{model} is given. With
+#' facets? Defaults to TRUE, in which case the facets of the selected equations
+#' are ordered by name. Only relevant if several curves are selected. With
 #' \code{multi_facet = FALSE}, one \code{\link[ggplot2]{ggplot}} is built for
 #' each panel, drawn in turn only where \code{plot = TRUE}, and the list of
 #' them is returned invisibly, the model average
-#' first where it is requested and then the equations in the order given in
-#' \code{model}.
+#' first where it is requested and then the equations in set order.
 #' @param all_models Deprecated, and to be removed in a later release; use
 #' \code{model} and \code{average}. \code{all_models = TRUE} is
-#' \code{model = object$success_models, average = FALSE}, and
+#' \code{model = NULL, average = FALSE}, and
 #' \code{all_models = FALSE} is the default. Supplying it gives a warning, and
 #' supplying it together with \code{model} or \code{average} is an error.
 #'
@@ -260,8 +259,15 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
   chk_lgl(ask)
   chk_lgl(newpage)
   chk_lgl(multi_facet)
-  if (is.null(shown$model)) {
-    avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, nsec = nsec,
+  if (!shown$equations) {
+    if (inherits(shown$fit, "bayesnecfit") &&
+        !inherits(shown$fit, "bayesmanecfit")) {
+      return(autoplot(shown$fit, ..., nec = nec, ecx = ecx, nsec = nsec,
+                      xform = xform, group = group, group_aes = group_aes,
+                      point_alpha = point_alpha, x_scale = x_scale,
+                      xlab = xlab, ylab = ylab))
+    }
+    avg <- manec_average_plot_data(shown$fit, nec = nec, ecx = ecx, nsec = nsec,
                                    xform = xform,
                                    x_scale = x_scale, group = group,
                                    group_aes = group_aes, ...)
@@ -303,7 +309,7 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
     # Join the labels by equation name before the titles replace it.
     dat$model <- unname(titles[dat$model])
     if (shown$average) {
-      avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, nsec = nsec,
+      avg <- manec_average_plot_data(shown$fit, nec = nec, ecx = ecx, nsec = nsec,
                                      xform = xform,
                                      x_scale = x_scale, group = group,
                                      group_aes = group_aes,
@@ -330,7 +336,7 @@ autoplot.bayesmanecfit <- function(object, ..., nec = TRUE, ecx = FALSE,
     plots <- vector(mode = "list", length = length(all_fits) + n_average)
     for (i in seq_along(plots)) {
       if (i <= n_average) {
-        avg <- manec_average_plot_data(x, nec = nec, ecx = ecx, nsec = nsec,
+        avg <- manec_average_plot_data(shown$fit, nec = nec, ecx = ecx, nsec = nsec,
                                        xform = xform, x_scale = x_scale,
                                        group = group,
                                        group_aes = group_aes, ...)

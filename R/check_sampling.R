@@ -9,8 +9,8 @@
 #'
 #' \code{check_sampling()} asks \emph{did this model sample properly}, where
 #' \code{\link{check_fit}} asks \emph{does this model reproduce the data}. Both
-#' feed the same downstream question --- which candidates belong in the averaged
-#' set --- which is why \code{\link{screen_models}} screens on this one and
+#' feed the same downstream question – which candidates belong in the averaged
+#' set – which is why \code{\link{screen_models}} screens on this one and
 #' reports the other beside it rather than acting on it.
 #'
 #' @section Thresholds:
@@ -49,7 +49,7 @@
 #' At three chains, \code{thin = 3} and roughly a thousand retained draws, an
 #' \code{min_ess} of 400 needs a ratio of 0.40, which is demanding for these
 #' correlated non-linear parameterisations. Under \code{\link{bnec}} defaults
-#' --- 8000 draws --- the same cutoff is a ratio of 0.05 and is trivially met.
+#'  – 8000 draws – the same cutoff is a ratio of 0.05 and is trivially met.
 #' So this screen fails some heavily thinned fits that a ratio-based screen
 #' passed. \bold{The correct response is to retain more draws, not to lower the
 #' cutoff}: thinning lowers ESS by construction, and the tempting fix is the
@@ -61,7 +61,7 @@
 #' The same set \code{\link{rhat}} reports: the \code{prior_*} draws that
 #' \code{sample_prior = "yes"} adds are excluded, because their Rhat and ESS
 #' describe a distribution the sampler never had to explore, and a parameter
-#' with no variance is excluded because both quantities are undefined for it ---
+#' with no variance is excluded because both quantities are undefined for it –
 #' which is what a \code{constant()} prior produces. \code{failed} is a
 #' logical by construction and is never \code{NA}: a model that cannot be
 #' assessed is not the same thing as a model that failed, and folding the two
@@ -100,18 +100,18 @@
 #' \code{\link{bayesnecgroupfit}} or a \code{\link{bayesnecjointfit}}, the
 #' same table includes a leading \code{level} column. For a
 #' \code{\link{bayesnechurdlefit}}, a named \code{\link[base]{list}} of two
-#' such tables --- \code{growth} and \code{survival} --- as
+#' such tables – \code{growth} and \code{survival} – as
 #' \code{\link{rhat}} also returns for that class.
 #'
 #' @references
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C. (2021).
 #' Rank-normalization, folding, and localization: An improved Rhat for assessing
 #' convergence of MCMC (with discussion). \emph{Bayesian Analysis}, 16(2),
-#' 667--718. doi:10.1214/20-BA1221
+#' 667–718. doi:10.1214/20-BA1221
 #'
 #' Fuglstad, G.-A., Hem, I. G., Knight, A., Rue, H., & Riebler, A. (2020).
 #' Intuitive joint priors for variance parameters. \emph{Bayesian Analysis},
-#' 15(4), 1109--1137. doi:10.1214/19-BA1185
+#' 15(4), 1109–1137. doi:10.1214/19-BA1185
 #'
 #' @seealso \code{\link{screen_models}}, \code{\link{check_fit}},
 #' \code{\link{check_chains}}, \code{\link{rhat}}

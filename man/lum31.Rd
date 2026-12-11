@@ -34,9 +34,9 @@ This dataset exists to demonstrate group-level terms (see the article
 \emph{Grouping and factor covariates}
 at \url{https://open-aims.github.io/bayesnec/articles/example8.html}).
 Its design supplies replication at three
-nested scales --- four wells within a concentration (\code{conc_group}), 33
+nested scales – four wells within a concentration (\code{conc_group}), 33
 plates each spanning a whole dilution series (\code{plate}), and two
-toxicants read at two exposure times --- so the same data support a
+toxicants read at two exposure times – so the same data support a
 within-concentration group term, an across-concentration one, and a factor
 covariate.
 
@@ -73,7 +73,7 @@ adjustment, and it is pooled over the two exposure times because the two
 reads of one plate share a gain setting. No detection limit is recorded for
 the instrument, so the bound is an inference from the readings rather than a
 stated resolution, and estimates are more sensitive to it in the arms where
-more readings reach the floor --- 28 per cent for copper at 30 minutes,
+more readings reach the floor – 28 per cent for copper at 30 minutes,
 against 0.9 per cent for zinc at 15.
 
 Auto-scale gain also means absolute luminescence is not comparable between
@@ -97,7 +97,7 @@ workbooks, so the level combines toxicant, batch and plate label.}
 \item{conc_group}{The four wells at one concentration on one plate (fct),
 numbered in ascending concentration within the plate. This is the
 within-concentration grouping factor: every level sits at a single
-concentration, so it cannot have a concentration-response curve of its
+concentration, so it cannot have a concentration–response curve of its
 own. The model weights of a set fitted with a term on it leave out each
 level whole; see the \code{loo_controls} argument of \code{\link{bnec}}.}
 \item{well}{Replicate well identifier, unique within plate (fct). Each level
