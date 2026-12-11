@@ -99,6 +99,17 @@ page](https://open-aims.github.io/bayesnec/) and the
 files for the individual functions can be found on the
 [reference page](https://open-aims.github.io/bayesnec/reference/).
 
+## Use of generative AI
+
+During the preparation of version 3.0.0, the maintainer used the generative AI
+coding assistants Claude Code (Anthropic; models Claude Opus 4.8, Claude Fable
+5, Claude Opus 5, Claude Opus 5.5 and Claude Sonnet 5.5) and Codex (OpenAI;
+models GPT-5.6 Sol, GPT-6 Astra, GPT-6 Sol and GPT-6.1 Sol) in order to write
+and revise the R code, tests and help pages, to draft and revise the vignettes,
+articles and NEWS, to prepare the example datasets, and to review proposed
+changes. After using these tools, the maintainer reviewed and edited the content
+as needed and takes full responsibility for the content of the package.
+
 ## Further Information
 
 `bayesnec` is provided by the
