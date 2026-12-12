@@ -321,7 +321,7 @@ binom_cmp
 
 
 
-Under the beta-binomial family, the credible interval of the *NSEC* is 1.7 times as wide as under the binomial family, and those of the EC10 and EC50 are each 1.9 times as wide. The median *NSEC* is 73.9 µg/L from the binomial fit and 130 µg/L from the beta-binomial fit. The binomial fit therefore understated the uncertainty in each of these estimates. See the [Model details][e2b] vignette for the definitions of the *NEC*, *NSEC* and ECx, and the [Comparisons and exceedance probabilities][e4] article for comparing such estimates.
+Under the beta-binomial family, the credible interval of the *NSEC* is 1.7 times as wide as under the binomial family, and those of the EC10 and EC50 are 1.9 and 1.9 times as wide. The median *NSEC* is 73.9 µg/L from the binomial fit and 130 µg/L from the beta-binomial fit. The binomial fit therefore understated the uncertainty in each of these estimates. See the [Model details][e2b] vignette for the definitions of the *NEC*, *NSEC* and ECx, and the [Comparisons and exceedance probabilities][e4] article for comparing such estimates.
 
 A summary method has also been developed for `bayesnecfit` objects that gives an overall summary of the model statistics. The `ec50` population-level effect is on the scale on which the predictor was fitted (here `log(tah + 8)`), whereas the no-effect estimate is on the data scale. For an ECx equation such as `ecxwb1p3`, the summary notes that this estimate is an *NSEC*.
 
