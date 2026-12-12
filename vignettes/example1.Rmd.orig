@@ -115,7 +115,7 @@ round(c(linear = spacing_cv(conc), log = spacing_cv(log(conc))), 2)
 
 For these concentrations, the coefficient of variation of the gaps is 1.94 on the linear scale and 0.05 on the log scale, because each concentration is about three times the one below it. The control of this series received no herbicide, and `herbicide` records it as 0.1, one such step below the lowest tested concentration of 0.3 (`?herbicide`), so it can be fitted on the log scale without a further offset.
 
-Any simple transformation can be written directly inside `crf` (e.g. `crf(log(x), model = "nec4param")`), and this has two consequences. First, the transformation is evaluated before `bayesnec` checks the predictor, so a control concentration recorded as `0` is passed to the data check as `log(0)`, and `bnec` stops with an error that the predictor contains values that are not finite. `bayesnec` does not correct a zero on the predictor axis on either the recorded or the transformed scale, because a concentration of zero is an ordinary control and no response distribution constrains the values a predictor can take. Where a logarithm is used, an offset therefore needs to be chosen by the user, and added either inside `crf` (as in the Poisson example below) or to a column of the data before fitting.
+Any simple transformation can be written directly inside `crf` (e.g. `crf(log(x), model = "nec4param")`), and this has two consequences. First, the transformation is evaluated before `bayesnec` checks the predictor, so a control concentration recorded as `0` is passed to the data check as `log(0)`, and `bnec` stops with an error that the predictor contains values that are not finite. `bayesnec` does not correct a zero on the predictor axis on either the recorded or the transformed scale, because a concentration of zero is an ordinary control and no response distribution constrains the values a predictor can take. Where a logarithm is used, an offset therefore needs to be chosen by the user, and added either inside `crf` (as in the binomial example below) or to a column of the data before fitting.
 
 Second, the model is fitted on the transformed scale. The estimators and plots return concentrations on the recorded scale by default. For an estimator, `xform = identity` gives the same result as the default, and `x_scale = "fitted"` returns the transformed scale. A function passed as `xform` acts on the scale `x_scale` selects. The following calls return the ECx and draw the curve on the recorded scale:
 
@@ -153,7 +153,17 @@ str(binom_data)
 summary(binom_data$tah)
 ```
 
-In this case for `tah`, the lowest value, `r min(binom_data$tah)`, is the control as coded in the source data, and the highest concentration is `r max(binom_data$tah)`. The data are right skewed and on the continuous scale. This type of distribution for the predictor data are common for concentration–response experiments, where the *concentration* data are the concentration of contaminants, or dilutions. The current default in `bayesnec` is to estimate the appropriate distribution(s) and priors based on the data, but it is possible to supply `prior` or `family` directly as additional arguments to the underlying `brm` function from `brms`. We are going to model this with the predictor data on a log scale, as this is the scaling clearly used in the experimental design and thus will provide more stable results.
+In this case for `tah`, the lowest value, `r min(binom_data$tah)`, is the control, and the highest concentration is `r max(binom_data$tah)`. The data are right skewed and on the continuous scale. This type of distribution for the predictor data are common for concentration–response experiments, where the *concentration* data are the concentration of contaminants, or dilutions. The current default in `bayesnec` is to estimate the appropriate distribution(s) and priors based on the data, but it is possible to supply `prior` or `family` directly as additional arguments to the underlying `brm` function from `brms`.
+
+The treatment concentrations from 15.9 to 7962 µg/L are a two-fold dilution series, so the experiment was designed on a log scale, and we model the predictor on that scale, which is likely to give more stable results (see the section on the scale of the predictor above). The control is 0, which has no logarithm, so we add an offset inside `crf`. We use 8 µg/L, about half the lowest treatment concentration, so that the offset is the concentration one step of the dilution series below 15.9 µg/L. Because the offset is written inside `crf`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. The source data code the control as 0.1 µg/L, and here we compare the gaps between adjacent concentrations on the log scale with the control at that value and with the offset:
+
+```{r}
+conc_urchin <- sort(unique(binom_data$tah))
+round(rbind(`log(x), control 0.1` = diff(log(c(0.1, conc_urchin[-1]))),
+            `log(x + 8)` = diff(log(conc_urchin + 8))), 2)
+```
+
+With the coded value, the control is 5.07 log units below the lowest treatment, about seven times the gap of 0.69 (a two-fold step) between adjacent treatments. A single concentration so far from its neighbour has a great deal of leverage over the fitted curve, and the distance between the control and the lowest treatment is then set by the coded value and not by the design. With the offset, the control is 1.09 below the lowest treatment, although the offset also brings the lowest treatments closer together (0.51 to 0.68 apart).
 
 The data are binomial, with the column `suc` indicating the number of successes in the binomial call (here the fertilised eggs), and column `tot` indicating the number of trials (the eggs in the vial).
 
@@ -162,7 +172,7 @@ The main working function in `bayesnec` is the function `bnec`, which calls the 
 The basic `bayesnec` formula should be of the form:
 
 ```{r, eval = FALSE}
-suc | trials(tot) ~ crf(log(tah), model = "your_model")
+suc | trials(tot) ~ crf(log(tah + 8), model = "your_model")
 ```
 
 where the left-hand side of the formula is implemented exactly as in `brms`, including the `trials` term. The right-hand side of the formula contains the special internal function `crf` (which stands for concentration–response function), and takes the predictor (including any simple function transformations such as `log`) and the desired C-R model or suite of models. As with any formula in R, the name of the terms need to be exactly as they are in the input data.frame.
@@ -172,7 +182,7 @@ where the left-hand side of the formula is implemented exactly as in `brms`, inc
 The proportion of eggs fertilised declines slowly, from 0.98 in the controls to 0.85 at 498 µg/L, and then falls to 0.71, 0.42, 0.10 and 0 at the four highest concentrations. A threshold equation such as `nec4param` assumes that the response does not change below the *NEC*, whereas these proportions decline from the control onwards, so we fit `ecxwb1p3`, a three-parameter Weibull equation with its lower asymptote fixed at zero, whose decline is gradual near the control and steep towards zero. @negri2021condensate analysed the original data with `jagsNEC` [@Fisher2020], the predecessor of `bayesnec`, and reported an *NEC*, an EC10 and an EC50. Because `ecxwb1p3` has no threshold parameter, its no-effect estimate is the *NSEC* (see the [Model details][e2b] vignette).
 
 ```{r, warning = FALSE, message = FALSE, results = "hide"}
-exp_1 <- bnec(suc | trials(tot) ~ crf(log(tah), model = "ecxwb1p3"),
+exp_1 <- bnec(suc | trials(tot) ~ crf(log(tah + 8), model = "ecxwb1p3"),
               data = binom_data, seed = 333)
 ```
 
@@ -188,11 +198,10 @@ summary(exp_1)
 
 Rhat values close to one indicate that the chains have converged.
 
-The functions `plot` (extending `base` plot method) and `autoplot` (extending `ggplot2` plot method) can be used to plot the fitted model. You can also make your own plot from the data included in the returned object (class `bayesnecfit`) from the call to `bnec`. **Notice, however, that in this case we log-transformed the predictor `tah` in the input formula.** This causes `brms` to pass these transformations onto Stan's native code, so the parameters of the model (including `ec50`) are estimated on the log scale, although the derived toxicity estimates and the plots are returned on the data scale. An estimator returns the log scale instead with `x_scale = "fitted"`. Because the concentrations from 15.9 to 7962 are a two-fold dilution series, we also plot them on a log axis (`scale_x_continuous(transform = "log10")`, Figure 1), on which these steps are evenly spaced (the control, coded as 0.1, is about seven steps below the next).
+The functions `plot` (extending `base` plot method) and `autoplot` (extending `ggplot2` plot method) can be used to plot the fitted model. You can also make your own plot from the data included in the returned object (class `bayesnecfit`) from the call to `bnec`. **Notice, however, that in this case we log-transformed the predictor `tah`, with an offset, in the input formula.** This causes `brms` to pass these transformations onto Stan's native code, so the parameters of the model (including `ec50`) are estimated on the scale of `log(tah + 8)`, although the derived toxicity estimates and the plots are returned on the data scale. An estimator returns the fitted scale instead with `x_scale = "fitted"`. A log axis of the recorded concentration cannot show the control at 0, so Figure 1 draws the concentration on the fitted scale, with its labels in the recorded concentrations (`x_scale = "fitted"` in `autoplot`).
 
-```{r exmp1-binom, fig.width = 5, message = FALSE, fig.alt = "Proportion of fertilised eggs against concentration on a log axis, with the binomial ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 1.** `ecxwb1p3` fitted to `binom_data` with the binomial family. Points are the observed proportions of fertilised eggs, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on a log scale, and the leftmost points are the control."}
-autoplot(exp_1) +
-  scale_x_continuous(transform = "log10")
+```{r exmp1-binom, fig.width = 5, message = FALSE, fig.alt = "Proportion of fertilised eggs against concentration on the fitted log scale, with the binomial ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 1.** `ecxwb1p3` fitted to `binom_data` with the binomial family. Points are the observed proportions of fertilised eggs, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(tah + 8)`, and labelled in µg/L."}
+autoplot(exp_1, x_scale = "fitted")
 ```
 
 There are many built in methods available for `brmsfit` objects and we encourage you to make use of these in full.
@@ -211,16 +220,15 @@ Here the dispersion estimate is `r sprintf("%.2f", binom_disp[["Estimate"]])` (9
 The Beta-Binomial model can be useful for overdispersed Binomial data, because it allows the probability of success to vary between replicates.
 
 ```{r, results = "hide"}
-exp_1b <- bnec(suc | trials(tot) ~ crf(log(tah), model = "ecxwb1p3"),
+exp_1b <- bnec(suc | trials(tot) ~ crf(log(tah + 8), model = "ecxwb1p3"),
                data = binom_data, family = beta_binomial(link = "identity"),
                seed = 333)
 ```
 
 Figure 2 shows `ecxwb1p3` fitted with the `beta_binomial` family. Note that a dispersion estimate is not provided here, as overdispersion is only relevant for Poisson and Binomial data.
 
-```{r exmp1-bbinom, fig.width = 5, message = FALSE, fig.alt = "Proportion of fertilised eggs against concentration on a log axis, with the beta-binomial ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 2.** `ecxwb1p3` fitted to `binom_data` with the beta-binomial family. Points are the observed proportions of fertilised eggs, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on a log scale, and the leftmost points are the control."}
-autoplot(exp_1b) +
-  scale_x_continuous(transform = "log10")
+```{r exmp1-bbinom, fig.width = 5, message = FALSE, fig.alt = "Proportion of fertilised eggs against concentration on the fitted log scale, with the beta-binomial ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 2.** `ecxwb1p3` fitted to `binom_data` with the beta-binomial family. Points are the observed proportions of fertilised eggs, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(tah + 8)`, and labelled in µg/L."}
+autoplot(exp_1b, x_scale = "fitted")
 ```
 
 ```{r bbinom-band-text, include = FALSE}
@@ -258,7 +266,7 @@ binom_nsec <- binom_cmp$median[binom_cmp$estimate == "nsec"]
 
 Under the beta-binomial family, the credible interval of the *NSEC* is `r sprintf("%.1f", binom_ratio[["nsec"]])` times as wide as under the binomial family, and those of the EC10 and EC50 are each `r sprintf("%.1f", binom_ratio[["ec10"]])` times as wide. The median *NSEC* is `r binom_nsec[1]` µg/L from the binomial fit and `r binom_nsec[2]` µg/L from the beta-binomial fit. The binomial fit therefore understated the uncertainty in each of these estimates. See the [Model details][e2b] vignette for the definitions of the *NEC*, *NSEC* and ECx, and the [Comparisons and exceedance probabilities][e4] article for comparing such estimates.
 
-A summary method has also been developed for `bayesnecfit` objects that gives an overall summary of the model statistics. The `ec50` population-level effect is on the scale on which the predictor was fitted (here `log(tah)`), whereas the no-effect estimate is on the data scale. For an ECx equation such as `ecxwb1p3`, the summary notes that this estimate is an *NSEC*.
+A summary method has also been developed for `bayesnecfit` objects that gives an overall summary of the model statistics. The `ec50` population-level effect is on the scale on which the predictor was fitted (here `log(tah + 8)`), whereas the no-effect estimate is on the data scale. For an ECx equation such as `ecxwb1p3`, the summary notes that this estimate is an *NSEC*.
 
 ```{r, warning = FALSE}
 summary(exp_1b)
@@ -309,7 +317,7 @@ chlordane |>
 
 `offspring` is stored as an integer, so `bnec` will model it with a Poisson distribution by default. A Poisson distribution implies a variance equal to the mean. The variance-to-mean ratio of the ten control daphnids is 0.91, close to one, whereas at the five exposed concentrations it is between 2.3 and 8.0 (above), so we expect the counts to be overdispersed (more variable than a Poisson distribution allows).
 
-The tested concentrations increase by factors of 4.1, 2.5, 1.6 and 2.4 from 0.18 to 7 µg/L, so we model them on a log scale. The control is 0, which has no logarithm, so we add an offset inside `crf`. We use 0.045, a quarter of the lowest tested concentration, which places the control one four-fold step below 0.18 µg/L, the size of the first step above it. A much smaller offset would place the control far from its neighbour on the log scale, and a single concentration would then have a great deal of leverage over the fitted curve. Neither scale is evenly spaced, although the gaps are more nearly even on the log scale:
+The tested concentrations increase by factors of 4.1, 2.5, 1.6 and 2.4 from 0.18 to 7 µg/L, so we model them on a log scale, and the control is 0, so we again add an offset inside `crf`. As for the binomial data above, the offset is the concentration one step below the lowest tested concentration, here taking the step as the four-fold step above it: 0.045 µg/L, a quarter of 0.18 µg/L. Neither scale is evenly spaced, although the gaps are more nearly even on the log scale:
 
 ```{r}
 conc_daphnia <- sort(unique(chlordane$conc))
@@ -317,14 +325,14 @@ round(c(linear = spacing_cv(conc_daphnia),
         `log(x + 0.045)` = spacing_cv(log(conc_daphnia + 0.045))), 2)
 ```
 
-Because the offset is written inside `crf`, it is part of the transformation that the estimators and the plots invert, and these therefore return concentrations. The mean number of offspring declines from 116 in the control to 103 at the lowest concentration and continues to decline to 19 at 7 µg/L, which suggests a smooth decline without a threshold, and a count cannot fall below zero. We fit `ecxwb1p3`, the three-parameter Weibull equation with its lower asymptote fixed at zero that the binomial example above also uses, because it received the largest model weight when the equations of the `decline` group (`models("decline")`, which excludes the hormesis equations) were fitted as a model set to the total offspring with the negative binomial family, in a fit made outside this vignette. However, `ecxll3` and several other ECx equations received weights that were not much smaller, which suggests that these data do not clearly distinguish among them. We use `ecxwb1p3` in all three count examples, so that the differences between their estimates arise from the family and the exposure, and not from the equation. The [Multi model usage][e2] vignette describes how to fit a model set and average over its equations.
+The mean number of offspring declines from 116 in the control to 103 at the lowest concentration and continues to decline to 19 at 7 µg/L, which suggests a smooth decline without a threshold, and a count cannot fall below zero. We fit `ecxwb1p3`, the three-parameter Weibull equation with its lower asymptote fixed at zero that the binomial example above also uses, because it received the largest model weight when the equations of the `decline` group (`models("decline")`, which excludes the hormesis equations) were fitted as a model set to the total offspring with the negative binomial family, in a fit made outside this vignette. However, `ecxll3` and several other ECx equations received weights that were not much smaller, which suggests that these data do not clearly distinguish among them. We use `ecxwb1p3` in all three count examples, so that the differences between their estimates arise from the family and the exposure, and not from the equation. The [Multi model usage][e2] vignette describes how to fit a model set and average over its equations.
 
 ```{r, warning = FALSE, results = "hide"}
 exp_3 <- bnec(offspring ~ crf(log(conc + 0.045), model = "ecxwb1p3"),
               data = chlordane, seed = 333)
 ```
 
-A log axis of the recorded concentration cannot show the control at 0, so Figure 4 draws the concentration on the fitted scale, `log(conc + 0.045)`, with its labels in the recorded concentrations (`x_scale = "fitted"`).
+As for the binomial data, Figure 4 draws the concentration on the fitted scale, `log(conc + 0.045)`, with its labels in the recorded concentrations.
 
 ```{r exmp1-poisson, warning = FALSE, fig.width = 5, fig.alt = "Total offspring of each daphnid against chlordane concentration on the fitted log scale, with the Poisson ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 4.** `ecxwb1p3` fitted with the Poisson family to the total offspring of each daphnid in `chlordane`. Points are the daphnids, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(conc + 0.045)`, and labelled in µg/L."}
 autoplot(exp_3, x_scale = "fitted")
