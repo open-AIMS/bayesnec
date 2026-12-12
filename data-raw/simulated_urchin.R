@@ -4,11 +4,13 @@
 #
 # The design and the parameters are written out below; the script reads no
 # observation of the test. The parameters are the posterior medians of
-# ecxwb1p3 fitted to the test's data with the beta-binomial family, as in
-# vignette("example1"): suc | trials(tot) ~ crf(log(tah), model = "ecxwb1p3").
+# ecxwb1p3 fitted to the test's data with the beta-binomial family and the
+# control at its coded 0.1:
+# suc | trials(tot) ~ crf(log(tah), model = "ecxwb1p3").
 
 # Nominal concentration (per cent WAF), measured concentration (ug/L TAH, the
-# control recorded as 0.1) and the number of vials, each of 100 eggs.
+# control coded as 0.1, as in the test's workbook) and the number of vials, each
+# of 100 eggs.
 design <- data.frame(
   nominal = c(0, 0.2, 0.4, 0.8, 1.6, 3.125, 6.25, 12.5, 25, 50, 100),
   tah = c(0.1, 15.9, 31.8, 63.7, 127, 249, 498, 995, 1991, 3981, 7962),
@@ -39,8 +41,12 @@ simulated_urchin$tot <- eggs
 simulated_urchin$prop <- simulated_urchin$suc / simulated_urchin$tot
 rownames(simulated_urchin) <- NULL
 
+# The counts are drawn at the coded control concentration of 0.1; the dataset
+# records the control as 0.
+simulated_urchin$tah[simulated_urchin$tah == 0.1] <- 0
+
 stopifnot(nrow(simulated_urchin) == 92,
-          sum(simulated_urchin$tah == 0.1) == 12,
+          sum(simulated_urchin$tah == 0) == 12,
           all(simulated_urchin$suc <= simulated_urchin$tot))
 
 # Pooled Pearson dispersion: within each concentration, the squared Pearson

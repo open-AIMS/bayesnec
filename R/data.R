@@ -675,8 +675,8 @@ NULL
 #' The design is that of the test, with 12 replicate vials in the control and
 #' eight at each of 10 concentrations, and 100 eggs in each vial (92 rows). The
 #' concentration, \code{tah}, is the measured total aromatic hydrocarbons (TAH)
-#' of each dilution in \eqn{\mu}{u}g/L, with the control recorded as 0.1, as in
-#' the source data.
+#' of each dilution in \eqn{\mu}{u}g/L. The workbook of the test codes the
+#' control as 0.1 \eqn{\mu}{u}g/L, and this dataset records it as 0.
 #'
 #' The number of fertilised eggs in each vial was drawn from a beta-binomial
 #' distribution (i.e. a binomial distribution with 100 trials, whose
@@ -685,10 +685,11 @@ NULL
 #' \code{ecxwb1p3} equation on \code{log(tah)},
 #' \deqn{\mu = top \exp(-\exp(\exp(\beta) (\log(tah) - ec50))),}{mu = top *
 #' exp(-exp(exp(beta) * (log(tah) - ec50))),}
-#' with the posterior medians of \code{ecxwb1p3} fitted to the data of the test
-#' with the beta-binomial family, as in \code{vignette("example1")}: \code{top}
-#' 0.961, \code{beta} 0.365, \code{ec50} 7.70 (on the scale of
-#' \code{log(tah)}) and \eqn{\phi}{phi} 60.0. The script
+#' with the posterior medians of \code{ecxwb1p3} fitted with the beta-binomial
+#' family to the data of the test, on \code{log(tah)} with the control at 0.1:
+#' \code{top} 0.961, \code{beta} 0.365, \code{ec50} 7.70 (on the scale of
+#' \code{log(tah)}) and \eqn{\phi}{phi} 60.0. The counts in the control were
+#' drawn at the coded concentration of 0.1. The script
 #' \code{data-raw/simulated_urchin.R} in the GitHub repository
 #' (\url{https://github.com/open-AIMS/bayesnec}) gives the values to five
 #' significant digits, sets the seed and builds the dataset.
@@ -697,7 +698,8 @@ NULL
 #' \describe{
 #'   \item{nominal}{Nominal concentration of the test, per cent WAF (dbl).}
 #'   \item{tah}{Measured concentration of the test, \eqn{\mu}{u}g/L TAH, with
-#'     the control recorded as 0.1 (dbl).}
+#'     the control recorded as 0, which the workbook of the test codes as 0.1
+#'     (dbl).}
 #'   \item{rep}{Replicate vial (int).}
 #'   \item{suc}{Number of fertilised eggs, simulated (int).}
 #'   \item{tot}{Number of eggs in the vial (int).}
