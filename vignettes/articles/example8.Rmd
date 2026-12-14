@@ -466,7 +466,7 @@ fit_none <- screen_models(fit_none)
 #> Dropping 1 of 15 candidate models that failed the sampler screen:
 #>   -  nec3param: Rhat 1.531, ESS 7.1
 #> Fitted models are: nec4param nechorme nechorme4 ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxhormebc4 ecxflat
-#> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.
+#> The ecxflat NSEC is censored above 2.75, the upper bound of the prediction range: 7920 of 8000 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.
 #> The leave-one-observation-out score has Pareto k at or above 0.7 for 1 of 44 observations in ecxwb1 (weight 0.77); 1 of 44 observations in ecxll5 (weight 0.21). The affected scores are approximate.
 fit_ogl <- screen_models(fit_ogl)
 #> Dropping 3 of 15 candidate models that failed the sampler screen:
@@ -474,7 +474,7 @@ fit_ogl <- screen_models(fit_ogl)
 #>   -  ecxexp: 83 divergent transitions (1% of 8000 draws)
 #>   -  ecxll5: ESS 224.6, 191 divergent transitions (2.4% of 8000 draws)
 #> Fitted models are: nec3param nechorme nechorme4 ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat
-#> The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.
+#> The ecxflat NSEC is censored above 2.75, the upper bound of the prediction range: 7920 of 8000 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.
 #> The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxwb1 (weight 0.94); 4 of 11 levels of conc_group in ecxhormebc4 (weight 0.03); 4 of 11 levels of conc_group in ecxll3 (weight 0.027). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.
 fit_hgl <- screen_models(fit_hgl)
 #> Dropping 1 of 13 candidate models that failed the sampler screen:
