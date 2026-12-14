@@ -352,58 +352,31 @@ than how it falls.
 
 ## Comparing toxicity estimates across herbicides
 
-`compare_posterior` takes a `bnec_group()` fit directly and compares its levels.
-Here we compare the N(S)EC across the herbicides. The posterior draws for each herbicide are returned in `posterior_list` with
-their censoring records, which we summarise first.
+Called on a `bnec_group()` fit, `nec()` returns the model-averaged N(S)EC of
+each herbicide, one row for each level. The `bound_` columns mark any quantile
+that is beyond the prediction range, for which `nec()` returns the end of the
+range instead of a value.
 
-```{r cmp-herbicides}
-cmp_herb <- compare_posterior(fits_herb, comparison = "n(s)ec")
-# The record identifies sampled threshold draws that also lie beyond the range.
-ranked_estimate <- function(d) {
-  value <- as.numeric(d)
-  cens <- attr(d, "censored")
-  if (!is.null(cens)) {
-    value[cens$above] <- Inf
-    value[cens$below] <- -Inf
-  }
-  value
-}
-estimate_quantiles <- function(d, probs, digits = 3) {
-  value <- ranked_estimate(d)
-  cens <- attr(d, "censored")
-  q <- quantile(value, probs, type = if (any(is.infinite(value))) 1 else 7)
-  label <- as.character(signif(q, digits))
-  if (any(is.infinite(q))) {
-    stopifnot(!is.null(cens))
-    label[is.infinite(q) & q > 0] <- paste0("≥", signif(cens$upper, digits))
-    label[is.infinite(q) & q < 0] <- paste0("≤", signif(cens$lower, digits))
-    q[is.infinite(q) & q > 0] <- cens$upper
-    q[is.infinite(q) & q < 0] <- cens$lower
-  }
-  list(value = unname(q), label = label,
-       n_above = if (is.null(cens)) 0 else sum(cens$above),
-       n_below = if (is.null(cens)) 0 else sum(cens$below))
-}
-herb_q <- lapply(cmp_herb$posterior_list, estimate_quantiles,
-                 probs = c(0.5, 0.025, 0.975))
-herb_sum <- data.frame(
-  model = names(herb_q),
-  median = vapply(herb_q, function(q) q$value[1], numeric(1)),
-  lower = vapply(herb_q, function(q) q$value[2], numeric(1)),
-  upper = vapply(herb_q, function(q) q$value[3], numeric(1)),
-  median_text = vapply(herb_q, function(q) q$label[1], character(1)),
-  lower_text = vapply(herb_q, function(q) q$label[2], character(1)),
-  upper_text = vapply(herb_q, function(q) q$label[3], character(1)),
-  n_below = vapply(herb_q, `[[`, numeric(1), "n_below"),
-  n_above = vapply(herb_q, `[[`, numeric(1), "n_above")
-) |>
-  arrange(median)
-herb_sum[, c("model", "median_text", "lower_text", "upper_text",
-             "n_below", "n_above")]
+```{r cmp-herbicides, message = FALSE}
+herb_nsec <- nec(fits_herb)
+herb_nsec
 ```
 
 ```{r herb-nsec-text, include = FALSE}
 f3 <- function(x) signif(x, 3)
+# Write a quantile that nec() reports as a bound with its sign.
+bound_text <- function(x, bound) {
+  paste0(sub(">=", "≥", sub("<=", "≤", bound, fixed = TRUE), fixed = TRUE),
+         signif(x, 3))
+}
+herb_sum <- data.frame(
+  model = herb_nsec$level, median = herb_nsec$Q50,
+  lower = herb_nsec$Q2.5, upper = herb_nsec$Q97.5,
+  median_text = bound_text(herb_nsec$Q50, herb_nsec$bound_Q50),
+  lower_text = bound_text(herb_nsec$Q2.5, herb_nsec$bound_Q2.5),
+  upper_text = bound_text(herb_nsec$Q97.5, herb_nsec$bound_Q97.5)
+) |>
+  arrange(median)
 cap <- function(s) paste0(toupper(substr(s, 1, 1)), substring(s, 2))
 interval <- function(i) paste0(herb_sum$lower_text[i], "–",
                                 herb_sum$upper_text[i])
@@ -424,15 +397,16 @@ herb_span_text <- paste0(
 )
 ```
 
-`r herb_span_text` The densities in Figure 4 use finite draws only. Across the seven
-herbicides, `r sum(herb_sum$n_below)` draws lie below and
-`r sum(herb_sum$n_above)` lie above their prediction ranges.
+`r herb_span_text`
+
+`compare_posterior` takes a `bnec_group()` fit directly and compares its levels.
+It returns the posterior draws of each herbicide in `posterior_data`, where a
+draw beyond the prediction range is `Inf` above it and `-Inf` below it. We plot
+the finite draws as densities in Figure 4.
 
 ```{r exmp4-cmp-herbicides, fig.asp = 0.5, out.width = "95%", fig.alt = "Overlaid posterior densities of the N(S)EC of the seven herbicides on a log concentration axis.", fig.cap = "**Figure 4.** Posterior densities of the N(S)EC of each herbicide, from `compare_posterior()`, on a log axis. Draws beyond the prediction range of a herbicide are omitted."}
-herb_post <- bind_rows(lapply(cmp_herb$posterior_list, function(d) {
-  data.frame(value = ranked_estimate(d))
-}), .id = "model") |>
-  filter(is.finite(value) & value > 0)
+cmp_herb <- compare_posterior(fits_herb, comparison = "n(s)ec")
+herb_post <- filter(cmp_herb$posterior_data, is.finite(value))
 ggplot(data = herb_post, mapping = aes(x = value)) +
   geom_density(mapping = aes(group = model, colour = model, fill = model),
                alpha = 0.3) +
@@ -441,6 +415,16 @@ ggplot(data = herb_post, mapping = aes(x = value)) +
   labs(x = "N(S)EC (ug/L)", y = "Density", fill = "Herbicide",
        colour = "Herbicide")
 ```
+
+```{r herb-count-text, include = FALSE}
+n_beyond <- function(draws, side) {
+  sum(vapply(draws, function(d) sum(d == side * Inf), numeric(1)))
+}
+```
+
+Across the seven herbicides, `r n_beyond(cmp_herb$posterior_list, -1)` draws lie
+below and `r n_beyond(cmp_herb$posterior_list, 1)` lie above their prediction
+ranges.
 
 ```{r herb-density-text, include = FALSE}
 herb_bound <- any(grepl("^[≥≤]", c(herb_sum$lower_text,
@@ -911,26 +895,10 @@ with their censoring records. We plot the finite draws as densities in Figure 6,
 panel for each endpoint and estimate.
 
 ```{r exmp4-cmp-scenarios, fig.asp = 0.6, out.width = "95%", fig.alt = "Six panels of posterior densities, the EC50, EC10 and N(S)EC of colour and of yield, each with one density for each of three climate scenarios on a log concentration axis.", fig.cap = "**Figure 6.** Posterior densities of the EC50, EC10 and N(S)EC (columns) of colour and yield (rows) under each climate scenario, from `compare_posterior()`, on a log axis with the control at 0.1 µg/L. Draws beyond the prediction range are omitted."}
-coral_counts <- bind_rows(lapply(cmp_coral, function(cmps) {
-  bind_rows(lapply(cmps, function(cmp) {
-    data.frame(n_below = sum(vapply(cmp$posterior_list, function(d) {
-      cens <- attr(d, "censored")
-      if (is.null(cens)) 0 else sum(cens$below)
-    }, numeric(1))),
-    n_above = sum(vapply(cmp$posterior_list, function(d) {
-      cens <- attr(d, "censored")
-      if (is.null(cens)) 0 else sum(cens$above)
-    }, numeric(1))))
-  }), .id = "estimate")
-}), .id = "endpoint")
 coral_post <- bind_rows(lapply(cmp_coral, function(cmps) {
-  bind_rows(lapply(cmps, function(cmp) {
-    bind_rows(lapply(cmp$posterior_list, function(d) {
-      data.frame(value = ranked_estimate(d))
-    }), .id = "model")
-  }), .id = "estimate")
+  bind_rows(lapply(cmps, `[[`, "posterior_data"), .id = "estimate")
 }), .id = "endpoint") |>
-  filter(is.finite(value) & value > 0)
+  filter(is.finite(value))
 coral_post$estimate <- factor(coral_post$estimate,
                               levels = c("EC50", "EC10", "N(S)EC"))
 ggplot(data = coral_post, mapping = aes(x = value)) +
@@ -944,12 +912,37 @@ ggplot(data = coral_post, mapping = aes(x = value)) +
        colour = "Scenario")
 ```
 
+```{r coral-count-text, include = FALSE}
+coral_counts <- bind_rows(lapply(cmp_coral, function(cmps) {
+  bind_rows(lapply(cmps, function(cmp) {
+    data.frame(n_below = n_beyond(cmp$posterior_list, -1),
+               n_above = n_beyond(cmp$posterior_list, 1))
+  }), .id = "estimate")
+}), .id = "endpoint")
+```
+
 The six panels of Figure 6 omit draws beyond the prediction range:
 `r paste(apply(coral_counts, 1, function(x) paste0(x[["endpoint"]], " ",
   x[["estimate"]], ": ", x[["n_below"]], " below and ", x[["n_above"]],
   " above")), collapse = "; ")`.
 
 ```{r cmp-coral-text, include = FALSE}
+# A draw beyond the prediction range is Inf or -Inf in posterior_list. Report a
+# quantile that falls on one as the end of the range, as nec() does.
+estimate_quantiles <- function(d, probs, digits = 3) {
+  value <- as.numeric(d)
+  cens <- attr(d, "censored")
+  q <- quantile(value, probs, type = if (any(is.infinite(value))) 1 else 7)
+  label <- as.character(signif(q, digits))
+  if (any(is.infinite(q))) {
+    stopifnot(!is.null(cens))
+    label[is.infinite(q) & q > 0] <- paste0("≥", signif(cens$upper, digits))
+    label[is.infinite(q) & q < 0] <- paste0("≤", signif(cens$lower, digits))
+    q[is.infinite(q) & q > 0] <- cens$upper
+    q[is.infinite(q) & q < 0] <- cens$lower
+  }
+  list(value = unname(q), label = label)
+}
 p_coral <- function(endpoint, pair, estimate, complement = FALSE) {
   p <- coral_probs[coral_probs$endpoint == endpoint &
                      coral_probs$comparison == pair, estimate]
