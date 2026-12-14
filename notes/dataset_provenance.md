@@ -85,7 +85,9 @@ reproduction test, summarised to one row per daphnid by
 `morse` 3.3.1, the last release licensed GPL (>= 2); `morse` has been MIT since
 3.3.2, and the values are unchanged in 3.6.1. `morseDR` ships the same data
 under GPL (>= 3) and is not a usable source. The `morse` documentation states no
-data licence beyond the package licence. Used by example1 for the Poisson,
+data licence beyond the package licence. The concentrations are the means of
+weekly measurements in freshly prepared media (Manar et al. 2009, Methods,
+"Chronic toxicity"; checked 2026-12-14). Used by example1 for the Poisson,
 negative binomial and `rate()` examples (RF, 2026-12-11). The comparison of the
 five `morse` reproduction datasets is in
 `ignore/vignette-review/rate-data-options.md` of the main checkout.

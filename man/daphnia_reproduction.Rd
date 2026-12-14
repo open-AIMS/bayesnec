@@ -7,7 +7,8 @@
 \format{
 A \code{data.frame} with 60 rows and four columns:
 \describe{
-\item{conc}{Chlordane concentration in \eqn{\mu}{u}g/L (dbl), one of 0,
+\item{conc}{Mean measured chlordane concentration in \eqn{\mu}{u}g/L
+(dbl), one of 0,
 0.18, 0.73, 1.82, 2.9 and 7.}
 \item{replicate}{The daphnid, numbered 1 to 60 as in \code{morse} (int).}
 \item{offspring}{Total offspring released from day 0 to day 21 (int).}
@@ -50,8 +51,11 @@ Forty-two of the 60 daphnids lived for all 21 days. Seven died at
 2.9 \eqn{\mu}{u}g/L, all on days 19–21, and eight at 7 \eqn{\mu}{u}g/L, the
 first by day 3, so \code{days_alive} varies most at the highest
 concentration (2.5 to 21 days). One daphnid died at each of 0.18, 0.73 and
-1.82 \eqn{\mu}{u}g/L. The \code{morse} help page gives the concentrations in
-\eqn{\mu}{u}g/L and does not say whether they are measured or nominal.
+1.82 \eqn{\mu}{u}g/L. The concentrations are measured: Manar et al. (2009)
+analysed chlordane by gas chromatography once a week in freshly prepared test
+media, which were renewed every two days, and report means of 0.18, 0.73,
+1.82, 2.9 and 7.0 \eqn{\mu}{u}g/L, with standard deviations of 0.05, 0.15,
+0.16, 0.5 and 3.5 \eqn{\mu}{u}g/L.
 }
 \examples{
 head(daphnia_reproduction)
