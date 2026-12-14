@@ -700,9 +700,9 @@ gauss_data |>
 #> 13  1000        5  -0.297
 ```
 
-The mean growth rate is between 0.155 and 0.173 per day from the control to a dose of 200, and then falls to 0.110 at 280 and to −0.040 and −0.297 at 600 and 1000, where the cell density fell over the test. Every growth rate of this series was calculated from a counted density (`sgr_source` is `"measured"` in every row), so none was substituted. Because `sgr` contains negative values, `bnec` models it with the Gaussian family by default, with the identity link, and no `family` argument is needed.
+The mean growth rate is between 0.155 and 0.173 per day from the control to a dose of 200, and then falls to 0.110 at 280 and to −0.040 and −0.297 at 600 and 1000, where the cell density fell over the test. Each growth rate of this series was calculated from a counted density (`sgr_source` is `"measured"` in all 70 rows), so none was substituted. Because `sgr` contains negative values, `bnec` models it with the Gaussian family by default, with the identity link, and no `family` argument is needed.
 
-The doses are not a dilution series. Above the ten-fold step from 1 to 10, each dose is between 1.2 and 3 times the one below it, and neither the linear nor the log scale spaces them evenly, although the gaps are more nearly even on the log scale:
+The doses are not a dilution series. Above the ten-fold step from 1 to 10, each dose is between 1.2 and 3 times the one below it, so the doses are not evenly spaced on the linear or the log scale, although the gaps are more nearly even on the log scale:
 
 
 ``` r
