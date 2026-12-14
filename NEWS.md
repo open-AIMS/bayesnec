@@ -926,11 +926,12 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - New datasets: `alga`, `coral_colour`, `coral_pam`, `lum31` and `nassarius`
   (#6, #33, #173, #181, #301).
 
-- Further new datasets: `chlordane`, the offspring and days alive of each
-  *Daphnia magna* in the chlordane reproduction test of Manar et al. (2009),
-  from the morse package; and `simulated_urchin`, counts of fertilised sea
-  urchin eggs simulated on the design of the fertilisation test of Negri et
-  al. (2021), from a beta-binomial fit to the data of that test.
+- Further new datasets: `daphnia_reproduction`, the offspring and days alive
+  of each *Daphnia magna* in the chlordane reproduction test of Manar et al.
+  (2009), from the morse package; and `urchin_fertilisation_sim`, counts of
+  fertilised sea urchin eggs simulated on the design of the fertilisation
+  test of Negri et al. (2021), from a beta-binomial fit to the data of that
+  test.
 
 - `inst/COPYRIGHTS`, named in the `Copyright` field of `DESCRIPTION`, records
   that `lum31` and `coral_pam` remain under the Creative Commons Attribution
@@ -983,12 +984,12 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   response, censoring and non-constant dispersion (#173, #181, #191, #193,
   #194). Its examples of each family and of non-constant dispersion are
   fitted to datasets documented in the package, in place of unattributed data
-  and data simulated in the vignette: `simulated_urchin`, the tebuthiuron
-  series of `herbicide`, `chlordane`,
-  which is fitted with the Poisson family, then the negative binomial family,
-  then with the days each daphnid was alive as the exposure, and one `lum31`
-  plate. `vignette("example2")` demonstrates `screen_models()` and fitting a
-  model set in parallel (#184, #248).
+  and data simulated in the vignette: `urchin_fertilisation_sim`, the
+  tebuthiuron series of `herbicide`, `daphnia_reproduction`, which is fitted
+  with the Poisson family, then the negative binomial family, then with the
+  days each daphnid was alive as the exposure, and one `lum31` plate.
+  `vignette("example2")` demonstrates `screen_models()` and fitting a model
+  set in parallel (#184, #248).
 
 - `vignette("example2b")` and `?models` state that `NEC.3()` and `NEC.4()` in
   the drc package correspond to `nec3param` and `nec4param`, and that

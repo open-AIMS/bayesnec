@@ -1,6 +1,6 @@
-# Build simulated_urchin: counts of fertilised sea urchin eggs simulated on the
-# design of the Stomopneustes variolaris fertilisation test of Negri et al.
-# (2021). Documented in R/data.R. Run from the package source root.
+# Build urchin_fertilisation_sim: counts of fertilised sea urchin eggs
+# simulated on the design of the Stomopneustes variolaris fertilisation test of
+# Negri et al. (2021). Documented in R/data.R. Run from the package source root.
 #
 # The design and the parameters are written out below; the script reads no
 # observation of the test. The parameters are the posterior medians of
@@ -25,29 +25,30 @@ ecxwb1p3 <- function(x, top, beta, ec50) {
   top * exp(-exp(exp(beta) * (x - ec50)))
 }
 
-simulated_urchin <- design[rep(seq_len(nrow(design)), design$vials),
-                           c("nominal", "tah")]
-simulated_urchin$rep <- sequence(design$vials)
-mu <- ecxwb1p3(log(simulated_urchin$tah), pars[["top"]], pars[["beta"]],
-               pars[["ec50"]])
+urchin_fertilisation_sim <- design[rep(seq_len(nrow(design)), design$vials),
+                                   c("nominal", "tah")]
+urchin_fertilisation_sim$rep <- sequence(design$vials)
+mu <- ecxwb1p3(log(urchin_fertilisation_sim$tah), pars[["top"]],
+               pars[["beta"]], pars[["ec50"]])
 
 set.seed(333, kind = "Mersenne-Twister", normal.kind = "Inversion",
          sample.kind = "Rejection")
-simulated_urchin$suc <- as.integer(
-  brms::rbeta_binomial(nrow(simulated_urchin), size = eggs, mu = mu,
+urchin_fertilisation_sim$suc <- as.integer(
+  brms::rbeta_binomial(nrow(urchin_fertilisation_sim), size = eggs, mu = mu,
                        phi = pars[["phi"]])
 )
-simulated_urchin$tot <- eggs
-simulated_urchin$prop <- simulated_urchin$suc / simulated_urchin$tot
-rownames(simulated_urchin) <- NULL
+urchin_fertilisation_sim$tot <- eggs
+urchin_fertilisation_sim$prop <- urchin_fertilisation_sim$suc /
+  urchin_fertilisation_sim$tot
+rownames(urchin_fertilisation_sim) <- NULL
 
 # The counts are drawn at the coded control concentration of 0.1; the dataset
 # records the control as 0.
-simulated_urchin$tah[simulated_urchin$tah == 0.1] <- 0
+urchin_fertilisation_sim$tah[urchin_fertilisation_sim$tah == 0.1] <- 0
 
-stopifnot(nrow(simulated_urchin) == 92,
-          sum(simulated_urchin$tah == 0) == 12,
-          all(simulated_urchin$suc <= simulated_urchin$tot))
+stopifnot(nrow(urchin_fertilisation_sim) == 92,
+          sum(urchin_fertilisation_sim$tah == 0) == 12,
+          all(urchin_fertilisation_sim$suc <= urchin_fertilisation_sim$tot))
 
 # Pooled Pearson dispersion: within each concentration, the squared Pearson
 # residuals about the pooled proportion, summed over concentrations and divided
@@ -63,9 +64,9 @@ pooled_pearson <- function(suc, tot, group) {
   total <- Reduce(`+`, parts)
   c(dispersion = total[["chisq"]] / total[["df"]], df = total[["df"]])
 }
-print(with(simulated_urchin, pooled_pearson(suc, tot, tah)))
+print(with(urchin_fertilisation_sim, pooled_pearson(suc, tot, tah)))
 
-path <- "data/simulated_urchin.rda"
-save(simulated_urchin, file = path, version = 3)
+path <- "data/urchin_fertilisation_sim.rda"
+save(urchin_fertilisation_sim, file = path, version = 3)
 tools::resaveRdaFiles(path, compress = "auto", version = 3)
 print(tools::checkRdaFiles(path))

@@ -77,21 +77,21 @@ effective quantum yield (ΔF/Fm′) of *Seriatopora hystrix* after 10 hours, and
 the control is stored at 0.1 µg/L. The data are not compared with the paper's
 figures (RF, 2026-12-11).
 
-### `chlordane` from `morse::chlordan`
+### `daphnia_reproduction` from `morse::chlordan`
 
 Total offspring and days alive of 60 *Daphnia magna* in a 21-day chlordane
-reproduction test, summarised to one row per daphnid by `data-raw/chlordane.R`
-from the daily records of `chlordan` in `morse` 3.3.1, the last release licensed
-GPL (>= 2); `morse` has been MIT since 3.3.2, and the values are unchanged in
-3.6.1. `morseDR` ships the same data under GPL (>= 3) and is not a usable
-source. The `morse` documentation states no data licence beyond the package
-licence. Used by example1 for the Poisson, negative binomial and `rate()`
-examples (RF, 2026-12-11). The comparison of the five `morse` reproduction
-datasets is in `ignore/vignette-review/rate-data-options.md` of the main
-checkout.
+reproduction test, summarised to one row per daphnid by
+`data-raw/daphnia_reproduction.R` from the daily records of `chlordan` in
+`morse` 3.3.1, the last release licensed GPL (>= 2); `morse` has been MIT since
+3.3.2, and the values are unchanged in 3.6.1. `morseDR` ships the same data
+under GPL (>= 3) and is not a usable source. The `morse` documentation states no
+data licence beyond the package licence. Used by example1 for the Poisson,
+negative binomial and `rate()` examples (RF, 2026-12-11). The comparison of the
+five `morse` reproduction datasets is in
+`ignore/vignette-review/rate-data-options.md` of the main checkout.
 
-`drc::decontaminants` (Trajstman 1989) was shipped briefly on the 3.0.0
-vignette branch for the count examples and removed when `chlordane` replaced
+`drc::decontaminants` (Trajstman 1989) was shipped briefly on the 3.0.0 vignette
+branch for the count examples and removed when `daphnia_reproduction` replaced
 it; it was never released.
 
 ---
@@ -191,13 +191,13 @@ AIMS data record 615e208d-f6c7-4b2f-b99e-d4fc50614e48, under CC BY-NC 3.0 AU
 (confirmed by RF from the record, 2026-12-11), which does not permit the
 commercial redistribution that GPL-2 allows. No observation from it is shipped.
 RF has asked AIMS for CC BY (2026-12-11). Until AIMS grants it, the binomial and
-beta-binomial examples of example1 fit `simulated_urchin`, counts simulated by
-`data-raw/simulated_urchin.R` on the design of the sea urchin fertilisation test,
-with the posterior medians of a beta-binomial `ecxwb1p3` fit to that test's data.
-example10 reads the *C. goreaui* table from the workbook outside the package
-(`data-raw/hormesis_negri.R`). The nine tables prepared as datasets, and the
-steps that restore them, are in `ignore/vignette-review/approval-pr/README.md`
-of the main checkout.
+beta-binomial examples of example1 fit `urchin_fertilisation_sim`, counts
+simulated by `data-raw/urchin_fertilisation_sim.R` on the design of the sea
+urchin fertilisation test, with the posterior medians of a beta-binomial
+`ecxwb1p3` fit to that test's data. example10 reads the *C. goreaui* table from
+the workbook outside the package (`data-raw/hormesis_negri.R`). The nine tables
+prepared as datasets, and the steps that restore them, are in
+`ignore/vignette-review/approval-pr/README.md` of the main checkout.
 
 ### `toxtools::sea_urchin`, four copper reference tests
 

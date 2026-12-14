@@ -129,25 +129,26 @@ The inline form and a pre-computed column (as in the code below) are equivalent 
 The inline and column forms differ only in the scale on which estimates are returned by default. Because `bayesnec` cannot see the transformation used to create a column, estimates from the column form are on the scale of `log_conc` and need `xform = function(x) exp(x) - 0.045` to return them to the recorded scale, whereas the inline form applies this inverse automatically:
 
 ```{r, eval = FALSE}
-chlordane$log_conc <- log(chlordane$conc + 0.045)
-bnec(offspring ~ crf(log_conc, model = "ecxwb1p3"), data = chlordane)
+daphnia_reproduction$log_conc <- log(daphnia_reproduction$conc + 0.045)
+bnec(offspring ~ crf(log_conc, model = "ecxwb1p3"),
+     data = daphnia_reproduction)
 ```
 
 # Examples
 
 ## Fitting a single equation with `bnec`
 
-Here we include some examples showing how to use the package to fit a single equation to binomial, proportional, count and continuous response data. The binomial and beta-binomial examples fit `ecxwb1p3` to the fertilisation success of sea urchin eggs in `simulated_urchin`, the Beta example fits `ecxwb2p3` to the effective quantum yield of coral symbionts in the tebuthiuron series of `herbicide`, the Poisson, negative binomial and exposure examples fit `ecxwb1p3` to the offspring of the water flea *Daphnia magna* in `chlordane`, and the Gamma example fits `ecxwb1` to the light output of one plate of the bacterial bioluminescence assay in `lum31`, which the section on non-constant dispersion then extends. Each equation was chosen to suit the shape of its data, and all of them are described in the [Model details][e2b] vignette. The examples are kept short, and the articles on the package website (<https://open-aims.github.io/bayesnec/articles/>) analyse real datasets in more detail, including model sets and the checks of a fit: for example, [Comparisons and exceedance probabilities][e4] fits all seven herbicides of `herbicide`, and [Grouping and factor covariates][e8] and [A complete analysis workflow][e9] analyse the bioluminescence data of `lum31`.
+Here we include some examples showing how to use the package to fit a single equation to binomial, proportional, count and continuous response data. The binomial and beta-binomial examples fit `ecxwb1p3` to the fertilisation success of sea urchin eggs in `urchin_fertilisation_sim`, the Beta example fits `ecxwb2p3` to the effective quantum yield of coral symbionts in the tebuthiuron series of `herbicide`, the Poisson, negative binomial and exposure examples fit `ecxwb1p3` to the offspring of the water flea *Daphnia magna* in `daphnia_reproduction`, and the Gamma example fits `ecxwb1` to the light output of one plate of the bacterial bioluminescence assay in `lum31`, which the section on non-constant dispersion then extends. Each equation was chosen to suit the shape of its data, and all of them are described in the [Model details][e2b] vignette. The examples are kept short, and the articles on the package website (<https://open-aims.github.io/bayesnec/articles/>) analyse real datasets in more detail, including model sets and the checks of a fit: for example, [Comparisons and exceedance probabilities][e4] fits all seven herbicides of `herbicide`, and [Grouping and factor covariates][e8] and [A complete analysis workflow][e9] analyse the bioluminescence data of `lum31`.
 
 The default behaviour in `bayesnec` is to use the `"identity"` link, because the native link functions for each family (e.g. `"logit"` for Binomial, `"log"` for Poisson) introduce non-linear transformation on formulas which are already non-linear. So please be aware that estimates of *NEC* or *ECx* might not be as expected when using link functions other than identity (see the [Model details][e2b] vignette for more information and the models available in `bayesnec`).
 
 ### Binomial data
 
-The response variable is considered to follow a binomial distribution when it is a count out of a total (such as the percentage survival of individuals, for example). Here we use simulated data that emulate the fertilisation success of the sea urchin *Stomopneustes variolaris* in the gas condensate toxicity tests of @negri2021condensate. In a 150-minute fertilisation assay, gametes were exposed to dilutions of the water-accommodated fraction of a weathered gas condensate, and the eggs that had been fertilised (i.e. had reached at least the first cleavage) were counted in each of 92 vials, each of which received 100 eggs. These data are distributed with `bayesnec` as `simulated_urchin`, which is described on the help page `?simulated_urchin`. First, we load the data, and then inspect the dataset as well as the "concentration", in this case `tah`, the measured concentration of total aromatic hydrocarbons in µg/L.
+The response variable is considered to follow a binomial distribution when it is a count out of a total (such as the percentage survival of individuals, for example). Here we use simulated data that emulate the fertilisation success of the sea urchin *Stomopneustes variolaris* in the gas condensate toxicity tests of @negri2021condensate. In a 150-minute fertilisation assay, gametes were exposed to dilutions of the water-accommodated fraction of a weathered gas condensate, and the eggs that had been fertilised (i.e. had reached at least the first cleavage) were counted in each of 92 vials, each of which received 100 eggs. These data are distributed with `bayesnec` as `urchin_fertilisation_sim`, which is described on the help page `?urchin_fertilisation_sim`. First, we load the data, and then inspect the dataset as well as the "concentration", in this case `tah`, the measured concentration of total aromatic hydrocarbons in µg/L.
 
 ```{r}
-data(simulated_urchin)
-binom_data <- simulated_urchin
+data(urchin_fertilisation_sim)
+binom_data <- urchin_fertilisation_sim
 
 str(binom_data)
 summary(binom_data$tah)
@@ -307,12 +308,12 @@ The median *NSEC* in Figure 3 is `r signif(nsec(exp_2)[["Q50"]], 2)` µg/L, with
 
 ### Poisson data
 
-Where data are a count (of, for example, individuals or cells), the response is likely to be Poisson distributed. Such data are distributed from `0` to `Inf` and are integers. Here we use the 21-day reproduction test of @manar2009, in which *Daphnia magna* were held individually, ten at each of six concentrations of the insecticide chlordane from 0 to 7 µg/L, and the survival and offspring of each daphnid were recorded daily. The `morse` package [@baudrot2021] distributes the daily records as `chlordan`, and `bayesnec` distributes them as `chlordane`, summarised to one row per daphnid: `offspring` is the total number of offspring the daphnid released, and `days_alive` the number of days it was alive (`?chlordane`). We use these data for the Poisson, negative binomial and exposure examples, starting with the total offspring.
+Where data are a count (of, for example, individuals or cells), the response is likely to be Poisson distributed. Such data are distributed from `0` to `Inf` and are integers. Here we use the 21-day reproduction test of @manar2009, in which *Daphnia magna* were held individually, ten at each of six concentrations of the insecticide chlordane from 0 to 7 µg/L, and the survival and offspring of each daphnid were recorded daily. The `morse` package [@baudrot2021] distributes the daily records as `chlordan`, and `bayesnec` distributes them as `daphnia_reproduction`, summarised to one row per daphnid: `offspring` is the total number of offspring the daphnid released, and `days_alive` the number of days it was alive (`?daphnia_reproduction`). We use these data for the Poisson, negative binomial and exposure examples, starting with the total offspring.
 
 ```{r}
-data(chlordane)
-str(chlordane)
-chlordane |>
+data(daphnia_reproduction)
+str(daphnia_reproduction)
+daphnia_reproduction |>
   dplyr::group_by(conc) |>
   dplyr::summarise(daphnids = dplyr::n(), mean = mean(offspring),
                    variance_to_mean = var(offspring) / mean(offspring))
@@ -323,7 +324,7 @@ chlordane |>
 The tested concentrations increase by factors of 4.1, 2.5, 1.6 and 2.4 from 0.18 to 7 µg/L, so we model them on a log scale, and the control is 0, so we again add an offset inside `crf`. As for the binomial data above, the offset is the concentration one step below the lowest tested concentration, here taking the step as the four-fold step above it: 0.045 µg/L, a quarter of 0.18 µg/L. Neither scale is evenly spaced, although the gaps are more nearly even on the log scale:
 
 ```{r}
-conc_daphnia <- sort(unique(chlordane$conc))
+conc_daphnia <- sort(unique(daphnia_reproduction$conc))
 round(c(linear = spacing_cv(conc_daphnia),
         `log(x + 0.045)` = spacing_cv(log(conc_daphnia + 0.045))), 2)
 ```
@@ -332,12 +333,12 @@ The mean number of offspring declines from 116 in the control to 103 at the lowe
 
 ```{r, warning = FALSE, results = "hide"}
 exp_3 <- bnec(offspring ~ crf(log(conc + 0.045), model = "ecxwb1p3"),
-              data = chlordane, seed = 333)
+              data = daphnia_reproduction, seed = 333)
 ```
 
 As for the binomial data, Figure 4 draws the concentration on the fitted scale, `log(conc + 0.045)`, with its labels in the recorded concentrations.
 
-```{r exmp1-poisson, warning = FALSE, fig.width = 5, fig.alt = "Total offspring of each daphnid against chlordane concentration on the fitted log scale, with the Poisson ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 4.** `ecxwb1p3` fitted with the Poisson family to the total offspring of each daphnid in `chlordane`. Points are the daphnids, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(conc + 0.045)`, and labelled in µg/L."}
+```{r exmp1-poisson, warning = FALSE, fig.width = 5, fig.alt = "Total offspring of each daphnid against chlordane concentration on the fitted log scale, with the Poisson ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 4.** `ecxwb1p3` fitted with the Poisson family to the total offspring of each daphnid in `daphnia_reproduction`. Points are the daphnids, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(conc + 0.045)`, and labelled in µg/L."}
 autoplot(exp_3, x_scale = "fitted")
 ```
 
@@ -356,10 +357,10 @@ Count data are often more variable than a Poisson distribution allows (a situati
 
 ```{r, warning = FALSE, results = "hide"}
 exp_3b <- bnec(offspring ~ crf(log(conc + 0.045), model = "ecxwb1p3"),
-               data = chlordane, family = "negbinomial", seed = 333)
+               data = daphnia_reproduction, family = "negbinomial", seed = 333)
 ```
 
-```{r exmp1-negbinbase, warning = FALSE, fig.width = 5, fig.alt = "Total offspring of each daphnid against chlordane concentration on the fitted log scale, with the negative binomial ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 5.** `ecxwb1p3` fitted with the negative binomial family to the total offspring in `chlordane`, the data of Figure 4. Points are the daphnids, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(conc + 0.045)`, and labelled in µg/L."}
+```{r exmp1-negbinbase, warning = FALSE, fig.width = 5, fig.alt = "Total offspring of each daphnid against chlordane concentration on the fitted log scale, with the negative binomial ecxwb1p3 curve, its credible band and the NSEC with its interval.", fig.cap = "**Figure 5.** `ecxwb1p3` fitted with the negative binomial family to the total offspring in `daphnia_reproduction`, the data of Figure 4. Points are the daphnids, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(conc + 0.045)`, and labelled in µg/L."}
 autoplot(exp_3b, x_scale = "fitted")
 ```
 
@@ -399,14 +400,14 @@ The low ratio in the control does not appear to be a consequence of its high mea
 
 ### Counts observed over an exposure
 
-A count is very often observed over an exposure that differs among replicates (e.g. offspring counted in replicates with different numbers of fecund adults, cells counted over different areas, or events counted over different lengths of time). The `rate` term is used to declare this exposure, and is available for the `poisson` and `negbinomial` families. In `chlordane`, a daphnid that died before the end of the test had fewer days in which to reproduce, so its total offspring depends on how long it survived as well as on its rate of reproduction. Its days alive (`days_alive`) can therefore be declared as the exposure. Forty-two of the 60 daphnids were alive for all 21 days, and the exposure varies substantially only at 7 µg/L, where eight daphnids died (the first after 2.5 days), and for one daphnid at each of 0.18, 0.73 and 1.82 µg/L (alive for 17.5, 9.5 and 14.5 days). The seven deaths at 2.9 µg/L were in the last three days of the test.
+A count is very often observed over an exposure that differs among replicates (e.g. offspring counted in replicates with different numbers of fecund adults, cells counted over different areas, or events counted over different lengths of time). The `rate` term is used to declare this exposure, and is available for the `poisson` and `negbinomial` families. In `daphnia_reproduction`, a daphnid that died before the end of the test had fewer days in which to reproduce, so its total offspring depends on how long it survived as well as on its rate of reproduction. Its days alive (`days_alive`) can therefore be declared as the exposure. Forty-two of the 60 daphnids were alive for all 21 days, and the exposure varies substantially only at 7 µg/L, where eight daphnids died (the first after 2.5 days), and for one daphnid at each of 0.18, 0.73 and 1.82 µg/L (alive for 17.5, 9.5 and 14.5 days). The seven deaths at 2.9 µg/L were in the last three days of the test.
 
 The raw counts are passed to `bnec` unchanged, so a daphnid alive for 21 days contributes more information to the fit than one alive for 2.5 days. This difference in information would be lost if `offspring / days_alive` were fitted as a continuous response.
 
 ```{r rate-disp-text, include = FALSE}
 # Pearson dispersion about the mean of each concentration, so no curve is
 # fitted: of the total offspring, and of the offspring given the days alive.
-raw_disp <- chlordane |>
+raw_disp <- daphnia_reproduction |>
   dplyr::group_by(conc) |>
   dplyr::mutate(e_total = mean(offspring),
                 e_rate = days_alive * sum(offspring) / sum(days_alive)) |>
@@ -421,12 +422,12 @@ We keep the negative binomial family, because the counts are still overdispersed
 ```{r, warning = FALSE, results = "hide"}
 exp_3d <- bnec(offspring | rate(days_alive) ~
                  crf(log(conc + 0.045), model = "ecxwb1p3"),
-               data = chlordane, family = "negbinomial", seed = 333)
+               data = daphnia_reproduction, family = "negbinomial", seed = 333)
 ```
 
 Because `bnec` uses an identity link, `brms` applies the denominator multiplicatively on the response scale, and not as a log offset on the linear predictor. The fitted mean is therefore the rate itself, so `top` can be interpreted directly as offspring per day alive in the control. The denominator is set to 1 on the prediction grid, so the fitted curve (and any `ecx` or `nsec` estimate derived from it) is on this scale, and `autoplot` divides the observed counts by the denominator so that they are plotted on this scale as well (Figure 6).
 
-```{r exmp1-rate, warning = FALSE, fig.width = 5, fig.alt = "Offspring per day alive of each daphnid against chlordane concentration on the fitted log scale, with the negative binomial ecxwb1p3 curve fitted with a rate term, its credible band and the NSEC with its interval.", fig.cap = "**Figure 6.** `ecxwb1p3` fitted with the negative binomial family and the exposure term `rate(days_alive)` to `chlordane`. Points are the offspring of each daphnid divided by its days alive, so that the response is offspring per day alive, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(conc + 0.045)`, and labelled in µg/L."}
+```{r exmp1-rate, warning = FALSE, fig.width = 5, fig.alt = "Offspring per day alive of each daphnid against chlordane concentration on the fitted log scale, with the negative binomial ecxwb1p3 curve fitted with a rate term, its credible band and the NSEC with its interval.", fig.cap = "**Figure 6.** `ecxwb1p3` fitted with the negative binomial family and the exposure term `rate(days_alive)` to `daphnia_reproduction`. Points are the offspring of each daphnid divided by its days alive, so that the response is offspring per day alive, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on the fitted scale, `log(conc + 0.045)`, and labelled in µg/L."}
 autoplot(exp_3d, x_scale = "fitted")
 ```
 

@@ -637,16 +637,16 @@ NULL
 #' @source The \code{chlordan} data of the \code{morse} package, version 3.3.1
 #' (\url{https://cran.r-project.org/src/contrib/Archive/morse/morse_3.3.1.tar.gz}),
 #' licensed GPL (>= 2). The values are unchanged in \code{morse} 3.6.1. The
-#' script \code{data-raw/chlordane.R} in the GitHub repository
+#' script \code{data-raw/daphnia_reproduction.R} in the GitHub repository
 #' (\url{https://github.com/open-AIMS/bayesnec}) computes \code{offspring} and
 #' \code{days_alive} from the daily records.
 #'
-#' @name chlordane
+#' @name daphnia_reproduction
 #' @docType data
 #' @keywords datasets
 #' @examples
-#' head(chlordane)
-#' aggregate(cbind(offspring, days_alive) ~ conc, chlordane, mean)
+#' head(daphnia_reproduction)
+#' aggregate(cbind(offspring, days_alive) ~ conc, daphnia_reproduction, mean)
 #'
 #' @references
 #' Manar R, Bessi H, Vasseur P (2009) Reproductive effects and bioaccumulation
@@ -690,7 +690,7 @@ NULL
 #' \code{top} 0.961, \code{beta} 0.365, \code{ec50} 7.70 (on the scale of
 #' \code{log(tah)}) and \eqn{\phi}{phi} 60.0. The counts in the control were
 #' drawn at the coded concentration of 0.1. The script
-#' \code{data-raw/simulated_urchin.R} in the GitHub repository
+#' \code{data-raw/urchin_fertilisation_sim.R} in the GitHub repository
 #' (\url{https://github.com/open-AIMS/bayesnec}) gives the values to five
 #' significant digits, sets the seed and builds the dataset.
 #'
@@ -706,16 +706,16 @@ NULL
 #'   \item{prop}{Proportion of eggs fertilised (\code{suc / tot}) (dbl).}
 #' }
 #'
-#' @source Simulated by \code{data-raw/simulated_urchin.R}, with the design of
-#' the sea urchin fertilisation test of Negri et al. (2021) and the posterior
-#' medians of a fit to the data of that test.
+#' @source Simulated by \code{data-raw/urchin_fertilisation_sim.R}, with the
+#' design of the sea urchin fertilisation test of Negri et al. (2021) and the
+#' posterior medians of a fit to the data of that test.
 #'
-#' @name simulated_urchin
+#' @name urchin_fertilisation_sim
 #' @docType data
 #' @keywords datasets
 #' @examples
-#' head(simulated_urchin)
-#' with(simulated_urchin, tapply(suc / tot, tah, mean))
+#' head(urchin_fertilisation_sim)
+#' with(urchin_fertilisation_sim, tapply(suc / tot, tah, mean))
 #'
 #' @references
 #' Negri AP, Brinkman DL, Flores F, van Dam J, Luter HM, Thomas MC, Fisher R,

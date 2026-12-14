@@ -1,12 +1,12 @@
-# Build the chlordane dataset: total offspring and days alive of each of the
-# 60 Daphnia magna of Manar et al. (2009), from the chlordan data of the morse
-# package. Documented in R/data.R. Run from the package source root.
+# Build the daphnia_reproduction dataset: total offspring and days alive of
+# each of the 60 Daphnia magna of Manar et al. (2009), from the chlordan data of
+# the morse package. Documented in R/data.R. Run from the package source root.
 #
 # The values are taken from morse 3.3.1, the last release licensed GPL (>= 2).
 # They are unchanged in 3.6.1, which is MIT. Do not take them from morseDR,
 # which is GPL (>= 3) and so cannot be distributed with a GPL-2 package.
 
-tarball <- "ignore/chlordane/morse_3.3.1.tar.gz"
+tarball <- "ignore/morse/morse_3.3.1.tar.gz"
 if (!file.exists(tarball)) {
   dir.create(dirname(tarball), recursive = TRUE, showWarnings = FALSE)
   utils::download.file(paste0("https://cran.r-project.org/src/contrib/",
@@ -48,24 +48,28 @@ per_daphnid <- function(r) {
                        2 * diff(r$time))
   )
 }
-chlordane <- do.call(rbind, lapply(split(chlordan, chlordan$replicate),
-                                   per_daphnid))
-chlordane <- chlordane[order(chlordane$conc, chlordane$replicate), ]
-rownames(chlordane) <- NULL
+daphnia_reproduction <- do.call(rbind, lapply(split(chlordan,
+                                                    chlordan$replicate),
+                                              per_daphnid))
+daphnia_reproduction <- daphnia_reproduction[
+  order(daphnia_reproduction$conc, daphnia_reproduction$replicate), ]
+rownames(daphnia_reproduction) <- NULL
 
 stopifnot(
-  nrow(chlordane) == 60,
-  identical(sort(unique(chlordane$conc)), c(0, 0.18, 0.73, 1.82, 2.9, 7)),
-  all(table(chlordane$conc) == 10),
-  is.double(chlordane$conc),
-  min(chlordane$days_alive) == 2.5,
-  max(chlordane$days_alive) == 21,
-  sum(chlordane$days_alive == 21) == 42
+  nrow(daphnia_reproduction) == 60,
+  identical(sort(unique(daphnia_reproduction$conc)),
+            c(0, 0.18, 0.73, 1.82, 2.9, 7)),
+  all(table(daphnia_reproduction$conc) == 10),
+  is.double(daphnia_reproduction$conc),
+  min(daphnia_reproduction$days_alive) == 2.5,
+  max(daphnia_reproduction$days_alive) == 21,
+  sum(daphnia_reproduction$days_alive == 21) == 42
 )
 
-print(aggregate(cbind(offspring, days_alive) ~ conc, chlordane,
+print(aggregate(cbind(offspring, days_alive) ~ conc, daphnia_reproduction,
                 function(z) round(mean(z), 1)))
 
-save(chlordane, file = "data/chlordane.rda", version = 3)
-tools::resaveRdaFiles("data/chlordane.rda", compress = "auto", version = 3)
-print(tools::checkRdaFiles("data/chlordane.rda"))
+path <- "data/daphnia_reproduction.rda"
+save(daphnia_reproduction, file = path, version = 3)
+tools::resaveRdaFiles(path, compress = "auto", version = 3)
+print(tools::checkRdaFiles(path))
