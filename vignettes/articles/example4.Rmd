@@ -283,77 +283,38 @@ than how it falls.
 
 ## Comparing toxicity estimates across herbicides
 
-`compare_posterior` takes a `bnec_group()` fit directly and compares its levels.
-Here we compare the N(S)EC across the herbicides. The posterior draws for each herbicide are returned in `posterior_list` with
-their censoring records, which we summarise first.
+Called on a `bnec_group()` fit, `nec()` returns the model-averaged N(S)EC of
+each herbicide, one row for each level. The `bound_` columns mark any quantile
+that is beyond the prediction range, for which `nec()` returns the end of the
+range instead of a value.
 
 
 ``` r
-cmp_herb <- compare_posterior(fits_herb, comparison = "n(s)ec")
-# The record identifies sampled threshold draws that also lie beyond the range.
-ranked_estimate <- function(d) {
-  value <- as.numeric(d)
-  cens <- attr(d, "censored")
-  if (!is.null(cens)) {
-    value[cens$above] <- Inf
-    value[cens$below] <- -Inf
-  }
-  value
-}
-estimate_quantiles <- function(d, probs, digits = 3) {
-  value <- ranked_estimate(d)
-  cens <- attr(d, "censored")
-  q <- quantile(value, probs, type = if (any(is.infinite(value))) 1 else 7)
-  label <- as.character(signif(q, digits))
-  if (any(is.infinite(q))) {
-    stopifnot(!is.null(cens))
-    label[is.infinite(q) & q > 0] <- paste0("≥", signif(cens$upper, digits))
-    label[is.infinite(q) & q < 0] <- paste0("≤", signif(cens$lower, digits))
-    q[is.infinite(q) & q > 0] <- cens$upper
-    q[is.infinite(q) & q < 0] <- cens$lower
-  }
-  list(value = unname(q), label = label,
-       n_above = if (is.null(cens)) 0 else sum(cens$above),
-       n_below = if (is.null(cens)) 0 else sum(cens$below))
-}
-herb_q <- lapply(cmp_herb$posterior_list, estimate_quantiles,
-                 probs = c(0.5, 0.025, 0.975))
-herb_sum <- data.frame(
-  model = names(herb_q),
-  median = vapply(herb_q, function(q) q$value[1], numeric(1)),
-  lower = vapply(herb_q, function(q) q$value[2], numeric(1)),
-  upper = vapply(herb_q, function(q) q$value[3], numeric(1)),
-  median_text = vapply(herb_q, function(q) q$label[1], character(1)),
-  lower_text = vapply(herb_q, function(q) q$label[2], character(1)),
-  upper_text = vapply(herb_q, function(q) q$label[3], character(1)),
-  n_below = vapply(herb_q, `[[`, numeric(1), "n_below"),
-  n_above = vapply(herb_q, `[[`, numeric(1), "n_above")
-) |>
-  arrange(median)
-herb_sum[, c("model", "median_text", "lower_text", "upper_text",
-             "n_below", "n_above")]
-#>                   model median_text lower_text upper_text n_below n_above
-#> irgarol         irgarol       0.133      0.106      0.177       0       0
-#> diuron           diuron       0.151      0.109      0.194       0       0
-#> ametryn         ametryn       0.189       0.12      0.638       0       0
-#> hexazinone   hexazinone       0.624      0.238       1.62       0       0
-#> atrazine       atrazine        1.18      0.328       2.43       0       0
-#> simazine       simazine        4.19      0.923       11.2       0       0
-#> tebuthiuron tebuthiuron        10.6       4.22       13.6       0       0
+herb_nsec <- nec(fits_herb)
+herb_nsec
+#>         level        Q50      Q2.5      Q97.5 bound_Q50 bound_Q2.5 bound_Q97.5
+#> 1     ametryn  0.1886230 0.1199949  0.6381544                                 
+#> 2    atrazine  1.1813014 0.3281923  2.4329802                                 
+#> 3      diuron  0.1509151 0.1092258  0.1937932                                 
+#> 4  hexazinone  0.6235271 0.2377542  1.6199667                                 
+#> 5     irgarol  0.1333666 0.1064023  0.1765296                                 
+#> 6    simazine  4.1855665 0.9228895 11.2318087                                 
+#> 7 tebuthiuron 10.5669971 4.2152348 13.5791717
 ```
 
 
 
-The N(S)EC estimates span a factor of about 79, from irgarol at 0.133 µg/L (0.106–0.177) and diuron at 0.151 (0.109–0.194), through ametryn at 0.189, hexazinone at 0.624 and atrazine at 1.18, to simazine at 4.19 and tebuthiuron at 10.6 (4.22–13.6). The densities in Figure 4 use finite draws only. Across the seven
-herbicides, 0 draws lie below and
-0 lie above their prediction ranges.
+The N(S)EC estimates span a factor of about 79, from irgarol at 0.133 µg/L (0.106–0.177) and diuron at 0.151 (0.109–0.194), through ametryn at 0.189, hexazinone at 0.624 and atrazine at 1.18, to simazine at 4.19 and tebuthiuron at 10.6 (4.22–13.6).
+
+`compare_posterior` takes a `bnec_group()` fit directly and compares its levels.
+It returns the posterior draws of each herbicide in `posterior_data`, where a
+draw beyond the prediction range is `Inf` above it and `-Inf` below it. We plot
+the finite draws as densities in Figure 4.
 
 
 ``` r
-herb_post <- bind_rows(lapply(cmp_herb$posterior_list, function(d) {
-  data.frame(value = ranked_estimate(d))
-}), .id = "model") |>
-  filter(is.finite(value) & value > 0)
+cmp_herb <- compare_posterior(fits_herb, comparison = "n(s)ec")
+herb_post <- filter(cmp_herb$posterior_data, is.finite(value))
 ggplot(data = herb_post, mapping = aes(x = value)) +
   geom_density(mapping = aes(group = model, colour = model, fill = model),
                alpha = 0.3) +
@@ -367,6 +328,12 @@ ggplot(data = herb_post, mapping = aes(x = value)) +
 <img src="vignette-fig-exmp4-cmp-herbicides-1.png" alt="Overlaid posterior densities of the N(S)EC of the seven herbicides on a log concentration axis." width="95%" />
 <p class="caption">**Figure 4.** Posterior densities of the N(S)EC of each herbicide, from `compare_posterior()`, on a log axis. Draws beyond the prediction range of a herbicide are omitted.</p>
 </div>
+
+
+
+Across the seven herbicides, 0 draws lie
+below and 0 lie above their prediction
+ranges.
 
 
 
@@ -713,26 +680,10 @@ panel for each endpoint and estimate.
 
 
 ``` r
-coral_counts <- bind_rows(lapply(cmp_coral, function(cmps) {
-  bind_rows(lapply(cmps, function(cmp) {
-    data.frame(n_below = sum(vapply(cmp$posterior_list, function(d) {
-      cens <- attr(d, "censored")
-      if (is.null(cens)) 0 else sum(cens$below)
-    }, numeric(1))),
-    n_above = sum(vapply(cmp$posterior_list, function(d) {
-      cens <- attr(d, "censored")
-      if (is.null(cens)) 0 else sum(cens$above)
-    }, numeric(1))))
-  }), .id = "estimate")
-}), .id = "endpoint")
 coral_post <- bind_rows(lapply(cmp_coral, function(cmps) {
-  bind_rows(lapply(cmps, function(cmp) {
-    bind_rows(lapply(cmp$posterior_list, function(d) {
-      data.frame(value = ranked_estimate(d))
-    }), .id = "model")
-  }), .id = "estimate")
+  bind_rows(lapply(cmps, `[[`, "posterior_data"), .id = "estimate")
 }), .id = "endpoint") |>
-  filter(is.finite(value) & value > 0)
+  filter(is.finite(value))
 coral_post$estimate <- factor(coral_post$estimate,
                               levels = c("EC50", "EC10", "N(S)EC"))
 ggplot(data = coral_post, mapping = aes(x = value)) +
@@ -750,6 +701,8 @@ ggplot(data = coral_post, mapping = aes(x = value)) +
 <img src="vignette-fig-exmp4-cmp-scenarios-1.png" alt="Six panels of posterior densities, the EC50, EC10 and N(S)EC of colour and of yield, each with one density for each of three climate scenarios on a log concentration axis." width="95%" />
 <p class="caption">**Figure 6.** Posterior densities of the EC50, EC10 and N(S)EC (columns) of colour and yield (rows) under each climate scenario, from `compare_posterior()`, on a log axis with the control at 0.1 µg/L. Draws beyond the prediction range are omitted.</p>
 </div>
+
+
 
 The six panels of Figure 6 omit draws beyond the prediction range:
 colour EC50: 0 below and 1 above; colour EC10: 0 below and 0 above; colour N(S)EC: 0 below and 0 above; yield EC50: 0 below and 0 above; yield EC10: 0 below and 0 above; yield N(S)EC: 0 below and 0 above.
