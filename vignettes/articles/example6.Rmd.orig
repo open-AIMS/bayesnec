@@ -1,5 +1,5 @@
 ---
-title: "Hurdle and zero-inflated concentration-response models"
+title: "Hurdle and zero-inflated concentration–response models"
 bibliography: ../bayesnec.bib
 ---
 
@@ -1085,7 +1085,7 @@ subsections below describe how to recognise each case.
 ## Zeros from rounding
 
 `bayesnec` ships the `herbicide` dataset [@jones2003], which contains 23 zero
-values in `fvfm` (maximum quantum yield). These zeros appear to make the data
+values in `fvfm` (effective quantum yield). These zeros appear to make the data
 candidates for zero-inflation. However, they are not, and fitting
 `zero_inflated_beta` to them would be misleading.
 
@@ -1114,8 +1114,9 @@ not mark a distinct event, but a measurement that was rounded down.
 Second, the zeros appear only where the curve falls below the rounding floor
 (0.005). Diuron has no zeros, and its means decline smoothly and level off above
 the floor (0.043 at the highest concentration, 30), whereas zeros appear only
-for the more potent compounds (ametryn, hexazinone and irgarol), whose curves go
-lower. Diuron was tested with the organisms and the instrument used for the
+for ametryn and irgarol, whose yield falls lowest within the concentrations
+tested, and once for hexazinone at 100 µg/L, a concentration at which diuron
+was not tested. Diuron was tested with the organisms and the instrument used for the
 other herbicides, and yet its data contain no zeros.
 
 ```{r herbicide-diuron}

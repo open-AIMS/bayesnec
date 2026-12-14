@@ -1524,22 +1524,26 @@ Version 3 corrects a defect of v2 in `manec_example`, the model set used in the 
 
 <div class="cell-output-display">
 
-| Dataset         | v2            | v3            |
-|:----------------|:--------------|:--------------|
-| `alga`          | —             | 310 x 9       |
-| `coral_colour`  | —             | 171 x 8       |
-| `coral_pam`     | —             | 414 x 5       |
-| `herbicide`     | 580 x 3       | 580 x 3       |
-| `lum31`         | —             | 2904 x 10     |
-| `manec_example` | bayesmanecfit | bayesmanecfit |
-| `nassarius`     | —             | 1208 x 6      |
-| `nec_data`      | 100 x 2       | 100 x 2       |
+| Dataset                    | v2            | v3            |
+|:---------------------------|:--------------|:--------------|
+| `alga`                     | —             | 310 x 9       |
+| `coral_colour`             | —             | 171 x 8       |
+| `coral_pam`                | —             | 414 x 5       |
+| `daphnia_reproduction`     | —             | 60 x 4        |
+| `herbicide`                | 580 x 3       | 580 x 3       |
+| `lum31`                    | —             | 2904 x 10     |
+| `manec_example`            | bayesmanecfit | bayesmanecfit |
+| `nassarius`                | —             | 1208 x 6      |
+| `nec_data`                 | 100 x 2       | 100 x 2       |
+| `urchin_fertilisation_sim` | —             | 92 x 6        |
 
 </div>
 
 </div>
 
-Version 3 adds `alga`, `coral_colour`, `coral_pam`, `lum31` and `nassarius`, each analysed in an article: `coral_colour` and `coral_pam` in [Comparisons and exceedance probabilities](example4.html#diuron-under-climate-scenarios), `nassarius` in [Hurdle and zero-inflated concentration–response models](example6.html#the-nassarius-data), `alga` in [Modelling growth data and other potentially negative response values](example7.html#worked-case-studies), and `lum31` in [Grouping and factor covariates](example8.html#the-bioluminescence-data) and [A complete analysis workflow](example9.html#the-case-study). The lettuce data of `fit_lettuce` are installed with v3 as the file `extdata/hormesis_lettuce_1993.csv`, not as a dataset, and are analysed in [Hormesis and the no-significant-effect concentration](example10.html#lettuce-shoot-biomass). `manec_example` was refitted for v3, with 2,400 draws per equation in place of 100.
+Version 3 adds `alga`, `coral_colour`, `coral_pam`, `daphnia_reproduction`, `lum31`, `nassarius` and `urchin_fertilisation_sim`. `coral_colour` and `coral_pam` are analysed in [Comparisons and exceedance probabilities](example4.html#diuron-under-climate-scenarios), `nassarius` in [Hurdle and zero-inflated concentration–response models](example6.html#the-nassarius-data), `alga` in [Modelling growth data and other potentially negative response values](example7.html#worked-case-studies), and `lum31` in [Grouping and factor covariates](example8.html#the-bioluminescence-data) and [A complete analysis workflow](example9.html#the-case-study). `urchin_fertilisation_sim` contains counts of fertilised sea urchin eggs simulated on the design of the fertilisation test of Negri et al. (2021), with the posterior medians of a fit to the data of that test. `daphnia_reproduction` contains the total offspring and days alive of each *Daphnia magna* in the chlordane reproduction test of Manar et al. (2009), summarised from the daily records that the morse package distributes. The lettuce data of `fit_lettuce` are installed with v3 as the file `extdata/hormesis_lettuce_1993.csv`, not as a dataset. `manec_example` was refitted for v3, with 2,400 draws per equation in place of 100.
+
+[Single model usage](example1.html#examples) fits `urchin_fertilisation_sim` in its [binomial and beta-binomial examples](example1.html#binomial-data), the tebuthiuron series of `herbicide` in its Beta example, `daphnia_reproduction` in its [Poisson, negative binomial and exposure examples](example1.html#poisson-data), one zinc plate of `lum31` in its [Gamma example](example1.html#measure-data) and its section on [non-constant dispersion](example1.html#non-constant-dispersion), and the *Cladocopium proliferum* growth rates under contaminant B of `alga` in its [Gaussian example](example1.html#gaussian-data). [Hormesis and the no-significant-effect concentration](example10.html#case-study-data) fits the lettuce data and the *Cladocopium goreaui* growth rates of Negri et al. (2021), which are not distributed with the package.
 
 ``` r
 data(package = "bayesnec")$results[, "Item"]

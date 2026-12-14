@@ -480,7 +480,9 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     upd_call <- as.call(c(quote(update), quote(fit_i),
                           list(formula. = NULL, newdata = quote(newdata),
                                recompile = quote(recompile)), dot_args))
-    object[[i]]$fit <- try(eval(upd_call), silent = FALSE)
+    object[[i]]$fit <- try(
+      with_fixed_notation(eval(upd_call, environment())), silent = FALSE
+    )
     if (inherits(object[[i]]$fit, "try-error")) {
       class(object[[i]]) <- "somethingwentwrong"
     } else {

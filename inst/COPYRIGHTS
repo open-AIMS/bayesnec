@@ -1,0 +1,19 @@
+bayesnec is licensed under the GNU General Public License, version 2. The
+datasets listed below remain under their own licences, which allow
+redistribution with attribution. Their help pages give the source and the
+changes made to the data.
+
+lum31 (data/lum31.rda)
+  Source: Australian Institute of Marine Science (2025) A bioluminescent
+    bacterial toxicity assay for tropical marine environments. AIMS data
+    record, https://apps.aims.gov.au/metadata/view/6aae0b3b-fe15-47cc-9a11-9fb669479f61
+  Licence: Creative Commons Attribution 3.0 Australia (CC BY 3.0 AU),
+    https://creativecommons.org/licenses/by/3.0/au/
+
+coral_pam (data/coral_pam.rda)
+  Source: Flores F, Uthicke S, Patel F, Negri A, Marques J, Sarit K (2020)
+    Combined effects of climate change and the herbicide diuron on the coral
+    Acropora millepora (NESP 2.1.6 and NESP TWQ 5.2, AIMS). eAtlas, Dataset,
+    https://doi.org/10.25909/mnt4-g127
+  Licence: Creative Commons Attribution 3.0 Australia (CC BY 3.0 AU),
+    https://creativecommons.org/licenses/by/3.0/au/

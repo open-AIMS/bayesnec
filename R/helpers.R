@@ -3441,3 +3441,20 @@ plot_ecx <- function(object, family, dots = list(), xform = identity) {
   x_scale <- if (identical(xform, identity)) "fitted" else "recorded"
   do.call(ecx, c(list(object), dots, list(xform = xform, x_scale = x_scale)))
 }
+
+#' Evaluate an expression with numbers deparsed in fixed notation
+#'
+#' brms writes a non-linear formula into Stan code with spaces around every
+#' operator, so a constant that R deparses as 7.5e-05 becomes 7.5e - 05, which
+#' Stan cannot parse. Wrap every call that makes brms write Stan code.
+#'
+#' @param expr The expression to evaluate.
+#'
+#' @return The value of \code{expr}.
+#'
+#' @noRd
+with_fixed_notation <- function(expr) {
+  op <- options(scipen = 999)
+  on.exit(options(op), add = TRUE)
+  expr
+}

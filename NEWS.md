@@ -522,7 +522,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   pair, and requires pseudo-BMA weights where both components are model
   sets; `best_crossed()` names the pair with the highest. See `?bnec_hurdle`
   and the article
-  [Hurdle and zero-inflated concentration-response models](https://open-aims.github.io/bayesnec/articles/example6.html)
+  [Hurdle and zero-inflated concentration–response models](https://open-aims.github.io/bayesnec/articles/example6.html)
   (#188, #249, #412, #415, #547).
 
 - `bnec_hurdle()` fits count survivors, with a `poisson` or `negbinomial`
@@ -791,6 +791,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 ## Bug fixes
 
+- A constant that R prints in scientific notation in an inline transformation
+  of the predictor, such as `crf(log(x + 0.000075), ...)`, now reaches Stan
+  intact. brms wrote it with spaces around the minus sign (`7.5e - 05`), and
+  in 2.1.3.1 the model failed to compile.
+
 - On the identity link, `nechormepwr` and `nechorme4pwr` are excluded for
   `bernoulli`, `binomial`, `beta_binomial` and `Beta` responses. 2.1.3.1
   attempted them although its `example2b` vignette says they are unsuitable
@@ -921,6 +926,22 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - New datasets: `alga`, `coral_colour`, `coral_pam`, `lum31` and `nassarius`
   (#6, #33, #173, #181, #301).
 
+- Further new datasets: `daphnia_reproduction`, the offspring and days alive
+  of each *Daphnia magna* in the chlordane reproduction test of Manar et al.
+  (2009), from the morse package; and `urchin_fertilisation_sim`, counts of
+  fertilised sea urchin eggs simulated on the design of the fertilisation
+  test of Negri et al. (2021), from a beta-binomial fit to the data of that
+  test.
+
+- `inst/COPYRIGHTS`, named in the `Copyright` field of `DESCRIPTION`, records
+  that `lum31` and `coral_pam` remain under the Creative Commons Attribution
+  3.0 Australia licence of their source records.
+
+- `?herbicide` is corrected from Jones and Kerswell (2003): `fvfm` is the
+  effective quantum yield of the symbionts of *Seriatopora hystrix* after a
+  10-hour exposure, not the maximum quantum yield, and the control is stored
+  as a concentration of 0.1 µg/L.
+
 - `example1`, `example2`, `example2b` and `example3` remain vignettes and are
   installed with the package. The other worked examples, including `example4`
   and `example5`, which were vignettes in 2.1.3.1, are now articles on the
@@ -928,7 +949,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `vignette("example4")` and `vignette("example5")` no longer find them.
 
 - New articles:
-  [Hurdle and zero-inflated concentration-response models](https://open-aims.github.io/bayesnec/articles/example6.html)
+  [Hurdle and zero-inflated concentration–response models](https://open-aims.github.io/bayesnec/articles/example6.html)
   fits `nassarius` with `bnec_hurdle()` and the two-block families (#175).
   [Modelling growth data and other potentially negative response values](https://open-aims.github.io/bayesnec/articles/example7.html)
   compares approaches on simulated growth data and then fits `alga` (#193).
@@ -961,8 +982,16 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   models with group-level terms. `vignette("example1")` gains sections on the
   scale of the predictor, counts observed over an exposure, preparing the
   response, censoring and non-constant dispersion (#173, #181, #191, #193,
-  #194). `vignette("example2")` demonstrates `screen_models()` and fitting a
-  model set in parallel (#184, #248).
+  #194). Its examples of each family and of non-constant dispersion are
+  fitted to datasets documented in the package, in place of unattributed data
+  and data simulated in the vignette: `urchin_fertilisation_sim`, the
+  tebuthiuron series of `herbicide`, `daphnia_reproduction`, which is fitted
+  with the Poisson family, then the negative binomial family, then with the
+  days each daphnid was alive as the exposure, one `lum31` plate, and the
+  growth rates of *Cladocopium proliferum* under contaminant B in `alga`,
+  which are fitted with the Gaussian family. `vignette("example2")`
+  demonstrates `screen_models()` and fitting a model set in parallel (#184,
+  #248).
 
 - `vignette("example2b")` and `?models` state that `NEC.3()` and `NEC.4()` in
   the drc package correspond to `nec3param` and `nec4param`, and that
