@@ -204,6 +204,7 @@ herb_candidates <- lapply(fits_herb$fits, held)
 ```
 
 ```{r screen-herbicides, message = TRUE}
+set.seed(228)
 fits_herb <- screen_models(fits_herb, group_action = "per_level")
 ```
 
@@ -831,6 +832,7 @@ fits_yield <- bnec_group(
 ```
 
 ```{r screen-coral, message = TRUE}
+set.seed(228)
 fits_colour <- screen_models(fits_colour, group_action = "per_level")
 fits_yield <- screen_models(fits_yield, group_action = "per_level")
 ```
@@ -1180,9 +1182,12 @@ colour response declines under at least one scenario.
 The fits shown were made when this article was precompiled, so the estimates
 are those of the package version it ships with. No call names `iter`, `warmup`
 or `control`, so the defaults of `bnec()` apply (four chains of 10000 iterations
-with 8000 warmup), under `seed = 228`. `compare_posterior` pairs the draws under
-its own `seed` argument, so its results do not depend on the session's random
-number stream.
+with 8000 warmup), under `seed = 228`. Where `screen_models()` removes an
+equation, it recomputes the model weights by a Bayesian bootstrap, which draws
+from the session's random number stream, so `set.seed(228)` is called before
+each `screen_models()` call. `compare_posterior` pairs the draws under its own
+`seed` argument, so its results do not depend on the session's random number
+stream.
 
 ```{r session}
 packageVersion("bayesnec")
