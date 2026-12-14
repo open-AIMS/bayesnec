@@ -349,7 +349,8 @@ zinc_formula <- rlu_cens | cens(censoring) ~
   crf(log(conc), model = "all") + ogl(conc_group) + disp("power")
 prior_default <- get_priors(zinc_formula, data = zn, family = gfam,
                             prior_type = "uninformative")
-names(prior_default)
+valid <- names(prior_default)
+valid
 ```
 
 We fit these `r length(prior_default)` equations first under the default
@@ -479,9 +480,10 @@ most 0.125% of the retained draws (10 of 8,000). The Rhat and ESS cutoffs follow
 the recommendations of @Vehtari2021, whereas the divergence allowance is a `bayesnec`
 convention (Stan regards any divergence as evidence that some part of the
 posterior was not explored). A screen result is specific to the data, priors,
-sampler settings and seed. The table gives the curve parameters of each valid
-equation, its maximum Rhat, minimum ESS and number of divergent transitions
-under the default priors, and whether it failed the screen.
+sampler settings and seed. `check_sampling()` gives, for each fitted equation
+under the default priors, its maximum Rhat, its minimum ESS (also as a ratio to
+the number of draws), its number of divergent transitions (also as a proportion
+of the retained draws), and whether it failed the screen.
 
 ```{r zinc-sampling}
 round_cols <- function(x, digits = 3) {
@@ -490,22 +492,12 @@ round_cols <- function(x, digits = 3) {
   x
 }
 sampling_default <- check_sampling(fit_default)
-valid <- names(prior_default)
-curve_parameters <- lapply(valid, function(m) names(show_params(m)[[1]]$pforms))
-first_run <- sampling_default[match(valid, sampling_default$model), ]
-data.frame(
-  model = valid,
-  parameters = vapply(curve_parameters, paste, character(1), collapse = ", "),
-  max_rhat = round(first_run$max_rhat, 3),
-  min_ess = round(first_run$min_ess),
-  n_divergent = first_run$n_divergent,
-  failed = first_run$failed,
-  row.names = NULL
-)
+round_cols(sampling_default)
 ```
 
 ```{r zinc-sampling-counts, include = FALSE}
 passed <- function(tab) tab$model[!tab$failed]
+curve_parameters <- lapply(valid, function(m) names(show_params(m)[[1]]$pforms))
 bot_models <- valid[vapply(curve_parameters, function(p) "bot" %in% p,
                            logical(1))]
 n_divergence_fail <- function(tab) sum(tab$failed & tab$divergent_ratio > 0.00125)
@@ -531,10 +523,11 @@ retained_text <- function(screened, tab) {
 }
 ```
 
-A row of `NA` marks an attempted equation with no draws, which is distinct from
-a fitted equation that missed a cutoff. Under the default priors
-`r first_pass_text``r first_fail_text`. Of the `r length(bot_models)` equations
-with a `bot` parameter, `r sum(bot_models %in% passed(sampling_default))` passed,
+An attempted equation with no draws has no row in this table (`failed_models()`
+lists it), which distinguishes it from a fitted equation that missed a cutoff.
+Under the default priors `r first_pass_text``r first_fail_text`. Of the
+`r length(bot_models)` equations with a `bot` parameter
+(`r name_list(bot_models)`), `r sum(bot_models %in% passed(sampling_default))` passed,
 against
 `r sum(setdiff(valid, bot_models) %in% passed(sampling_default))` of the
 `r length(valid) - length(bot_models)` equations without one. The diagnostics do
@@ -810,13 +803,19 @@ regularising priors.`r rescue_text`
 
 ## Sampler diagnostics under both prior sets
 
-The table compares the first run under each prior set, before any refit. Each
-entry gives the maximum Rhat, the minimum ESS and the number of divergent
-transitions, followed by the screen result, and "did not fit" marks an attempted
-equation with no draws.
+`check_sampling()` gives the diagnostics of the first run under the regularising
+priors, before any refit.
 
 ```{r zinc-sampling-compare}
 sampling_regular <- check_sampling(fit_regular)
+```
+
+The table sets these diagnostics beside those of the first run under the default
+priors (step 3). Each entry gives the maximum Rhat, the minimum ESS and the
+number of divergent transitions, followed by the screen result, and "did not
+fit" marks an attempted equation with no draws.
+
+```{r zinc-sampling-compare-table, echo = FALSE}
 diagnostic_label <- function(tab, model) {
   i <- match(model, tab$model)
   if (is.na(i)) return("did not fit")
@@ -1282,6 +1281,9 @@ inference:
 
 ```{r checkfit-model-set}
 cf_power_set <- check_fit(screened_final)
+```
+
+```{r checkfit-model-set-table, echo = FALSE}
 scale_summary <- do.call(rbind, lapply(
   split(as.data.frame(cf_power_set), cf_power_set$model),
   function(d) {
@@ -1293,10 +1295,10 @@ rownames(scale_summary) <- NULL
 round_cols(scale_summary)
 ```
 
-The table gives, for each retained equation, its weight (`wi`), the ratio of
-observed to simulated standard deviation at the control (`ctrl_ratio`) and the
-number of concentrations flagged for spread (`n_flag`). The control ratio is
-`r range_text(scale_summary$ctrl_ratio)` across the
+The table summarises `cf_power_set` for each retained equation: its weight
+(`wi`), the ratio of observed to simulated standard deviation at the control
+(`ctrl_ratio`) and the number of concentrations flagged for spread (`n_flag`).
+The control ratio is `r range_text(scale_summary$ctrl_ratio)` across the
 `r nrow(scale_summary)` equations, and `r set_tolerance_text(scale_summary)`.
 `r multi_flag_text(scale_summary)`
 
