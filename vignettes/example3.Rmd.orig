@@ -344,22 +344,31 @@ The standard deviation is set so that the central 95% interval of the untruncate
 
 The width is therefore given by the rule, not chosen, and it adapts to the design. Expressed as a multiple of `sd(log(x))`, it was between `0.73` and `1.18` across the five designs, `0.92` to `1.03` on the four `nassarius` series, and `1.75` on `nec_data` (whose predictor is continuous and densely sampled). Because it is set by the extreme concentrations, it also depends on how a control is recorded (see [The default priors](#the-default-priors)).
 
-The two `nec` entries `bnec()` builds for **nec4param** on `nec_data` are plotted in Figure 4 on the log scale, together with the tested concentrations, to show the location, the coverage rule and the truncation.
+`get_priors()` returns the `nec` entry that `bnec()` builds for **nec4param** on `nec_data` under each prior set, with the bounds that truncate it to the tested range:
 
-```{r exmp3-nec-prior, fig.width = 7, fig.asp = 0.55, out.width = "80%", fig.alt = "Untruncated nec priors for nec4param on nec_data under each prior set, as densities on the log scale, with ticks at the tested concentrations and the regions outside the tested range shaded.", fig.cap = "**Figure 4.** Untruncated `nec` priors for `nec4param` on `nec_data` under the `\"uninformative\"` set (solid line) and the `\"regularizing\"` set (dashed line), as densities on the log scale. Ticks mark the tested concentrations, and the shaded regions are outside the tested range."}
-library(ggplot2)
-# Read the meanlog and sdlog of the nec entry from the lognormal() string.
+```{r nec-prior-entries}
 nec_entry <- function(prior_type) {
   p <- get_priors(y ~ crf(x, model = "nec4param"), data = nec_data,
                   family = Beta(link = "identity"), prior_type = prior_type)
-  pars <- as.numeric(regmatches(p$prior[p$nlpar == "nec"],
-                                gregexpr("-?[0-9.]+", p$prior[p$nlpar == "nec"]))[[1]])
+  p[p$nlpar == "nec", ]
+}
+nec_entry("uninformative")
+nec_entry("regularizing")
+```
+
+Figure 4 plots both entries on the log scale, together with the tested concentrations, to show the location, the coverage rule and the truncation.
+
+```{r exmp3-nec-prior, echo = FALSE, fig.width = 7, fig.asp = 0.55, out.width = "80%", fig.alt = "Untruncated nec priors for nec4param on nec_data under each prior set, as densities on the log scale, with ticks at the tested concentrations and the regions outside the tested range shaded.", fig.cap = "**Figure 4.** Untruncated `nec` priors for `nec4param` on `nec_data` under the `\"uninformative\"` set (solid line) and the `\"regularizing\"` set (dashed line), as densities on the log scale. Ticks mark the tested concentrations, and the shaded regions are outside the tested range."}
+library(ggplot2)
+# Read the meanlog and sdlog of each entry from its lognormal() string.
+nec_pars <- function(prior_type) {
+  p <- nec_entry(prior_type)$prior
+  pars <- as.numeric(regmatches(p, gregexpr("-?[0-9.]+", p))[[1]])
   data.frame(prior_type = prior_type, meanlog = pars[1], sdlog = pars[2])
 }
-nec_entries <- rbind(nec_entry("uninformative"), nec_entry("regularizing"))
+nec_entries <- rbind(nec_pars("uninformative"), nec_pars("regularizing"))
 nec_entries$prior_type <- factor(nec_entries$prior_type,
                                  levels = c("uninformative", "regularizing"))
-nec_entries
 tested <- range(nec_data$x)
 grid <- exp(seq(log(tested[1]) - 2, log(tested[2]) + 2, length.out = 400))
 nec_density <- do.call(rbind, lapply(seq_len(nrow(nec_entries)), function(i) {
@@ -434,6 +443,7 @@ The `"regularizing"` entries are `Gamma` priors with their maximum density, $(s 
 Figure 5 shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
 
 ```{r exmp3-count-anchors, fig.width = 7, fig.asp = 0.65, out.width = "80%", fig.alt = "Simulated counts against concentration, with horizontal lines at the true top and bot, at the smallest observation and the 95th percentile, and short segments at the mean response at each end of the series.", fig.cap = "**Figure 5.** Counts simulated from `nec4param` with a true **top** of 40 and **bot** of 5 (black lines). The blue segments mark the mean response at the lowest and highest concentrations, and the red dotted lines the two extremes of the pooled response (the smallest observation and the 95th percentile). Points are jittered horizontally."}
+library(ggplot2)
 end_means <- data.frame(x = range(count_data$x),
                         y = c(mean(count_data$y[count_data$x == min(count_data$x)]),
                               mean(count_data$y[count_data$x == max(count_data$x)])))
