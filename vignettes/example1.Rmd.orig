@@ -262,9 +262,12 @@ binom_w <- split(binom_cmp$width, binom_cmp$fit)
 binom_ratio <- setNames(binom_w$beta_binomial / binom_w$binomial,
                         binom_cmp$estimate[binom_cmp$fit == "binomial"])
 binom_nsec <- binom_cmp$median[binom_cmp$estimate == "nsec"]
+binom_m <- split(binom_cmp$median, binom_cmp$fit)
+binom_med <- setNames(binom_m$beta_binomial / binom_m$binomial,
+                      binom_cmp$estimate[binom_cmp$fit == "binomial"])
 ```
 
-Under the beta-binomial family, the credible interval of the *NSEC* is `r sprintf("%.1f", binom_ratio[["nsec"]])` times as wide as under the binomial family, and those of the EC10 and EC50 are `r sprintf("%.1f", binom_ratio[["ec10"]])` and `r sprintf("%.1f", binom_ratio[["ec50"]])` times as wide. The median *NSEC* is `r binom_nsec[1]` µg/L from the binomial fit and `r binom_nsec[2]` µg/L from the beta-binomial fit. The binomial fit therefore understated the uncertainty in each of these estimates. See the [Model details][e2b] vignette for the definitions of the *NEC*, *NSEC* and ECx, and the [Comparisons and exceedance probabilities][e4] article for comparing such estimates.
+Allowing for the overdispersion changes the *NSEC* much more than the EC10 and EC50. Under the beta-binomial family, the median *NSEC* is `r sprintf("%.2f", binom_med[["nsec"]])` times its value under the binomial family (`r binom_nsec[2]` against `r binom_nsec[1]` µg/L), whereas the medians of the EC10 and EC50 are `r sprintf("%.2f", binom_med[["ec10"]])` and `r sprintf("%.2f", binom_med[["ec50"]])` times theirs. The beta-binomial fit estimates the control less precisely, so the lower quantile of the fitted control, against which the *NSEC* is defined, is lower, and the *NSEC* is at a higher concentration. An ECx, in contrast, is measured at a fixed percentage of the fitted control in each draw, so allowing for the overdispersion changes it only through the fitted curve. The credible intervals of the *NSEC*, EC10 and EC50 are also wider under the beta-binomial family, by factors of `r sprintf("%.1f", binom_ratio[["nsec"]])`, `r sprintf("%.1f", binom_ratio[["ec10"]])` and `r sprintf("%.1f", binom_ratio[["ec50"]])`, so the binomial fit understated the uncertainty in each of these estimates. See the [Model details][e2b] vignette for the definitions of the *NEC*, *NSEC* and ECx, and the [Comparisons and exceedance probabilities][e4] article for comparing such estimates.
 
 A summary method has also been developed for `bayesnecfit` objects that gives an overall summary of the model statistics. The `ec50` population-level effect is on the scale on which the predictor was fitted (here `log(tah + 8)`), whereas the no-effect estimate is on the data scale. For an ECx equation such as `ecxwb1p3`, the summary notes that this estimate is an *NSEC*.
 
@@ -376,6 +379,9 @@ count_cmp
 count_w <- split(count_cmp$width, count_cmp$fit)
 count_ratio <- setNames(count_w$negbinomial / count_w$poisson,
                         count_cmp$estimate[count_cmp$fit == "poisson"])
+count_m <- split(count_cmp$median, count_cmp$fit)
+count_med <- setNames(count_m$negbinomial / count_m$poisson,
+                      count_cmp$estimate[count_cmp$fit == "poisson"])
 # The median and interval of one estimate of one fit in count_cmp, as text
 # with three significant digits.
 est_of <- function(label, est) {
@@ -385,9 +391,9 @@ est_of <- function(label, est) {
 }
 ```
 
-Under the negative binomial family, the credible interval of the *NSEC* is `r sprintf("%.1f", count_ratio[["nsec"]])` times as wide as under the Poisson family, and those of the EC10 and EC50 are `r sprintf("%.1f", count_ratio[["ec10"]])` and `r sprintf("%.1f", count_ratio[["ec50"]])` times as wide, so the Poisson fit understated the uncertainty in each of these estimates.
+Again the *NSEC* changes much more than the EC10 and EC50. Under the negative binomial family, the median *NSEC* is `r sprintf("%.2f", count_med[["nsec"]])` times its value under the Poisson family, whereas the medians of the EC10 and EC50 are `r sprintf("%.2f", count_med[["ec10"]])` and `r sprintf("%.2f", count_med[["ec50"]])` times theirs. The credible intervals of the *NSEC*, EC10 and EC50 are `r sprintf("%.1f", count_ratio[["nsec"]])`, `r sprintf("%.1f", count_ratio[["ec10"]])` and `r sprintf("%.1f", count_ratio[["ec50"]])` times as wide, so the Poisson fit understated the uncertainty in each of these estimates.
 
-The negative binomial distribution is not an exact description of these counts. With a single shape parameter it implies a variance-to-mean ratio that increases with the mean, whereas in these data the ratio is lowest in the control (0.91), where the mean count is highest. The negative binomial fit therefore overstates the variation among the control daphnids, and its credible band at the control (Figure 5) is much wider than that of the Poisson fit (Figure 4). The *NSEC* is defined against a lower quantile of the fitted control, so a less precise control gives a higher *NSEC*: the median *NSEC* is `r est_of("negbinomial", "nsec")[["median"]]` µg/L under the negative binomial family, against `r est_of("poisson", "nsec")[["median"]]` µg/L under the Poisson family, and it exceeds the median EC10 of the same fit (`r est_of("negbinomial", "ec10")[["median"]]` µg/L).
+The negative binomial distribution is not an exact description of these counts. With a single shape parameter it implies a variance-to-mean ratio that increases with the mean, whereas in these data the ratio is lowest in the control (0.91), where the mean count is highest. The negative binomial fit therefore overstates the variation among the control daphnids, and its credible band at the control (Figure 5) is much wider than that of the Poisson fit (Figure 4). As in the binomial example, the less precise control gives the higher *NSEC*, and under the negative binomial family the median *NSEC* (`r est_of("negbinomial", "nsec")[["median"]]` µg/L) exceeds the median EC10 of the same fit (`r est_of("negbinomial", "ec10")[["median"]]` µg/L).
 
 The low ratio in the control does not appear to be a consequence of its high mean. At 0.18 µg/L the mean count (103) is close to that of the control (116), but the variance-to-mean ratio is 4.5 against 0.91, so the control daphnids appear to be less variable than exposed daphnids with a similar mean, and no variance function of the mean can give such different ratios at such similar means. In addition, for a negative binomial response the default prior bounds the exponent `c1` of `disp("power")` to 0–1, within which the variance-to-mean ratio cannot fall as the mean rises (`?bayesnecformula`), so the section on non-constant dispersion below does not resolve this.
 
