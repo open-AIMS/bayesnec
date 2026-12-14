@@ -987,9 +987,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   and data simulated in the vignette: `urchin_fertilisation_sim`, the
   tebuthiuron series of `herbicide`, `daphnia_reproduction`, which is fitted
   with the Poisson family, then the negative binomial family, then with the
-  days each daphnid was alive as the exposure, and one `lum31` plate.
-  `vignette("example2")` demonstrates `screen_models()` and fitting a model
-  set in parallel (#184, #248).
+  days each daphnid was alive as the exposure, one `lum31` plate, and the
+  growth rates of *Cladocopium proliferum* under contaminant B in `alga`,
+  which are fitted with the Gaussian family. `vignette("example2")`
+  demonstrates `screen_models()` and fitting a model set in parallel (#184,
+  #248).
 
 - `vignette("example2b")` and `?models` state that `NEC.3()` and `NEC.4()` in
   the drc package correspond to `nec3param` and `nec4param`, and that
