@@ -1370,22 +1370,6 @@ fit <- bnec(y ~ crf(log(x), model = "ecx4param"), data = d,
 fit <- bnec(y ~ crf(log(x), model = "ecx4param") + disp("power"), data = d,
             family = Gamma(link = "identity"), seed = 333,
             chains = 2, iter = 1500, warmup = 750)
-
-disp_grid <- data.frame(x = exp(seq(log(0.1), log(100), length.out = 100)))
-disp_bands <- function(fit) {
-  bfit <- pull_brmsfit(fit)
-  quants <- function(mat) {
-    data.frame(x = disp_grid$x,
-               lo = apply(mat, 2, quantile, 0.025),
-               md = apply(mat, 2, median),
-               hi = apply(mat, 2, quantile, 0.975))
-  }
-  list(credible = quants(brms::posterior_epred(bfit, newdata = disp_grid)),
-       prediction = quants(do.call(rbind, replicate(20, simplify = FALSE,
-         brms::posterior_predict(bfit, newdata = disp_grid)))))
-}
-set.seed(333)
-disp_bands(fit)
 ```
 
 # Diagnostics and plotting {#t8}
