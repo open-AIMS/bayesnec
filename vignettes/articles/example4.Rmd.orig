@@ -255,10 +255,11 @@ herb_k_text <- if (length(herb_k) > 0) {
 `"decline"`.`r herb_k_text`
 
 `summary()` on a `bayesnecgroupfit` prints a full summary for each level, which
-for seven herbicides is several hundred lines. Here we collate only the model
-weights, to show which equations each herbicide supports (Figure 2).
+for seven herbicides is several hundred lines. The model weights of each level
+are in the `mod_weights` element of its summary, and Figure 2 collates them to
+show which equations each herbicide supports.
 
-```{r exmp4-herb-weights, fig.asp = 0.55, out.width = "85%", fig.alt = "A grid of tiles giving the model weight of each equation of the decline set for each of the seven herbicides, shaded from white to dark green.", fig.cap = "**Figure 2.** The model weight of each equation of the screened `\"decline\"` set (rows) for each herbicide (columns), shaded from white (0) to dark green (1). Cells with a weight of 0.05 or more are labelled with it, and the equations are ordered by their total weight across the herbicides."}
+```{r exmp4-herb-weights, echo = FALSE, fig.asp = 0.55, out.width = "85%", fig.alt = "A grid of tiles giving the model weight of each equation of the decline set for each of the seven herbicides, shaded from white to dark green.", fig.cap = "**Figure 2.** The model weight of each equation of the screened `\"decline\"` set (rows) for each herbicide (columns), shaded from white (0) to dark green (1). Cells with a weight of 0.05 or more are labelled with it, and the equations are ordered by their total weight across the herbicides."}
 herb_wi <- do.call(rbind, Map(function(s, lev) {
   w <- s$mod_weights[, "wi"]
   data.frame(herbicide = lev, equation = names(w), wi = as.numeric(w))

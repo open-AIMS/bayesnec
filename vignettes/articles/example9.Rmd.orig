@@ -972,7 +972,7 @@ and where those are also equal, the set on which the sampler spent less time,
 first run and refits together. The rule depends on the screens and the sampler
 alone, so the choice of prior set does not depend on the estimates.
 
-```{r zinc-final-set}
+```{r zinc-final-set, echo = FALSE}
 refit_seconds <- function(refit, models) {
   sum(sampling_seconds(refit)[models], na.rm = TRUE)
 }

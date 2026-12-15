@@ -440,14 +440,16 @@ get_priors(y ~ crf(x, model = "nec4param"), data = count_data,
 
 The `"regularizing"` entries are `Gamma` priors with their maximum density, $(s - 1) / r$, at `36.3` for **top** and `5.5` for **bot**, which are the mean responses over the six observations at the lowest and the highest concentration respectively.
 
+```{r exmp3-end-means}
+end_means <- aggregate(y ~ x, data = subset(count_data, x %in% range(x)),
+                       FUN = mean)
+end_means
+```
+
 Figure 5 shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
 
-```{r exmp3-count-anchors, fig.width = 7, fig.asp = 0.65, out.width = "80%", fig.alt = "Simulated counts against concentration, with horizontal lines at the true top and bot, at the smallest observation and the 95th percentile, and short segments at the mean response at each end of the series.", fig.cap = "**Figure 5.** Counts simulated from `nec4param` with a true **top** of 40 and **bot** of 5 (black lines). The blue segments mark the mean response at the lowest and highest concentrations, and the red dotted lines the two extremes of the pooled response (the smallest observation and the 95th percentile). Points are jittered horizontally."}
+```{r exmp3-count-anchors, echo = FALSE, fig.width = 7, fig.asp = 0.65, out.width = "80%", fig.alt = "Simulated counts against concentration, with horizontal lines at the true top and bot, at the smallest observation and the 95th percentile, and short segments at the mean response at each end of the series.", fig.cap = "**Figure 5.** Counts simulated from `nec4param` with a true **top** of 40 and **bot** of 5 (black lines). The blue segments mark the mean response at the lowest and highest concentrations, and the red dotted lines the two extremes of the pooled response (the smallest observation and the 95th percentile). Points are jittered horizontally."}
 library(ggplot2)
-end_means <- data.frame(x = range(count_data$x),
-                        y = c(mean(count_data$y[count_data$x == min(count_data$x)]),
-                              mean(count_data$y[count_data$x == max(count_data$x)])))
-end_means
 reference <- data.frame(role = rep(c("true value", "pooled extreme"), each = 2),
                         y = c(40, 5, min(count_data$y),
                               quantile(count_data$y, 0.95)))
@@ -534,7 +536,7 @@ There is one property of the default priors that a grouped fit does not inherit.
 
 Figure 6 compares the two forms for **nec4param** on a `0` to `1` response, with a **top** of `0.9`, a **bot** of `0.05` and an *NEC* of `1`. Five groups are given deviations of `-1.2` to `1.2` on the log-odds scale, and the additive offsets are the same deviations converted to the response scale at a mean of `0.5`.
 
-```{r exmp3-group-deviations, fig.width = 9, fig.asp = 0.4, out.width = "100%", fig.alt = "Two panels of nec4param curves for five groups, with deviations added to the mean on the left and applied to its odds on the right, and the regions outside 0 to 1 shaded.", fig.cap = "**Figure 6.** Group-level deviations on `nec4param` for a 0 to 1 response, added to the mean (left) or applied to its odds (right). Each curve is one of five groups, the black curve has a deviation of zero, and the shaded regions are outside the support of the mean."}
+```{r exmp3-group-deviations, echo = FALSE, fig.width = 9, fig.asp = 0.4, out.width = "100%", fig.alt = "Two panels of nec4param curves for five groups, with deviations added to the mean on the left and applied to its odds on the right, and the regions outside 0 to 1 shaded.", fig.cap = "**Figure 6.** Group-level deviations on `nec4param` for a 0 to 1 response, added to the mean (left) or applied to its odds (right). Each curve is one of five groups, the black curve has a deviation of zero, and the shaded regions are outside the support of the mean."}
 x <- seq(0, 4, length.out = 200)
 mu <- 0.05 + (0.9 - 0.05) * exp(-exp(0.5) * pmax(x - 1, 0))
 deviation <- c(-1.2, -0.6, 0, 0.6, 1.2)
