@@ -543,38 +543,17 @@ get_priors(y ~ crf(x, model = "nec4param"), data = count_data,
 
 The `"regularizing"` entries are `Gamma` priors with their maximum density, $(s - 1) / r$, at `36.3` for **top** and `5.5` for **bot**, which are the mean responses over the six observations at the lowest and the highest concentration respectively.
 
-Figure 5 shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
-
 
 ``` r
-library(ggplot2)
-end_means <- data.frame(x = range(count_data$x),
-                        y = c(mean(count_data$y[count_data$x == min(count_data$x)]),
-                              mean(count_data$y[count_data$x == max(count_data$x)])))
+end_means <- aggregate(y ~ x, data = subset(count_data, x %in% range(x)),
+                       FUN = mean)
 end_means
 #>    x        y
 #> 1  0 36.33333
 #> 2 10  5.50000
-reference <- data.frame(role = rep(c("true value", "pooled extreme"), each = 2),
-                        y = c(40, 5, min(count_data$y),
-                              quantile(count_data$y, 0.95)))
-roles <- c("true value", "pooled extreme", "end-of-series mean")
-ggplot(count_data, aes(x = x, y = y)) +
-  geom_hline(data = reference, aes(yintercept = y, colour = role,
-                                   linetype = role), linewidth = 0.7) +
-  geom_jitter(width = 0.12, height = 0, colour = "grey50", alpha = 0.7) +
-  geom_segment(data = end_means,
-               aes(x = x - 0.5, xend = x + 0.5, yend = y,
-                   colour = "end-of-series mean",
-                   linetype = "end-of-series mean"), linewidth = 1.4) +
-  scale_colour_manual(values = c("grey30", "#eb6834", "#2a78d6"),
-                      breaks = roles, limits = roles) +
-  scale_linetype_manual(values = c("solid", "dotted", "solid"),
-                        breaks = roles, limits = roles) +
-  labs(x = "Concentration", y = "Count", colour = NULL, linetype = NULL) +
-  theme_bw() +
-  theme(legend.position = "top")
 ```
+
+Figure 5 shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-count-anchors-1.png" alt="Simulated counts against concentration, with horizontal lines at the true top and bot, at the smallest observation and the 95th percentile, and short segments at the mean response at each end of the series." width="80%" />
@@ -645,33 +624,6 @@ There is one property of the default priors that a grouped fit does not inherit.
 `bayesnec` avoids this problem, instead of mitigating it. Where the deviation applies to the whole curve (through `ogl()`), it is applied *multiplicatively*, and not as an offset added to the mean. On a `0` to `1` response the deviation scales the odds of the mean, and on a positive response it scales the mean itself. Because the deviation is centred on zero, and a deviation of zero does not change the curve, **top**, **bot**, **nec** and **beta** keep their meanings, while the mean can no longer fall outside its support whatever value of the deviation is proposed. The prior on the deviation is widened to match the scale on which it acts. On a simulated `beta_binomial` design run with three seeds, this gave no divergent transitions at all, against 70 to 95 per cent for the additive form on those data, and it sampled about twice as fast.
 
 Figure 6 compares the two forms for **nec4param** on a `0` to `1` response, with a **top** of `0.9`, a **bot** of `0.05` and an *NEC* of `1`. Five groups are given deviations of `-1.2` to `1.2` on the log-odds scale, and the additive offsets are the same deviations converted to the response scale at a mean of `0.5`.
-
-
-``` r
-x <- seq(0, 4, length.out = 200)
-mu <- 0.05 + (0.9 - 0.05) * exp(-exp(0.5) * pmax(x - 1, 0))
-deviation <- c(-1.2, -0.6, 0, 0.6, 1.2)
-group_curves <- do.call(rbind, lapply(deviation, function(d) {
-  rbind(data.frame(form = "Offset added to the mean", deviation = d, x = x,
-                   mean = mu + d * 0.5 * (1 - 0.5)),
-        data.frame(form = "Odds of the mean scaled", deviation = d, x = x,
-                   mean = mu * exp(d) / (1 - mu + mu * exp(d))))
-}))
-group_curves$form <- factor(group_curves$form,
-                            levels = c("Offset added to the mean",
-                                       "Odds of the mean scaled"))
-ggplot(group_curves, aes(x = x, y = mean, group = deviation)) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = c(-Inf, 1), ymax = c(0, Inf),
-           fill = "grey90") +
-  geom_line(aes(colour = deviation == 0, linewidth = deviation == 0)) +
-  scale_colour_manual(values = c(`FALSE` = "#2a78d6", `TRUE` = "black"),
-                      guide = "none") +
-  scale_linewidth_manual(values = c(`FALSE` = 0.6, `TRUE` = 1), guide = "none") +
-  facet_wrap(~ form) +
-  coord_cartesian(ylim = c(-0.35, 1.3)) +
-  labs(x = "Concentration", y = "Mean response") +
-  theme_bw()
-```
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-group-deviations-1.png" alt="Two panels of nec4param curves for five groups, with deviations added to the mean on the left and applied to its odds on the right, and the regions outside 0 to 1 shaded." width="100%" />

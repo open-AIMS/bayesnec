@@ -887,18 +887,18 @@ data.frame(model = valid, uninformative = round(seconds_default),
            regularizing = round(seconds_regular), row.names = NULL)
 #>          model uninformative regularizing
 #> 1    nec3param            93           55
-#> 2    nec4param           124           71
-#> 3     nechorme           289          165
-#> 4    nechorme4           453          249
-#> 5       ecxexp           237          219
+#> 2    nec4param           123           71
+#> 3     nechorme           288          164
+#> 4    nechorme4           448          249
+#> 5       ecxexp           236          219
 #> 6    ecx4param            92           50
-#> 7       ecxwb1            81           40
+#> 7       ecxwb1            80           40
 #> 8       ecxwb2           103           62
 #> 9     ecxwb1p3            91           48
-#> 10    ecxwb2p3            93           52
+#> 10    ecxwb2p3            94           53
 #> 11      ecxll5           179          184
 #> 12      ecxll4            93           50
-#> 13      ecxll3            82           45
+#> 13      ecxll3            82           44
 #> 14 ecxhormebc4           261          143
 #> 15     ecxflat            49           47
 ```
@@ -1002,42 +1002,15 @@ first run and refits together. The rule depends on the screens and the sampler
 alone, so the choice of prior set does not depend on the estimates.
 
 
-``` r
-refit_seconds <- function(refit, models) {
-  sum(sampling_seconds(refit)[models], na.rm = TRUE)
-}
-refitted_regular <- c(retry_regular, tune_regular)
-prior_rule <- data.frame(
-  prior_type = c("uninformative", "regularizing"),
-  retained = c(length(screened_default$success_models),
-               length(screened_regular$success_models)),
-  refits = c(length(refitted_default), length(refitted_regular)),
-  minutes = c(sum(seconds_default, na.rm = TRUE) +
-                refit_seconds(refit_default, refitted_default),
-              sum(seconds_regular, na.rm = TRUE) +
-                refit_seconds(refit_regular, refitted_regular)) / 60
-)
-prior_rule$minutes <- round(prior_rule$minutes, 1)
-prior_rule
+```
 #>      prior_type retained refits minutes
-#> 1 uninformative       15      3    64.3
-#> 2  regularizing       15      1    34.6
-use_regular <- with(prior_rule, {
-  if (retained[2] != retained[1]) {
-    retained[2] > retained[1]
-  } else if (refits[2] != refits[1]) {
-    refits[2] < refits[1]
-  } else {
-    minutes[2] < minutes[1]
-  }
-})
-screened_final <- if (use_regular) screened_regular else screened_default
-final_prior <- if (use_regular) "regularizing" else "uninformative"
+#> 1 uninformative       15      3    64.0
+#> 2  regularizing       15      1    34.5
 ```
 
 
 
-Both screens retained 15 equations, and the default priors needed 3 refits against 1 for the regularising priors, so the analysis continues with the regularising priors. The sampler took 64 min under the default priors and 35 min under the regularising priors, first run and refits together. The times depend on the machine, as noted above.
+Both screens retained 15 equations, and the default priors needed 3 refits against 1 for the regularising priors, so the analysis continues with the regularising priors. The sampler took 64 min under the default priors and 34 min under the regularising priors, first run and refits together. The times depend on the machine, as noted above.
 
 The weights of the chosen set are used for the reported estimates, so the cells
 with Pareto *k* at or above 0.7 are now refitted exactly, which takes one refit
@@ -1561,7 +1534,7 @@ relative light units in the controls, rose to
 four wells at a concentration was 0.048 at the control
 and reached 0.603 at
 15.7 mg/L (S1).
-Under the default priors 12 of the 15 candidate equations passed the sampler screen on the first run and 15 after 3 refits (S3); under the regularising priors 14 passed on the first run and 15 after 1 refit (S4). The sampler took 64 min under the default priors and 35 min under the regularising priors, first run and refits together. The analysis therefore used the regularising priors, under which `ecxwb1` had the highest weight (0.75; S4).
+Under the default priors 12 of the 15 candidate equations passed the sampler screen on the first run and 15 after 3 refits (S3); under the regularising priors 14 passed on the first run and 15 after 1 refit (S4). The sampler took 64 min under the default priors and 34 min under the regularising priors, first run and refits together. The analysis therefore used the regularising priors, under which `ecxwb1` had the highest weight (0.75; S4).
 
 With the dispersion sub-model, the ratio of observed to simulated standard deviation for that equation was 0.73 at the control and no concentration was flagged by the posterior predictive p-value of the standard deviation; with a constant shape parameter the ratio was 0.24 and 4 concentrations were flagged. The estimated exponent of the sub-model was 0.67 (95% CI 0.45–0.93), against 0.65 (0.31–1.00) estimated from the wells without a fitted curve (S5). The modelled concentrations that reduced luminescence by 10% and
 50% (EC10 and EC50) were
@@ -1597,7 +1570,7 @@ priors and parameterisation. An equation that does not fit has no diagnostics,
 so none of the refits of step 3 applies to it, and a change of priors is the
 remedy available. On this plate the regularising priors needed
 1 refit against 3 under
-the default priors, and 35 min of sampler time against
+the default priors, and 34 min of sampler time against
 64, and the rule of step 4 selected the
 regularising priors. Excluding an equation at the stated cutoff is an
 analysis decision that should be reported.

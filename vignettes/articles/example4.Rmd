@@ -211,29 +211,9 @@ The screen removes `ecxll5` for ametryn and simazine (the messages above give th
 `"decline"`.
 
 `summary()` on a `bayesnecgroupfit` prints a full summary for each level, which
-for seven herbicides is several hundred lines. Here we collate only the model
-weights, to show which equations each herbicide supports (Figure 2).
-
-
-``` r
-herb_wi <- do.call(rbind, Map(function(s, lev) {
-  w <- s$mod_weights[, "wi"]
-  data.frame(herbicide = lev, equation = names(w), wi = as.numeric(w))
-}, summary(fits_herb), fits_herb$levels))
-# Order the equations by their total weight, so those in use are at the top.
-herb_wi$equation <- reorder(factor(herb_wi$equation), herb_wi$wi, sum)
-
-ggplot(herb_wi, aes(x = herbicide, y = equation, fill = wi)) +
-  geom_tile(colour = "white", linewidth = 0.4) +
-  geom_text(aes(label = ifelse(wi >= 0.05, sprintf("%.2f", wi), "")),
-            size = 2.7, colour = "grey15") +
-  scale_fill_gradient(low = "white", high = "#2c6a5a", name = "weight",
-                      limits = c(0, 1)) +
-  theme_classic() +
-  theme(axis.text.x = element_text(angle = 30, hjust = 1),
-        axis.line = element_blank(), axis.ticks = element_blank()) +
-  labs(x = NULL, y = NULL)
-```
+for seven herbicides is several hundred lines. The model weights of each level
+are in the `mod_weights` element of its summary, and Figure 2 collates them to
+show which equations each herbicide supports.
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp4-herb-weights-1.png" alt="A grid of tiles giving the model weight of each equation of the decline set for each of the seven herbicides, shaded from white to dark green." width="85%" />
