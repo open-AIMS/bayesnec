@@ -216,7 +216,10 @@ NULL
 #' \emph{Cladocopium proliferum} (\code{"c_proliferum"}) and the cryptophyte
 #' \emph{Rhodomonas salina} (\code{"r_salina"}). Each test ran a dilution
 #' series against an unexposed control with five replicate cultures per
-#' exposure level, and twice that at the control.
+#' exposure level, and twice that at the control. The tests followed the
+#' methods of Thomas et al. (2020) for \emph{R. salina} and Marzonie et al.
+#' (2021) for \emph{C. proliferum}. Those papers are cited for the methods
+#' only, and the data are not from either of them.
 #'
 #' This dataset exists to demonstrate two data-preparation problems that arise
 #' before any model is fitted: what a response owes to the control mean it is
@@ -304,6 +307,16 @@ NULL
 #' @examples
 #' head(alga)
 #' with(alga, table(species, contaminant, sgr_source))
+#'
+#' @references
+#' Marzonie M, Flores F, Sadoun N, Thomas MC, Valada-Mennuni A, Kaserzon S,
+#' Mueller JF, Negri AP (2021) Toxicity thresholds of nine herbicides to coral
+#' symbionts (Symbiodiniaceae). Scientific Reports, 11: 21636.
+#' doi: 10.1038/s41598-021-00921-3.
+#'
+#' Thomas MC, Flores F, Kaserzon S, Fisher R, Negri AP (2020) Toxicity of ten
+#' herbicides to the tropical marine microalgae \emph{Rhodomonas salina}.
+#' Scientific Reports, 10: 7612. doi: 10.1038/s41598-020-64116-y.
 #'
 NULL
 
