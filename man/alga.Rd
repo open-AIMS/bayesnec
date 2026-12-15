@@ -8,7 +8,10 @@
 An object of class \code{data.frame} with 310 rows and nine columns.
 }
 \source{
-Unpublished data from the Australian Institute of Marine Science.
+Unpublished data from the Australian Institute of Marine Science,
+licensed under Creative Commons Attribution 4.0 International (CC BY 4.0,
+\url{https://creativecommons.org/licenses/by/4.0/}) for distribution with
+this package.
 }
 \description{
 Final cell density and average specific growth rate for two marine

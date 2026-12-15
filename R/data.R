@@ -186,7 +186,10 @@ NULL
 #' \code{record} is retained so that the distinction stays visible and a fit
 #' can be repeated without the reinstated rows.
 #'
-#' @source Unpublished data from the Australian Institute of Marine Science.
+#' @source Unpublished data from the Australian Institute of Marine Science,
+#' licensed under Creative Commons Attribution 4.0 International (CC BY 4.0,
+#' \url{https://creativecommons.org/licenses/by/4.0/}) for distribution with
+#' this package.
 #'
 #' @name nassarius
 #' @docType data
@@ -289,7 +292,10 @@ NULL
 #' \item{density_initial}{Cell density at the start of the exposure (dbl).}
 #' }
 #'
-#' @source Unpublished data from the Australian Institute of Marine Science.
+#' @source Unpublished data from the Australian Institute of Marine Science,
+#' licensed under Creative Commons Attribution 4.0 International (CC BY 4.0,
+#' \url{https://creativecommons.org/licenses/by/4.0/}) for distribution with
+#' this package.
 #'
 #' @name alga
 #' @docType data
@@ -502,7 +508,11 @@ NULL
 #' @source The experiment of Flores et al. (2021), \doi{10.1016/j.marpolbul.2021.112582}.
 #' The colour scores have no public data record, unlike the photosynthetic
 #' yield data of \code{\link{coral_pam}}. Where the source files and the
-#' paper differ, the paper is followed.
+#' paper differ, the paper is followed. The colour scores are data of the
+#' Australian Institute of Marine Science, licensed under Creative Commons
+#' Attribution 4.0 International (CC BY 4.0,
+#' \url{https://creativecommons.org/licenses/by/4.0/}) for distribution with
+#' this package.
 #'
 #' @name coral_colour
 #' @docType data
@@ -594,6 +604,215 @@ NULL
 #'
 NULL
 
+#' Gas condensate toxicity data for eight tropical marine species
+#'
+#' Observations from the toxicity tests of Negri et al. (2021), in which eight
+#' tropical marine species were exposed to dilutions of the water-accommodated
+#' fraction (WAF) of Ichthys gas condensate, weathered by 40 per cent (w/w).
+#' Each of the nine datasets is one table of the experimental data workbook
+#' that the Australian Institute of Marine Science (AIMS) publishes with the
+#' paper (AIMS 2020).
+#'
+#' The measured concentration, \code{tah}, is the total aromatic hydrocarbons
+#' (TAH) of the WAF in \eqn{\mu}{u}g/L, and the nominal concentration,
+#' \code{nominal}, is the per cent WAF. The workbook records the measured
+#' concentration of the controls as 0 for five of the species, but codes it as
+#' 0.1 \eqn{\mu}{u}g/L for the sea urchin (\code{urchin_fertilisation}) and as
+#' 1 \eqn{\mu}{u}g/L for the two microalgae (\code{cryptophyte_growth} and
+#' \code{symbiont_growth}). These datasets record every control
+#' concentration as 0, for the reason given under \code{\link{coral_colour}}.
+#'
+#' The workbook has one sheet for each species. The adult coral sheet
+#' contains two tables of different lengths whose rows do not correspond, so
+#' they are shipped separately, as \code{muricata_mortality} and
+#' \code{muricata_colour}. Empty columns and the workbook's column of
+#' column descriptions were dropped, the columns were renamed to snake case
+#' (the workbook name of each is given below), and counts and identifiers are
+#' stored as integers. Apart from the control concentrations, no value was
+#' changed. The script
+#' \code{data-raw/condensate.R} in the GitHub repository
+#' (\url{https://github.com/open-AIMS/bayesnec}) builds the datasets from the
+#' workbook.
+#'
+#' The tables and their columns are as follows, with the descriptions of the
+#' workbook.
+#'
+#' \code{millepora_metamorphosis}: larval settlement and metamorphosis of the
+#' coral \emph{Acropora millepora} after 48 hours, with 12 replicate wells in
+#' the control and six at each of nine concentrations (66 rows).
+#' \describe{
+#'   \item{rep}{Replicate well (int). Workbook column \code{rep}.}
+#'   \item{nominal}{Nominal concentration, per cent WAF (dbl). Workbook column
+#'     \code{nominal}.}
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH (dbl). Workbook
+#'     column \code{raw.x}.}
+#'   \item{suc}{Number of larvae settled in the well (int). Workbook column
+#'     \code{suc}.}
+#'   \item{tot}{Number of larvae placed in the well (int). Workbook column
+#'     \code{tot}.}
+#' }
+#'
+#' \code{muricata_mortality}: tissue mortality of the adult coral
+#' \emph{Acropora muricata} after 96 hours, with 12 corals in the control and
+#' at each of five concentrations (72 rows).
+#' \describe{
+#'   \item{chamber}{Experimental chamber (int). Workbook column \code{ID}.}
+#'   \item{nominal}{Nominal concentration, per cent WAF (dbl). Workbook column
+#'     \code{Treatment}.}
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH (dbl). Workbook
+#'     column \code{TAH}.}
+#'   \item{rep}{Replicate coral in the chamber (int). Workbook column
+#'     \code{Replicate}.}
+#'   \item{tile}{Colour of the tile that identifies the coral genotype (chr).
+#'     Workbook column \code{Tile}.}
+#'   \item{area_tissue_loss}{Area of dead coral tissue, mm² (dbl). Workbook
+#'     column \code{AreaTissueLoss}.}
+#'   \item{mortality_pct}{Tissue mortality, per cent (dbl). Workbook column
+#'     \code{PercMortality}.}
+#' }
+#'
+#' \code{muricata_colour}: colour of the corals in the
+#' \emph{Acropora muricata} test, measured at the start and end of the exposure
+#' as an indicator of bleaching, with 24 measurements in the control and at
+#' each of five concentrations (144 rows).
+#' \describe{
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH (dbl). Workbook
+#'     column \code{Treatment_Colour}.}
+#'   \item{rep}{Replicate coral in the chamber (chr). Workbook column
+#'     \code{Replicate_Colour}.}
+#'   \item{day}{Day of the test, 0 at the start and 4 at the end (int).
+#'     Workbook column \code{Day_Colour}.}
+#'   \item{mean_grey}{Mean grey value of the coral, measured with ImageJ (dbl).
+#'     Workbook column \code{MeanGrey}.}
+#' }
+#'
+#' \code{sponge_metamorphosis}: larval settlement and metamorphosis of the
+#' sponge \emph{Phyllospongia foliascens} after 48 hours, with 12 replicates in
+#' the control and four to eight at each of seven concentrations (56 rows).
+#' \describe{
+#'   \item{nominal}{Nominal concentration, per cent WAF (dbl). Workbook column
+#'     \code{Tr}.}
+#'   \item{rep}{Replicate (int). Workbook column \code{Rep}.}
+#'   \item{suc}{Number of larvae settled (int). Workbook column
+#'     \code{No.settled}.}
+#'   \item{tot}{Number of larvae placed in the container (int). Workbook column
+#'     \code{Total}.}
+#'   \item{settled_pct}{Larvae settled, per cent (\code{suc / tot * 100})
+#'     (dbl). Workbook column \code{p.settled}.}
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH (dbl). Workbook
+#'     column \code{TPAH}.}
+#' }
+#'
+#' \code{urchin_fertilisation}: fertilisation of the sea urchin
+#' \emph{Stomopneustes variolaris}, to at least the first cleavage, in
+#' 150 minutes, with 12 replicate vials in the control and eight at each of 10
+#' concentrations (92 rows).
+#' \describe{
+#'   \item{nominal}{Nominal concentration, per cent WAF (dbl). Workbook column
+#'     \code{Nominal}.}
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH, with the control
+#'     recorded as 0, which the workbook codes as 0.1 (dbl). Workbook column
+#'     \code{raw.x}.}
+#'   \item{rep}{Replicate vial (int). Workbook column \code{rep}.}
+#'   \item{suc}{Number of fertilised eggs counted (int). Workbook column
+#'     \code{suc}.}
+#'   \item{tot}{Number of eggs placed in the vial (int). Workbook column
+#'     \code{tot}.}
+#'   \item{prop}{Proportion of eggs fertilised (\code{suc / tot}) (dbl).
+#'     Workbook column \code{prop}.}
+#' }
+#'
+#' \code{cryptophyte_growth}: specific growth rate of the cryptophyte
+#' microalga \emph{Rhodomonas salina} over 72 hours, with 10 cultures in the
+#' control and six at each of 11 concentrations (76 rows).
+#' \describe{
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH, with the control
+#'     recorded as 0, which the workbook codes as 1 (dbl). Workbook column
+#'     \code{raw.x}.}
+#'   \item{sgr}{Specific growth rate, the logarithmic increase in cell density
+#'     from day 0 to day 3 (dbl). Workbook column \code{SGR}.}
+#' }
+#'
+#' \code{symbiont_growth}: specific growth rate of the coral symbiont
+#' \emph{Cladocopium goreaui} over 7 days, with 10 cultures in the control and
+#' five at each of 11 concentrations (65 rows).
+#' \describe{
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH, with the control
+#'     recorded as 0, which the workbook codes as 1 (dbl). Workbook column
+#'     \code{raw.x}.}
+#'   \item{sgr}{Specific growth rate, the logarithmic increase in cell density
+#'     from day 0 to day 7 (dbl). Workbook column \code{SGR}.}
+#' }
+#'
+#' \code{snail_growth}: larval growth and survival of the snail
+#' \emph{Nassarius dorsatus} over 4 days, with five chambers of six larvae in
+#' the control and at each of nine concentrations (50 rows).
+#' \describe{
+#'   \item{chamber}{Experimental chamber (chr). Workbook column \code{ID}.}
+#'   \item{nominal}{Nominal concentration, per cent WAF (dbl). Workbook column
+#'     \code{Treatment}.}
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH (dbl). Workbook
+#'     column \code{TAH}.}
+#'   \item{size_day0}{Average size of the larvae at the start of the test,
+#'     \eqn{\mu}{u}m (dbl). Workbook column \code{Avg size day 0}.}
+#'   \item{size_day4}{Average size of the larvae at the end of the test, after
+#'     96 hours, \eqn{\mu}{u}m (dbl). Workbook column \code{Size day 4}.}
+#'   \item{dgr}{Average daily growth of the larvae, \eqn{\mu}{u}m (dbl).
+#'     Workbook column \code{DGR}.}
+#'   \item{survival}{Fraction of the larvae in the chamber that survived (dbl).
+#'     Workbook column \code{Survival}.}
+#' }
+#'
+#' \code{barnacle_metamorphosis}: survival and metamorphosis of the barnacle
+#' \emph{Amphibalanus amphitrite} over 4 days, with five chambers of 25 nauplii
+#' in the control and at each of nine concentrations (50 rows).
+#' \describe{
+#'   \item{chamber}{Experimental chamber (chr). Workbook column \code{ID}.}
+#'   \item{nominal}{Nominal concentration, per cent WAF (dbl). Workbook column
+#'     \code{Treatment}.}
+#'   \item{tah}{Measured concentration, \eqn{\mu}{u}g/L TAH (dbl). Workbook
+#'     column \code{TAH}.}
+#'   \item{surv_24h, surv_48h, surv_72h, surv_96h}{Number of individuals
+#'     surviving after 24, 48, 72 and 96 hours of exposure (int). Workbook
+#'     columns \code{Surv 24h}, \code{Surv 48h}, \code{Surv 72h} and
+#'     \code{Surv 96h}.}
+#'   \item{nauplii_96h}{Number of live nauplii after 96 hours (int). Workbook
+#'     column \code{Naups 96h}.}
+#'   \item{cyprids_96h}{Number of live cyprids after 96 hours (int). Workbook
+#'     column \code{Cyps 96 h}.}
+#'   \item{trans}{Fraction of the nauplii that metamorphosed to cyprids in
+#'     96 hours (dbl). Workbook column \code{\% trans}.}
+#' }
+#'
+#' @source Australian Institute of Marine Science (2020) Condensate toxicity
+#' testing. AIMS data record,
+#' \url{https://apps.aims.gov.au/metadata/view/615e208d-f6c7-4b2f-b99e-d4fc50614e48}.
+#' The data are licensed under Creative Commons Attribution 3.0 Australia
+#' (CC BY 3.0 AU, \url{https://creativecommons.org/licenses/by/3.0/au/}) and
+#' remain under that licence in this package. The changes made to them are
+#' given in Details.
+#'
+#' @name condensate
+#' @aliases millepora_metamorphosis muricata_mortality muricata_colour
+#' @aliases sponge_metamorphosis urchin_fertilisation cryptophyte_growth
+#' @aliases symbiont_growth snail_growth barnacle_metamorphosis
+#' @docType data
+#' @format Nine objects of class \code{data.frame}, one for each table of the
+#'   workbook, with the rows and columns given in Details.
+#' @keywords datasets
+#' @examples
+#' head(urchin_fertilisation)
+#' with(urchin_fertilisation, tapply(suc / tot, tah, mean))
+#'
+#' @references
+#' Negri AP, Brinkman DL, Flores F, van Dam J, Luter HM, Thomas MC, Fisher R,
+#' Stapp LS, Kurtenbach P, Severati A, Parkerton TF, Jones R (2021) Derivation
+#' of toxicity thresholds for gas condensate oils protective of tropical species
+#' using experimental and modelling approaches. Marine Pollution Bulletin, 172:
+#' 112899. doi: 10.1016/j.marpolbul.2021.112899.
+#'
+NULL
+
 #' Reproduction and survival of Daphnia magna exposed to chlordane
 #'
 #' Total offspring and days alive of each of 60 \emph{Daphnia magna} in a
@@ -621,12 +840,16 @@ NULL
 #' 2.9 \eqn{\mu}{u}g/L, all on days 19–21, and eight at 7 \eqn{\mu}{u}g/L, the
 #' first by day 3, so \code{days_alive} varies most at the highest
 #' concentration (2.5 to 21 days). One daphnid died at each of 0.18, 0.73 and
-#' 1.82 \eqn{\mu}{u}g/L. The \code{morse} help page gives the concentrations in
-#' \eqn{\mu}{u}g/L and does not say whether they are measured or nominal.
+#' 1.82 \eqn{\mu}{u}g/L. The concentrations are measured: Manar et al. (2009)
+#' analysed chlordane by gas chromatography once a week in freshly prepared test
+#' media, which were renewed every two days, and report means of 0.18, 0.73,
+#' 1.82, 2.9 and 7.0 \eqn{\mu}{u}g/L, with standard deviations of 0.05, 0.15,
+#' 0.16, 0.5 and 3.5 \eqn{\mu}{u}g/L.
 #'
 #' @format A \code{data.frame} with 60 rows and four columns:
 #' \describe{
-#'   \item{conc}{Chlordane concentration in \eqn{\mu}{u}g/L (dbl), one of 0,
+#'   \item{conc}{Mean measured chlordane concentration in \eqn{\mu}{u}g/L
+#'     (dbl), one of 0,
 #'     0.18, 0.73, 1.82, 2.9 and 7.}
 #'   \item{replicate}{The daphnid, numbered 1 to 60 as in \code{morse} (int).}
 #'   \item{offspring}{Total offspring released from day 0 to day 21 (int).}
@@ -660,68 +883,5 @@ NULL
 #' Baudrot V, Charles S (2021) morse: an R-package to analyse toxicity test
 #' data. Journal of Open Source Software, 6(68): 3200.
 #' doi: 10.21105/joss.03200.
-#'
-NULL
-
-#' Simulated fertilisation of sea urchin eggs exposed to a gas condensate
-#'
-#' Simulated counts of fertilised eggs that emulate the sea urchin
-#' (\emph{Stomopneustes variolaris}) fertilisation test of Negri et al. (2021),
-#' in which gametes were exposed for 150 minutes to dilutions of the
-#' water-accommodated fraction (WAF) of a weathered gas condensate. The data
-#' are simulated: the design and the parameters were taken from that test and
-#' from a fit to its data, and no observation of the test is included.
-#'
-#' The design is that of the test, with 12 replicate vials in the control and
-#' eight at each of 10 concentrations, and 100 eggs in each vial (92 rows). The
-#' concentration, \code{tah}, is the measured total aromatic hydrocarbons (TAH)
-#' of each dilution in \eqn{\mu}{u}g/L. The workbook of the test codes the
-#' control as 0.1 \eqn{\mu}{u}g/L, and this dataset records it as 0.
-#'
-#' The number of fertilised eggs in each vial was drawn from a beta-binomial
-#' distribution (i.e. a binomial distribution with 100 trials, whose
-#' probability of success was drawn for each vial from a beta distribution with
-#' mean \eqn{\mu}{mu} and precision \eqn{\phi}{phi}). The mean follows the
-#' \code{ecxwb1p3} equation on \code{log(tah)},
-#' \deqn{\mu = top \exp(-\exp(\exp(\beta) (\log(tah) - ec50))),}{mu = top *
-#' exp(-exp(exp(beta) * (log(tah) - ec50))),}
-#' with the posterior medians of \code{ecxwb1p3} fitted with the beta-binomial
-#' family to the data of the test, on \code{log(tah)} with the control at 0.1:
-#' \code{top} 0.961, \code{beta} 0.365, \code{ec50} 7.70 (on the scale of
-#' \code{log(tah)}) and \eqn{\phi}{phi} 60.0. The counts in the control were
-#' drawn at the coded concentration of 0.1. The script
-#' \code{data-raw/urchin_fertilisation_sim.R} in the GitHub repository
-#' (\url{https://github.com/open-AIMS/bayesnec}) gives the values to five
-#' significant digits, sets the seed and builds the dataset.
-#'
-#' @format A \code{data.frame} with 92 rows and six columns:
-#' \describe{
-#'   \item{nominal}{Nominal concentration of the test, per cent WAF (dbl).}
-#'   \item{tah}{Measured concentration of the test, \eqn{\mu}{u}g/L TAH, with
-#'     the control recorded as 0, which the workbook of the test codes as 0.1
-#'     (dbl).}
-#'   \item{rep}{Replicate vial (int).}
-#'   \item{suc}{Number of fertilised eggs, simulated (int).}
-#'   \item{tot}{Number of eggs in the vial (int).}
-#'   \item{prop}{Proportion of eggs fertilised (\code{suc / tot}) (dbl).}
-#' }
-#'
-#' @source Simulated by \code{data-raw/urchin_fertilisation_sim.R}, with the
-#' design of the sea urchin fertilisation test of Negri et al. (2021) and the
-#' posterior medians of a fit to the data of that test.
-#'
-#' @name urchin_fertilisation_sim
-#' @docType data
-#' @keywords datasets
-#' @examples
-#' head(urchin_fertilisation_sim)
-#' with(urchin_fertilisation_sim, tapply(suc / tot, tah, mean))
-#'
-#' @references
-#' Negri AP, Brinkman DL, Flores F, van Dam J, Luter HM, Thomas MC, Fisher R,
-#' Stapp LS, Kurtenbach P, Severati A, Parkerton TF, Jones R (2021) Derivation
-#' of toxicity thresholds for gas condensate oils protective of tropical species
-#' using experimental and modelling approaches. Marine Pollution Bulletin, 172:
-#' 112899. doi: 10.1016/j.marpolbul.2021.112899.
 #'
 NULL
