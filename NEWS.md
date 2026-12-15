@@ -88,9 +88,12 @@ describes the main changes from 2.1.3.1, with worked examples.
   takes the set's `prior`, `prior_type`, `asymptote_observed`,
   `predictor_scale`, `control` and `seed`. `nsec()`, `ecnsec()`,
   `compare_estimates()` and `compare_posterior()` use the recorded `sig_val`
-  when none is given; fits recording different values are compared at 0.01,
-  with a message. A set fitted by 2.1.3.1 records none of these settings, so
-  the defaults apply to it (#489, #522, #633, #655).
+  when none is given, including for the mean curve of a `bnec_group()` fit
+  (`pool = "mean_curve"`). Fits recording different values are compared at
+  0.01, with a message, and a mean curve over levels fitted with different
+  values needs `sig_val` to be supplied. A set fitted by 2.1.3.1 records none
+  of these settings, so the defaults apply to it (#489, #522, #633, #655,
+  #671).
 
 ### Changed estimates from the same fit
 

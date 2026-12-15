@@ -1020,6 +1020,23 @@ member_shared_bounds <- function(object) {
     min(vapply(spec$x, max, numeric(1))))
 }
 
+#' Resolve the control reference of a mean curve over levels
+#' @param fits One fit per level.
+#' @param sig_val The value supplied by the caller, or \code{NULL}.
+#' @return The supplied value; otherwise the value the levels were fitted
+#' with, or the \code{bnec()} default where no level records one.
+#' @noRd
+mean_curve_sig_val <- function(fits, sig_val) {
+  args <- recorded_expand_args(fits, sig_val = sig_val)
+  if ("sig_val" %in% attr(args, "disagree")) {
+    stop("The levels were fitted with different `sig_val` values. Supply ",
+         "`sig_val` to set the control reference of the mean curve.",
+         call. = FALSE)
+  }
+  check_sig_val(args$sig_val)
+  args$sig_val
+}
+
 #' Estimate the weighted mean of observed level curves
 #' @param fits One fit per level.
 #' @param weights Observation counts.

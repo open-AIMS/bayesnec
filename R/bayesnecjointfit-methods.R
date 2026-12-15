@@ -367,6 +367,9 @@ joint_estimate_table <- function(object, what, fun, ..., pool = "none",
     record_level_controls(x, level_control_values(fits, dots$x_control))
   }
   if (identical(pool, "mean_curve")) {
+    if (what %in% c("nsec", "ecnsec")) {
+      dots$sig_val <- mean_curve_sig_val(fits, dots$sig_val)
+    }
     return(finish(mean_curve_estimate(fits, as.numeric(table(factor(
       joint_row_levels(object), levels = object$levels))), what, dots)))
   }

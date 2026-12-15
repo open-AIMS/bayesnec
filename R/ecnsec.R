@@ -14,7 +14,9 @@
 #' @param x_range A range of x values over which to predict the curve.
 #' @param sig_val The control posterior quantile used as the NSEC reference.
 #' Unless supplied, it is taken from the fitted object; the default is 0.01
-#' where the object records none, as in \code{\link{nsec}}.
+#' where the object records none, as in \code{\link{nsec}}. Under
+#' \code{pool = "mean_curve"} it must be supplied where the levels were fitted
+#' with different values.
 #' @param extrapolate \code{FALSE}, the default, uses the prediction range.
 #' A single finite number extends the upper end; two finite numbers may
 #' extend both ends. The original grid points are retained. Limits are on

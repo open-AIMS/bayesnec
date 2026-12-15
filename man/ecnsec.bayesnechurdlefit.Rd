@@ -40,7 +40,9 @@ NSEC is returned through the inverse before its effect is reported.}
 
 \item{sig_val}{The control posterior quantile used as the NSEC reference.
 Unless supplied, it is taken from the fitted object; the default is 0.01
-where the object records none, as in \code{\link{nsec}}.}
+where the object records none, as in \code{\link{nsec}}. Under
+\code{pool = "mean_curve"} it must be supplied where the levels were fitted
+with different values.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated ECNSEC value. Defaults to 0.5 (median) and 0.025 and
