@@ -1142,39 +1142,7 @@ cmp_joint$prob_diff
 #>   comparison prob prob_lower prob_upper censored_first censored_second
 #> 1      Cu-Zn    0          0          0              0               0
 ec10_joint <- cmp_joint$posterior_list
-# Each censored EC10 keeps its rank at the appropriate infinite end.
-ec10_limits <- function(d) {
-  value <- as.numeric(d)
-  lo <- hi <- value
-  cens <- attr(d, "censored")
-  if (!is.null(cens)) {
-    value[cens$above] <- Inf
-    value[cens$below] <- -Inf
-    lo[cens$above] <- cens$upper
-    hi[cens$above] <- Inf
-    lo[cens$below] <- 0
-    hi[cens$below] <- cens$lower
-  }
-  list(value = value, lo = lo, hi = hi, cens = cens)
-}
-ec10_limits_joint <- lapply(ec10_joint, ec10_limits)
-z <- ec10_limits_joint[["Zn"]]
-c <- ec10_limits_joint[["Cu"]]
-zn_cu_ratio <- z$value / c$value
-ratio_indeterminate <- is.nan(zn_cu_ratio)
-# An Inf/Inf ratio is unknown; its possible range is zero to infinity.
-ratio_low <- z$lo / c$hi
-ratio_high <- z$hi / c$lo
-ratio_low[ratio_indeterminate | is.nan(ratio_low)] <- 0
-ratio_high[ratio_indeterminate | is.nan(ratio_high)] <- Inf
-ratio_type <- if (any(!is.finite(c(z$value, c$value)))) 1 else 7
-ratio_probs <- c(0.5, 0.025, 0.975)
-ratio_q <- rbind(lower = quantile(ratio_low, ratio_probs, type = ratio_type),
-                 upper = quantile(ratio_high, ratio_probs, type = ratio_type))
-ratio_q
-#>            50%     2.5%    97.5%
-#> lower 13.33639 8.482435 20.42329
-#> upper 13.33639 8.482435 20.42329
+zn_cu_ratio <- ec10_joint[["Zn"]] / ec10_joint[["Cu"]]
 ```
 
 
@@ -1195,7 +1163,7 @@ ggplot(ratio_plot, aes(x = ratio)) +
 <p class="caption">**Figure 9.** The posterior density of the ratio of zinc's EC10 to copper's, from the paired draws of the joint refit, on a log axis.</p>
 </div>
 
-Zinc's EC10 is 13 (8.5–20) times copper's (Figure 9), from all 8000 paired draws. Where an EC10 draw is beyond its prediction range, `ecx()` marks it as censored, and the code above gives the ratio at that draw a lower and an upper bound in place of a value. No draw of either metal is censored here, so each ratio is finite and the density shows all of them. The
+Zinc's EC10 is 13 (8.5–20) times copper's (Figure 9), from all 8000 paired draws. Where an EC10 draw is beyond its prediction range, `ecx()` marks it as censored, and the ratio at that draw is known only to lie between a lower and an upper bound. No draw of either metal is censored here, so each ratio is finite and the density shows all of them. The
 probability that
 zinc's EC10 exceeds copper's, one minus the `prob` of `prob_diff`, is
 more than 99.9 per cent. Both metals' EC10s are estimated in the same batch at
