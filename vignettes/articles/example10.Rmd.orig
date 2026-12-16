@@ -92,7 +92,7 @@ lettuce <- read.csv(system.file("extdata", "hormesis_lettuce_1993.csv",
                                 package = "bayesnec"))
 ```
 
-Each candidate set is built with one `bnec()` call. `ecxhormebc5` is fitted separately because it starts from zero initial values, and `c()` adds it to the set.
+Each candidate set is built with one `bnec()` call. Every equation is fitted with an `adapt_delta` of 0.999, because several of the hormesis equations had sampling problems on these data at lower values. `ecxhormebc5` is fitted separately because it starts from zero initial values, and `c()` adds it to the set.
 
 ```{r case-sets, eval=FALSE}
 marine_set <- bnec(sgr ~ crf(conc, model = c("neclin", "neclinhorme",
@@ -100,12 +100,12 @@ marine_set <- bnec(sgr ~ crf(conc, model = c("neclin", "neclinhorme",
                                              "ecxhormebc4")),
                    data = negri, family = gaussian(), chains = 4, cores = 4,
                    iter = 2000, warmup = 1000, seed = 570,
-                   control = list(adapt_delta = 0.995, max_treedepth = 12))
+                   control = list(adapt_delta = 0.999, max_treedepth = 12))
 # The default initial-value search fails for ecxhormebc5 on these data.
 marine_bc5 <- bnec(sgr ~ crf(conc, model = "ecxhormebc5"), data = negri,
                    family = gaussian(), chains = 4, cores = 4, iter = 2000,
                    warmup = 1000, seed = 570, init = 0,
-                   control = list(adapt_delta = 0.995, max_treedepth = 12))
+                   control = list(adapt_delta = 0.999, max_treedepth = 12))
 set.seed(570)
 marine_set <- c(marine_set, marine_bc5)
 
@@ -114,7 +114,7 @@ lettuce_set <- bnec(weight ~ crf(log(conc + 0.1),
                                            "nechorme4", "ecxhormebc4")),
                     data = lettuce, family = gaussian(), chains = 4,
                     cores = 4, iter = 2000, warmup = 1000, seed = 570,
-                    control = list(adapt_delta = 0.99, max_treedepth = 12))
+                    control = list(adapt_delta = 0.999, max_treedepth = 12))
 lettuce_bc5 <- bnec(weight ~ crf(log(conc + 0.1), model = "ecxhormebc5"),
                     data = lettuce, family = gaussian(), chains = 4,
                     cores = 4, iter = 2000, warmup = 1000, seed = 570,
@@ -124,37 +124,18 @@ set.seed(570)
 lettuce_set <- c(lettuce_set, lettuce_bc5)
 ```
 
-`check_sampling()` tests each equation against a screen of $\widehat{R}$ at most 1.01, an effective sample size of at least 400 and no divergent transitions [@Vehtari2021]. An equation that failed was not abandoned: it was refitted for longer, under the same prior and with a higher `adapt_delta`, and `screen_models()` dropped it only if the refit also failed. The model weights are pseudo-BMA weights computed from leave-one-out predictive densities [@vehtari2017; @Yao2018], and for lettuce `amend()` recomputes them with exact refits for the influential observations.
+`check_sampling()` tests each equation against the default screen of $\widehat{R}$ at most 1.01, an effective sample size of at least 400 and divergent transitions in no more than 0.125% of the retained draws [@Vehtari2021], and `screen_models()` removes any equation that fails it. The model weights are pseudo-BMA weights computed from leave-one-out predictive densities [@vehtari2017; @Yao2018], and for lettuce `amend()` recomputes them with exact refits for the influential observations.
 
-The code below shows these steps on whole sets. The estimates reported here come from `analysis/hormesis_case_fits.R` in the [research compendium](https://github.com/open-AIMS/hormesis-nsec-compendium), which fits each equation separately with the settings recorded there.
+The code below shows these steps on whole sets. The estimates reported here come from `analysis/hormesis_case_fits.R` in the [research compendium](https://github.com/open-AIMS/hormesis-nsec-compendium), which fits each equation separately with the settings recorded there and screens with no divergent transitions allowed. The same equations pass the default screen.
 
 ```{r case-screen, eval=FALSE}
-check_sampling(marine_set, divergence_cutoff = 0)
-check_sampling(lettuce_set, divergence_cutoff = 0)
-
-# thin = 2 keeps 4000 draws, the number in the first fits.
-refit_longer <- function(set, model, adapt_delta) {
-  update(pull_out(set, model = model), iter = 6000, warmup = 4000, thin = 2,
-         seed = 570, refresh = 0,
-         control = list(adapt_delta = adapt_delta, max_treedepth = 15))
-}
-# c() keeps the first copy of an equation it is given twice, so the refits
-# come first.
-set.seed(570)
-marine_set <- c(refit_longer(marine_set, "neclinhorme", 0.999),
-                refit_longer(marine_set, "nechorme4", 0.995),
-                refit_longer(marine_set, "ecxhormebc5", 0.999),
-                marine_set)
-set.seed(570)
-lettuce_set <- c(refit_longer(lettuce_set, "nechorme4", 0.999),
-                 refit_longer(lettuce_set, "ecxhormebc4", 0.9999),
-                 refit_longer(lettuce_set, "ecxhormebc5", 0.9999),
-                 lettuce_set)
+check_sampling(marine_set)
+check_sampling(lettuce_set)
 
 set.seed(570)
-marine_set <- screen_models(marine_set, divergence_cutoff = 0)
+marine_set <- screen_models(marine_set)
 set.seed(570)
-lettuce_set <- screen_models(lettuce_set, divergence_cutoff = 0)
+lettuce_set <- screen_models(lettuce_set)
 set.seed(570)
 lettuce_set <- amend(lettuce_set,
                      loo_controls = list(fitting = list(reloo = TRUE)))
