@@ -159,6 +159,10 @@ group_estimate_table <- function(object, what, fun, ..., pool = "none",
                                                    dots$x_control))
   }
   if (identical(pool, "mean_curve")) {
+    # The other pools resolve sig_val in each level's own estimator.
+    if (what %in% c("nsec", "ecnsec")) {
+      dots$sig_val <- mean_curve_sig_val(object$fits, dots$sig_val)
+    }
     return(finish(mean_curve_estimate(object$fits, object$n, what, dots)))
   }
   if (identical(pool, "none")) {

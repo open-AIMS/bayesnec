@@ -25,7 +25,9 @@
 
 \item{sig_val}{Probability value for the control posterior quantile used as
 the NSEC reference. Unless supplied, it is taken from the fitted object;
-the default is 0.01 where the object records none.}
+the default is 0.01 where the object records none. Under
+\code{pool = "mean_curve"} it must be supplied where the levels were fitted
+with different values.}
 
 \item{resolution}{The number of unique x values over which to find NSEC.
 The crossing is located by linear interpolation between the two grid values
