@@ -139,17 +139,17 @@ bnec(offspring ~ crf(log_conc, model = "ecxwb1p3"),
 
 ## Fitting a single equation with `bnec`
 
-Here we include some examples showing how to use the package to fit a single equation to binomial, proportional, count and continuous response data. The binomial and beta-binomial examples fit `ecxwb1p3` to the fertilisation success of sea urchin eggs in `urchin_fertilisation_sim`, the Beta example fits `ecxwb2p3` to the effective quantum yield of coral symbionts in the tebuthiuron series of `herbicide`, the Poisson, negative binomial and exposure examples fit `ecxwb1p3` to the offspring of the water flea *Daphnia magna* in `daphnia_reproduction`, the Gamma example fits `ecxwb1` to the light output of one plate of the bacterial bioluminescence assay in `lum31` (which the section on non-constant dispersion then extends), and the Gaussian example fits `ecxwb1` to the specific growth rates of the symbiotic dinoflagellate *Cladocopium proliferum* in `alga`. Each equation was chosen to suit the shape of its data, and all of them are described in the [Model details][e2b] vignette. The examples are kept short, and the articles on the package website (<https://open-aims.github.io/bayesnec/articles/>) analyse real datasets in more detail, including model sets and the checks of a fit: for example, [Comparisons and exceedance probabilities][e4] fits all seven herbicides of `herbicide`, and [Grouping and factor covariates][e8] and [A complete analysis workflow][e9] analyse the bioluminescence data of `lum31`.
+Here we include some examples showing how to use the package to fit a single equation to binomial, proportional, count and continuous response data. The binomial and beta-binomial examples fit `ecxwb1p3` to the fertilisation success of sea urchin eggs in `urchin_fertilisation`, the Beta example fits `ecxwb2p3` to the effective quantum yield of coral symbionts in the tebuthiuron series of `herbicide`, the Poisson, negative binomial and exposure examples fit `ecxwb1p3` to the offspring of the water flea *Daphnia magna* in `daphnia_reproduction`, the Gamma example fits `ecxwb1` to the light output of one plate of the bacterial bioluminescence assay in `lum31` (which the section on non-constant dispersion then extends), and the Gaussian example fits `ecxwb1` to the specific growth rates of the symbiotic dinoflagellate *Cladocopium proliferum* in `alga`. Each equation was chosen to suit the shape of its data, and all of them are described in the [Model details][e2b] vignette. The examples are kept short, and the articles on the package website (<https://open-aims.github.io/bayesnec/articles/>) analyse real datasets in more detail, including model sets and the checks of a fit: for example, [Comparisons and exceedance probabilities][e4] fits all seven herbicides of `herbicide`, and [Grouping and factor covariates][e8] and [A complete analysis workflow][e9] analyse the bioluminescence data of `lum31`.
 
 The default behaviour in `bayesnec` is to use the `"identity"` link, because the native link functions for each family (e.g. `"logit"` for Binomial, `"log"` for Poisson) introduce non-linear transformation on formulas which are already non-linear. So please be aware that estimates of *NEC* or *ECx* might not be as expected when using link functions other than identity (see the [Model details][e2b] vignette for more information and the models available in `bayesnec`).
 
 ### Binomial data
 
-The response variable is considered to follow a binomial distribution when it is a count out of a total (such as the percentage survival of individuals, for example). Here we use simulated data that emulate the fertilisation success of the sea urchin *Stomopneustes variolaris* in the gas condensate toxicity tests of @negri2021condensate. In a 150-minute fertilisation assay, gametes were exposed to dilutions of the water-accommodated fraction of a weathered gas condensate, and the eggs that had been fertilised (i.e. had reached at least the first cleavage) were counted in each of 92 vials, each of which received 100 eggs. These data are distributed with `bayesnec` as `urchin_fertilisation_sim`, which is described on the help page `?urchin_fertilisation_sim`. First, we load the data, and then inspect the dataset as well as the "concentration", in this case `tah`, the measured concentration of total aromatic hydrocarbons in µg/L.
+The response variable is considered to follow a binomial distribution when it is a count out of a total (such as the percentage survival of individuals, for example). Here we use the fertilisation success of the sea urchin *Stomopneustes variolaris* from the gas condensate toxicity tests of @negri2021condensate. In a 150-minute fertilisation assay, gametes were exposed to dilutions of the water-accommodated fraction of a weathered gas condensate, and the eggs that had been fertilised (i.e. had reached at least the first cleavage) were counted in each of 92 vials, each of which received 100 eggs. These data are distributed with `bayesnec` as `urchin_fertilisation`, one of the nine tables of their experimental data, which are described together on the help page `?condensate`. First, we load the data, and then inspect the dataset as well as the "concentration", in this case `tah`, the measured concentration of total aromatic hydrocarbons in µg/L.
 
 ```{r}
-data(urchin_fertilisation_sim)
-binom_data <- urchin_fertilisation_sim
+data(urchin_fertilisation)
+binom_data <- urchin_fertilisation
 
 str(binom_data)
 summary(binom_data$tah)
@@ -181,7 +181,7 @@ where the left-hand side of the formula is implemented exactly as in `brms`, inc
 
 `bnec` will guess the data types for use, although as mentioned above we could manually specify `family` as `"binomial"` (or `binomial`, or `binomial()`). `bnec` will also generate appropriate priors for the `brms` model call, although these can also be specified manually (see the [Priors][e3] vignette for more details).
 
-The proportion of eggs fertilised declines slowly, from 0.98 in the controls to 0.85 at 498 µg/L, and then falls to 0.71, 0.42, 0.10 and 0 at the four highest concentrations. A threshold equation such as `nec4param` assumes that the response does not change below the *NEC*, whereas these proportions decline from the control onwards, so we fit `ecxwb1p3`, a three-parameter Weibull equation with its lower asymptote fixed at zero, whose decline is gradual near the control and steep towards zero. @negri2021condensate analysed the original data with `jagsNEC` [@Fisher2020], the predecessor of `bayesnec`, and reported an *NEC*, an EC10 and an EC50. Because `ecxwb1p3` has no threshold parameter, its no-effect estimate is the *NSEC* (see the [Model details][e2b] vignette).
+The proportion of eggs fertilised declines slowly, from 0.97 in the controls to 0.90 at 498 µg/L, and then falls to 0.65, 0.48, 0.045 and 0.006 at the four highest concentrations. A threshold equation such as `nec4param` assumes that the response does not change below the *NEC*, whereas these proportions decline from the control onwards, so we fit `ecxwb1p3`, a three-parameter Weibull equation with its lower asymptote fixed at zero, whose decline is gradual near the control and steep towards zero. @negri2021condensate analysed these data with `jagsNEC` [@Fisher2020], the predecessor of `bayesnec`, and reported an *NEC*, an EC10 and an EC50. Because `ecxwb1p3` has no threshold parameter, its no-effect estimate is the *NSEC* (see the [Model details][e2b] vignette).
 
 ```{r, warning = FALSE, message = FALSE, results = "hide"}
 exp_1 <- bnec(suc | trials(tot) ~ crf(log(tah + 8), model = "ecxwb1p3"),
@@ -658,7 +658,7 @@ The posterior mean of `c1` is `r sprintf("%.2f", disp_coef["c1_Intercept", "Esti
 
 ## Consequences for the intervals and estimates
 
-Both models fit `ecxwb1` to the mean, so the variance function is expected to change the intervals more than the fitted response. We calculate two intervals from one set of posterior draws for each model: the *credible* interval on the fitted mean, and the *prediction* interval within which a new observation would be expected to fall. Only the prediction interval includes the fitted dispersion directly.
+Both models fit `ecxwb1` to the mean, so the variance function is expected to change the intervals more than the fitted response. We calculate two intervals from the posterior draws of each model over a grid of concentrations: `fitted()` returns the *credible* interval on the fitted mean, and `predict()` the *prediction* interval within which a new observation would be expected to fall. Only the prediction interval includes the fitted dispersion directly. With `robust = TRUE`, both return the posterior median as `Estimate`.
 
 ```{r disp-bands-code}
 disp_grid <- data.frame(
@@ -667,18 +667,13 @@ disp_grid <- data.frame(
 )
 
 disp_bands <- function(fit, label) {
-  bfit <- pull_brmsfit(fit)
-  quants <- function(mat) {
-    data.frame(x = disp_grid$conc,
-               lo = apply(mat, 2, quantile, 0.025),
-               md = apply(mat, 2, median),
-               hi = apply(mat, 2, quantile, 0.975))
-  }
   rbind(
-    cbind(quants(brms::posterior_epred(bfit, newdata = disp_grid)),
-          model = label, interval = "credible interval (fitted mean)"),
-    cbind(quants(brms::posterior_predict(bfit, newdata = disp_grid)),
-          model = label, interval = "prediction interval (observations)")
+    data.frame(x = disp_grid$conc,
+               fitted(fit, newdata = disp_grid, robust = TRUE),
+               model = label, interval = "credible interval (fitted mean)"),
+    data.frame(x = disp_grid$conc,
+               predict(fit, newdata = disp_grid, robust = TRUE),
+               model = label, interval = "prediction interval (observations)")
   )
 }
 
@@ -688,8 +683,8 @@ bands <- rbind(disp_bands(disp_const, "constant dispersion"),
 
 ```{r exmp1-disp-bands, fig.width = 7, fig.asp = 0.48, out.width = "100%", fig.alt = "Two panels on log axes, credible intervals of the fitted mean and prediction intervals for new observations, each comparing the constant-dispersion and power variance function fits of ecxwb1 with the luminescence of one zinc plate.", fig.cap = "**Figure 9.** `ecxwb1` fitted with the Gamma family to the zinc plate `Zn 1Oct24 Batch6_A1` of `lum31`, read at 15 minutes, with constant dispersion (red) and with `disp(\"power\")` (blue-green), on log axes. The left panel shows the 95% credible interval of the fitted mean and the right panel the 95% prediction interval for a new observation, each as a band around the posterior median. Points are the wells."}
 ggplot(bands, aes(x = x)) +
-  geom_ribbon(aes(ymin = lo, ymax = hi, fill = model), alpha = 0.3) +
-  geom_line(aes(y = md, colour = model)) +
+  geom_ribbon(aes(ymin = Q2.5, ymax = Q97.5, fill = model), alpha = 0.3) +
+  geom_line(aes(y = Estimate, colour = model)) +
   geom_point(data = zn_plate, aes(x = conc, y = rlu), size = 0.7,
              alpha = 0.5, inherit.aes = FALSE) +
   facet_wrap(~interval) +
@@ -705,7 +700,7 @@ ggplot(bands, aes(x = x)) +
 band_at <- function(interval, i) {
   b <- bands[startsWith(bands$interval, interval) &
                bands$x == disp_grid$conc[i], ]
-  setNames(b$hi - b$lo, b$model)
+  setNames(b$Q97.5 - b$Q2.5, b$model)
 }
 pi_ratio <- function(i) {
   w <- band_at("prediction", i)
@@ -716,8 +711,8 @@ ratio_high <- pi_ratio(nrow(disp_grid))
 ci_low <- band_at("credible", 1)
 ci_ratio_low <- ci_low[["disp(\"power\")"]] / ci_low[["constant dispersion"]]
 cred <- bands[startsWith(bands$interval, "credible"), ]
-md_const <- cred$md[cred$model == "constant dispersion"]
-md_power <- cred$md[cred$model != "constant dispersion"]
+md_const <- cred$Estimate[cred$model == "constant dispersion"]
+md_power <- cred$Estimate[cred$model != "constant dispersion"]
 md_diff <- max(abs(md_const - md_power)) / max(md_power)
 ```
 

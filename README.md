@@ -103,4 +103,6 @@ Further Information
 
 `bayesnec` is provided by the [Australian Institute of Marine
 Science](https://www.aims.gov.au/) under the GPL-2 License
-([GPL-2](https://opensource.org/license/gpl-2-0)).
+([GPL-2](https://opensource.org/license/gpl-2-0)). Its record in the AIMS
+Data Repository is
+[bayesnec: An R Package for Concentration-Response Modeling and Estimation of Toxicity Metrics](https://apps.aims.gov.au/metadata/view/769f824f-70ab-4530-a131-4b5e03c097cf).
