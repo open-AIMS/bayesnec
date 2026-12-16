@@ -886,7 +886,7 @@ The posterior mean of `c1` is 0.92 (95% credible interval 0.54 to 1.48), well in
 
 ## Consequences for the intervals and estimates
 
-Both models fit `ecxwb1` to the mean, so the variance function is expected to change the intervals more than the fitted response. We calculate two intervals from one set of posterior draws for each model: the *credible* interval on the fitted mean, and the *prediction* interval within which a new observation would be expected to fall. Only the prediction interval includes the fitted dispersion directly.
+Both models fit `ecxwb1` to the mean, so the variance function is expected to change the intervals more than the fitted response. We calculate two intervals from the posterior draws of each model over a grid of concentrations: `fitted()` returns the *credible* interval on the fitted mean, and `predict()` the *prediction* interval within which a new observation would be expected to fall. Only the prediction interval includes the fitted dispersion directly. With `robust = TRUE`, both return the posterior median as `Estimate`.
 
 
 ``` r
@@ -896,18 +896,13 @@ disp_grid <- data.frame(
 )
 
 disp_bands <- function(fit, label) {
-  bfit <- pull_brmsfit(fit)
-  quants <- function(mat) {
-    data.frame(x = disp_grid$conc,
-               lo = apply(mat, 2, quantile, 0.025),
-               md = apply(mat, 2, median),
-               hi = apply(mat, 2, quantile, 0.975))
-  }
   rbind(
-    cbind(quants(brms::posterior_epred(bfit, newdata = disp_grid)),
-          model = label, interval = "credible interval (fitted mean)"),
-    cbind(quants(brms::posterior_predict(bfit, newdata = disp_grid)),
-          model = label, interval = "prediction interval (observations)")
+    data.frame(x = disp_grid$conc,
+               fitted(fit, newdata = disp_grid, robust = TRUE),
+               model = label, interval = "credible interval (fitted mean)"),
+    data.frame(x = disp_grid$conc,
+               predict(fit, newdata = disp_grid, robust = TRUE),
+               model = label, interval = "prediction interval (observations)")
   )
 }
 
@@ -918,8 +913,8 @@ bands <- rbind(disp_bands(disp_const, "constant dispersion"),
 
 ``` r
 ggplot(bands, aes(x = x)) +
-  geom_ribbon(aes(ymin = lo, ymax = hi, fill = model), alpha = 0.3) +
-  geom_line(aes(y = md, colour = model)) +
+  geom_ribbon(aes(ymin = Q2.5, ymax = Q97.5, fill = model), alpha = 0.3) +
+  geom_line(aes(y = Estimate, colour = model)) +
   geom_point(data = zn_plate, aes(x = conc, y = rlu), size = 0.7,
              alpha = 0.5, inherit.aes = FALSE) +
   facet_wrap(~interval) +

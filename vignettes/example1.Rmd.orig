@@ -658,7 +658,7 @@ The posterior mean of `c1` is `r sprintf("%.2f", disp_coef["c1_Intercept", "Esti
 
 ## Consequences for the intervals and estimates
 
-Both models fit `ecxwb1` to the mean, so the variance function is expected to change the intervals more than the fitted response. We calculate two intervals from one set of posterior draws for each model: the *credible* interval on the fitted mean, and the *prediction* interval within which a new observation would be expected to fall. Only the prediction interval includes the fitted dispersion directly.
+Both models fit `ecxwb1` to the mean, so the variance function is expected to change the intervals more than the fitted response. We calculate two intervals from the posterior draws of each model over a grid of concentrations: `fitted()` returns the *credible* interval on the fitted mean, and `predict()` the *prediction* interval within which a new observation would be expected to fall. Only the prediction interval includes the fitted dispersion directly. With `robust = TRUE`, both return the posterior median as `Estimate`.
 
 ```{r disp-bands-code}
 disp_grid <- data.frame(
@@ -667,18 +667,13 @@ disp_grid <- data.frame(
 )
 
 disp_bands <- function(fit, label) {
-  bfit <- pull_brmsfit(fit)
-  quants <- function(mat) {
-    data.frame(x = disp_grid$conc,
-               lo = apply(mat, 2, quantile, 0.025),
-               md = apply(mat, 2, median),
-               hi = apply(mat, 2, quantile, 0.975))
-  }
   rbind(
-    cbind(quants(brms::posterior_epred(bfit, newdata = disp_grid)),
-          model = label, interval = "credible interval (fitted mean)"),
-    cbind(quants(brms::posterior_predict(bfit, newdata = disp_grid)),
-          model = label, interval = "prediction interval (observations)")
+    data.frame(x = disp_grid$conc,
+               fitted(fit, newdata = disp_grid, robust = TRUE),
+               model = label, interval = "credible interval (fitted mean)"),
+    data.frame(x = disp_grid$conc,
+               predict(fit, newdata = disp_grid, robust = TRUE),
+               model = label, interval = "prediction interval (observations)")
   )
 }
 
@@ -688,8 +683,8 @@ bands <- rbind(disp_bands(disp_const, "constant dispersion"),
 
 ```{r exmp1-disp-bands, fig.width = 7, fig.asp = 0.48, out.width = "100%", fig.alt = "Two panels on log axes, credible intervals of the fitted mean and prediction intervals for new observations, each comparing the constant-dispersion and power variance function fits of ecxwb1 with the luminescence of one zinc plate.", fig.cap = "**Figure 9.** `ecxwb1` fitted with the Gamma family to the zinc plate `Zn 1Oct24 Batch6_A1` of `lum31`, read at 15 minutes, with constant dispersion (red) and with `disp(\"power\")` (blue-green), on log axes. The left panel shows the 95% credible interval of the fitted mean and the right panel the 95% prediction interval for a new observation, each as a band around the posterior median. Points are the wells."}
 ggplot(bands, aes(x = x)) +
-  geom_ribbon(aes(ymin = lo, ymax = hi, fill = model), alpha = 0.3) +
-  geom_line(aes(y = md, colour = model)) +
+  geom_ribbon(aes(ymin = Q2.5, ymax = Q97.5, fill = model), alpha = 0.3) +
+  geom_line(aes(y = Estimate, colour = model)) +
   geom_point(data = zn_plate, aes(x = conc, y = rlu), size = 0.7,
              alpha = 0.5, inherit.aes = FALSE) +
   facet_wrap(~interval) +
@@ -705,7 +700,7 @@ ggplot(bands, aes(x = x)) +
 band_at <- function(interval, i) {
   b <- bands[startsWith(bands$interval, interval) &
                bands$x == disp_grid$conc[i], ]
-  setNames(b$hi - b$lo, b$model)
+  setNames(b$Q97.5 - b$Q2.5, b$model)
 }
 pi_ratio <- function(i) {
   w <- band_at("prediction", i)
@@ -716,8 +711,8 @@ ratio_high <- pi_ratio(nrow(disp_grid))
 ci_low <- band_at("credible", 1)
 ci_ratio_low <- ci_low[["disp(\"power\")"]] / ci_low[["constant dispersion"]]
 cred <- bands[startsWith(bands$interval, "credible"), ]
-md_const <- cred$md[cred$model == "constant dispersion"]
-md_power <- cred$md[cred$model != "constant dispersion"]
+md_const <- cred$Estimate[cred$model == "constant dispersion"]
+md_power <- cred$Estimate[cred$model != "constant dispersion"]
 md_diff <- max(abs(md_const - md_power)) / max(md_power)
 ```
 

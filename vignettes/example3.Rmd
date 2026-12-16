@@ -464,48 +464,22 @@ The standard deviation is set so that the central 95% interval of the untruncate
 
 The width is therefore given by the rule, not chosen, and it adapts to the design. Expressed as a multiple of `sd(log(x))`, it was between `0.73` and `1.18` across the five designs, `0.92` to `1.03` on the four `nassarius` series, and `1.75` on `nec_data` (whose predictor is continuous and densely sampled). Because it is set by the extreme concentrations, it also depends on how a control is recorded (see [The default priors](#the-default-priors)).
 
-The two `nec` entries `bnec()` builds for **nec4param** on `nec_data` are plotted in Figure 4 on the log scale, together with the tested concentrations, to show the location, the coverage rule and the truncation.
+`get_priors()` returns the `nec` entry that `bnec()` builds for **nec4param** on `nec_data` under each prior set, with the bounds that truncate it to the tested range:
 
 
 ``` r
-library(ggplot2)
-# Read the meanlog and sdlog of the nec entry from the lognormal() string.
 nec_entry <- function(prior_type) {
   p <- get_priors(y ~ crf(x, model = "nec4param"), data = nec_data,
                   family = Beta(link = "identity"), prior_type = prior_type)
-  pars <- as.numeric(regmatches(p$prior[p$nlpar == "nec"],
-                                gregexpr("-?[0-9.]+", p$prior[p$nlpar == "nec"]))[[1]])
-  data.frame(prior_type = prior_type, meanlog = pars[1], sdlog = pars[2])
+  p[p$nlpar == "nec", ]
 }
-nec_entries <- rbind(nec_entry("uninformative"), nec_entry("regularizing"))
-nec_entries$prior_type <- factor(nec_entries$prior_type,
-                                 levels = c("uninformative", "regularizing"))
-nec_entries
-#>      prior_type    meanlog    sdlog
-#> 1 uninformative -0.1327236 1.682928
-#> 2  regularizing -0.1327236 1.417879
-tested <- range(nec_data$x)
-grid <- exp(seq(log(tested[1]) - 2, log(tested[2]) + 2, length.out = 400))
-nec_density <- do.call(rbind, lapply(seq_len(nrow(nec_entries)), function(i) {
-  data.frame(prior_type = nec_entries$prior_type[i], x = grid,
-             density = dnorm(log(grid), nec_entries$meanlog[i],
-                             nec_entries$sdlog[i]))
-}))
-ggplot(nec_density, aes(x = x, y = density, colour = prior_type,
-                        linetype = prior_type)) +
-  annotate("rect", xmin = c(min(grid), tested[2]), xmax = c(tested[1], max(grid)),
-           ymin = -Inf, ymax = Inf, fill = "grey90") +
-  geom_rug(data = data.frame(x = unique(nec_data$x)), aes(x = x),
-           inherit.aes = FALSE, sides = "b", colour = "grey40") +
-  geom_line(linewidth = 0.8) +
-  scale_x_log10(expand = c(0, 0)) +
-  scale_colour_manual(values = c(uninformative = "#2a78d6",
-                                 regularizing = "#eb6834")) +
-  labs(x = "Concentration (log scale)", y = "Prior density of log(nec)",
-       colour = "prior_type", linetype = "prior_type") +
-  theme_bw() +
-  theme(legend.position = "top")
+nec_entry("uninformative")
+#> <lower=0.03234801324009,upper=3.22051966293556> b_nec ~ lognormal(-0.132723577442522, 1.68292842267636)
+nec_entry("regularizing")
+#> <lower=0.03234801324009,upper=3.22051966293556> b_nec ~ lognormal(-0.132723577442522, 1.41787869897336)
 ```
+
+Figure 4 plots both entries on the log scale, together with the tested concentrations, to show the location, the coverage rule and the truncation.
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-nec-prior-1.png" alt="Untruncated nec priors for nec4param on nec_data under each prior set, as densities on the log scale, with ticks at the tested concentrations and the regions outside the tested range shaded." width="80%" />
@@ -569,37 +543,17 @@ get_priors(y ~ crf(x, model = "nec4param"), data = count_data,
 
 The `"regularizing"` entries are `Gamma` priors with their maximum density, $(s - 1) / r$, at `36.3` for **top** and `5.5` for **bot**, which are the mean responses over the six observations at the lowest and the highest concentration respectively.
 
-Figure 5 shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
-
 
 ``` r
-end_means <- data.frame(x = range(count_data$x),
-                        y = c(mean(count_data$y[count_data$x == min(count_data$x)]),
-                              mean(count_data$y[count_data$x == max(count_data$x)])))
+end_means <- aggregate(y ~ x, data = subset(count_data, x %in% range(x)),
+                       FUN = mean)
 end_means
 #>    x        y
 #> 1  0 36.33333
 #> 2 10  5.50000
-reference <- data.frame(role = rep(c("true value", "pooled extreme"), each = 2),
-                        y = c(40, 5, min(count_data$y),
-                              quantile(count_data$y, 0.95)))
-roles <- c("true value", "pooled extreme", "end-of-series mean")
-ggplot(count_data, aes(x = x, y = y)) +
-  geom_hline(data = reference, aes(yintercept = y, colour = role,
-                                   linetype = role), linewidth = 0.7) +
-  geom_jitter(width = 0.12, height = 0, colour = "grey50", alpha = 0.7) +
-  geom_segment(data = end_means,
-               aes(x = x - 0.5, xend = x + 0.5, yend = y,
-                   colour = "end-of-series mean",
-                   linetype = "end-of-series mean"), linewidth = 1.4) +
-  scale_colour_manual(values = c("grey30", "#eb6834", "#2a78d6"),
-                      breaks = roles, limits = roles) +
-  scale_linetype_manual(values = c("solid", "dotted", "solid"),
-                        breaks = roles, limits = roles) +
-  labs(x = "Concentration", y = "Count", colour = NULL, linetype = NULL) +
-  theme_bw() +
-  theme(legend.position = "top")
 ```
+
+Figure 5 shows these data, with the true values of **top** and **bot**, the two extremes of the pooled response, and the mean at each end of the series that the `"regularizing"` set uses as its location.
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-count-anchors-1.png" alt="Simulated counts against concentration, with horizontal lines at the true top and bot, at the smallest observation and the 95th percentile, and short segments at the mean response at each end of the series." width="80%" />
@@ -670,33 +624,6 @@ There is one property of the default priors that a grouped fit does not inherit.
 `bayesnec` avoids this problem, instead of mitigating it. Where the deviation applies to the whole curve (through `ogl()`), it is applied *multiplicatively*, and not as an offset added to the mean. On a `0` to `1` response the deviation scales the odds of the mean, and on a positive response it scales the mean itself. Because the deviation is centred on zero, and a deviation of zero does not change the curve, **top**, **bot**, **nec** and **beta** keep their meanings, while the mean can no longer fall outside its support whatever value of the deviation is proposed. The prior on the deviation is widened to match the scale on which it acts. On a simulated `beta_binomial` design run with three seeds, this gave no divergent transitions at all, against 70 to 95 per cent for the additive form on those data, and it sampled about twice as fast.
 
 Figure 6 compares the two forms for **nec4param** on a `0` to `1` response, with a **top** of `0.9`, a **bot** of `0.05` and an *NEC* of `1`. Five groups are given deviations of `-1.2` to `1.2` on the log-odds scale, and the additive offsets are the same deviations converted to the response scale at a mean of `0.5`.
-
-
-``` r
-x <- seq(0, 4, length.out = 200)
-mu <- 0.05 + (0.9 - 0.05) * exp(-exp(0.5) * pmax(x - 1, 0))
-deviation <- c(-1.2, -0.6, 0, 0.6, 1.2)
-group_curves <- do.call(rbind, lapply(deviation, function(d) {
-  rbind(data.frame(form = "Offset added to the mean", deviation = d, x = x,
-                   mean = mu + d * 0.5 * (1 - 0.5)),
-        data.frame(form = "Odds of the mean scaled", deviation = d, x = x,
-                   mean = mu * exp(d) / (1 - mu + mu * exp(d))))
-}))
-group_curves$form <- factor(group_curves$form,
-                            levels = c("Offset added to the mean",
-                                       "Odds of the mean scaled"))
-ggplot(group_curves, aes(x = x, y = mean, group = deviation)) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = c(-Inf, 1), ymax = c(0, Inf),
-           fill = "grey90") +
-  geom_line(aes(colour = deviation == 0, linewidth = deviation == 0)) +
-  scale_colour_manual(values = c(`FALSE` = "#2a78d6", `TRUE` = "black"),
-                      guide = "none") +
-  scale_linewidth_manual(values = c(`FALSE` = 0.6, `TRUE` = 1), guide = "none") +
-  facet_wrap(~ form) +
-  coord_cartesian(ylim = c(-0.35, 1.3)) +
-  labs(x = "Concentration", y = "Mean response") +
-  theme_bw()
-```
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-group-deviations-1.png" alt="Two panels of nec4param curves for five groups, with deviations added to the mean on the left and applied to its odds on the right, and the regions outside 0 to 1 shaded." width="100%" />
