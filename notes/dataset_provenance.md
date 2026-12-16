@@ -69,6 +69,17 @@ inferred: Marine Pollution Bulletin, volume 169, article 112582,
 doi 10.1016/j.marpolbul.2021.112582. The `flores2021` entry in
 `vignettes/bayesnec.bib` uses those values.
 
+### The Negri et al. (2021) condensate workbook
+
+AIMS data record 615e208d-f6c7-4b2f-b99e-d4fc50614e48, licensed CC BY 3.0 AU.
+The nine tables are shipped as `millepora_metamorphosis`, `muricata_mortality`,
+`muricata_colour`, `sponge_metamorphosis`, `urchin_fertilisation`,
+`cryptophyte_growth`, `symbiont_growth`, `snail_growth` and
+`barnacle_metamorphosis`, documented on `?condensate` and built by
+`data-raw/condensate.R`; example1 uses `urchin_fertilisation` and example10
+`symbiont_growth`. The datasets record as 0 the control concentrations that the
+workbook codes as 0.1 µg/L (sea urchin) and 1 µg/L (the two microalgae).
+
 ### `herbicide` — Jones and Kerswell (2003)
 
 Shipped since the first release; the data came directly from the first author.
@@ -186,20 +197,6 @@ blocks #228.
 `ignore/example_ogl.csv` is the 1-MN colour-score sheet of this workbook and is
 **already public under CC0** in `open-AIMS/cr_modelling_training` (see below), so
 for that one sheet the position is inconsistent and worth resolving.
-
-### The Negri et al. (2021) condensate workbook
-
-AIMS data record 615e208d-f6c7-4b2f-b99e-d4fc50614e48, under CC BY-NC 3.0 AU
-(confirmed by RF from the record, 2026-12-11), which does not permit the
-commercial redistribution that GPL-2 allows. No observation from it is shipped.
-RF has asked AIMS for CC BY (2026-12-11). Until AIMS grants it, the binomial and
-beta-binomial examples of example1 fit `urchin_fertilisation_sim`, counts
-simulated by `data-raw/urchin_fertilisation_sim.R` on the design of the sea
-urchin fertilisation test, with the posterior medians of a beta-binomial
-`ecxwb1p3` fit to that test's data. example10 reads the *C. goreaui* table from
-the workbook outside the package (`data-raw/hormesis_negri.R`). The nine tables
-prepared as datasets, and the steps that restore them, are in
-`ignore/vignette-review/approval-pr/README.md` of the main checkout.
 
 ### `toxtools::sea_urchin`, four copper reference tests
 

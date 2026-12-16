@@ -1,8 +1,8 @@
 # Reproduce the Example 10 case-study figures and estimate summaries.
 # Run from the package root after the compendium script
 # analysis/hormesis_case_fits.R has saved the screened fits and model sets, and
-# copy them, with hormesis_negri_2021.csv, to ignore/hormesis_data/. The
-# compendium holds the same script with its own paths.
+# copy them to ignore/hormesis_data/. The compendium holds the same script with
+# its own paths.
 
 pkgload::load_all(".", export_all = FALSE, helpers = FALSE, quiet = TRUE)
 
@@ -30,8 +30,8 @@ lettuce_weights <- set_weights(lettuce_set)
 print(marine_set$mod_stats, digits = 3)
 print(lettuce_set$mod_stats, digits = 3)
 
-negri <- utils::read.csv(file.path(fit_dir, "hormesis_negri_2021.csv"))
-negri$conc <- (negri$source_conc_ug_l_tah - 1) / 1000
+negri <- bayesnec::symbiont_growth
+negri$conc <- pmax(negri$tah - 1, 0) / 1000
 lettuce <- utils::read.csv("inst/extdata/hormesis_lettuce_1993.csv")
 
 # Posterior draws of the mean, one column per concentration. The first
