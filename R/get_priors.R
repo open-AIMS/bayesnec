@@ -1,98 +1,80 @@
-#' Priors for a \pkg{bayesnec} model
+#' Priors of a bayesnec model
 #'
-#' Returns priors in the form \code{\link{bnec}} accepts them, either from a fit
-#' that has already been run or from a formula and data before anything is
-#' fitted.
+#' Returns priors in the form that \code{\link{bnec}} accepts through its
+#' \code{prior} argument: either the priors a fit used, or those
+#' \code{\link{bnec}} would generate from a formula and data, without
+#' fitting.
 #'
-#' @param object An object of class \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}, or
-#' \code{\link{bayesnechurdlefit}} as returned by \code{\link{bnec_hurdle}};
-#' or a \code{\link{bayesnecformula}}, a \code{\link[stats]{formula}} or a
-#' \code{\link[base]{character}} string that can be coerced to one. A grouped
-#' fit from \code{\link{bnec_group}} returns priors by level. A
-#' \code{\link{bayesnecjointfit}} from \code{\link{bnec_joint}} is accepted.
-#' @param ... Class-specific arguments, including \code{level} for a grouped
-#' fit. Other arguments are refused by fitted objects.
+#' @param object A \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}
+#' returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}}
+#' returned by \code{\link{bnec_hurdle}}, a \code{\link{bayesnecgroupfit}}
+#' returned by \code{\link{bnec_group}} or a \code{\link{bayesnecjointfit}}
+#' returned by \code{\link{bnec_joint}}; or a \code{\link{bayesnecformula}},
+#' a \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
+#' that can be coerced to one.
+#' @param ... For a grouped fit, \code{level}, one level or \code{NULL} (the
+#' default) for every level. Any other argument is refused for a fitted object.
 #'
-#' @details Two entry points, answering two different questions.
+#' @details For a fitted object, \code{get_priors()} returns the priors the
+#' fit used, including any supplied through \code{prior}. Passing them back, as
+#' in \code{bnec(formula, data = data, prior = get_priors(fit))}, fits the
+#' same model.
 #'
-#' \bold{Given a fit,} \code{get_priors} returns the priors that fit actually
-#' used, including any the user overrode. This is the record of what was run:
-#' \code{bnec(formula, data = data, prior = get_priors(fit))} reproduces the same
-#' model.
+#' For a formula and data, it returns the priors \code{\link{bnec}} would
+#' generate, so that they can be inspected and edited before fitting. It
+#' makes the checks \code{\link{bnec}} makes: unless a family is supplied it
+#' is chosen from the data as \code{\link{bnec}} chooses it, equations not
+#' valid for the family are dropped with the same message, and a substituted
+#' response value is reported. One difference: where every observation of a
+#' bounded response is at one bound, a set of equations is refused, whereas
+#' \code{\link{bnec}} fits \code{"ecxflat"} alone. For the same formula,
+#' data and family, the two routes give the same priors unless a prior was
+#' supplied to the fit.
 #'
-#' \bold{Given a formula and data,} it returns the priors \code{\link{bnec}}
-#' would generate, without fitting anything, so they can be inspected and edited
-#' before the first run. The family is chosen from the data exactly as
-#' \code{\link{bnec}} would unless one is supplied, and models invalid for it are
-#' dropped with the same message.
-#'
-#' The two can disagree, and that is the point of having both: once a prior has
-#' been overridden, the fit's priors are no longer the ones the defaults would
-#' produce. Given the same formula, data and family, and no user prior, they
-#' agree.
-#'
-#' What is returned is the population-level priors on the parameters of the
-#' model's own non-linear formula, which are the ones \code{\link{bnec}} accepts
-#' through \code{prior}. Where a \code{disp} term adds a variance function on the
-#' fitted mean – \code{disp("power")} and the other named forms – its
-#' parameters (\code{c0}, \code{c1}, ...) belong to that formula and come back
-#' with the curve parameters. They are needed: \code{\link{bnec}} takes a
-#' supplied prior whole, so a set handed back without them leaves \pkg{brms} to
-#' put a flat prior on each, which is a different model. See
-#' \code{\link{bayesnecformula}}.
-#'
-#' What is left to \pkg{brms} and its defaults, and so is not returned from a
-#' formula, is the family's own dispersion parameter (\code{sigma},
-#' \code{shape}, \code{phi}) where dispersion is held constant, and the
-#' linear predictor of a \code{disp(~x)} sub-model. A prior on \code{sigma},
-#' \code{shape} or \code{phi} can be added to the set passed to
-#' \code{bnec(prior = )}. It reaches \pkg{brms} in place of the default, the
-#' initial value of that parameter is left to Stan, and \code{get_priors} on
-#' the fit returns it with the curve's priors. A prior on a slope of a
+#' The result includes the priors on the parameters of each equation, on the
+#' parameters \code{c0}, \code{c1} and \code{c2} of a variance function in
+#' \code{disp()} (see \code{\link{bayesnecformula}}), and on the standard
+#' deviations of group-level terms. It does not include a prior on the
+#' family's dispersion parameter (\code{sigma}, \code{shape} or \code{phi})
+#' where that parameter is constant, or on the coefficients of a
+#' \code{disp(~x)} sub-model: \pkg{brms} sets those by its own defaults. A
+#' prior on \code{sigma}, \code{shape} or \code{phi} can be added to the set
+#' passed to \code{bnec(prior = )}. \pkg{brms} then uses it in place of its
+#' default, Stan chooses the initial value of that parameter, and
+#' \code{get_priors()} on the fit returns it. A prior on a coefficient of a
 #' \code{disp(~x)} sub-model, of class \code{"b"} with \code{dpar} set, is
-#' refused, because the initial-value search reads it as a curve parameter
-#' that the equation does not have.
+#' refused.
 #'
-#' This is why \code{get_priors} is not \code{\link{pull_prior}}, which returns
-#' the whole \code{brmsprior} a fit contains – \pkg{brms} defaults, duplicated
-#' vectorised rows and all – and is for looking at rather than for feeding back
-#' in.
+#' \code{\link{pull_prior}} returns the whole \code{brmsprior} of a fit,
+#' including the \pkg{brms} defaults and the duplicated rows that \pkg{brms}
+#' adds, which \code{\link{bnec}} does not accept back through \code{prior}.
 #'
-#' The returned priors are specific to a formula generated by \code{bnec()}.
-#' Each non-linear parameter in that formula has one population-level
-#' coefficient, its intercept, so a prior naming the parameter and no
-#' coefficient applies to that scalar. After extending a parameter's
-#' right-hand side in a formula passed directly to \code{\link[brms]{brm}},
-#' check whether the added coefficients have the same meaning and support. For
-#' example, after changing \code{top ~ 1} to \code{top ~ treatment}, the same
-#' prior applies to both the intercept and the treatment contrasts, although a
-#' contrast need not have the support of \code{top}. A no-intercept cell-means
-#' formula such as \code{top ~ 0 + treatment} instead gives every coefficient
-#' the meaning and support of a treatment-specific \code{top}, so a shared
-#' parameter-level prior can be appropriate.
-#'
-#' Use \code{\link[brms]{get_prior}} to inspect the target coefficients. Where
-#' their meaning or support differs, rebuild the priors under the
-#' parameterisation used by that formula rather than reusing this object
-#' unchanged. Adding \code{coef = "Intercept"} is not a general conversion:
+#' The priors apply to the formula \code{\link{bnec}} generates, in which each
+#' non-linear parameter has one coefficient, its intercept, and a prior naming
+#' the parameter and no coefficient applies to it. In a formula passed
+#' directly to \code{\link[brms]{brm}} with a parameter extended, as in
+#' \code{top ~ treatment}, the same prior applies to the intercept and to each
+#' treatment contrast, although a contrast need not have the range of
+#' \code{top}. Under \code{top ~ 0 + treatment}, each coefficient is the
+#' \code{top} of one treatment, and a shared prior can be appropriate.
+#' \code{\link[brms]{get_prior}} lists the coefficients of such a formula.
+#' Adding \code{coef = "Intercept"} does not convert the priors, because
 #' \pkg{brms} does not allow \code{coef} together with \code{lb} or
-#' \code{ub}, and those bounds are part of the priors \code{bayesnec}
-#' generates for several parameters.
+#' \code{ub}, which several of the generated priors set.
 #'
-#' @return For a single model, an object of class
-#' \code{\link[brms]{brmsprior}}. For a model set, a named
-#' \code{\link[base]{list}} of them, one per model, named as
-#' \code{\link{bnec}} expects a named prior list to be. For a
-#' \code{\link{bayesnechurdlefit}}, a \code{\link[base]{list}} of two such
-#' objects, one per component. For a \code{\link{bayesnecgroupfit}}, a named
-#' list of these results by level. For a \code{\link{bayesnecjointfit}}, one
-#' \code{\link[brms]{brmsprior}}, because the levels share one fit. Where
-#' every level was fitted one equation, each prior covers that parameter at
-#' every level, and the object can be passed back to \code{\link{bnec_joint}}
-#' through \code{prior}. Where the levels were fitted different equations, it
-#' names each level's own parameters, as \code{print()} on the fit describes,
-#' and \code{\link{bnec_joint}} does not accept it.
+#' @return For one equation, a \code{\link[brms]{brmsprior}}. For a model
+#' set, a \code{\link[base]{list}} of them named by equation, in the form
+#' \code{\link{bnec}} accepts. For a \code{\link{bayesnechurdlefit}}, a
+#' \code{\link[base]{list}} of two such results, \code{growth} and
+#' \code{survival}. For a \code{\link{bayesnecgroupfit}}, the result for one
+#' level, or a named list of the results by level. For a
+#' \code{\link{bayesnecjointfit}}, one \code{\link[brms]{brmsprior}},
+#' because the levels share one fit. Where every level was fitted with one
+#' equation, each prior covers that parameter at every level, and the object
+#' can be passed back to \code{\link{bnec_joint}} through \code{prior}.
+#' Where the levels were fitted with different equations, it names the
+#' parameters of each level, as \code{print()} on the fit describes, and
+#' \code{\link{bnec_joint}} does not accept it.
 #'
 #' @seealso \code{\link{bnec}}, \code{\link{pull_prior}},
 #' \code{\link{check_priors}}, \code{\link{show_params}}
@@ -151,24 +133,24 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 
 #' @rdname get_priors
 #'
-#' @param data A \code{\link[base]{data.frame}} containing the data referred to
-#' by the formula.
-#' @param family A \code{\link[stats]{family}} function, as passed to
-#' \code{\link{bnec}}. If \code{NULL} (the default) it is chosen from the data
-#' the way \code{\link{bnec}} would.
+#' @param data A \code{\link[base]{data.frame}} containing the variables the
+#' formula names. It is required with a formula.
+#' @param family A \code{\link[stats]{family}}, as passed to
+#' \code{\link{bnec}}. The default \code{NULL} chooses it from the data as
+#' \code{\link{bnec}} does.
 #' @param prior_type A \code{\link[base]{character}} string, either
 #' \code{"uninformative"} (the default) or \code{"regularizing"}. See
 #' \code{\link{bnec}}.
 #' @param asymptote_observed A \code{\link[base]{logical}} declaring whether
-#' the highest predictor level reached the lower asymptote of the curve.
-#' \code{FALSE} replaces the \code{bot} entry and removes the upper bound of
-#' the \code{nec} and \code{ec50} entries, which is how the entries a fit under
-#' that declaration would use can be read without fitting. See
+#' the response at the highest predictor level reached the lower asymptote of
+#' the curve. The default is \code{TRUE}. \code{FALSE} replaces the
+#' \code{bot} prior and removes the upper bound of the \code{nec} and
+#' \code{ec50} priors, as in a fit with that declaration. See
 #' \code{\link{bnec}}.
 #' @param predictor_scale A \code{\link[base]{character}} string declaring
-#' whether the predictor is supplied as \code{"concentration"}, already
-#' \code{"log"} transformed, or should use the existing \code{"auto"} rule.
-#' See \code{\link{bnec}}.
+#' whether the predictor is a \code{"concentration"} or already on a
+#' \code{"log"} scale. The default \code{"auto"} decides from the data. See
+#' \code{\link{bnec}}.
 #' @param x_control The control concentration on the recorded predictor scale,
 #' as in \code{\link{bnec}}. It sets the lower bound of the default
 #' \code{nec} and \code{ec50} priors. A regularising \code{top} prior needs an
