@@ -61,8 +61,9 @@ fitting models. Edit the `.Rmd.orig`; an edit to the `.Rmd` is lost at the next
 precompile.
 
 Only `example1`, `example2`, `example2b` and `example3` ship with the package,
-in `vignettes/`. `example4` to `example10` are pkgdown articles in
-`vignettes/articles/`, which `.Rbuildignore` keeps out of the tarball (D49). A
+in `vignettes/`. `example4` to `example11` are pkgdown articles in
+`vignettes/articles/`, which `.Rbuildignore` keeps out of the tarball so that it
+stays within CRAN's 5 MB guidance. A
 shipped vignette links to an article by its website address, because the
 article is not installed; pages on the site link to each other by relative
 address. Render an article with `Rscript vignettes/precompile.R exampleN`.
@@ -125,8 +126,8 @@ that no one reads numbers across them.
 
 ## The test suite
 
-`notes/running_the_test_suite.md` holds the measurements and the four traps.
-Three things are worth repeating here because each one fails quietly.
+`notes/running_the_test_suite.md` gives the commands and the four traps of a
+parallel run. Three things fail without saying so.
 
 `NOT_CRAN=true` is required. Without it a local run reports zero failures while
 skipping nearly every assertion, because the fitting tests are wrapped in
@@ -149,15 +150,24 @@ subprocess, which inherits nothing from the parent session.
 
 ## The record of a decision
 
-The pull request or the issue holds the reasoning. `notes/` keeps the
-measurements and the pointers, not a second copy of the argument. Planning
-documents follow section 13 of the global file and live in `notes/tasks/` as a
-`-human.md` and `-claude.md` pair.
+The reasoning is recorded on the pull request or the issue, and git history
+keeps every file that has been deleted. `notes/` contains only what maintaining
+the shipped version needs: instructions a maintainer follows, such as running
+the test suite or refitting the `example8` fit store, and files that the code
+points to. It does not keep studies, searches through datasets or methods,
+literature reviews, run logs or finished plans, even where their reasoning is
+recorded nowhere else: put that reasoning on the pull request or issue. This
+replaces, for this repository, the rule in section 6 of the global file that
+such reasoning goes to `notes/`. A literature review or study made for a paper
+belongs in that paper's compendium.
 
-[`notes/comment_reasoning/README.md`](notes/comment_reasoning/README.md)
-indexes the rules, evidence and qualifications retained from the comment
-cleanup under #484. Historical measurements describe the runs that produced
-them; the current implementation and tests determine what is supported now.
+The source, licence and changes of each shipped dataset are stated in its help
+page and in `inst/COPYRIGHTS`, and `data-raw/` builds it. Nothing about the
+datasets that were considered and not shipped is kept.
+
+Planning documents follow section 13 of the global file and live in
+`notes/tasks/` as a `-human.md` and `-claude.md` pair while the work is open.
+They are deleted when it is done.
 
 ## NEWS.md
 
@@ -186,8 +196,7 @@ committed, and reached from here through `ignore/references`. Read one by that
 path rather than the absolute one, so the read stays inside the working
 directory. `references.bib` in the library catalogues every file, named
 `<key>.<ext>`; where `vignettes/bayesnec.bib` uses another key for the same
-paper, the library entry lists it in its `ids` field. `notes/references.md`
-describes the arrangement.
+paper, the library entry lists it in its `ids` field.
 
 ## Naming the models in prose
 
@@ -203,7 +212,7 @@ to `ecx`.
 ## Agreement with `toxval`
 
 `toxval` has its own `ecx()` and `nsec()`, with methods for `bayesnec` fits, and
-`bayesnec` keeps its own (D46 in `notes/implementation/03_decisions.md`). RF
+`bayesnec` keeps its own (RF, 2026-10-30, on #255). RF
 develops both and keeps their results in agreement.
 
 The comparison with `toxval` applies only to a change that edits `ecx()`,
