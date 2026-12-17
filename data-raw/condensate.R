@@ -2,9 +2,8 @@
 # data frame for each table of the experimental data workbook, documented
 # together on ?condensate (R/data.R). Run from the package source root.
 #
-# AIMS publishes the workbook under CC BY-NC 3.0 AU and has been asked for
-# CC BY. Do not release these datasets until AIMS has granted a licence that
-# permits their distribution with a GPL-2 package.
+# AIMS publishes the workbook under CC BY 3.0 AU (data record
+# 615e208d-f6c7-4b2f-b99e-d4fc50614e48); ?condensate and inst/COPYRIGHTS state it.
 #
 # Each sheet is one table, except the adult coral sheet, which holds two tables
 # of 72 and 144 rows side by side; their rows do not correspond, so they become

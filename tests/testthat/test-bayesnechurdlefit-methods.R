@@ -1053,7 +1053,7 @@ test_that("summary() and a bare ecx() agree for every curve (#412)", {
   expect_null(attr(s$ecs$survival$ec50, "censored_summary"))
 })
 
-test_that("a growth ECx above the last survivor is read as a value (D44)", {
+test_that("a growth ECx above the last survivor is read as a value", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()
   }
@@ -1089,7 +1089,7 @@ test_that("the combined ECx is read beyond the last survivor (#412)", {
                ecx(obj, ecx_val = 50, which = "survival", x_range = s_range))
 })
 
-test_that("a growth NSEC is searched over the whole series (D44)", {
+test_that("a growth NSEC is searched over the whole series", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()
   }
@@ -1156,7 +1156,7 @@ test_that("a fit-time x_range is used for every summary row", {
   }
 })
 
-test_that("exceedance() reads a growth estimate over the whole series (D44)", {
+test_that("exceedance() reads a growth estimate over the whole series", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()
   }

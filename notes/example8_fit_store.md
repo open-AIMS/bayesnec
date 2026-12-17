@@ -1,14 +1,12 @@
 # The `example8` fit store
 
-`example8` fits 189 models on `predev`, more than a precompile job's walltime
-allows. The compendium at `open-AIMS/grouping-structures` fits them as cluster
+`example8` fits more models than a precompile job's walltime allows. The compendium at `open-AIMS/grouping-structures` fits them as cluster
 array tasks and writes the assembled fits to a store. `vignettes/precompile.R`
 reads that store through `vignettes/fit_store.R` when `BAYESNEC_FIT_STORE`
 names it.
 `hpc/README.md`, under *Fits computed elsewhere*, gives the design; the
 compendium's `README.md` and `CLAUDE.md` give its own. This note records the
-version check, the refit the store needs, and the steps to refit, fetch and use
-it. The decision is on #413.
+version check and the steps to refit, fetch and use the store.
 
 ## The version check
 
@@ -54,18 +52,6 @@ prevents all three.
 `shim/fit_store_body.R` has to take it before the file is regenerated, or the
 regeneration drops it.
 
-## The refit after PR #409
-
-PR #409 changed the default priors and did not change `Version`, which was
-2.1.3.39 before and after it. The local store at
-`/mnt/c/Rworking/grouping-structures/store` (1.2 GB, fifteen fits, measured
-2026-09-26) records `bayesnec: 2.1.3.39`, assembled 2026-09-18, and the
-compendium's `hpc/bayesnec.lock` pins `dd9e2944`, a commit on PR #402's branch
-from before PR #409. Its fits are not what the current code fits, and the check
-above refuses it. It has to be refitted once PR #402 has merged into `predev`.
-No other item of the backlog run changes what `example8` fits
-(§4 of the backlog-run plan, since deleted: `git show 9bca4808:notes/tasks/backlog-run-claude.md`).
-
 ## Refitting a store
 
 Everything runs from a checkout of `grouping-structures` beside this one, with
@@ -83,7 +69,7 @@ the cluster reachable over SSH (the AIMS VPN).
 
    ```sh
    ssh <host> 'cd /export/scratch/$USER/grouping-structures &&
-     mv units units-2.1.3.39 && mv store store-2.1.3.39'
+     mv units units-<old version> && mv store store-<old version>'
    ```
 
    `hpc/job-common.sh` describes the alternative, pointing `GRP_UNITS` and
@@ -109,9 +95,7 @@ the cluster reachable over SSH (the AIMS VPN).
    the chain has ended, submit it again with
    `ssh <host> 'cd /export/scratch/$USER/grouping-structures &&
    ./hpc/submit.sh'`: it reads the rebuilt `manifest.csv`, and the array skips
-   the units already fitted. The count does change between runs: the local
-   `manifest.csv`, fetched after the last run on PR #402's branch, has 226 rows,
-   where the first run had 189.
+   the units already fitted.
 
 5. `squeue -u $USER` on the cluster shows progress.
 
@@ -147,4 +131,4 @@ fit_store_install()   # refuses a store older than the minimum
 ```
 
 A call whose key is not in the store stops with the key, the normalised call
-and the keys the store holds.
+and the keys in the store.

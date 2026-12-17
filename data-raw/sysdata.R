@@ -52,9 +52,9 @@ mod_fams <- c(gaussian = "gaussian",
 # Families with a second parameter block modelling the probability of a zero,
 # mapped to the name brms gives that block. brms calls it "hu" for the hurdle
 # families and "zi" for the zero-inflated ones; structurally they are the same
-# model (see notes/hurdle_gamma_design.md 1.5), so bayesnec treats them alike and
-# simply carries the name through. Kept separate from mod_fams so that code can
-# ask "is this a two-block family?" without enumerating tags at each call site.
+# model, so bayesnec treats them alike and passes the name through. Kept
+# separate from mod_fams so that code can ask "is this a two-block family?"
+# without enumerating tags at each call site.
 # NB the zero-inflated COUNT families are deliberately absent. zero_inflated_beta
 # belongs here because Beta cannot emit a zero, so zero-inflation collapses to a
 # hurdle and brms generates the hurdle density with no mixture. Poisson and
@@ -153,7 +153,7 @@ disp_functions <- list(
   # log sd(sgr) = const + days * (p - 1) * mu_sgr -- log-linear in the mean.
   # So a growth rate is not a case the variance function cannot reach, only one
   # the power law cannot: p < 1 gives c1 < 0, dispersion falling as the growth
-  # rate rises. See notes/alga_dataset.md.
+  # rate rises.
   loglinear = list(
     expr = "c0 + c1 * ((@MU@) - @REF@)",
     pars = c("c0", "c1"),

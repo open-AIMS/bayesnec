@@ -85,7 +85,7 @@ test_that("family_signature names a stored Gamma family as bayesnec does", {
   ))
 })
 
-test_that("check_update_data reads no family off new data (D32)", {
+test_that("check_update_data reads no family off new data", {
   # New data alone keep the fitted family, even when their range would lead
   # to a different automatically selected family.
   o <- recover_prebayesnecfit(manec_example)
