@@ -1,9 +1,11 @@
-#' Extract and object of class \code{\link[brms]{brmsfit}} from
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' The brmsfit of a fitted equation
+#'
+#' Returns the \code{\link[brms]{brmsfit}} of a \code{\link{bayesnecfit}},
+#' or of one equation of a \code{\link{bayesmanecfit}}.
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
-#' @param ... Arguments passed to other methods.
+#' @param ... Arguments passed to the methods.
 #'
 #' @seealso \code{\link{bnec}}
 #'
@@ -34,8 +36,8 @@ pull_brmsfit.bayesnecfit <- function(object, ...) {
 #' @rdname pull_brmsfit
 #' @order 3
 #'
-#' @param model An optional \code{\link[base]{character}} vector specifying
-#' the model to extract.
+#' @param model A \code{\link[base]{character}} string naming the equation
+#' to extract. Required for a \code{bayesmanecfit}.
 #'
 #' @method pull_brmsfit bayesmanecfit
 #'

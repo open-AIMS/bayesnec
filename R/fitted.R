@@ -1,26 +1,29 @@
-#' Generates mean posterior linear predictions for objects fitted by
-#' \code{\link{bnec}}
+#' Posterior summary of the expected response
 #'
-#' Generates mean posterior linear predictions for objects fitted by
-#' \code{\link{bnec}}. \code{object} should be of class
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' Summarises the posterior draws of the expected response of a
+#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}. For a
+#' \code{bayesnecfit}, the call is passed to \code{\link[brms]{fitted.brmsfit}}.
+#' For a \code{bayesmanecfit}, the model-averaged draws returned by
+#' \code{\link{posterior_epred}} are summarised.
 #'
 #' @name fitted
 #' @order 1
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}}.
-#' @param ... Additional arguments to \code{\link[brms]{fitted.brmsfit}} if
-#' object is of class \code{\link{bayesnecfit}}, or to
-#' \code{\link[brms]{posterior_epred.brmsfit}} if object is of class
-#' \code{\link{bayesmanecfit}}.
+#' @param ... Further arguments to \code{\link[brms]{fitted.brmsfit}} for a
+#' \code{\link{bayesnecfit}}, or to \code{\link{posterior_epred}} for a
+#' \code{\link{bayesmanecfit}}, such as \code{newdata}.
 #'
-#' @return See \code{?brms:fitted.brmsfit}.
+#' @return A matrix with one row per prediction point and the columns
+#' \code{Estimate}, \code{Est.Error} and one column per value of \code{probs}.
+#' With \code{summary = FALSE}, a matrix with one row per posterior draw and
+#' one column per prediction point.
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
-#' # Uses default `resolution` and `x_range` to generate `newdata` internally
+#' # Summaries for the fitted rows
 #' fitted(manec_example)
 #' # Provide user-specified `newdata`
 #' nd_ <- data.frame(x = seq(0, 3, length.out = 200))
@@ -42,9 +45,6 @@ NULL
 #'
 #' @inherit fitted description return examples
 #' @inheritParams brms::fitted.brmsfit
-#' @return For a \code{bayesnecfit}, a matrix with one row per prediction
-#' point and columns for the estimate, error and requested quantiles; with
-#' \code{summary = FALSE}, a draws-by-point matrix.
 #'
 #' @importFrom stats fitted
 #'
@@ -101,15 +101,15 @@ summarise_epred <- function(draws, summary = TRUE, robust = FALSE,
 #' @rdname fitted
 #' @order 3
 #'
-#' @param summary Should summary statistics be returned
-#'  instead of the raw values? Default is \code{TRUE}.
+#' @param summary Whether to return summaries instead of the draws.
+#'  Defaults to \code{TRUE}.
 #' @param robust If \code{FALSE} (the default) the mean is used as
 #'  the measure of central tendency and the standard deviation as
 #'  the measure of variability. If \code{TRUE}, the median and the
-#'  median absolute deviation (MAD) are applied instead.
+#'  median absolute deviation (MAD) are used instead.
 #'  Only used if \code{summary} is \code{TRUE}.
-#' @param probs The percentiles to be computed by the \code{quantile}
-#'  function. Only used if \code{summary} is \code{TRUE}.
+#' @param probs The probabilities of the quantiles to compute. Only used if
+#'  \code{summary} is \code{TRUE}.
 #'
 #' @method fitted bayesmanecfit
 #'

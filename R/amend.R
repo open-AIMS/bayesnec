@@ -1,8 +1,8 @@
-#' Amends an existing \code{\link{bayesmanecfit}} or \code{\link{bayesnecfit}}
-#' object
+#' Add equations to, or drop equations from, a fitted model set
 #'
-#' Amends an existing \code{\link{bayesmanecfit}} or \code{\link{bayesnecfit}}
-#' object, for example, by adding or removing fitted models. A
+#' Fits and adds equations to a \code{\link{bayesmanecfit}} or
+#' \code{\link{bayesnecfit}}, drops equations from a \code{bayesmanecfit}, or
+#' recomputes the estimates and model weights with new settings. A
 #' \code{\link{bayesnecgroupfit}} is amended level by level.
 #'
 #' @inheritParams bnec
@@ -10,107 +10,104 @@
 #' @param object An object of class \code{\link{bayesmanecfit}} or
 #' \code{\link{bayesnecfit}}, as returned by \code{\link{bnec}}, or of class
 #' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec_group}}.
-#' @param drop A \code{\link[base]{character}} vector containing the names of
-#' model types you which to exclude for the modified fit. A
-#' \code{\link{bayesnecfit}} contains a single model, so there is nothing that
-#' can be dropped from it and \code{drop} is an error in that case.
-#' @param add A \code{\link[base]{character}} vector containing the names of
-#' model types you which to include to the modified fit. Adding models to a
-#' \code{\link{bayesnecfit}} promotes it to a \code{\link{bayesmanecfit}}.
+#' @param drop A \code{\link[base]{character}} vector naming the equations to
+#' remove from the set. A \code{\link{bayesnecfit}} contains one equation, so
+#' \code{drop} is refused for it.
+#' @param add A \code{\link[base]{character}} vector naming the equations to
+#' fit and add to the set. Adding an equation to a \code{\link{bayesnecfit}}
+#' returns a \code{\link{bayesmanecfit}}. A name that is not an equation is
+#' refused. An added equation is excluded where \code{\link{bnec}} would
+#' exclude it for these data and this family, and the exclusion is recorded in
+#' \code{\link{bnec_record}}.
 #' @param loo_controls A named \code{\link[base]{list}} as for
-#' \code{\link{bnec}}. An element not named
-#' is taken from \code{object}: "fitting" holds the arguments \code{object}
-#' was built with, and "weights" holds them where they name the method its
-#' model weights were computed by. A "weights" list that names no method keeps
-#' that method. The \code{report_k} element controls diagnostic messages when
-#' the amended set is assembled; it does not change the scores or weights.
+#' \code{\link{bnec}}. An element not named is taken from \code{object}: its
+#' "fitting" arguments, and its "weights" arguments where the weighting method
+#' is unchanged. A "weights" list that names no method keeps the method of
+#' \code{object}. The \code{report_k} element controls the diagnostic messages
+#' printed as the amended set is assembled, and does not change the scores or
+#' weights. \code{leave_out = "kfold"} is refused where an equation is added,
+#' because the added equation has no K-fold score; use
+#' \code{leave_out = "group"}, then \code{\link{kfold_groups}} and
+#' \code{\link{kfold_weights}}.
 #' @param x_range,resolution,sig_val As for \code{\link{bnec}}. Each is taken
-#' from \code{object} unless supplied, and is the \code{\link{bnec}} default
-#' where \code{object} records none. The estimates of every model in the
-#' amended set are computed again with them, including the models already
-#' fitted. Supplying these arguments alone recomputes the estimates without
-#' refitting any model.
-#' @param priors An object of class \code{\link[brms]{brmsprior}} which
-#' specifies user-desired prior distributions of model parameters. It can also
-#' be specified as a named \code{\link[base]{list}} where each name identifies
-#' a model and occurs only once. Where it is not supplied, the
-#' \code{prior} of the call that fitted \code{object} is used as described in
-#' Details, and the default priors are built for each parameter it does not
-#' cover.
+#' from \code{object} unless supplied, or is the \code{\link{bnec}} default
+#' where \code{object} records none. The estimates of every equation in the
+#' amended set, including those already fitted, are computed again with them.
+#' Supplying these arguments alone recomputes the estimates without refitting
+#' any equation.
+#' @param priors The priors for the added equations: a
+#' \code{\link[brms]{brmsprior}} object, or a named \code{\link[base]{list}}
+#' with one element per equation, each name occurring once. Where
+#' \code{priors} is not supplied, the \code{prior} of the call that fitted
+#' \code{object} is used as described in Details, and default priors are set
+#' for each parameter it does not cover.
 #' @param prior_type A \code{\link[base]{character}} string selecting the set of
-#' default priors to build for any newly added models, either
-#' \code{"uninformative"} or \code{"regularizing"}. See \code{\link{bnec}}.
-#' Taken from \code{object} unless supplied, and \code{"uninformative"} where
-#' \code{object} records none.
+#' default priors for added equations, either \code{"uninformative"} or
+#' \code{"regularizing"}. See \code{\link{bnec}}. Taken from \code{object}
+#' unless supplied, and \code{"uninformative"} where \code{object} records
+#' none.
 #' @param asymptote_observed A \code{\link[base]{logical}} declaring whether
-#' the highest predictor level reached the lower asymptote, applied to the
-#' default priors and the initial-value search of any newly added models. See
-#' \code{\link{bnec}}. Taken from \code{object} unless supplied, and
-#' \code{TRUE} where \code{object} records none.
+#' the response at the highest predictor level is at the lower asymptote of the
+#' curve. It applies to the default priors and the initial-value search of
+#' added equations. See \code{\link{bnec}}. Taken from \code{object} unless
+#' supplied, and \code{TRUE} where \code{object} records none.
 #' @param predictor_scale A \code{\link[base]{character}} string declaring
-#' whether the predictor is supplied as \code{"concentration"}, already
-#' \code{"log"} transformed, or should use the \code{"auto"} rule, for the
-#' priors of any newly added models. See \code{\link{bnec}}. Taken from
+#' whether the predictor is supplied as a \code{"concentration"}, is already
+#' \code{"log"} transformed, or is classified by the \code{"auto"} rule, for
+#' the priors of added equations. See \code{\link{bnec}}. Taken from
 #' \code{object} unless supplied, and \code{"auto"} where \code{object}
 #' records none.
 #'
-#' @details A model added through \code{add} is fitted with the arguments of
-#' the call that fitted \code{object}, read from its first model. It is sampled
-#' with that call's \code{iter}, \code{warmup}, \code{thin}, \code{chains},
-#' \code{sample_prior}, backend, \code{algorithm} and \code{save_pars}, and
-#' any \code{control} or \code{seed} the call passed to \code{\link[brms]{brm}}.
-#' Its default priors are built with the call's \code{prior_type},
-#' \code{asymptote_observed} and \code{predictor_scale}, unless those are
-#' supplied here. Other \code{\link[brms]{brm}} arguments, such as
-#' \code{cores}, are not passed to the added model, and neither is
-#' \code{timeout}.
+#' @details An added equation is fitted with the settings of the call that
+#' fitted \code{object}, as recorded on its first equation: \code{iter},
+#' \code{warmup}, \code{thin}, \code{chains}, \code{sample_prior}, the backend,
+#' \code{algorithm} and \code{save_pars}, and any \code{control} or
+#' \code{seed} that the call passed to \code{\link[brms]{brm}}. Its default
+#' priors use the recorded \code{prior_type}, \code{asymptote_observed} and
+#' \code{predictor_scale} unless those are supplied. Other
+#' \code{\link[brms]{brm}} arguments, such as \code{cores}, are not passed to
+#' the added equation. The \code{timeout} of the original call is not used;
+#' the \code{timeout} given to \code{amend()} applies. After
+#' \code{\link{update.bnecfit}} with a different backend or algorithm, only the
+#' \code{control} and \code{seed} supplied to that update are passed on.
 #'
-#' Where \code{priors} is not supplied, an added model named in a list of
-#' priors given to \code{\link{bnec}} is given that model's element, as
-#' \code{\link{bnec}} would have given it. A single
-#' \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not applied to
-#' an added model, because it names the parameters of the models it was written
-#' for, and a parameter of the same name can have a different role in another
-#' equation, as \code{beta} does. The added model is then given its default
-#' priors, and a message says so.
+#' Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
+#' of priors, an added equation named in the list is given its element. A
+#' single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
+#' applied to an added equation, because a parameter of the same name can have
+#' a different role in another equation, as \code{beta} does. The added
+#' equation is then given its default priors, and a message says so.
 #'
 #' Where \code{object} has a two-block family, such as \code{hurdle_gamma}, the
-#' added model's survival block uses the equation the set was fitted with: the
-#' one \code{crf(..., survival = )} named, or the one its call recorded where
-#' the formula names none. Otherwise the added model uses its own equation.
+#' survival block of an added equation uses the equation the set was fitted
+#' with: the one named by \code{crf(..., survival = )}, or, where the formula
+#' names none, the one recorded with the call. Otherwise the added equation uses its
+#' own equation in both blocks.
 #'
-#' Where \code{object} does not record its call, as an object fitted by an
-#' earlier version of \pkg{bayesnec} does not, no \code{control}, \code{seed}
-#' or \code{prior} is passed to the added model, its default priors are built
-#' with the \code{\link{bnec}} defaults of \code{prior_type},
-#' \code{asymptote_observed} and \code{predictor_scale}, and the survival-block
-#' equation is read from the stored formula or fitted survival block. A single
-#' model whose survival block uses its own equation is read as fitted without
-#' an explicit \code{survival} equation. The estimates are computed with the \code{\link{bnec}} defaults of
-#' \code{x_range}, \code{resolution}, \code{sig_val} and \code{loo_controls}
-#' where \code{object} does not record those.
-#' \code{\link{update.bnecfit}} creates a call record for such an object,
-#' using the recovered survival-block equation and any \code{control} or
-#' \code{seed} supplied to the update. Subsequent additions reuse that record.
-#' \code{amend} also records the recovered equation on retained models, so
-#' dropping models does not discard it.
-#' When an update changes the backend or algorithm, \pkg{brms} does not reuse
-#' the previous \code{control} or \code{seed}. Only settings supplied to that
-#' update are then recorded for subsequent additions.
+#' Where \code{object} does not record its call, as for an object fitted by an
+#' earlier version of \pkg{bayesnec}, no \code{control}, \code{seed} or
+#' \code{prior} is passed to an added equation. The \code{\link{bnec}}
+#' defaults are then used for \code{prior_type}, \code{asymptote_observed},
+#' \code{predictor_scale}, \code{x_range}, \code{resolution}, \code{sig_val}
+#' and \code{loo_controls}, and the survival-block equation is taken from the
+#' stored formula or the fitted survival block.
 #'
-#' A fit saved before the no-effect estimate of a hormesis threshold equation
-#' became its NSEC stores that equation's \code{nec} parameter instead, and
-#' \code{\link{nec}}, \code{\link{summary}} and the plots warn about it.
-#' \code{amend(object)}, with no other argument, rebuilds the estimate from
-#' the stored fits without refitting any model.
+#' For a hormesis equation such as \code{nechorme4}, the no-effect estimate is
+#' the NSEC. A fit saved by an earlier version of \pkg{bayesnec} stores the
+#' \code{nec} parameter instead, and \code{\link{nec}},
+#' \code{\link{summary}} and the plots warn about it. \code{amend(object)},
+#' with no other argument, recomputes the estimate from the stored fits without
+#' refitting any equation.
 #'
 #' A \code{\link{bayesnecgroupfit}} is amended level by level, with the same
 #' arguments applied to the fit of each level. Each message, warning and error
 #' raised for a level names that level, and an error stops the call.
 #'
-#' @return All successfully fitted model fits. A \code{\link{bayesmanecfit}} if
-#' more than one model remains, otherwise a \code{\link{bayesnecfit}}. For a
-#' \code{\link{bayesnecgroupfit}}, an object of the same class holding the
+#' @return A \code{\link{bayesmanecfit}} if more than one equation remains
+#' after the amendment, otherwise a \code{\link{bayesnecfit}}. Equations that
+#' fail to fit are listed by \code{\link{failed_models}}. Where there is nothing
+#' to amend, a message is printed and \code{object} is returned unchanged. For
+#' a \code{\link{bayesnecgroupfit}}, an object of the same class containing the
 #' amended fit of each level.
 #'
 #' @examples
