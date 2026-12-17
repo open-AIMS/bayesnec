@@ -8,7 +8,7 @@
 #'   `bayesnecjointfit` or `bayesnechurdlefit` object.
 #' @param x One finite concentration. It is on the recorded predictor scale by
 #'   default.
-#' @param resolution Number of grid points used to find the floor for
+#' @param resolution The number of grid points used to find the floor for
 #'   `type = "range"` and to interpolate the response of a hurdle pair
 #'   at `x`. The default is 500.
 #' @param x_range Prediction range on the recorded scale; `NA` uses the fit's
@@ -17,19 +17,21 @@
 #'   equation's theoretical asymptote, and `"range"` towards its lowest
 #'   predicted response over the original prediction range. `"direct"` is
 #'   unavailable because it names a response rather than a percentage.
-#' @param x_scale `"recorded"` (the default) reads `x` on the recorded scale;
-#'   `"fitted"` reads it on the scale fitted by `crf()` and converts it to the
+#' @param x_scale `"recorded"` (the default) takes `x` on the recorded scale;
+#'   `"fitted"` takes it on the scale fitted by `crf()` and converts it to the
 #'   recorded scale before prediction.
-#' @param prob_vals Summary probabilities, in central, lower, upper order.
+#' @param prob_vals The probabilities of the returned quantiles, in central,
+#'   lower, upper order. Defaults to 0.5, 0.025 and 0.975.
 #' @param ... Further arguments passed to methods. Unused arguments are refused.
-#' @param posterior Return one value per posterior draw instead of quantiles.
+#' @param posterior If `TRUE`, return one value per posterior draw instead of
+#'   quantiles. Defaults to `FALSE`.
 #' @param pool How observed group levels are combined: `"none"`, `"mixture"`,
 #'   `"mean_estimate"` or `"mean_curve"`. See [ecx()].
 #' @param x_control The control concentration: `"own"`, `"shared"` or a
 #'   single finite number. See [ecx()].
 #' @param extrapolate `FALSE` uses the prediction range. One finite upper
-#'   limit or two finite limits may extend it on the recorded scale. The floor
-#'   for `type = "range"` is still read over the original range.
+#'   limit or two finite limits extend it on the recorded scale. The floor
+#'   for `type = "range"` is still computed over the original range.
 #' @param dpar On a joint two-block fit, `"mu"`, `"hu"` or `"zi"` selects one
 #'   block; `NULL` uses the combined curve. See [ecx()].
 #' @param which On a `bayesnechurdlefit`, `"combined"`, `"growth"` or
@@ -45,7 +47,8 @@
 #'   outside the prediction range is refused unless `x_range` or
 #'   `extrapolate` includes it.
 #'
-#' @return Named quantiles or, with `posterior = TRUE`, one percentage per draw.
+#' @return A named vector of quantiles of the percentage effect or, with
+#'   `posterior = TRUE`, one percentage per draw.
 #'   Grouped and joint fits return the same per-level structure as [ecx()].
 #' @seealso [ecx()], [ecnsec()], [nsec()]
 #' @examples
