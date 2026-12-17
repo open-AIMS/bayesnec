@@ -3,18 +3,16 @@
 #' Tabulates the group-level standard deviations of every equation of a fit,
 #' such as the single deviation of an \code{ogl(plate)} or \code{hgl(plate)}
 #' term or the one per parameter of a \code{pgl(plate)} term, beside that
-#' equation's model weight.
-#' \code{\link{summary}} does not report them.
+#' equation's model weight. \code{\link{summary}} does not print them.
 #'
 #' @param x An object of class \code{\link{bayesnecfit}},
 #' \code{\link{bayesmanecfit}}, \code{\link{bayesnecgroupfit}},
 #' \code{\link{bayesnechurdlefit}} or \code{\link{bayesnecjointfit}}.
 #'
 #' @details Each equation of a model set estimates its own group-level
-#' standard deviations. Read each one against the weight of the equation it
-#' was computed on: a deviation from an equation with almost no weight
-#' describes that equation's curve and says little about the model-averaged
-#' estimates.
+#' standard deviations. Interpret each one against the weight of its equation:
+#' a standard deviation from an equation with almost no weight describes that
+#' equation's curve and says little about the model-averaged estimates.
 #'
 #' \code{parameter} names the non-linear parameter the deviation applies to,
 #' as \pkg{brms} names it in \code{\link[brms]{VarCorr}}. \code{ogl} is the
@@ -29,7 +27,7 @@
 #'
 #' \code{Estimate} is the posterior median, as in \code{\link{ecx}} and
 #' \code{\link{dispersion}}, and \code{Q2.5} and \code{Q97.5} bound the 95%
-#' credible interval. \code{\link[brms]{VarCorr}} reports the posterior mean
+#' credible interval. \code{\link[brms]{VarCorr}} returns the posterior mean
 #' instead.
 #'
 #' @return A \code{\link[base]{data.frame}} with one row per equation, grouping,
@@ -46,7 +44,7 @@
 #' \code{survival}. For a \code{\link{bayesnecjointfit}}, one table for the
 #' fit, with \code{wi} 1: a group-level term of a joint refit is shared by
 #' every level, which \code{\link{bnec_joint}} allows only where every level
-#' is fitted one equation.
+#' fits the same equation.
 #'
 #' @seealso \code{\link[brms]{VarCorr}}, \code{\link{check_sampling}},
 #' \code{\link{dispersion}}, \code{\link{pull_out}}
@@ -69,7 +67,6 @@ group_level_sd <- function(x) {
 }
 
 #' @rdname group_level_sd
-#' @return The diagnostic data frame for this single fit.
 #' @export
 group_level_sd.bayesnecfit <- function(x) {
   out <- gl_sd_table(x)
@@ -81,17 +78,14 @@ group_level_sd.bayesnecfit <- function(x) {
 }
 
 #' @rdname group_level_sd
-#' @return The diagnostic data frame with model weights for this set.
 #' @export
 group_level_sd.bayesmanecfit <- group_level_sd.bayesnecfit
 
 #' @rdname group_level_sd
-#' @return The diagnostic data frame for the joint fit.
 #' @export
 group_level_sd.bayesnecjointfit <- group_level_sd.bayesnecfit
 
 #' @rdname group_level_sd
-#' @return A named list of growth and survival diagnostic tables.
 #' @export
 group_level_sd.bayesnechurdlefit <- function(x) {
   out <- hurdle_delegate(x, gl_sd_table)
@@ -105,7 +99,6 @@ group_level_sd.bayesnechurdlefit <- function(x) {
 }
 
 #' @rdname group_level_sd
-#' @return A diagnostic data frame with a leading level column.
 #' @export
 group_level_sd.bayesnecgroupfit <- function(x) {
   tabs <- group_lapply(x, gl_sd_table)
@@ -122,7 +115,6 @@ group_level_sd.bayesnecgroupfit <- function(x) {
 }
 
 #' @rdname group_level_sd
-#' @return An error naming the unsupported class.
 #' @export
 group_level_sd.default <- function(x) {
   stop("group_level_sd requires a bayesnecfit, a bayesmanecfit, a",

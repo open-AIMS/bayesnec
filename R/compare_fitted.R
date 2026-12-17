@@ -1,37 +1,47 @@
-#' compare_fitted
+#' Compare fitted curves between fits
 #'
-#' Extracts posterior predicted values from a list of class
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} model fits and
-#' compares these across a vector of fitted values.
+#' Compares the posterior fitted curves of two or more fits at each
+#' concentration of a common grid, by pairing their posterior draws at random,
+#' and returns the paired differences and the probability that each difference
+#' is above zero.
 #'
 #' @inheritParams compare_posterior
-#' @param x A named \code{\link[base]{list}} of
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} objects.
-#' @param make_newdata Should the
-#' user allow the package to create \code{newdata} for predictions?
-#' If so, arguments \code{resolution} and \code{x_range} will be used. Defaults
-#' to TRUE. See details.
-#' @param ... Further arguments that control posterior predictions via
-#' \code{\link[brms]{posterior_epred}}.
-#' @param resolution The number of grid points each curve is predicted over.
-#' Defaults to 50.
+#' @param x A named \code{\link[base]{list}} of \code{\link{bayesnecfit}},
+#' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} objects. A
+#' hurdle fit is compared on its combined curve.
+#' @param make_newdata A \code{\link[base]{logical}} vector of length 1.
+#' \code{TRUE} (the default) predicts over a grid built by
+#' \code{\link{bnec_newdata}} from \code{resolution} and \code{x_range}.
+#' \code{FALSE} predicts at the observed data, or at a data frame passed as
+#' \code{newdata} through \code{...}. Passing \code{newdata} with
+#' \code{make_newdata = TRUE} is refused.
+#' @param ... Further arguments passed to \code{\link[brms]{posterior_epred}},
+#' such as \code{newdata}. With \code{make_newdata = TRUE},
+#' \code{re_formula} is set to \code{NA}, with a message if one was supplied.
+#' @param resolution The number of grid points over which each curve is
+#' predicted. Defaults to 50.
+#' @param x_range The range of predictor values over which to predict, used
+#' where \code{make_newdata = TRUE}. Defaults to the range spanned by the
+#' prediction grids of all the fits.
 #'
-#' @details The argument \code{make_newdata} is relevant to those who want the
-#' package to create a data.frame from which to make predictions. This is done
-#' via \code{\link{bnec_newdata}} and uses arguments \code{resolution} and
-#' \code{x_range}. If \code{make_newdata = FALSE} and no additional
-#' \code{newdata} argument is provided (via \code{...}), then the predictions
-#' are made for the raw data. Else, to generate predictions for a specific
-#' user-specific data.frame, set \code{make_newdata = FALSE} and provide
-#' an additional data.frame via the \code{newdata} argument. For guidance
-#' on how to structure \code{newdata}, see for example
-#' \code{\link[brms]{posterior_epred}}.
-#' 
-#' @seealso \code{\link{bnec}}
+#' @seealso \code{\link{bnec}}, \code{\link{compare_posterior}}
 #'
-#' @return A named \code{\link[base]{list}} containing paired differences
-#' in posterior predictions of the \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}} model fits contained in \code{x}. See Details.
+#' @return A named \code{\link[base]{list}} with elements:
+#' \describe{
+#'   \item{\code{posterior_list}}{The draws-by-concentration matrix of fitted
+#'     values for each fit.}
+#'   \item{\code{posterior_data}}{A data frame of the posterior median
+#'     (\code{Estimate}) and 95% interval (\code{Q2.5}, \code{Q97.5}) of each
+#'     fit at each concentration \code{x}, identified by \code{model}.}
+#'   \item{\code{diff_list}}{The matrix of paired differences for each pair of
+#'     fits, named \code{"a-b"} for the first fit minus the second.}
+#'   \item{\code{diff_data}}{A data frame with columns \code{comparison},
+#'     \code{diff.Estimate}, \code{diff.Q2.5}, \code{diff.Q97.5} and \code{x}:
+#'     the median and 95% interval of each difference at each concentration.}
+#'   \item{\code{prob_diff}}{A data frame with columns \code{comparison},
+#'     \code{x} and \code{prob}, the probability that the difference is above
+#'     zero at each concentration.}
+#' }
 #'
 #' @importFrom stats quantile
 #' @importFrom dplyr mutate bind_rows
@@ -49,16 +59,11 @@
 #' }
 #'
 #' @section Reproducibility:
-#' The draws of each posterior are put in a random order, a longer posterior
-#' being randomly subsampled to the length of the shortest, and are then paired
-#' by position. \code{prob_diff} and the difference intervals are therefore a
-#' Monte Carlo approximation that uses \emph{n} of the \emph{n}^2 available
-#' pairs. The permutation is drawn under
-#' \code{seed}, so two calls on the same fits return the same comparison and a
-#' \code{\link[base]{set.seed}} in the session has no effect on it. A different
-#' \code{seed} gives another realisation of the same approximation;
-#' where the approximation matters, compare a few and report the spread. The
-#' caller's random number state is restored afterwards.
+#' The draws of each posterior are put in a random order, a longer posterior is
+#' subsampled at random to the length of the shortest, and the draws are then
+#' paired by position. \code{prob_diff} and the differences are therefore a
+#' Monte Carlo approximation that uses \emph{n} of the \emph{n}^2 possible
+#' pairs, and the permutation is drawn under \code{seed}.
 #'
 #' @inheritSection compare_estimates What the comparison estimates
 #'

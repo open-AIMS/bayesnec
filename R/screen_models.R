@@ -1,81 +1,64 @@
 #' Drop candidate models that failed the sampler diagnostics
 #'
-#' Runs \code{\link{check_sampling}}, drops every candidate that failed, and
-#' reports what went and why. The message is the point of the function, not
-#' decoration: it is what a methods section has to cite, and an exclusion step
-#' that leaves no record is not reproducible.
+#' Runs \code{\link{check_sampling}}, removes every equation that failed with
+#' \code{\link{amend}}, and prints a message naming each equation removed and
+#' the diagnostics it failed.
 #'
-#' @section What it screens on, and what it does not:
+#' @details Only the sampler diagnostics of \code{\link{check_sampling}} are
+#' used; an equation that \code{\link{check_fit}} shows to fit the data poorly
+#' is not removed. The article \emph{Divergent transitions and the
+#' screening of model averages}
+#' (\url{https://open-aims.github.io/bayesnec/articles/example11.html})
+#' describes the choice of \code{divergence_cutoff}, and the refit of failing
+#' equations before screening.
 #'
-#' Sampler diagnostics only. A poor \code{\link{check_fit}} is a \emph{modelling
-#' result} – the model reproduces the data badly, which is information – and
-#' dropping on it silently would hide exactly what the user needs to see. A
-#' sampler failure is different in kind: the fit is unusable, whatever it says.
-#' So report the two side by side and screen on this one.
-#'
-#' @section Three cases:
-#'
-#' \emph{Nothing failed} – returns the object unchanged, and says so.
-#' \code{\link{amend}} is not called at all.
-#'
-#' \emph{Some failed} – the failed models the object contains are dropped with
-#' \code{\link{amend}}.
-#'
-#' \emph{Everything failed} – an error, raised before \code{\link{amend}}
-#' is called, that gives the reason each model failed. A fit where no candidate
-#' sampled properly is an outcome the analysis has to state, with what failed.
-#' An error raised by \code{\link{amend}} in the other cases is passed on
-#' unchanged.
+#' Where no equation fails, the object is returned unchanged, with a message,
+#' and \code{\link{amend}} is not called. Where every equation fails, including
+#' the equation of a \code{\link{bayesnecfit}}, the call stops with the reason
+#' each failed. An error raised by \code{\link{amend}} is passed on unchanged.
 #'
 #' @section Hurdle fits:
 #'
-#' A \code{\link{bayesnechurdlefit}} is screened one component at a time and
-#' rewrapped, as \code{\link{amend}} already does for that class. The two
-#' components may legitimately end up with different model sets – a model
-#' valid for the 0–1 bounded survival component need not be valid for growth.
+#' Each component of a \code{\link{bayesnechurdlefit}} is screened separately,
+#' so the growth and survival components can retain different equations.
 #'
 #' @section Grouped fits:
 #'
 #' A \code{\link{bayesnecgroupfit}} is screened with
-#' \code{group_action = "per_level"} by default. An equation which fails at one
-#' level is then removed only from that level, because \code{\link{bnec_group}}
-#' fitted the levels independently. The returned levels may consequently have
-#' different candidate sets.
-#'
-#' Set \code{group_action = "common"} to remove an equation from every level
-#' where it is present when it fails at any level. This keeps an initially
-#' common candidate set aligned, but discards fits which passed their own
-#' sampler diagnostics. Existing differences caused by equations that failed
-#' to fit cannot be restored by screening.
+#' \code{group_action = "per_level"} by default: an equation that fails at one
+#' level is removed from that level only, so the levels can retain different
+#' equations. A level at which every equation fails stops the call, naming
+#' the level. \code{group_action = "common"} removes an equation from every
+#' level that includes it where it fails at any level, including levels at
+#' which it passed. The call stops where that would remove every equation from
+#' a level. Neither option restores an equation that failed to fit at some
+#' levels.
 #'
 #' @section Joint refits:
 #'
 #' A \code{\link{bayesnecjointfit}} is screened one level at a time, on the
 #' table \code{\link{check_sampling}} returns. Each level has one equation in
 #' one posterior, so no level can be dropped. The refit is returned unchanged
-#' where every level passes, and the call stops, naming each level that
-#' failed, where any does, as it stops for a \code{\link{bayesnecfit}} that
-#' fails.
+#' where every level passes, and otherwise the call stops, naming each level
+#' that failed.
 #'
 #' @param x An object of class \code{\link{bayesnecfit}},
 #' \code{\link{bayesmanecfit}}, \code{\link{bayesnechurdlefit}},
 #' \code{\link{bayesnecgroupfit}} or \code{\link{bayesnecjointfit}}.
 #' @inheritParams check_sampling
 #' @param group_action For a \code{\link{bayesnecgroupfit}}, either
-#' \code{"per_level"} to screen each independently fitted level separately, or
-#' \code{"common"} to remove from every level each equation which fails at any
+#' \code{"per_level"} (the default) to screen each level separately, or
+#' \code{"common"} to remove from every level each equation that fails at any
 #' level. Ignored for other classes.
-#' @param quiet A \code{\link[base]{logical}}. Suppress the message reporting
-#' what was dropped. Defaults to \code{FALSE}; there is rarely a good reason to
-#' set it.
+#' @param quiet A \code{\link[base]{logical}}. If \code{TRUE}, the messages
+#' are suppressed. Defaults to \code{FALSE}.
 #'
-#' @return The object with failing candidates removed. A
-#' \code{\link{bayesmanecfit}} reduced to one model becomes a
-#' \code{\link{bayesnecfit}}, as \code{\link{amend}} already does. A
-#' \code{\link{bayesnechurdlefit}} comes back as one, with each component
-#' screened. A \code{\link{bayesnecgroupfit}} comes back as one, with each
-#' element of \code{fits} replaced by its screened fit. A
-#' \code{\link{bayesnecjointfit}} that passes comes back unchanged.
+#' @return The object with the failing equations removed. A
+#' \code{\link{bayesmanecfit}} reduced to one equation becomes a
+#' \code{\link{bayesnecfit}}, as \code{\link{amend}} returns it. A
+#' \code{\link{bayesnechurdlefit}} or \code{\link{bayesnecgroupfit}} is
+#' returned with each component or level screened. A
+#' \code{\link{bayesnecjointfit}} that passes is returned unchanged.
 #'
 #' @seealso \code{\link{check_sampling}}, \code{\link{check_fit}},
 #' \code{\link{amend}}, \code{\link{pull_best}}
