@@ -5,9 +5,8 @@ bibliography: ../bayesnec.bib
 
 ```{r setup, include = FALSE}
 stopifnot(require(knitr))
-# seed = in bnec() governs Stan's sampler only. The initial values bayesnec
-# generates are drawn in R, so a set.seed() here is required as well before the
-# vignette is reproducible. See vignette("example1").
+# seed = in bnec() fixes the seed of Stan's sampler. The initial values
+# bayesnec generates are drawn from R's stream, so set.seed() is needed as well.
 set.seed(17)
 # Printed output wraps at getOption("width") before it reaches the page, so a
 # wide table breaks across lines whatever the rendered page does. 100 fits
@@ -386,7 +385,7 @@ how the entries are constructed and how to compare them with the posterior.
 warmup rule the first 8,000 iterations of each chain are discarded, so 8,000
 post-warmup draws remain across the four chains. We use these defaults here and
 for the refits in steps 4 and 5, with identical data and seed. The `seed`
-argument controls Stan's sampler, whereas `set.seed()` controls the initial
+argument fixes the seed of Stan's sampler, and `set.seed()` fixes the initial
 values `bayesnec` generates in R, so both are set. The precompiled article uses
 the `cmdstanr` backend
 (through `options(brms.backend = "cmdstanr")`); without that option `brms` uses

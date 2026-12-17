@@ -404,8 +404,8 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     if (dot_args$chains < simdat$chains) {
       stop(
         "The number of specified chains (", dot_args$chains, ")",
-        " cannot be less than what the original model object contains",
-        " (", simdat$chains, ") when the original model object has a seed."
+        " cannot be less than the number in the original model object",
+        " (", simdat$chains, ")."
       )
     }
   }

@@ -44,12 +44,11 @@
 #' posterior_predict(manec_example)
 #' # Provide user-specified `newdata`
 #' nd_ <- data.frame(x = seq(0, 3, length.out = 200))
-#' ppreds <- posterior_predict(manec_example, ecx_val = 50, newdata = nd_,
-#'                             make_newdata = FALSE)
+#' ppreds <- posterior_predict(manec_example, newdata = nd_)
 #' ncol(ppreds) == 200 # columns are rows of nd_, rows are posterior draws
 #' # Posterior predictions for raw input data
 #' nec4param <- pull_out(manec_example, model = "nec4param")
-#' preds <- posterior_predict(nec4param, make_newdata = FALSE)
+#' preds <- posterior_predict(nec4param)
 #' x <- pull_brmsfit(nec4param)$data$x
 #' plot(sort(x), preds[1, order(x)], type = "l", col = alpha("black", 0.1),
 #'      ylim = c(-8, 5))

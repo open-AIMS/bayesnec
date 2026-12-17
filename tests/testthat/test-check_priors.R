@@ -20,6 +20,22 @@ test_that("returns pdf for bayesmanecfit objects", {
   on.exit(file.remove(paste(filename, ".pdf", sep = "")))
 })
 
+test_that("check_priors on a hurdle fit writes one pdf per component", {
+  if (Sys.getenv("NOT_CRAN") == "") {
+    skip_on_cran()
+  }
+  h <- structure(list(growth = manec_example, survival = manec_example),
+                 class = c("bayesnechurdlefit", "bnecfit"))
+  filename <- file.path(tempdir(), random_filename(15))
+  files <- paste0(filename, c("-growth", "-survival"), ".pdf")
+  on.exit(unlink(files))
+  expect_message(plots <- check_priors(h, filename = filename),
+                 "check_priors describes a single")
+  expect_named(plots, c("growth", "survival"))
+  expect_true(all(file.exists(files)))
+  expect_false(file.exists(paste0(filename, ".pdf")))
+})
+
 # A null PDF device stands in for the screen while the test checks that
 # check_priors() restores the page prompt.
 test_that("check_priors on a model set restores the page prompt it set", {

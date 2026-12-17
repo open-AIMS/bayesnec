@@ -745,8 +745,10 @@ check_chains.bayesnechurdlefit <- function(x, ...) {
 #' with a message that the combined curve has no priors of its own.
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param filename An optional file name for a pdf of the plots, passed to
-#' \code{\link{check_priors}} for each component. Defaults to \code{NA}, which
+#' @param filename An optional file name for a pdf of the plots. A component
+#' that is a model set writes \code{<filename>-growth.pdf} or
+#' \code{<filename>-survival.pdf}; a component with one equation writes no file,
+#' as \code{\link{check_priors}} describes. Defaults to \code{NA}, which
 #' writes no file.
 #' @param ask Should the user be asked to press enter before each new page?
 #' Defaults to \code{TRUE}.
@@ -762,7 +764,12 @@ check_priors.bayesnechurdlefit <- function(object, filename = NA,
                                            ask = TRUE, ...) {
   check_unused_dots(list(...), "check_priors")
   message(hurdle_no_combined("check_priors"))
-  hurdle_delegate(object, check_priors, filename = filename, ask = ask)
+  file <- function(part) if (is.na(filename)) filename else
+    paste0(filename, "-", part)
+  list(growth = check_priors(object$growth, filename = file("growth"),
+                             ask = ask),
+       survival = check_priors(object$survival, filename = file("survival"),
+                               ask = ask))
 }
 
 

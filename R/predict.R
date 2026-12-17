@@ -37,7 +37,7 @@
 #' predict(manec_example)
 #' # Provide user-specified `newdata`
 #' nd_ <- data.frame(x = seq(0, 3, length.out = 200))
-#' predict(manec_example, ecx_val = 50, newdata = nd_, make_newdata = FALSE)
+#' predict(manec_example, newdata = nd_)
 #' # The model average followed by each equation, as a named list
 #' preds_list <- predict(manec_example, average = "add")
 #' names(preds_list)
@@ -45,7 +45,7 @@
 #' predict(manec_example, model = "nec4param")
 #' # Predictions for raw input data
 #' nec4param <- pull_out(manec_example, model = "nec4param")
-#' preds <- predict(nec4param, make_newdata = FALSE)
+#' preds <- predict(nec4param)
 #' x <- pull_brmsfit(nec4param)$data$x
 #' plot(x, preds[, 1])
 #' }
