@@ -1,22 +1,30 @@
-#' Extracts a range of statistics from a \code{\link{prebayesnecfit}} object.
+#' Calculate the estimates and statistics of one fitted equation
+#'
+#' Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
+#' equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
+#' criteria, the parameter estimates, the predictions over the prediction
+#' grid, the no-effect estimate and its posterior, the dispersion statistic,
+#' the fitted values and the residuals. \code{\link{bnec}}, \code{\link{amend}}
+#' and \code{\link[=update.bnecfit]{update}} call it for each equation.
 #'
 #' @inheritParams bnec
 #'
 #' @param object An object of class \code{\link{prebayesnecfit}}.
 #' @param loo_controls A named \code{\link[base]{list}} whose "fitting"
-#' element holds arguments to be passed on to \code{\link[brms]{loo}}. A
-#' single model is not weighted, so a "weights" element is accepted and not
-#' read. See \code{\link{bnec}}.
-#' @param ... Further arguments to internal function.
+#' element contains arguments passed to \code{\link[brms]{loo}}. A single
+#' equation is not weighted, so a "weights" element is accepted and ignored.
+#' See \code{\link{bnec}}.
+#' @param ... \code{model}, the name of the equation, which must be supplied,
+#' as in the example.
 #'
-#' @return A \code{\link[base]{list}} of model statistical output derived from
-#' the input model object.
+#' @return A \code{\link[base]{list}} with the elements of a
+#' \code{\link{bayesnecfit}}, without its class.
 #'
 #' @examples
 #' \donttest{
 #' library(bayesnec)
 #' data(manec_example)
-#' # one equation of the packaged model set, before its statistics are added
+#' # Take the stored nec4param equation from manec_example
 #' fit <- manec_example$mod_fits[["nec4param"]]
 #' nec_fit <- expand_nec(fit, fit$bayesnecformula, model = "nec4param",
 #'                       resolution = 50)
@@ -472,27 +480,40 @@ check_weight_controls <- function(weights) {
   invisible(NULL)
 }
 
-#' Extracts a range of statistics from a list of \code{\link{prebayesnecfit}}
-#' objects.
+#' Calculate the model weights and model-averaged estimates of a set of
+#' fitted equations
+#'
+#' Calculates, from a named list of \code{\link{prebayesnecfit}} objects, the
+#' estimates of each equation, the model weights, and the model-averaged
+#' predictions and no-effect estimate. \code{\link{bnec}}, \code{\link{amend}},
+#' \code{\link[=update.bnecfit]{update}} and \code{\link[=c.bnecfit]{c}} call
+#' it.
 #'
 #' @inheritParams bnec
 #'
-#' @param object A \code{\link[base]{list}} of objects of class
+#' @param object A named \code{\link[base]{list}} of objects of class
 #' \code{\link{prebayesnecfit}}.
-#' @param formula Either a \code{\link[base]{character}} string defining an
-#' R formula or an actual \code{\link[stats]{formula}} object. See
-#' \code{\link{bayesnecformula}} and \code{\link{check_formula}}. It could also
-#' be a \code{\link[base]{list}} of formulas if multiple objects are passed to
-#' \code{object}.
+#' @param formula A \code{\link{bayesnecformula}}, a
+#' \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
+#' defining one, or a \code{\link[base]{list}} of these with one element per
+#' element of \code{object}. See \code{\link{check_formula}}.
 #'
-#' @details When recovered input objects contain \code{retained_data}, the
-#' returned model set stores that data frame once if every available copy is
-#' identical. Different retained frames are reported and omitted because one
-#' frame cannot align observations for the whole set.
+#' @details Where only one element of \code{object} is a fitted equation, a
+#' message is printed and that element is returned without model averaging.
+#' Where none is, an error is raised. Equations fitted to different numbers of
+#' observations cannot be weighted, and are refused.
 #'
-#' @return A \code{\link[base]{list}} of model statistical output derived from
-#' the input model list. This includes \code{retained_data} when compatible
-#' retained columns were present on the input objects.
+#' Where the input objects contain \code{retained_data}, the columns of the
+#' supplied data that the formula does not use, the set stores that data frame
+#' once if every copy is identical. Copies that differ are reported and
+#' omitted, because one data frame cannot align the observations of the whole
+#' set.
+#'
+#' @return A \code{\link[base]{list}} with the elements of a
+#' \code{\link{bayesmanecfit}}, without its class, including
+#' \code{retained_data} where the input objects contain compatible copies. Where
+#' only one equation fitted, a one-element list containing its
+#' \code{\link{prebayesnecfit}}.
 #'
 #' @examples
 #' \donttest{

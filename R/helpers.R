@@ -2159,12 +2159,17 @@ newdata_eval_fitted <- function(
   )
 }
 
-#' step
+#' Step function
+#'
+#' Returns 1 where \code{x} is above zero and 0 elsewhere. The ten equations
+#' whose names begin \code{nec} use it in their formulas, as in
+#' \code{step(x - nec)}, and it is exported so that \pkg{brms} can evaluate
+#' those formulas in R. It masks \code{\link[stats:step]{stats::step()}}
+#' while \pkg{bayesnec} is attached.
+#'
 #' @param x A \code{\link[base]{numeric}} vector.
-#' the new range of values in x.
-#' @return A \code{\link[base]{numeric}} vector.
-#' @details This function is currently exported to allow for non-linear
-#' formula evaluation in brms.
+#' @return A \code{\link[base]{numeric}} vector of 0 and 1, the length of
+#' \code{x}.
 #'
 #' @examples
 #' library(bayesnec)

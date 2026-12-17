@@ -1,39 +1,42 @@
-#' Class \code{prebayesnecfit} of models fitted with the \pkg{brms} package
+#' Class \code{prebayesnecfit}: one fitted equation before its estimates are calculated
 #'
-#' This is an intermediate class that was created to make both
-#' \code{\link{bayesnecfit}} and \code{\link{bayesmanecfit}} objects lighter
-#' to handle. It contains the original \code{\link[brms]{brmsfit}}
-#' fitted object, name of non-linear model that was fitted, the list of
-#' initialisation values applied, and the validated
-#' \code{\link{bayesnecformula}}.
+#' A \code{prebayesnecfit} contains the \code{\link[brms]{brmsfit}} of one
+#' equation, the equation's name, the initial values used and the validated
+#' \code{\link{bayesnecformula}}. Each element of \code{mod_fits} in a
+#' \code{\link{bayesmanecfit}} is a \code{prebayesnecfit}, and
+#' \code{\link{expand_nec}} calculates a \code{\link{bayesnecfit}} from one.
 #'
 #' @name prebayesnecfit-class
 #' @aliases prebayesnecfit
 #' @docType class
 #'
-#' @details See \code{methods(class = "prebayesnecfit")} for an overview of
-#' available methods.
+#' @details See \code{methods(class = "prebayesnecfit")} for the available
+#' methods.
 #'
-#' @slot fit The fitted Bayesian model of class \code{\link[brms]{brmsfit}}.
-#' @slot model A \code{\link[base]{character}} string indicating the name of
-#' the fitted model.
-#' @slot init A \code{\link[base]{list}} containing the initialisation values
-#' for to fit the model.
+#' @slot fit The fitted model, of class \code{\link[brms]{brmsfit}}.
+#' @slot model A \code{\link[base]{character}} string naming the fitted
+#' equation.
+#' @slot init A \code{\link[base]{list}} of the initial values used to fit the
+#' equation.
 #' @slot bayesnecformula An object of class \code{\link{bayesnecformula}} and
 #' \code{\link[stats]{formula}}.
-#' @slot call_args A \code{\link[base]{list}} of the arguments of the fitting
-#' call that \code{\link{amend}} reuses for an added model:
-#' the survival equation, and the \code{control} and \code{seed} passed to
-#' \code{\link[brms]{brm}}. Each is \code{NULL} where the call did not supply
-#' it. It also holds the \code{prior_type}, \code{asymptote_observed} and
-#' \code{predictor_scale} the default priors were built with, which
-#' \code{\link{bnec_joint}} reuses. On older fits this element is absent
-#' until \code{\link{update.bnecfit}} or \code{\link{amend}} records the
-#' recoverable settings. The three prior arguments remain absent where they
-#' were not recorded when fitting.
-#' @slot retained_data An optional \code{\link[base]{data.frame}} containing
-#' columns retained by \code{\link{bnec}} for plotting. This element is present
-#' on a recovered object when the fitted object contained retained columns.
+#' @slot call_args A \code{\link[base]{list}} of settings of the fitting call:
+#' \code{model_survival}, the survival equation of a hurdle fit;
+#' \code{control} and \code{seed}, as passed to \code{\link[brms]{brm}};
+#' \code{prior}, the prior supplied by the user; \code{prior_type},
+#' \code{asymptote_observed} and \code{predictor_scale}, the arguments the
+#' default priors were built with; and \code{x_control}, the control
+#' concentration. \code{model_survival} is \code{NULL} outside a hurdle fit,
+#' and \code{control}, \code{seed}, \code{prior} and \code{x_control} are
+#' \code{NULL} where the call did not supply them.
+#' \code{\link{amend}} uses \code{model_survival}, \code{control} and
+#' \code{seed} for an added equation, and \code{\link{bnec_joint}} uses the
+#' prior settings. A fit made by an earlier version of \pkg{bayesnec} may lack
+#' this element, or have only \code{model_survival}, \code{control} and
+#' \code{seed}, after \code{\link[=update.bnecfit]{update}} or
+#' \code{\link{amend}}.
+#' @slot retained_data An optional \code{\link[base]{data.frame}} of columns
+#' of the supplied data that \code{\link{bnec}} kept for plotting.
 #'
 #' @seealso
 #'   \code{\link{bayesnec}},

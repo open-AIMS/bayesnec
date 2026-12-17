@@ -1,20 +1,22 @@
-#' Check formulas stored in fitted objects
+#' Check the formulas stored in a fitted object
 #'
-#' Run \code{check_formula()} on each stored formula against its fitting data,
-#' or against supplied data. The result follows the structure returned by
-#' \code{formula()} for the fit class.
+#' Runs \code{\link{check_formula}} on each formula stored in a fitted object,
+#' against the data it was fitted to or against supplied data. The result has
+#' the structure that \code{\link[=formula.bayesnecfit]{formula}} returns for the
+#' class.
 #'
 #' @param formula A fitted \code{bayesnecfit}, \code{bayesmanecfit},
 #' \code{bayesnecgroupfit}, \code{bayesnechurdlefit} or
 #' \code{bayesnecjointfit}.
-#' @param data An optional data frame to check against every stored formula.
-#' For a hurdle fit, supply the original response data; the method selects
-#' survivors for growth and creates \code{.alive} for survival. When omitted,
-#' each formula is checked against its stored fitting data.
-#' @param ... Further checks, such as \code{run_par_checks}, passed to the
-#' formula method.
-#' @return The validated \code{bayesnecformula} for a single fit, or a named
-#' list by equation, level or component for the other fit classes.
+#' @param data An optional data frame to check every stored formula against.
+#' Where it is omitted, each formula is checked against the data it was fitted
+#' to. For a hurdle fit, supply the original response data: the method takes
+#' the rows with a positive response for the growth component and adds the
+#' \code{.alive} column for the survival component.
+#' @param ... Further arguments to \code{\link{check_formula}}, such as
+#' \code{run_par_checks}.
+#' @return The validated \code{\link{bayesnecformula}} for a single fit, or a
+#' list of them named by equation, level or component for the other classes.
 #' @method check_formula bayesnecfit
 #' @export
 check_formula.bayesnecfit <- function(formula, data, ...) {
