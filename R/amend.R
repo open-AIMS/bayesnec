@@ -97,7 +97,9 @@
 #' \code{nec} parameter instead, and \code{\link{nec}},
 #' \code{\link{summary}} and the plots warn about it. \code{amend(object)},
 #' with no other argument, recomputes the estimate from the stored fits without
-#' refitting any equation.
+#' refitting any equation. The same call rebuilds the stored predictions and
+#' no-effect summary of a fit with a group-level term saved by an earlier
+#' version, which \code{\link{summary}} also warns about.
 #'
 #' A \code{\link{bayesnecgroupfit}} is amended level by level, with the same
 #' arguments applied to the fit of each level. Each message, warning and error
@@ -150,7 +152,7 @@ amend.bayesmanecfit <- function(object, drop, add, loo_controls,
 
   if (missing(drop) && missing(add) && missing(loo_controls) &&
         is.null(x_range) && is.null(resolution) && is.null(sig_val) &&
-        !needs_ne_rebuild(object)) {
+        !needs_ne_rebuild(object) && !needs_observed_rebuild(object)) {
     message(amend_general_error())
     return(object)
   }
@@ -217,7 +219,7 @@ amend.bayesnecfit <- function(object, drop, add, loo_controls,
   }
   if (missing(add) && missing(loo_controls) &&
         is.null(x_range) && is.null(resolution) && is.null(sig_val) &&
-        !needs_ne_rebuild(object)) {
+        !needs_ne_rebuild(object) && !needs_observed_rebuild(object)) {
     message(amend_general_error())
     return(object)
   }
