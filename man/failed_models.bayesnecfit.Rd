@@ -4,7 +4,7 @@
 \alias{failed_models.bayesnecfit}
 \alias{failed_models.bayesmanecfit}
 \alias{failed_models.bayesnecjointfit}
-\title{Failed candidate models of a fit}
+\title{Failed models of a single fit, model set or joint refit}
 \usage{
 \method{failed_models}{bayesnecfit}(object, ...)
 
@@ -13,17 +13,19 @@
 \method{failed_models}{bayesnecjointfit}(object, ...)
 }
 \arguments{
-\item{object}{A \code{bayesnecfit}.}
+\item{object}{An object of class \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}} or \code{\link{bayesnecjointfit}}.}
 
-\item{...}{Unused.}
+\item{...}{Not used.}
 }
 \value{
-A \code{bnecfailures} list for this fit.
-
-A \code{bnecfailures} list for this model set.
-
-A \code{bnecfailures} list for this joint refit.
+An object of class \code{bnecfailures}, a named
+\code{\link[base]{list}} of the models that failed to fit, empty where
+every model fitted. A joint refit that fails stops with an error, so its
+record is always empty.
 }
 \description{
-Failed candidate models of a fit
+The methods of \code{\link{failed_models}} for a
+\code{\link{bayesnecfit}}, a \code{\link{bayesmanecfit}} and a
+\code{\link{bayesnecjointfit}}. See \code{\link{failed_models}}.
 }

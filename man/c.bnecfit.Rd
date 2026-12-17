@@ -2,9 +2,7 @@
 % Please edit documentation in R/bnecfit-methods.R
 \name{c.bnecfit}
 \alias{c.bnecfit}
-\title{Concatenate multiple \code{\link{bnecfit}} objects into one single
-\code{\link{bayesmanecfit}} object containing Bayesian model averaging
-statistics}
+\title{Combine fits and model sets into one model set}
 \usage{
 \method{c}{bnecfit}(x, ...)
 }
@@ -12,57 +10,57 @@ statistics}
 \item{x}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}}.}
 
-\item{...}{Further ordinary fits or model sets fitted to the same data.}
+\item{...}{Further objects of either class, fitted to the same data.}
 }
 \value{
-On a \code{bayesnecfit} or \code{bayesmanecfit}, a
-\code{bayesnecfit} where one distinct equation remains, or a
-\code{bayesmanecfit} otherwise. The abstract \code{bnecfit} method
-raises an error naming any other class.
+A \code{bayesnecfit} where one distinct equation remains, otherwise
+a \code{bayesmanecfit}. Called on any other class that inherits from
+\code{bnecfit} and has no \code{c()} method of its own, the method raises an
+error.
 }
 \description{
-Concatenate multiple \code{\link{bnecfit}} objects into one single
-\code{\link{bayesmanecfit}} object containing Bayesian model averaging
-statistics
+Combines \code{\link{bayesnecfit}} and \code{\link{bayesmanecfit}} objects
+fitted to the same data into one object, and computes the model weights and
+model-averaged estimates of the combined set of equations.
 }
 \details{
-The combined set is weighted by the method the objects being
-combined were weighted by, where every input that records one names the same
-method. Where none records a method – combining two
-\code{\link{bayesnecfit}} objects, for instance – the \pkg{bayesnec}
-default of "pseudobma" is used. Where two inputs name different methods the
-default is used and a message reports the disagreement.
-\code{\link[base]{c}} takes no \code{loo_controls} argument; use
-\code{\link{amend}} to set the weighting method explicitly.
+The objects must be fitted to the same data with the same control
+concentration, or the call is refused. Where an equation appears in more
+than one object, the first copy is kept. Grouped and hurdle fits are
+combined by their own \code{c()} methods, and a fit from
+\code{\link{bnec_joint}} cannot be combined.
 
-The estimates of the combined set are computed with the \code{x_range},
-\code{resolution} and \code{sig_val} the objects were fitted with, and with
-the arguments of their \code{loo_controls} other than the method, where
-every object that records an argument records the same value. Where two objects record
-different values of an argument, the \code{\link{bnec}} default is used and a
-message names the argument. An object fitted by an earlier version of
-\pkg{bayesnec} records none of them.
+The combined set is weighted by the method that the inputs were weighted by,
+where every input that records a method names the same one. Where no input
+records a method, as when two \code{bayesnecfit} objects are combined, the
+default pseudo-BMA method (\code{"pseudobma"}) is used. Where two inputs
+name different methods, the default is used and a message names the
+methods. \code{c()} takes no \code{loo_controls} argument; use
+\code{\link{amend}} to set the weighting method.
 
-Component models may retain different numbers of posterior draws. The
-model average draws from each fit in proportion to its model weight, with
-its total draw count set by the fit with the fewest draws.
+The estimates are computed with the \code{x_range}, \code{resolution},
+\code{sig_val} and remaining \code{loo_controls} settings that the objects
+were fitted with. Where two objects record different values of a setting,
+or no object records one (as for an object fitted by an earlier version of
+\pkg{bayesnec}), the \code{\link{bnec}} default is used. A message names
+each setting on which the objects disagree.
 
-Each equation keeps the record of the installation of \pkg{bayesnec} that
-fitted it, and a message reports a combined set whose equations were fitted
-by different installations. See \code{\link{bnec_version}}.
+Where the equations retain different numbers of posterior draws, the model
+average takes draws from each equation in proportion to its model weight,
+and its total number of draws is that of the equation with the fewest.
 
-The records of what \code{\link{bnec}} did to each request, and of the
-equations that failed to fit, are joined; see \code{\link{bnec_record}} and
-\code{\link{failed_models}}.
+The records of the \pkg{bayesnec} installation used to fit each equation
+(\code{\link{bnec_version}}), of the equations requested and attempted
+(\code{\link{bnec_record}}) and of the equations that failed to fit
+(\code{\link{failed_models}}) are joined. A message is printed where the
+equations were fitted with different installations.
 }
 \examples{
 \dontrun{
 library(bayesnec)
 nec4param <- pull_out(manec_example, model = "nec4param")
 ecx4param <- pull_out(manec_example, model = "ecx4param")
-# Go from two bayesnecfit objects to a bayesmanecfit object.
-#   In this example case it is redundant because it recovers the original
-#   `manec_example`.
+# Combining the equations of manec_example recovers manec_example.
 c(nec4param, ecx4param)
 # Add a bayesnecfit object to an existing bayesmanecfit object
 nechorme4 <- nec_data |>

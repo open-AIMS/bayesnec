@@ -2,23 +2,29 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{posterior_predict.bayesnecgroupfit}
 \alias{posterior_predict.bayesnecgroupfit}
-\title{Posterior predictive draws for each grouped level}
+\title{Posterior predictive draws at each level of a grouped fit}
 \usage{
 \method{posterior_predict}{bayesnecgroupfit}(object, newdata = NULL, ..., level = NULL)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{newdata}{Optional predictor data.}
+\item{newdata}{An optional data frame of predictor values. Where it has a
+column \code{level}, each level is predicted at the rows that name it; every
+row must name a fitted level, and every level predicted must have a row.
+Without that column, every level is predicted at all rows.}
 
-\item{...}{Passed to each level fit's \code{fitted()} method.}
+\item{...}{Passed to the \code{posterior_predict()} method of each level's
+fit.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A draws-by-observation matrix for one level, or a named list
-of such matrices by level.
+For one level, a draws-by-observation matrix; for every level, a
+named list of such matrices.
 }
 \description{
-Posterior predictive draws for each grouped level
+Calls \code{posterior_predict()} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

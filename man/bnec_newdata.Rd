@@ -2,7 +2,7 @@
 % Please edit documentation in R/bnec_newdata.R
 \name{bnec_newdata}
 \alias{bnec_newdata}
-\title{bnec_newdata}
+\title{A grid of predictor values for predictions}
 \usage{
 bnec_newdata(x, resolution = 100, x_range = NA, ...)
 }
@@ -11,42 +11,51 @@ bnec_newdata(x, resolution = 100, x_range = NA, ...)
 \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}, or of class
 \code{\link{bayesnecjointfit}} as returned by \code{\link{bnec_joint}}.}
 
-\item{resolution}{A \code{\link[base]{numeric}} vector of length 1 indicating
-the number of x values over which to predict values.}
+\item{resolution}{A \code{\link[base]{numeric}} vector of length 1 giving
+the number of predictor values. Defaults to 100.}
 
-\item{x_range}{A \code{\link[base]{numeric}} vector of length 2 indicating
-the range of x values over which to make predictions.}
+\item{x_range}{A \code{\link[base]{numeric}} vector of length 2 giving the
+range of predictor values, on the scale of the predictor column in the
+data. The default, \code{NA}, spans the data, starting from the control
+concentration where one was supplied (\code{x_control} in
+\code{\link{bnec}}).}
 
 \item{...}{Class-specific arguments, including \code{level} for a
 \code{bayesnecgroupfit}.}
 }
 \value{
-A \code{\link[base]{data.frame}} to be used in predictions.
-Ordinary and hurdle fits give \code{resolution} rows. A
-\code{bayesnecjointfit} gives that many rows per level, with the level
-varying slowest. A \code{bayesnecgroupfit} gives one grid per level, as a
-data frame with a leading \code{level} column when schemas match or a
-named list otherwise. Selecting one grouped level gives one data frame.
+A \code{\link[base]{data.frame}} containing the predictor column.
+For a \code{binomial} or \code{beta_binomial} family the trials column is 1,
+and with a \code{rate()} term the denominator is 1, so that predictions are
+proportions or rates. Single-equation fits, model sets and hurdle fits give
+\code{resolution} rows; the grid of a model set is built from its first
+equation. A \code{bayesnecjointfit} gives \code{resolution} rows per level,
+with the level varying slowest. A \code{bayesnecgroupfit} gives one grid per
+level, as a data frame with a leading \code{level} column where the grids
+have the same columns, or as a named list otherwise. Selecting one level of
+a grouped fit gives one data frame.
 
 Where the formula has a \code{disp(~...)} term naming a column other than
-the predictor, the data frame holds that column at one fixed value, the
+the predictor, the data frame contains that column at one fixed value, the
 first level of a factor or the median of a numeric column, and names it in
-the attribute \code{"bnec_disp_placeholders"}. The value is the one the
-fitted curve and the estimates are read at, and the mean does not depend on
-it. \code{\link{posterior_predict}} and \code{\link{predict}} treat a
-column named there as a placeholder, and draw its value for each posterior
-draw from the data the fit was made from; see
+the attribute \code{"bnec_disp_placeholders"}. The expected response does
+not depend on that value. \code{\link{posterior_predict}} and
+\code{\link{predict}} treat such a column as a placeholder, and replace it
+for each posterior draw with the value in a row of the fitted data; see
 \code{\link{posterior_predict}}. A column whose values have been changed
 from the placeholder is used as given.
 }
 \description{
-Create a dataset for predictions
+Builds a data frame of predictor values spanning the data, or a supplied
+range, for use as \code{newdata} in \code{\link{posterior_epred}},
+\code{\link{posterior_predict}}, \code{\link{fitted}} and
+\code{\link{predict}}.
 }
 \examples{
 \dontrun{
 library(bayesnec)
 nec4param <- pull_out(manec_example, model = "nec4param")
-# Make fine resolution, predict out of range
+# A grid with a chosen resolution and range
 newdata <- bnec_newdata(nec4param, resolution = 200, x_range = c(0, 4))
 nrow(newdata) == 200
 all(range(newdata$x) == c(0, 4))

@@ -2,20 +2,23 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{rhat.bayesnecgroupfit}
 \alias{rhat.bayesnecgroupfit}
-\title{Rhat diagnostics for a grouped fit}
+\title{Rhat diagnostics at each level of a grouped fit}
 \usage{
 \method{rhat}{bayesnecgroupfit}(x, ..., level = NULL)
 }
 \arguments{
-\item{x}{A \code{bayesnecgroupfit}.}
+\item{x}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Passed to the level method.}
+\item{...}{Passed to the \code{rhat()} method of each level's fit.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A diagnostic list for one level, or a named list by level.
+For one level, the list \code{rhat()} returns for its fit; for
+every level, a named list of those lists.
 }
 \description{
-Rhat diagnostics for a grouped fit
+Calls \code{\link{rhat}} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

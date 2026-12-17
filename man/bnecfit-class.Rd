@@ -4,16 +4,14 @@
 \name{bnecfit-class}
 \alias{bnecfit-class}
 \alias{bnecfit}
-\title{Class \code{bnecfit} of models fitted with function \code{\link{bnec}}}
+\title{Class \code{bnecfit}: the parent class of fitted models}
 \description{
-This is a wrapper class which will be attached to both
-\code{\link{bayesnecfit}} and \code{\link{bayesmanecfit}} classes. Useful
-for methods which might need to take either class as an input
-simultaneously.
+\code{bnecfit} is a class shared by \code{\link{bayesnecfit}} and
+\code{\link{bayesmanecfit}} objects, for methods that accept either.
 }
 \details{
-See \code{methods(class = "bnecfit")} for an overview of
-available methods.
+See \code{methods(class = "bnecfit")} for the available
+methods.
 }
 \seealso{
 \code{\link{bayesnec}},

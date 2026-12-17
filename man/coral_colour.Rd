@@ -31,42 +31,39 @@ fragments. 171 fragments have a colour score: all 12 at each combination of
 scenario and concentration, except at 9.6 \eqn{\mu}g/L, where 10 have one
 under 2050 and 5 under 2100. \code{\link{coral_pam}} has a sixth concentration, 29
 \eqn{\mu}g/L, at which the corals died before they could be photographed.
-A chamber sits at one concentration, so it spans no part of the
-concentration–response curve and admits only a displacement – the
-within-concentration structure that the article
-\emph{Grouping and factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html}) demonstrates. The article
-\emph{Comparisons and exceedance probabilities}
-(\url{https://open-aims.github.io/bayesnec/articles/example4.html}) fits it
-with \code{ogl(chamber)}. The model weights of a set fitted with that term leave
-out each chamber whole; see the \code{loo_controls} argument of
-\code{\link{bnec}}.
 
-Five concentrations is at the conventional minimum for a
-concentration–response design, and this dataset exists partly to show what
-that limit does. Equations of four curve parameters do not sample reliably
-against five concentrations while equations of three do, and the failure
-appears as divergent transitions rather than as an error.
+Each chamber is at one concentration, so a group-level term on
+\code{chamber} describes variation within a concentration and not part of
+the concentration–response curve. The article
+\emph{Grouping and factor covariates}
+(\url{https://open-aims.github.io/bayesnec/articles/example8.html})
+describes such terms, and the article
+\emph{Comparisons and exceedance probabilities}
+(\url{https://open-aims.github.io/bayesnec/articles/example4.html}) fits
+these data with \code{ogl(chamber)}. Under the default \code{loo_controls}
+of \code{\link{bnec}}, the model weights of a set fitted with that term are
+calculated by leaving out one chamber at a time. With five concentrations,
+equations with four curve parameters can produce divergent transitions
+where equations with three do not; the second article describes this.
 
 Colour was scored from image pixel intensity before and after the exposure,
-reported here as \code{t0_pixel} and \code{t14_pixel}. \code{intensity} is
+given here as \code{t0_pixel} and \code{t14_pixel}. \code{intensity} is
 \code{t14_pixel} rescaled to the unit interval by the smallest and largest
 values in the two pixel columns together, and \code{proportion} is exactly
-its complement. The fragment that sets the largest value therefore has an
-\code{intensity} of 1 and a \code{proportion} of 0, a boundary a
-\code{Beta} likelihood cannot represent. See the article
+its complement. The fragment with the largest value therefore has an
+\code{intensity} of 1 and a \code{proportion} of 0, a value on the boundary
+that a \code{Beta} likelihood cannot represent. The article
 \emph{Hurdle and zero-inflated concentration–response models}
-(\url{https://open-aims.github.io/bayesnec/articles/example6.html}) for what to
-do with a value on a boundary.
+(\url{https://open-aims.github.io/bayesnec/articles/example6.html})
+describes treatments of a value on a boundary.
 
-The control concentration is reported as \code{0}. The source file also
-holds a column substituting \code{0.1} for it so that a log predictor can be
-taken; that substitution is not shipped, because substituting at a boundary
-is the practice that the article
-\emph{Hurdle and zero-inflated concentration–response models}
-(\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
-against, and a user who
-wants it can make it and say so.
+The control concentration is recorded as \code{0}, so \code{\link{bnec}}
+refuses \code{crf(log(diuron))}. The source file also contains a column
+that substitutes \code{0.1} for the control so that a log predictor can be
+taken. That column is not included, and the article
+\emph{Comparisons and exceedance probabilities}
+(\url{https://open-aims.github.io/bayesnec/articles/example4.html}) makes
+the substitution before fitting on a log scale.
 
 The columns are as follows:
 

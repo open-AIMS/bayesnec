@@ -2,21 +2,23 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{pp_check.bayesnecgroupfit}
 \alias{pp_check.bayesnecgroupfit}
-\title{Posterior predictive checks for a grouped fit}
+\title{Posterior predictive checks at each level of a grouped fit}
 \usage{
 \method{pp_check}{bayesnecgroupfit}(object, ..., level = NULL)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Passed to the level method.}
+\item{...}{Passed to the \code{pp_check()} method of each level's fit.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A plot or named list of plots for one level, or a named list
-of those results by level.
+For one level, a plot, or a named list of plots for a model set;
+for every level, a named list of those results.
 }
 \description{
-Posterior predictive checks for a grouped fit
+Calls \code{\link{pp_check}} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

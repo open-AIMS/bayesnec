@@ -2,8 +2,8 @@
 % Please edit documentation in R/expand_classes.R
 \name{expand_manec}
 \alias{expand_manec}
-\title{Extracts a range of statistics from a list of \code{\link{prebayesnecfit}}
-objects.}
+\title{Calculate the model weights and model-averaged estimates of a set of
+fitted equations}
 \usage{
 expand_manec(
   object,
@@ -15,86 +15,96 @@ expand_manec(
 )
 }
 \arguments{
-\item{object}{A \code{\link[base]{list}} of objects of class
+\item{object}{A named \code{\link[base]{list}} of objects of class
 \code{\link{prebayesnecfit}}.}
 
-\item{formula}{Either a \code{\link[base]{character}} string defining an
-R formula or an actual \code{\link[stats]{formula}} object. See
-\code{\link{bayesnecformula}} and \code{\link{check_formula}}. It could also
-be a \code{\link[base]{list}} of formulas if multiple objects are passed to
-\code{object}.}
+\item{formula}{A \code{\link{bayesnecformula}}, a
+\code{\link[stats]{formula}} or a \code{\link[base]{character}} string
+defining one, or a \code{\link[base]{list}} of these with one element per
+element of \code{object}. See \code{\link{check_formula}}.}
 
-\item{x_range}{A range of predictor values over which to consider extracting
-ECx.}
+\item{x_range}{\code{NA} (the default), or two finite numbers in increasing
+order giving the range of the prediction grid, on the recorded predictor
+scale. The predictions stored on the fit and its stored no-effect estimate
+are calculated over this range. \code{NA} uses the range from the control
+concentration, set by the \code{x_control} argument of \code{\link{bnec}},
+to the highest observed value.}
 
-\item{resolution}{The length of the predictor vector used for posterior
-predictions, and over which to extract ECx values. Large values will be
-slower but more precise.}
+\item{resolution}{The number of points in the prediction grid, a whole
+number of at least 2. The default is 1000. A larger value gives a finer
+grid and takes longer.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values against the control
-concentration, to estimate NEC as an
-interpolated NOEC value from smooth ECx curves.}
+\item{sig_val}{The lower quantile of the posterior of the control response
+that defines the NSEC, which is the concentration at which the fitted curve
+falls below that quantile. A number strictly between 0 and 1; the default is
+0.01. See \code{\link{nsec}}.}
 
-\item{loo_controls}{A named \code{\link[base]{list}} of up to five
-elements. "fitting" and "weights" are each a named \code{\link[base]{list}}
-containing the desired arguments to be passed on to \code{\link[brms]{loo}}
-(via "fitting") or to the weighting function (via "weights"). "weights"
-names a \code{method}, "pseudobma" or "stacking", and the arguments of
+\item{loo_controls}{A named \code{\link[base]{list}} that controls how the
+model weights of a set are computed, with up to five elements:
+\itemize{
+\item \code{fitting}: a named list of arguments passed to
+\code{\link[brms]{loo}} for the score computed by leaving out each
+observation.
+\item \code{weights}: a named list giving \code{method}, \code{"pseudobma"}
+(the default) or \code{"stacking"}, and the arguments of
 \code{\link[loo]{pseudobma_weights}} (\code{BB}, \code{BB_n} and
 \code{alpha}) or of \code{\link[loo]{stacking_weights}}
-(\code{optim_method} and \code{optim_control}); any other argument is
-refused. If no \code{method} is named, \pkg{bayesnec} uses "pseudobma",
-whichever function assembles the model set. "leave_out" is "group" (the
-default), "observation" or "kfold", and sets what is left out when the
-score behind the weights is computed. Under "group", where each level of a
-group-level term is observed at a single concentration, each level is left
-out whole; otherwise, and always under "observation", each observation is
-left out. "kfold" selects the exact K-fold scores that
-\code{\link{kfold_weights}} stores with each equation. \code{bnec()} refuses
-it, as do \code{update()} and an \code{amend()} that adds an equation,
-because a new fit has no such score. "refit" is \code{FALSE} (the default)
-or \code{TRUE}, and applies
-under "group" only: where \code{TRUE}, each equation is refitted without
-each level whose Pareto k is at or above 0.7. The "fitting" arguments
-apply to the score computed by leaving out each observation.
-"report_k" is \code{TRUE} (the default) or \code{FALSE}. For a model set,
-it reports Pareto k at or above 0.7 for equations with at least 0.01 model
-weight, using the LOO scores selected for weighting. Set it to \code{FALSE}
-after assessing the diagnostic to silence the message. This does not change
-the scores or weights. With fewer than about 2200 posterior draws, values
-below 0.7 can exceed the draw-dependent reliability threshold used by
-\pkg{loo}; these are reported separately and are not selected for refitting
-by \code{refit = TRUE}. Every equation's observation-wise LOO criterion is
-retained in
-\code{fit$mod_fits[[model]]$fit$criteria$loo}; where groups were left out,
-the selected criterion, including its Pareto k values, is in
-\code{fit$mod_fits[[model]]$fit$criteria$logo}, even for equations with less
-than 0.01 weight. Exact K-fold scores are stored in \code{criteria$kfold}.
-See Details, under model averaging.
-\code{\link{amend}}, \code{update} and \code{\link{pull_out}} operate on an
-existing set. They keep the "fitting" arguments it was built with unless
-the caller names "fitting", and the method it was weighted by unless the
-caller names another. \code{\link{pull_out}} keeps the set's scores and
-weights: it reports and ignores "weights", "leave_out" and "refit".
-\code{\link[base]{c}} and \code{+} take no \code{loo_controls} argument;
-see \code{\link{c.bnecfit}} for how they decide the method. See
-?\code{\link[loo]{pseudobma_weights}} for further info.}
+(\code{optim_method} and \code{optim_control}). Any other argument is
+refused.
+\item \code{leave_out}: \code{"group"} (the default), \code{"observation"} or
+\code{"kfold"}, which sets what is left out when each equation's score is
+computed. Under \code{"group"}, each level of a group-level term that is
+observed at a single concentration is left out whole; otherwise, and
+always under \code{"observation"}, each observation is left out.
+\code{"kfold"} selects the exact K-fold scores that
+\code{\link{kfold_weights}} stores with each equation. \code{bnec()},
+\code{update()} and an \code{\link{amend}} call that adds an equation
+refuse it, because a new fit has no such score.
+\item \code{refit}: \code{FALSE} (the default) or \code{TRUE}. \code{TRUE}
+refits each equation without each level whose Pareto k is at or above
+0.7, and scores that level from the refit. It is refused unless
+\code{leave_out} is \code{"group"}.
+\item \code{report_k}: \code{TRUE} (the default) or \code{FALSE}. For a model
+set, \code{TRUE} gives a message naming the equations with at least 0.01
+of the weight whose scores have a Pareto k at or above 0.7. With fewer than
+about 2200 posterior draws, values below 0.7 that exceed the
+draw-dependent threshold of \pkg{loo} are named in a second message, and
+\code{refit = TRUE} does not refit them. \code{FALSE} suppresses both
+messages and changes no score or weight.
+}
+
+\code{\link{amend}}, \code{update} and \code{\link{pull_out}} keep the
+\code{fitting} arguments and the weighting method a set was built with,
+unless the call names others. \code{\link{pull_out}} keeps the set's scores
+and weights, and ignores \code{weights}, \code{leave_out} and \code{refit}
+with a message. \code{\link[base]{c}} and \code{+} take no
+\code{loo_controls}; see \code{\link{c.bnecfit}}.}
 }
 \value{
-A \code{\link[base]{list}} of model statistical output derived from
-the input model list. This includes \code{retained_data} when compatible
-retained columns were present on the input objects.
+A \code{\link[base]{list}} with the elements of a
+\code{\link{bayesmanecfit}}, without its class, including
+\code{retained_data} where the input objects contain compatible copies. Where
+only one equation fitted, a one-element list containing its
+\code{\link{prebayesnecfit}}.
 }
 \description{
-Extracts a range of statistics from a list of \code{\link{prebayesnecfit}}
-objects.
+Calculates, from a named list of \code{\link{prebayesnecfit}} objects, the
+estimates of each equation, the model weights, and the model-averaged
+predictions and no-effect estimate. \code{\link{bnec}}, \code{\link{amend}},
+\code{\link[=update.bnecfit]{update}} and \code{\link[=c.bnecfit]{c}} call
+it.
 }
 \details{
-When recovered input objects contain \code{retained_data}, the
-returned model set stores that data frame once if every available copy is
-identical. Different retained frames are reported and omitted because one
-frame cannot align observations for the whole set.
+Where only one element of \code{object} is a fitted equation, a
+message is printed and that element is returned without model averaging.
+Where none is, an error is raised. Equations fitted to different numbers of
+observations cannot be weighted, and are refused.
+
+Where the input objects contain \code{retained_data}, the columns of the
+supplied data that the formula does not use, the set stores that data frame
+once if every copy is identical. Copies that differ are reported and
+omitted, because one data frame cannot align the observations of the whole
+set.
 }
 \examples{
 \donttest{

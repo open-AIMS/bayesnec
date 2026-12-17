@@ -2,7 +2,7 @@
 % Please edit documentation in R/bnec_record.R
 \name{bnec_record}
 \alias{bnec_record}
-\title{What \code{bnec()} did to your request before fitting}
+\title{The equations requested, attempted and excluded by bnec()}
 \usage{
 bnec_record(x)
 }
@@ -14,53 +14,49 @@ bnec_record(x)
 A \code{\link[base]{list}} with elements \code{requested} and
 \code{attempted}, both \code{\link[base]{character}} vectors of equation
 names; \code{excluded}, a \code{\link[base]{data.frame}} of the equations
-\code{\link{bnec}} declined to attempt with the reason for each; and
-\code{substitutions}, a \code{\link[base]{data.frame}} of the changes made to
-the response, or \code{NULL} where none were made. \code{requested} is
-partitioned exactly by \code{attempted} and \code{excluded$model}, with one
-exception. Where the response does not vary, \code{\link{bnec}} fits the
-constant equation "ecxflat" alone whatever was requested: \code{attempted}
-is then "ecxflat", which need not have been requested, and every other
-requested equation is in \code{excluded} with that reason. See the section
-of \code{?bnec} on a response that does not vary.
+that \code{\link{bnec}} did not attempt, with the reason for each; and
+\code{substitutions}, a \code{\link[base]{data.frame}} of the changes made
+to the response, or \code{NULL} where none were made. Each equation in
+\code{requested} is in either \code{attempted} or \code{excluded$model},
+with one exception: where the response does not vary, \code{\link{bnec}}
+fits the constant equation \code{ecxflat} alone, so \code{attempted} is
+\code{"ecxflat"} whether or not it was requested, and every other requested
+equation is in \code{excluded} with that reason. See the section of
+\code{?bnec} on a response that does not vary.
 
-\code{attempted} is the set \code{\link{bnec}} tried to fit, not the set
-that sampled: an equation that was attempted and failed appears here, and
-for \code{\link{bnec}} and \code{\link{amend}} also in
-\code{\link{failed_models}}. \code{\link[stats]{update}} does not record failures, so an
-equation whose refit failed stays in \code{attempted} and is not reported
-by \code{\link{failed_models}}.
+\code{attempted} includes equations that were attempted and failed to
+fit. For \code{\link{bnec}} and \code{\link{amend}}, these are also listed
+by \code{\link{failed_models}}. \code{\link[=update.bnecfit]{update}} does
+not record failures, so an equation whose refit failed stays in
+\code{attempted} and is not listed by \code{\link{failed_models}}.
 
-The record is kept through \code{\link[stats]{update}},
-\code{\link{amend}}, \code{\link{pull_out}}, \code{\link[base]{c}} and
-\code{+}. \code{\link{pull_out}} lists each equation it does not keep in
-\code{excluded}, with the reason "not kept by pull_out()", as
-\code{\link{amend}} does with the reason "dropped by amend()" for an
-equation it drops. An equation whose failure \code{\link{failed_models}}
-still reports stays in \code{attempted}. \code{\link[base]{c}} and \code{+}
-join the records of the objects they combine. \code{requested} and
-\code{attempted} are the unions of theirs, and an equation attempted in any
-of them is not in \code{excluded}. An equation excluded by more than one of
-them keeps the reason the first gives, as \code{\link[base]{c}} keeps the
-first of two fits of one equation. \code{substitutions} holds the distinct
-rows of theirs. Where any of the objects combined has no record, the result
-has none, because what was done to its part of the request is not known.
+The record is kept through \code{\link[=update.bnecfit]{update}},
+\code{\link{amend}}, \code{\link{pull_out}}, \code{\link[=c.bnecfit]{c}}
+and \code{+}. \code{\link{pull_out}} lists each equation it does not keep
+in \code{excluded} with the reason "not kept by pull_out()", and
+\code{\link{amend}} lists each equation it drops with the reason "dropped
+by amend()". An equation whose failure \code{\link{failed_models}} still
+lists stays in \code{attempted}. \code{c()} and \code{+} join the records
+of the objects they combine: \code{requested} and \code{attempted} are the
+unions of theirs, an equation attempted in any of them is not in
+\code{excluded}, an equation excluded by more than one keeps the reason
+given by the first, and \code{substitutions} contains their distinct rows.
+Where any of the objects combined has no record, the result has none.
 
-\code{NULL} for an object fitted by a version that did not record it.
+\code{NULL} for an object fitted by a version of \pkg{bayesnec} that did
+not keep the record.
 }
 \description{
-Reports the candidate set as requested, the candidate set attempted, the
-equations excluded and why, and any substitution made in the response.
+Returns the record, stored on a fitted object, of the equations requested,
+the equations attempted, the equations excluded with the reason for each,
+and any substitution made in the response before fitting.
 }
 \details{
-\code{\link{bnec}} can decline to attempt some of the requested
-equations, and can substitute values that a family cannot represent – a
-zero under \code{Gamma} or \code{Beta}, a one under \code{Beta}. Both are
-recorded on the returned object, so they can be recovered where the console
-output was not kept, as in a knitted document or a call wrapped in
-\code{\link[base]{suppressMessages}}. The set as requested, the set
-attempted, the reason for the difference, and what was altered in the data
-are what a methods section has to state.
+\code{\link{bnec}} can exclude requested equations before fitting,
+and can substitute response values that a family cannot represent, such as
+a zero under \code{Gamma} or \code{Beta} or a one under \code{Beta}. The
+record keeps both where the console output was not kept, as in a knitted
+document or a call wrapped in \code{\link[base]{suppressMessages}}.
 }
 \examples{
 \donttest{

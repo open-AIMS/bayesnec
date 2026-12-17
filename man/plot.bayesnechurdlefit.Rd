@@ -22,45 +22,49 @@
 
 \item{...}{Further arguments to \code{\link[graphics]{plot}}.}
 
-\item{which}{Which curve to plot: \code{"combined"} (the default),
-\code{"growth"}, \code{"survival"}, or \code{"all"} for three panels.}
+\item{which}{The curve to plot: \code{"combined"} (the default),
+\code{"growth"}, \code{"survival"}, or \code{"all"} for all three in
+separate panels.}
 
-\item{CI}{Should credible intervals be drawn? Defaults to \code{TRUE}.}
+\item{CI}{Should the 95\% credible band be drawn? Defaults to \code{TRUE}.}
 
-\item{add_nec}{Should the no-effect estimate be drawn? Defaults to
-\code{TRUE}.}
+\item{add_nec}{Should the no-effect estimate from \code{\link{nec}} be
+drawn? Defaults to \code{TRUE}.}
 
-\item{resolution}{The number of unique predictor values to predict over.}
+\item{resolution}{The number of unique predictor values to predict over.
+Defaults to 1000.}
 
-\item{x_range}{A range of predictor values to plot over.}
+\item{x_range}{A range of predictor values to plot over. The default,
+\code{NA}, is the range of the concentrations tested.}
 
 \item{xform}{\code{NULL}, the default, or a function applied to the
-recorded predictor and no-effect line. With an inline transformation,
-the function gives a warning naming the inverse already applied.}
+predictor axis and to the no-effect estimate. Where \code{crf()} transforms
+the predictor, a function other than \code{identity} gives a warning that
+it is applied to the recorded concentration.}
 
-\item{ylab}{Y axis label. Defaults to a label describing \code{which}.}
+\item{ylab}{Y axis label. Defaults to a label naming the curve.}
 
-\item{xlab}{X axis label.}
+\item{xlab}{X axis label. Defaults to \code{"Predictor"}.}
 }
 \value{
-A plot.
+\code{x}, invisibly. Called for the plot.
 }
 \description{
 Plots a \code{\link{bayesnechurdlefit}}
 }
 \details{
-The default plots the combined endpoint only – the expected
-response per individual exposed – because that is the quantity a hurdle
-model exists to estimate. \code{which = "all"} adds the two components as
-separate panels; they are not overlaid because the growth curve is in
-response units and the survival curve is a probability, so sharing one pair
-of axes would misrepresent their relative magnitude.
+The default draws the combined curve, the expected response per
+individual exposed, with every observation. The growth panel shows the
+non-zero observations, and the survival panel the proportion of
+individuals surviving at each concentration. With \code{which = "all"} the
+three curves are drawn in separate panels, each with its own y axis,
+because the growth curve is in response units and the survival curve is a
+probability. Each curve is the posterior median with group-level effects
+set to zero.
 
-Where \code{crf()} transforms the predictor inline, as
-\code{crf(log(concentration))} does, the observed points, the curve and the
-no-effect line are drawn on the recorded scale, the scale the prediction
-grid is built on, as \code{\link{plot}} draws a \code{\link{bayesnecfit}}.
-The line is the estimate \code{\link{nec}} returns by default, which is on
-that scale. A supplied \code{xform} is applied to the recorded axis and
-no-effect estimate.
+The predictor is drawn on its recorded scale, as \code{\link{plot}} draws
+a \code{\link{bayesnecfit}}; the scales differ where \code{crf()}
+transforms the predictor, as in \code{crf(log(concentration))}. The
+no-effect line is the estimate \code{\link{nec}} returns by default, with
+its credible limits.
 }

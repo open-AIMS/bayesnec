@@ -2,7 +2,7 @@
 % Please edit documentation in R/sample_priors.R
 \name{sample_priors}
 \alias{sample_priors}
-\title{sample_priors}
+\title{Draws from the priors of a fit}
 \usage{
 sample_priors(priors, n_samples = 10000, plot = "ggplot", seed = 10)
 }
@@ -10,35 +10,34 @@ sample_priors(priors, n_samples = 10000, plot = "ggplot", seed = 10)
 \item{priors}{An object of class \code{\link[brms]{brmsprior}} from package
 \pkg{brms}.}
 
-\item{n_samples}{The number of prior samples to return.}
+\item{n_samples}{The number of draws per prior. Defaults to 10000.}
 
-\item{plot}{NA returns a \code{\link[base]{list}} of numeric vectors of
-sampled priors, "ggplot" (default) returns a \code{\link[ggplot2]{ggplot}}
-and "base" returns a histogram in base R.}
+\item{plot}{\code{NA} returns a \code{\link[base]{list}} of the draws,
+\code{"ggplot"} (the default) returns a \code{\link[ggplot2]{ggplot}}, and
+\code{"base"} draws a histogram of each prior with base graphics.}
 
-\item{seed}{A \code{\link[base]{numeric}} vector of length 1. Passed to
+\item{seed}{A \code{\link[base]{numeric}} vector of length 1, passed to
 \code{\link[base]{set.seed}} before the priors are sampled, so that two
-calls on the same prior set return the same draws and the same figure. The
-caller's saved RNG state is restored afterwards, and a
-\code{\link[base]{set.seed}} in the session therefore does not change the
-result. A different value gives an independent set of draws. \code{NULL} is
-refused, because \code{set.seed(NULL)} re-initialises the stream from the
-clock.
-Reproducibility assumes the same RNG kind; the sampling algorithm is fixed
-to \code{sample.kind = "Rejection"}. The saved RNG state is restored,
-but the cached normal variate used by \code{normal.kind = "Box-Muller"}
-is not part of that state. With Box-Muller, the next normal draw can change
-after an odd number of preceding normal draws. Use R's default
-\code{normal.kind = "Inversion"} to preserve subsequent normal draws.}
+calls on the same priors return the same draws. Defaults to 10. The
+random number state of the session is restored afterwards, so a
+\code{\link[base]{set.seed}} in the session does not change the result.
+\code{NULL} is refused. The draws use \code{sample.kind = "Rejection"} and
+are reproducible under the same random number generator. The cached normal
+variate of \code{normal.kind = "Box-Muller"} is not part of the restored
+state, so with Box-Muller the next normal draw of the session can change;
+R's default, \code{normal.kind = "Inversion"}, does not have this effect.}
 }
 \value{
 For \code{plot = NA}, a \code{\link[base]{list}} of numeric
-vectors of sampled prior values, one per parameter. Otherwise a
-\code{\link[ggplot2]{ggplot}} or, for \code{plot = "base"}, the histograms
-drawn as a side effect.
+vectors of draws, one per parameter, named \code{b_<parameter>}. For
+\code{plot = "ggplot"}, a \code{\link[ggplot2]{ggplot}}. For
+\code{plot = "base"}, \code{NULL}, called for the histograms it draws.
 }
 \description{
-Creates list or generates a plot of prior samples
+Draws samples from the population-level priors (class \code{"b"}) in a
+\code{\link[brms]{brmsprior}}, and returns them or plots their histograms.
+A prior with bounds is sampled within its bounds, and a \code{constant()}
+prior returns its fixed value.
 }
 \examples{
 library(bayesnec)

@@ -5,7 +5,7 @@
 \alias{model.frame.bayesnecfit}
 \alias{model.frame.bayesmanecfit}
 \alias{model.frame.bayesnecformula}
-\title{Model.frame methods in bayesnec.}
+\title{The model frame of a fit or a formula}
 \usage{
 \method{model.frame}{bayesnecfit}(formula, ...)
 
@@ -14,57 +14,55 @@
 \method{model.frame}{bayesnecformula}(formula, data, ...)
 }
 \arguments{
-\item{formula}{An model object of class \code{\link{bayesnecfit}},
-\code{\link{bayesmanecfit}}, or a formula of class
-\code{\link{bayesnecformula}}.}
+\item{formula}{An object of class \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}} or \code{\link{bayesnecformula}}.}
 
-\item{...}{Unused if \code{formula} is a \code{\link{bayesnecfit}} or a
-\code{\link{bayesmanecfit}}. Else, if \code{formula} is a
-\code{\link{bayesnecformula}}, additional arguments to be passed to
-\code{\link{check_formula}}.}
+\item{...}{For a \code{\link{bayesnecformula}}, further arguments to
+\code{\link{check_formula}}. Unused otherwise.}
 
-\item{model}{A valid model string.}
+\item{model}{A \code{\link[base]{character}} string naming one equation of
+the set. Required for a \code{bayesmanecfit}.}
 
 \item{data}{A \code{\link[base]{data.frame}} containing the variables
 specified in \code{formula}.}
 }
 \value{
-If \code{formula} is a \code{\link{bayesnecfit}} or a
-\code{\link{bayesmanecfit}}, a \code{\link[base]{data.frame}} containing
-the data used to fit the model.
+For a \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, a
+\code{\link[base]{data.frame}} of the data the fit used, as \pkg{brms}
+stores it.
 
-If, instead, \code{formula} is a \code{\link{bayesnecformula}},
-a \code{\link[base]{data.frame}} with additional attributes
-detailing the population-level variables (attribute \code{"bnec_pop"})
-(response y, predictor x, if binomial a formula, trials, and, if the response
-is censored, the censoring indicator and any interval upper bound) and, if
-applicable, the group-level variables (attribute \code{"bnec_group"}).
-Elements of \code{"bnec_pop"} are named \code{"y_var"}, \code{"x_var"},
-\code{"trials_var"}, \code{"cens_var"}, \code{"cens_y2_var"} and
-\code{"rate_var"}, and only the ones the formula supplies are present.
-
-For a \code{bayesmanecfit}, the fitted data frame of the named
-equation.
+For a \code{\link{bayesnecformula}}, a \code{\link[base]{data.frame}} with
+two attributes. \code{"bnec_pop"} is a named character vector of the
+population-level variables: \code{"y_var"} (the response), \code{"x_var"}
+(the predictor), \code{"trials_var"} (the trials of a binomial response),
+\code{"cens_var"} and \code{"cens_y2_var"} (the censoring indicator and the
+upper bound of an interval-censored response) and \code{"rate_var"} (the
+denominator of a \code{rate()} term). Only the variables the formula
+names are present. \code{"bnec_group"} names the group-level variables,
+and is \code{NA} where there are none.
 }
 \description{
-Retrieve data.frame used to fit models via \code{\link{bnec}}, or directly
-from a \code{\link{bayesnecformula}}.
-\code{formula} should be of class \code{\link{bayesnecfit}},
-\code{\link{bayesmanecfit}} or \code{\link{bayesnecformula}}.
+Returns the data frame a \code{\link{bayesnecfit}} or one equation of a
+\code{\link{bayesmanecfit}} was fitted to, or evaluates a
+\code{\link{bayesnecformula}} against data.
 }
 \details{
-If \code{formula} is a \code{\link{bayesnecformula}} and it
-contains transformations to variables x and y, these are evaluated and
-returned as part of the \code{\link[base]{data.frame}}.
+For a \code{\link{bayesnecformula}}, the data frame contains the
+response, the predictor, the columns named in \code{trials()},
+\code{cens()} and \code{rate()} terms, and the group-level variables. A
+\code{weights()} term is not included. The \code{trials()} column is named
+as the term, such as \code{trials(tr)}. Transformations of the response
+and the predictor in the formula are evaluated, and the transformed values
+are returned.
 }
 \examples{
 \donttest{
 library(bayesnec)
-# if input is of class `bayesnecfit` or `bayesmanecfit`
+# From a fitted object
 model.frame(manec_example, model = "nec4param")
 nec4param <- pull_out(manec_example, "nec4param")
 model.frame(nec4param)
-# if input is of class `bayesnecformula`
+# From a bayesnecformula
 nec3param <- function(beta, nec, top, x) {
   top * exp(-exp(beta) * (x - nec) *
     ifelse(x - nec < 0, 0, 1))

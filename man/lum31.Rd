@@ -24,67 +24,63 @@ concentrations in \code{conc} are unchanged.
 \description{
 Raw luminescence of the marine bacterium Lum-31 exposed to dissolved copper
 or zinc, from the acute toxicity tests of Luter et al. (2025). The assay
-reads light output from a bacterial suspension in a microplate well; light
-falls as the cells are inhibited, so luminescence is the response and no
-separate endpoint is scored. The analysis code accompanying the paper is at
-\url{https://github.com/open-AIMS/Lum31-tox-assays}.
+measures the light emitted by a bacterial suspension in a microplate well.
+Light output falls as the cells are inhibited, so luminescence is the
+response and no separate endpoint is scored. The analysis code accompanying
+the paper is at \url{https://github.com/open-AIMS/Lum31-tox-assays}.
 }
 \details{
-This dataset exists to demonstrate group-level terms (see the article
+The data are used to demonstrate group-level terms in the article
 \emph{Grouping and factor covariates}
-at \url{https://open-aims.github.io/bayesnec/articles/example8.html}).
-Its design supplies replication at three
-nested scales – four wells within a concentration (\code{conc_group}), 33
-plates each spanning a whole dilution series (\code{plate}), and two
-toxicants read at two exposure times – so the same data support a
-within-concentration group term, an across-concentration one, and a factor
-covariate.
+(\url{https://open-aims.github.io/bayesnec/articles/example8.html}).
+Replication is at three nested scales: four wells at each concentration on
+a plate (\code{conc_group}), 33 plates each with a complete dilution series
+(\code{plate}), and two toxicants each read at two exposure times. The data
+therefore support a group-level term within a concentration, one spanning
+concentrations, and a factor covariate.
 
-The tests were run in five dated batches. A batch holds two to five plates,
-each of which is a complete test: 11 measured concentrations, four replicate
-wells at each, read at 15 and 30 minutes. Each row of the dataset is one
-well at one exposure time, and \code{well} identifies the physical well, so
-the two rows sharing a \code{well} level are the same suspension read twice.
+The tests were run in five dated batches, each with two to five plates of
+each toxicant. Each plate is a complete test: 11 measured concentrations,
+with four replicate wells at each, read at 15 and 30 minutes. Each row of
+the dataset is one well at one exposure time, and \code{well} identifies the
+physical well, so the two rows with the same \code{well} level are two
+readings of the same suspension.
 
-Concentrations are measured dissolved metal rather than nominal, and each
-batch was dosed and assayed separately, so the concentration values differ
-between batches. There are 53 distinct copper concentrations and 54 zinc
-concentrations across the whole dataset but only 11 within any one plate,
-and plates cannot be compared point by point.
+Concentrations are measured dissolved metal, not nominal, and each batch was
+dosed and assayed separately, so the concentrations differ between batches.
+The dataset has 53 distinct copper concentrations and 54 zinc
+concentrations, but only 11 on any one plate, so plates cannot be compared
+at matching concentrations.
 
 Readings were blank-corrected against wells of artificial seawater, so a
-well emitting less light than the blank gives a negative value. Such a value
-was replaced by zero in the source records, and 386 of the 2904 readings are
-zero on that account; one further reading escaped the replacement and is
-recorded as \code{-123}. \code{rlu} reports every reading as it stands in
-the source, negative value included, because it is the direct evidence that
-a zero here is a floored negative rather than an absence of light. The
-generating process at the floor is measurement noise about a small positive
-value, which makes these readings left-censored rather than the product of a
-distinct zero-generating process.
+well emitting less light than the blank gave a negative value. The source
+records replaced such values by zero, and 386 of the 2904 readings are zero
+for that reason; one further reading was not replaced and is recorded as
+\code{-123}. \code{rlu} contains every reading as recorded, including that
+negative value. A zero is therefore a negative reading set to zero, not an
+absence of light, and \code{censoring} and \code{rlu_cens} treat such
+readings as left-censored.
 
-\code{censoring} and \code{rlu_cens} give that treatment in the form
-\code{\link[brms]{brm}} expects, as \code{rlu_cens | cens(censoring)}. A
-Gamma likelihood requires a strictly positive response and \code{brms}
-refuses the fit at data validation otherwise, so the censoring bound cannot
-be zero. The bound used is the smallest positive reading on the plate. It is
-a plate property because the plate reader applies auto-scale gain
-adjustment, and it is pooled over the two exposure times because the two
-reads of one plate share a gain setting. No detection limit is recorded for
-the instrument, so the bound is an inference from the readings rather than a
-stated resolution, and estimates are more sensitive to it in the arms where
-more readings reach the floor – 28 per cent for copper at 30 minutes,
-against 0.9 per cent for zinc at 15.
+These two columns give the censored response in the form
+\code{\link[brms]{brm}} expects, \code{rlu_cens | cens(censoring)}. A
+\code{Gamma} likelihood requires a strictly positive response, so the
+censoring bound cannot be zero. The bound is the smallest positive reading
+on the same plate, over both exposure times. It is set for each plate
+because the plate reader applies an auto-scale gain adjustment, and the two
+exposure times of one plate share a gain setting. No detection limit is
+recorded for the
+instrument, so the bound is inferred from the readings. Estimates depend
+more on it where more readings are at the floor: 28 per cent of the copper
+readings at 30 minutes are zero or negative, against 0.9 per cent of the
+zinc readings at 15 minutes.
 
-Auto-scale gain also means absolute luminescence is not comparable between
-plates. Median control-well luminescence differs by up to 2.8-fold between
-plates read on the same day, and the October batch sits 4.6-fold below the
-March batches. The published analysis removes this by dividing each plate by
-the median of its four control wells; a group-level term on the control
-parameter estimates the same per-plate factor and propagates its
-uncertainty, which is what the article
+Because of the auto-scale gain, absolute luminescence is not comparable
+between plates: median control luminescence differs up to 2.8-fold between
+plates read on the same day. The article
 \emph{Grouping and factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html}) compares.
+(\url{https://open-aims.github.io/bayesnec/articles/example8.html})
+compares the published analysis, which divides each plate by the median of
+its four control wells, with a group-level term on the control parameter.
 
 The columns are as follows:
 
@@ -95,21 +91,21 @@ The columns are as follows:
 plates and 17 zinc. Plate labels repeat between batches in the source
 workbooks, so the level combines toxicant, batch and plate label.}
 \item{conc_group}{The four wells at one concentration on one plate (fct),
-numbered in ascending concentration within the plate. This is the
-within-concentration grouping factor: every level sits at a single
-concentration, so it cannot have a concentration–response curve of its
-own. The model weights of a set fitted with a term on it leave out each
-level whole; see the \code{loo_controls} argument of \code{\link{bnec}}.}
+numbered in ascending concentration within the plate. Each level is at a
+single concentration, so it has no concentration–response curve of its
+own. Under the default \code{loo_controls} of \code{\link{bnec}}, the
+model weights of a set fitted with a term on \code{conc_group} are
+calculated by leaving out one level at a time.}
 \item{well}{Replicate well identifier, unique within plate (fct). Each level
 appears twice, once per exposure time. Within one toxicant-by-exposure-time
 subset a level has a single observation, so a group-level term on
-\code{well} there is an observation-level term rather than a grouping.}
+\code{well} there is an observation-level term, not a grouping.}
 \item{minutes}{Exposure time in minutes at which the plate was read (int),
-15 or 30. The source workbooks also hold a 5 minute read, which the
+15 or 30. The source workbooks also include a 5 minute reading, which the
 published analysis did not use and which is not included here.}
 \item{conc}{Measured dissolved metal concentration in mg/L (dbl).}
-\item{rlu}{Raw luminescence in relative light units, exactly as recorded
-(dbl). Zero where a blank-corrected negative was replaced by zero, and
+\item{rlu}{Raw luminescence in relative light units, as recorded (dbl).
+Zero where a blank-corrected negative was replaced by zero, and
 \code{-123} in the one case where it was not.}
 \item{censoring}{Censoring indicator (chr), \code{"left"} where \code{rlu}
 is zero or negative and \code{"none"} otherwise.}

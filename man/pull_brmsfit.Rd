@@ -4,8 +4,7 @@
 \alias{pull_brmsfit.bayesnecfit}
 \alias{pull_brmsfit.bayesmanecfit}
 \alias{pull_brmsfit}
-\title{Extract and object of class \code{\link[brms]{brmsfit}} from
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.}
+\title{The brmsfit of a fitted equation}
 \usage{
 \method{pull_brmsfit}{bayesnecfit}(object, ...)
 
@@ -17,17 +16,17 @@ pull_brmsfit(object, ...)
 \item{object}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
 
-\item{...}{Arguments passed to other methods.}
+\item{...}{Arguments passed to the methods.}
 
-\item{model}{An optional \code{\link[base]{character}} vector specifying
-the model to extract.}
+\item{model}{A \code{\link[base]{character}} string naming the equation
+to extract. Required for a \code{bayesmanecfit}.}
 }
 \value{
 An object of class \code{\link[brms]{brmsfit}}.
 }
 \description{
-Extract and object of class \code{\link[brms]{brmsfit}} from
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+Returns the \code{\link[brms]{brmsfit}} of a \code{\link{bayesnecfit}},
+or of one equation of a \code{\link{bayesmanecfit}}.
 }
 \examples{
 library(bayesnec)

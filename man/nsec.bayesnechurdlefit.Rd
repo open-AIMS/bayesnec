@@ -2,7 +2,7 @@
 % Please edit documentation in R/bayesnechurdlefit-methods.R
 \name{nsec.bayesnechurdlefit}
 \alias{nsec.bayesnechurdlefit}
-\title{Extracts the predicted NSEC value from a \code{\link{bayesnechurdlefit}}}
+\title{NSEC of a \code{\link{bayesnechurdlefit}}}
 \usage{
 \method{nsec}{bayesnechurdlefit}(
   object,
@@ -23,25 +23,27 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{sig_val}{Probability value for the control posterior quantile used as
-the NSEC reference. Unless supplied, it is taken from the fitted object;
-the default is 0.01 where the object records none. Under
+\item{sig_val}{The probability of the quantile of the control posterior
+used as the NSEC reference. Unless supplied, it is the value recorded in the
+fitted object, or 0.01 where the object records none. Under
 \code{pool = "mean_curve"} it must be supplied where the levels were fitted
 with different values.}
 
-\item{resolution}{The number of unique x values over which to find NSEC.
-The crossing is located by linear interpolation between the two grid values
-that bracket it, so precision saturates well below the grid spacing.
-The default is 500 grid values, matching \pkg{toxval}. A finer grid can
-change an interpolated crossing and increases prediction time. With an
-inline predictor transformation the grid is even on the fitted scale.}
+\item{resolution}{The number of predictor values in the grid on which the
+curve is evaluated, 500 by default. The crossing is located by linear
+interpolation between the two grid values either side of it, so the
+estimate is not restricted to grid values. A finer grid can change it
+slightly and takes longer to compute. With an inline predictor
+transformation the grid is evenly spaced on the fitted scale.}
 
-\item{x_range}{A range of x values over which to consider extracting NSEC.}
+\item{x_range}{A pair of predictor values, on the recorded scale, giving
+the range of the grid. \code{NA}, the default, uses the range of the data.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves the estimate on
 \code{x_scale}. Any other function is applied to the estimate on the
 selected scale. With an inline predictor transformation, a function on
-the default recorded scale gives a warning; see Details.}
+the default recorded scale gives a warning; see Details of
+\code{\link{nsec}}.}
 
 \item{x_scale}{\code{"recorded"} (the default) returns the predictor on
 its recorded scale. \code{"fitted"} returns it on the scale fitted by
@@ -52,57 +54,60 @@ predictor inline.}
 return the estimated NSEC value. Defaults to 0.5 (median) and 0.025 and
 0.975 (95 percent credible intervals).}
 
-\item{extrapolate}{The bound beyond which the estimate is reported as
+\item{extrapolate}{The bound beyond which the estimate is treated as
 censored. \code{FALSE}, the default, censors at the ends of the prediction
 grid. A single number is an upper limit, and a pair of numbers is a lower
-and an upper limit, in that order; points are appended while the original
-grid points and their spacing are retained.
-\code{TRUE} is refused here, because every NSEC is read off a fitted curve.
-See the \emph{Extrapolation} section of \code{\link{nsec}}.}
+and an upper limit, in that order; points are added to the grid at its own
+spacing out to the limit. \code{TRUE} is refused. See the
+\emph{Extrapolation} section of \code{\link{nsec}}.}
 
 \item{...}{Further arguments to pass to class specific methods. A method
 refuses any argument it does not use.}
 
-\item{posterior}{Should the full posterior be returned instead of a summary?}
+\item{posterior}{Should the full posterior be returned instead of a summary?
+Defaults to \code{FALSE}.}
 
-\item{which}{Which curve to use: \code{"combined"} (the default),
+\item{which}{The curve to use: \code{"combined"} (the default),
 \code{"growth"} or \code{"survival"}.}
 
-\item{pool}{How observed group levels are combined. \code{"none"} returns
-per-level estimates. \code{"mixture"} gives each posterior draw to one level, in
-proportion to the levels' observation counts, and keeps it at its position,
-so that draw \emph{i} of the mixture comes from posterior iteration
-\emph{i}. Separate fits with different numbers of draws are instead each
-sampled over their full posterior. \code{"mean_estimate"} averages the levels'
-estimates at each draw, and \code{"mean_curve"} estimates from their weighted
-mean curve. A joint fit defaults to \code{"none"}; other fits with spanning group
-terms default to \code{"mixture"}.}
+\item{pool}{How the estimates of observed group levels are combined.
+\code{"none"} returns an estimate for each level. \code{"mixture"} gives each
+posterior draw to one level, in proportion to the levels' numbers of
+observations, and keeps it at its position, so that draw \emph{i} of the
+mixture comes from posterior draw \emph{i}. Separate fits with different
+numbers of draws are instead each sampled over their full posterior.
+\code{"mean_estimate"} averages the levels' estimates at each draw, and
+\code{"mean_curve"} estimates from their weighted mean curve. A joint fit
+defaults to \code{"none"}, and other fits with a group term whose levels span
+more than one concentration default to \code{"mixture"}.}
 
-\item{x_control}{\code{"own"} reads each level's control recorded at fitting, or
-its lowest observed concentration for an older fit or one fitted without
-\code{x_control}. \code{"shared"} reads the lowest control across levels;
-a single finite number specifies
-the concentration directly. A control below a level's observations
-extrapolates its curve, and gives a warning unless it is the control
-recorded at fitting. Level controls are recorded in the result's
-\code{x_control} attribute.}
+\item{x_control}{\code{"own"} uses each level's control concentration recorded
+at fitting, or its lowest observed concentration where none was recorded.
+\code{"shared"} uses the lowest control across levels, and a single finite
+number sets the control concentration directly. A control below a level's
+observations extrapolates its curve, and gives a warning unless it is the
+control recorded at fitting. The result's \code{x_control} attribute
+records the control of each level.}
 }
 \value{
-The NSEC estimate and credible bounds, or one value per draw
-with \code{posterior = TRUE}. Censored draws are \code{Inf} above the
+The NSEC estimate and its credible limits, or one value per draw
+with \code{posterior = TRUE}. A censored draw is \code{Inf} above the
 search range and \code{-Inf} below it.
 }
 \description{
-Extracts the predicted NSEC value from a \code{\link{bayesnechurdlefit}}
+Estimates the NSEC of the combined, growth or survival curve of a hurdle
+fit. The arguments and the method are those of \code{\link{nsec}}; this
+page describes what differs for a hurdle fit.
 }
 \details{
-Without \code{x_range}, every NSEC, growth included, is searched
-for over the whole concentration series, the survival component's range, and
-is reported as censored at its top where the curve has not reached the
-reference by the highest concentration tested. \code{extrapolate} extends
-that range. See \code{\link{ecx.bayesnechurdlefit}} for the reasoning.
-For a group term spanning concentrations, each observed level pairs its
-growth and survival predictions before the endpoint is read. A level
-observed at one concentration is excluded. \code{pool} and
-\code{x_control} use the same rules as for a single fit.
+Without \code{x_range}, the NSEC of every curve, the growth curve
+included, is searched for over the whole concentration series, as described
+in \code{\link{ecx.bayesnechurdlefit}}. Where a curve has not fallen to the
+reference by the highest concentration tested, the NSEC is censored at that
+concentration; \code{extrapolate} extends the search range.
+
+With a fitted group term whose levels span concentrations, the growth and
+survival predictions of each observed level are multiplied before the NSEC
+is calculated. \code{pool} and \code{x_control} follow the rules given in
+\code{\link{nsec}}.
 }

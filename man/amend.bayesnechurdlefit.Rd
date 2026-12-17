@@ -23,64 +23,65 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{drop}{A \code{\link[base]{character}} vector containing the names of
-model types you which to exclude for the modified fit. A
-\code{\link{bayesnecfit}} contains a single model, so there is nothing that
-can be dropped from it and \code{drop} is an error in that case.}
+\item{drop}{A \code{\link[base]{character}} vector naming the equations to
+remove from the set. A \code{\link{bayesnecfit}} contains one equation, so
+\code{drop} is refused for it.}
 
-\item{add}{A \code{\link[base]{character}} vector containing the names of
-model types you which to include to the modified fit. Adding models to a
-\code{\link{bayesnecfit}} promotes it to a \code{\link{bayesmanecfit}}.}
+\item{add}{A \code{\link[base]{character}} vector naming the equations to
+fit and add to the set. Adding an equation to a \code{\link{bayesnecfit}}
+returns a \code{\link{bayesmanecfit}}. A name that is not an equation is
+refused. An added equation is excluded where \code{\link{bnec}} would
+exclude it for these data and this family, and the exclusion is recorded in
+\code{\link{bnec_record}}.}
 
 \item{loo_controls}{A named \code{\link[base]{list}} as for
-\code{\link{bnec}}. An element not named
-is taken from \code{object}: "fitting" holds the arguments \code{object}
-was built with, and "weights" holds them where they name the method its
-model weights were computed by. A "weights" list that names no method keeps
-that method. The \code{report_k} element controls diagnostic messages when
-the amended set is assembled; it does not change the scores or weights.}
+\code{\link{bnec}}. An element not named is taken from \code{object}: its
+"fitting" arguments, and its "weights" arguments where the weighting method
+is unchanged. A "weights" list that names no method keeps the method of
+\code{object}. The \code{report_k} element controls the diagnostic messages
+printed as the amended set is assembled, and does not change the scores or
+weights. \code{leave_out = "kfold"} is refused where an equation is added,
+because the added equation has no K-fold score; use
+\code{leave_out = "group"}, then \code{\link{kfold_groups}} and
+\code{\link{kfold_weights}}.}
 
 \item{x_range, resolution, sig_val}{As for \code{\link{bnec}}. Each is taken
-from \code{object} unless supplied, and is the \code{\link{bnec}} default
-where \code{object} records none. The estimates of every model in the
-amended set are computed again with them, including the models already
-fitted. Supplying these arguments alone recomputes the estimates without
-refitting any model.}
+from \code{object} unless supplied, or is the \code{\link{bnec}} default
+where \code{object} records none. The estimates of every equation in the
+amended set, including those already fitted, are computed again with them.
+Supplying these arguments alone recomputes the estimates without refitting
+any equation.}
 
-\item{priors}{An object of class \code{\link[brms]{brmsprior}} which
-specifies user-desired prior distributions of model parameters. It can also
-be specified as a named \code{\link[base]{list}} where each name identifies
-a model and occurs only once. Where it is not supplied, the
-\code{prior} of the call that fitted \code{object} is used as described in
-Details, and the default priors are built for each parameter it does not
-cover.}
+\item{priors}{The priors for the added equations: a
+\code{\link[brms]{brmsprior}} object, or a named \code{\link[base]{list}}
+with one element per equation, each name occurring once. Where
+\code{priors} is not supplied, the \code{prior} of the call that fitted
+\code{object} is used as described in Details, and default priors are set
+for each parameter it does not cover.}
 
 \item{prior_type}{A \code{\link[base]{character}} string selecting the set of
-default priors to build for any newly added models, either
-\code{"uninformative"} or \code{"regularizing"}. See \code{\link{bnec}}.
-Taken from \code{object} unless supplied, and \code{"uninformative"} where
-\code{object} records none.}
+default priors for added equations, either \code{"uninformative"} or
+\code{"regularizing"}. See \code{\link{bnec}}. Taken from \code{object}
+unless supplied, and \code{"uninformative"} where \code{object} records
+none.}
 
 \item{asymptote_observed}{A \code{\link[base]{logical}} declaring whether
-the highest predictor level reached the lower asymptote, applied to the
-default priors and the initial-value search of any newly added models. See
-\code{\link{bnec}}. Taken from \code{object} unless supplied, and
-\code{TRUE} where \code{object} records none.}
+the response at the highest predictor level is at the lower asymptote of the
+curve. It applies to the default priors and the initial-value search of
+added equations. See \code{\link{bnec}}. Taken from \code{object} unless
+supplied, and \code{TRUE} where \code{object} records none.}
 
-\item{timeout}{A positive \code{\link[base]{numeric}} giving the maximum
-number of seconds allowed for fitting any single model, passed to
-\code{\link[R.utils]{withTimeout}}. This is useful when fitting multiple
-models, as it allows a model that is taking excessively long (for example
-because of highly divergent chains) to be abandoned so that the remaining
-models can still be fitted. A model that exceeds \code{timeout} is treated
-as a failed fit and dropped from the returned set. The default \code{Inf}
-imposes no limit. Requires the \pkg{R.utils} package to be installed when a
-finite value is supplied.}
+\item{timeout}{The maximum number of seconds allowed for fitting any one
+equation, a positive number passed to \code{\link[R.utils]{withTimeout}}.
+An equation that exceeds it is recorded as a failed fit and left out of the
+returned set, and the remaining equations are still fitted. The default
+\code{Inf} sets no limit. A finite value requires the \pkg{R.utils}
+package.}
 
 \item{predictor_scale}{A \code{\link[base]{character}} string declaring
-whether the predictor is supplied as \code{"concentration"}, already
-\code{"log"} transformed, or should use the \code{"auto"} rule, for the
-priors of any newly added models. See \code{\link{bnec}}. Taken from
+whether the predictor is supplied as a \code{"concentration"}, is already
+\code{"log"} transformed, or is classified by the \code{"auto"} rule, for
+the priors of added equations. See \code{\link{bnec}}. Taken from
 \code{object} unless supplied, and \code{"auto"} where \code{object}
 records none.}
 }
@@ -92,14 +93,14 @@ Adds or drops models from both components of a
 \code{\link{bayesnechurdlefit}}
 }
 \details{
-Applied to both components, so that the two model sets stay in
-step. Where a model is valid for one component but not the other – the
-survival component is 0–1 bounded and the growth component may not be –
-\code{\link{bnec}} will drop it from that component only, and the sets will
-legitimately differ.
+The same change is applied to the growth and the survival
+component. An equation that is not valid for the family of one component
+is dropped from that component only, so the two model sets can differ; for
+example, the survival component is bounded between 0 and 1 and the growth
+component may not be. If either component cannot be amended, the call
+stops with an error naming that component.
 
 An argument that is not supplied is taken by each component from its own
-fit, as \code{\link{amend}} describes. The growth component therefore keeps
-the whole concentration series as its \code{x_range}, which
-\code{\link{bnec_hurdle}} gave it.
+fit, as \code{\link{amend}} describes, so the growth component keeps the
+whole concentration series as its \code{x_range}.
 }

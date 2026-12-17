@@ -45,17 +45,17 @@ readings in the control and five at 100 \eqn{\mu}{u}g/L. The container is
 not recorded.
 
 The control (seawater with the carrier and no herbicide) is stored as a
-concentration of 0.1 \eqn{\mu}{u}g/L, not 0, which is where the paper draws
+concentration of 0.1 \eqn{\mu}{u}g/L, not 0, which is where the paper plots
 the control on the logarithmic axis of its Figure 1. No fragment was exposed
 to 0.1 \eqn{\mu}{u}g/L. On a log scale this value places the control a
 factor of three below the lowest concentration of five of the herbicides, a
 factor of 10 below that of atrazine and a factor of 30 below that of
 simazine, so the distance between the control and the lowest concentration
 is set by the stored value and not by the design. For Irgarol 1051, ametryn
-and diuron, yield had already declined by 9–26 per cent at
-0.3 \eqn{\mu}{u}g/L, so a no-effect concentration or a low ECx estimated on
-a log scale is between the control and 0.3 \eqn{\mu}{u}g/L and depends on
-the value stored for the control. The default priors on \code{nec} and
+and diuron, mean yield at 0.3 \eqn{\mu}{u}g/L was already 8.5–26 per cent
+below the control, so a no-effect concentration or a low ECx estimated on a
+log scale is between the control and 0.3 \eqn{\mu}{u}g/L and depends on the
+value stored for the control. The default priors on \code{nec} and
 \code{ec50} are also bounded below by the lowest value of the predictor. To
 treat the control differently, set \code{concentration} to 0 where it is 0.1
 before applying the chosen treatment.

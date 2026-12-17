@@ -15,23 +15,16 @@
 A \code{\link[ggplot2]{ggplot}} object.
 }
 \description{
-The numeric table answers "is any group off?"; the plot answers "by how much,
-and in which direction?", which is the question that decides whether it
-matters. Each panel shows, per group of the predictor, the observed statistic
-against the 95\% span of what the fitted model simulates. A point outside its
-interval is a group the model does not reproduce. A group with one
-observation appears in the location panel only, because its residual
-standard deviation is undefined.
-}
-\details{
-Location and scale are drawn in separate panels, because a model can
-reproduce the mean of every group while simulating far more spread than the
-data show.
-
-The control is drawn differently because it is not just another group:
-\code{\link{nsec}} reads its reference from the control, so a discrepancy
-there moves a reported no-effect concentration in a way that a discrepancy at
-the top of the curve does not.
+Plots, for each group of the predictor, the observed mean and residual
+standard deviation against the 95\% interval of the same statistic simulated
+from the fit, in separate panels. A point outside its interval marks a group
+the fit does not reproduce, and its distance from the interval shows the
+size and direction of the discrepancy. A group with one observation appears
+in the mean panel only, because its residual standard deviation is
+undefined. The control group is drawn in red, because \code{\link{nsec}}
+sets its reference from the control mean (see \code{\link{check_fit}}). A
+table from a \code{\link{bayesmanecfit}} gives one pair of panels per
+equation.
 }
 \examples{
 \dontrun{

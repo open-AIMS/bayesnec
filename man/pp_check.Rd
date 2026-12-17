@@ -5,7 +5,7 @@
 \alias{pp_check.bayesnecfit}
 \alias{pp_check.bayesmanecfit}
 \alias{pp_check.bayesnechurdlefit}
-\title{Posterior predictive checks for bayesnec fits}
+\title{Posterior predictive checks}
 \usage{
 \method{pp_check}{bayesnecfit}(object, ...)
 
@@ -23,31 +23,26 @@ example \code{type} and \code{ndraws}.}
 }
 \value{
 For a \code{\link{bayesnecfit}}, a \code{\link[ggplot2]{ggplot}}
-object. For the other classes, a named \code{\link[base]{list}} of them.
+object. For a \code{\link{bayesmanecfit}}, a list of them named by
+equation. For a \code{\link{bayesnechurdlefit}}, a list with elements
+\code{growth} and \code{survival}, each the result for that component.
 }
 \description{
-Dispatches \code{\link[brms]{pp_check}} for \code{\link{bayesnecfit}},
-\code{\link{bayesmanecfit}} and \code{\link{bayesnechurdlefit}} objects, so a
-user does not have to unwrap the underlying \code{\link[brms]{brmsfit}}
-themselves.
+Runs \code{\link[brms]{pp_check}} on the \code{\link[brms]{brmsfit}} of a
+\code{\link{bayesnecfit}}, or of each equation of a
+\code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}}.
 }
 \details{
-\code{pp_check(x, type = "loo_pit_overlay")} gives a LOO-PIT check,
-the Bayesian counterpart of a uniform quantile residual. It needs a
-\code{loo} criterion on the fit, which \code{\link{bnec}} already adds, so no
-extra step is required and no extra dependency is involved.
+\code{pp_check(x, type = "loo_pit_overlay")} gives a LOO-PIT
+check, which uses the \code{loo} criterion that \code{\link{bnec}} adds to
+every fit.
 
-For a \code{\link{bayesmanecfit}} the check is run on each candidate model in
-turn rather than on the model-averaged posterior. The averaged posterior
-predictive is a weighted mixture and \pkg{brms} has no object representing
-it; \code{\link{check_fit}} is the function that reports on the average, and
-it reports per-model rows alongside for the same reason.
-
-For a \code{\link{bayesnechurdlefit}} there is no single posterior predictive
-to check: the two components carry different response vectors, since growth
-is fitted on survivors only and survival on every individual. One result is
-returned per component, following the precedent \code{\link{dispersion}}
-already sets.
+For a \code{\link{bayesmanecfit}}, the check is run on each equation and not
+on the model average, because \pkg{brms} has no object for the
+model-averaged posterior predictive distribution. \code{\link{check_fit}}
+checks the model average. For a \code{\link{bayesnechurdlefit}}, the check
+is run on each component, because the growth component is fitted to the
+survivors only and the survival component to every individual.
 }
 \examples{
 \dontrun{

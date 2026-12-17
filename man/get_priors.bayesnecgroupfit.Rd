@@ -2,21 +2,23 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{get_priors.bayesnecgroupfit}
 \alias{get_priors.bayesnecgroupfit}
-\title{Priors used at each grouped level}
+\title{Priors used at each level of a grouped fit}
 \usage{
 \method{get_priors}{bayesnecgroupfit}(object, ..., level = NULL)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Unused.}
+\item{...}{Unused; any argument is refused.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A prior object or named list by equation for one level, or a
-named list of those results by level.
+For one level, a prior object, or a named list of them by
+equation; for every level, a named list of those results.
 }
 \description{
-Priors used at each grouped level
+Calls \code{\link{get_priors}} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

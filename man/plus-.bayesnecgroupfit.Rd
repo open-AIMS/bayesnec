@@ -7,12 +7,15 @@
 \method{+}{bayesnecgroupfit}(e1, e2)
 }
 \arguments{
-\item{e1, e2}{Grouped fits on the same data and levels.}
+\item{e1, e2}{Objects of class \code{\link{bayesnecgroupfit}} fitted to the
+same data, with the same levels.}
 }
 \value{
-A \code{bayesnecgroupfit} whose fit at each level is the
+A \code{\link{bayesnecgroupfit}} whose fit at each level is the
 combined model set.
 }
 \description{
-Combine two grouped fits level by level
+\code{e1 + e2} combines the fits at each level, as
+\code{\link{c.bayesnecgroupfit}} does. An object of another class on
+either side is refused.
 }

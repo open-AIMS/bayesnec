@@ -9,15 +9,21 @@
 \arguments{
 \item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{resolution}{The number of unique predictor values.}
+\item{resolution}{The number of unique predictor values. Defaults to 100.}
 
-\item{x_range}{A range of predictor values.}
+\item{x_range}{A range of predictor values. The default, \code{NA}, is the
+range of the concentrations tested.}
 
-\item{...}{Unused; other arguments are refused.}
+\item{...}{Not used; any argument supplied here is refused.}
 }
 \value{
-A \code{\link[base]{data.frame}}.
+A \code{\link[base]{data.frame}} with \code{resolution} rows. Where
+the formula has a \code{disp(~...)} term naming a column other than the
+predictor, that column is added as \code{\link{bnec_newdata}} describes,
+with its value taken from the survivors the growth component is fitted to.
 }
 \description{
-Predictor grid for a \code{\link{bayesnechurdlefit}}
+Builds the grid from the survival component, which is fitted to every
+individual and so spans the whole concentration series. See
+\code{\link{bnec_newdata}}.
 }

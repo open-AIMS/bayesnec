@@ -3,26 +3,27 @@
 \name{c.bayesnecjointfit}
 \alias{c.bayesnecjointfit}
 \alias{+.bayesnecjointfit}
-\title{Refuse combination of joint refits}
+\title{Combining a joint refit with other fits}
 \usage{
 \method{c}{bayesnecjointfit}(x, ...)
 
 \method{+}{bayesnecjointfit}(e1, e2)
 }
 \arguments{
-\item{x}{A \code{bayesnecjointfit}.}
+\item{x}{An object of class \code{\link{bayesnecjointfit}}.}
 
 \item{...}{Other fits.}
 
-\item{e1, e2}{Fits to combine.}
+\item{e1, e2}{Fits to combine, at least one of class
+\code{\link{bayesnecjointfit}}.}
 }
 \value{
-An error naming \code{bayesnecjointfit}; fit level model sets
-with \code{bnec_group()} before a joint refit.
-
-An error naming \code{bayesnecjointfit}; use
-\code{bnec_group()} for candidate sets.
+None; each method stops with an error.
 }
 \description{
-Refuse combination of joint refits
+\code{c()} and \code{+} stop with an error on a
+\code{\link{bayesnecjointfit}}, because each level of a joint refit has
+one equation and the refit is not a model set. To compare equations, fit
+the candidate sets with \code{\link{bnec_group}}, then name the equation
+to refit in \code{crf()} of the formula given to \code{\link{bnec_joint}}.
 }

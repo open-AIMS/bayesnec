@@ -2,24 +2,29 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{model.frame.bayesnecgroupfit}
 \alias{model.frame.bayesnecgroupfit}
-\title{Model frames fitted at each grouped level}
+\title{Model frames at each level of a grouped fit}
 \usage{
 \method{model.frame}{bayesnecgroupfit}(formula, ..., level = NULL, model = NULL)
 }
 \arguments{
-\item{formula}{A \code{bayesnecgroupfit}.}
+\item{formula}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Passed to the level method.}
+\item{...}{Passed to the \code{model.frame()} method of each level's fit.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 
-\item{model}{One equation of each model-set level, or \code{NULL}.}
+\item{model}{The name of one equation, or \code{NULL} (the default) for
+every equation of a level fitted with a model set. Each level must include
+the equation named.}
 }
 \value{
-A data frame or named list by equation for one level. Across
-levels, a data frame with a leading level column is returned when all
-frames have one schema; otherwise a named list by level is returned.
+For one level, a data frame, or a named list of them by equation.
+For every level, a data frame with a leading \code{level} column where the
+levels' frames have the same columns and column classes, and otherwise a
+named list by level.
 }
 \description{
-Model frames fitted at each grouped level
+Calls \code{model.frame()} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

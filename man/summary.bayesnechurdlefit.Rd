@@ -9,48 +9,48 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Passed to \code{\link{nec}} and \code{\link{ecx}} for each
-component, so that \code{xform} in particular applies to every estimate in
-the table. \code{x_range} is the exception: it is passed to
-\code{\link{ecx}} only, and must be given by its full name. See Details.}
+\item{...}{Passed to \code{\link{nec}} and, with \code{ecx = TRUE}, to
+\code{\link{ecx}} for each curve, so that an argument such as \code{xform}
+applies to every estimate in the table. \code{x_range} is passed to
+\code{\link{ecx}} only, and must be given by its full name, because an
+abbreviation can be ignored without a message.}
 
 \item{ecx}{Should ECx estimates be included? Defaults to \code{FALSE}.}
 
-\item{ecx_vals}{The ECx levels to report.}
+\item{ecx_vals}{The ECx levels, as percentages. Defaults to 10, 50 and 90.}
 }
 \value{
-An object of class \code{hurdlesummary}.
+An object of class \code{hurdlesummary}, a
+\code{\link[base]{list}} that \code{print()} displays. Its elements include
+the number of individuals exposed (\code{n_exposed}) and recorded as zero
+(\code{n_dead}), the growth family, the equations of each component, the
+no-effect estimates (\code{ne}) and their types (\code{ne_types}), the ECx
+estimates (\code{ecs}) where requested, and any models that failed to fit
+(\code{failed_models}).
 }
 \description{
 Summary of a \code{\link{bayesnechurdlefit}}
 }
 \details{
-The no-effect estimate is reported for all three endpoints and
-labelled by type: NEC where the component's model set is entirely threshold
-models, NSEC where it is entirely smooth ones, and N(S)EC where it is a
-mixture (Fisher et al. 2023). The combined estimate is the smaller of the
-two component estimates per posterior draw, so it is a pure NEC only where
-both components are; see \code{\link{nec.bayesnechurdlefit}}.
+The no-effect estimate is given for the combined, growth and
+survival curves, labelled by type (Fisher et al. 2023). A component is
+labelled NEC where every equation in its model set is a threshold equation
+without hormesis, such as \code{nec3param}; NSEC where every equation is a
+smooth equation, such as \code{ecx4param}, or a hormesis threshold
+equation, such as \code{nechorme4}; and N(S)EC otherwise. The combined estimate is
+the smaller of the two component estimates at each posterior draw (see
+\code{\link{nec.bayesnechurdlefit}}), so it is labelled NEC only where both
+components are.
 
-With \code{ecx = TRUE}, every ECx row is read over the prediction grid
-stored with the survival component, which covers the whole concentration
-series. This is the range \code{\link{ecx.bayesnechurdlefit}} reads every
-curve over by default, so each row agrees with a bare \code{\link{ecx}}
-call for the same curve. A growth ECx above the highest concentration at
-which anything survived is reported as a value, as it is by
-\code{\link{ecx}}. Where the survival component stores no grid, the rows
-are read over the grid \code{\link{ecx}} builds by default. An \code{x_range}
-supplied in \code{...} replaces those grids for all three curves, and sets
-the grid of the ECx rows only. \code{x_range = NULL} leaves
-\code{\link{ecx}} to build its own grid, as it does where a component
-stores none. The argument must be given by its full name, because an
-abbreviation can be ignored without a message.
-
-\code{x_range} is not passed to \code{\link{nec}}, because each no-effect
-estimate is read from the posterior stored when its component was fitted,
-and is censored at the bound of the prediction grid stored then. To report a
-no-effect estimate beyond that bound, supply \code{extrapolate}, which is
-passed to \code{\link{nec}}.
+The no-effect estimates are calculated from the posterior stored when each
+component was fitted, and are censored at the end of the prediction range
+stored then; \code{extrapolate}, passed to \code{\link{nec}}, extends that
+range. With \code{ecx = TRUE}, the ECx rows are calculated over the
+prediction range stored with the survival component, which is the whole
+concentration series, so each row equals \code{\link{ecx}} on the same
+curve with its default range. An \code{x_range} in \code{...} replaces that
+range for the ECx rows only, and \code{x_range = NULL} uses the range
+\code{\link{ecx}} builds by default.
 }
 \references{
 Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for

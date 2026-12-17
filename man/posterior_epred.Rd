@@ -4,8 +4,7 @@
 \alias{posterior_epred}
 \alias{posterior_epred.bayesnecfit}
 \alias{posterior_epred.bayesmanecfit}
-\title{Generates posterior linear predictions for objects fitted by
-\code{\link{bnec}}}
+\title{Posterior draws of the expected response}
 \usage{
 \method{posterior_epred}{bayesnecfit}(object, newdata = NULL, ...)
 
@@ -16,34 +15,39 @@
 \code{\link{bayesmanecfit}}.}
 
 \item{newdata}{An optional \code{\link[base]{data.frame}} to predict over.
-Where it is \code{NULL}, predictions use the fitted rows. A fit with a
+Where it is \code{NULL}, the fitted rows are used. A fit with a
 \code{disp(~...)} term requires every column named by that term in a
-supplied \code{newdata}.}
+supplied \code{newdata}. \code{\link{bnec_newdata}} builds a grid of
+predictor values.}
 
-\item{...}{Additional arguments to
-\code{\link[brms]{posterior_epred}}.}
+\item{...}{Further arguments to \code{\link[brms]{posterior_epred}}, such
+as \code{re_formula}.}
 }
 \value{
-See \code{?brms:posterior_epred}.
+A matrix with one row per posterior draw and one column per row of
+\code{newdata}, or of the fitted data. For a model set, the number of rows
+is the number of draws in the model average.
 }
 \description{
-Generates posterior linear predictions for objects fitted by
-\code{\link{bnec}}. \code{object} should be of class
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+Returns posterior draws of the expected response of a
+\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, computed by
+\code{\link[brms]{posterior_epred}}. For a model set, the draws of each
+equation are combined in proportion to its model weight, using the draw
+index stored with the set (\code{w_draw_index} in
+\code{\link{bayesmanecfit}}), so that repeated calls return the same draws.
 }
 \examples{
 \dontrun{
 library(bayesnec)
-# Uses default `resolution` and `x_range` to generate `newdata` internally
+# Draws for the fitted rows
 posterior_epred(manec_example)
 # Provide user-specified `newdata`
 nd_ <- data.frame(x = seq(0, 3, length.out = 200))
-ppreds <- posterior_epred(manec_example, ecx_val = 50, newdata = nd_,
-                            make_newdata = FALSE)
-ncol(ppreds) == 200 # cols are x, rows are iterations
+ppreds <- posterior_epred(manec_example, newdata = nd_)
+ncol(ppreds) == 200 # columns are rows of nd_, rows are posterior draws
 # Predictions for raw input data
 nec4param <- pull_out(manec_example, model = "nec4param")
-preds <- posterior_epred(nec4param, make_newdata = FALSE)
+preds <- posterior_epred(nec4param)
 x <- pull_brmsfit(nec4param)$data$x
 plot(sort(x), preds[1, order(x)], type = "l", col = alpha("black", 0.1),
      ylim = c(-6, 3))

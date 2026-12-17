@@ -2,8 +2,7 @@
 % Please edit documentation in R/check_priors.R
 \name{check_priors}
 \alias{check_priors}
-\title{Plots the prior and posterior parameter probability densities from an
-object of class \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.}
+\title{Prior and posterior densities of the parameters}
 \usage{
 check_priors(object, filename = NA, ask = TRUE, ...)
 }
@@ -11,26 +10,28 @@ check_priors(object, filename = NA, ask = TRUE, ...)
 \item{object}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
 
-\item{filename}{An optional \code{\link[base]{character}} vector to be used
-as a pdf filename in the case of a \code{\link{bayesmanecfit}}. Any non
-empty character string will indicate the user wants to save the plots.}
+\item{filename}{An optional \code{\link[base]{character}} string. For a
+\code{\link{bayesmanecfit}}, the plots are written to the PDF file
+\code{<filename>.pdf} instead of the current device. Ignored for a
+\code{\link{bayesnecfit}}.}
 
-\item{ask}{Should the user be asked to hit enter for next page? Defaults to
-\code{TRUE}. Only relevant if \code{object} is of class
-\code{\link{bayesmanecfit}}.}
+\item{ask}{Whether to prompt before each new page. Defaults to
+\code{TRUE}. Used only for a \code{\link{bayesmanecfit}} without
+\code{filename}.}
 
 \item{...}{Class-specific arguments, including \code{level} for a
 \code{bayesnecgroupfit}.}
 }
 \value{
 For a \code{\link{bayesnecfit}}, a \code{\link[ggplot2]{ggplot}} of
-the prior and posterior probability densities of each parameter. For a
-\code{\link{bayesmanecfit}}, a named list of plots by equation is returned
-invisibly after the plots are printed or written to \code{filename}.
+the prior and posterior densities of each parameter. For a
+\code{\link{bayesmanecfit}}, a list of such plots named by equation,
+returned invisibly after the plots are printed or written to the file.
 }
 \description{
-Plots the prior and posterior parameter probability densities from an
-object of class \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+Plots the prior and posterior probability densities of each
+population-level parameter of a \code{\link{bayesnecfit}}, or of each
+equation of a \code{\link{bayesmanecfit}}.
 }
 \examples{
 \dontrun{

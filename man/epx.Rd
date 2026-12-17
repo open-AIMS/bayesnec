@@ -28,7 +28,7 @@ epx(
 \item{x}{One finite concentration. It is on the recorded predictor scale by
 default.}
 
-\item{resolution}{Number of grid points used to find the floor for
+\item{resolution}{The number of grid points used to find the floor for
 \code{type = "range"} and to interpolate the response of a hurdle pair
 at \code{x}. The default is 500.}
 
@@ -40,15 +40,17 @@ equation's theoretical asymptote, and \code{"range"} towards its lowest
 predicted response over the original prediction range. \code{"direct"} is
 unavailable because it names a response rather than a percentage.}
 
-\item{x_scale}{\code{"recorded"} (the default) reads \code{x} on the recorded scale;
-\code{"fitted"} reads it on the scale fitted by \code{crf()} and converts it to the
+\item{x_scale}{\code{"recorded"} (the default) takes \code{x} on the recorded scale;
+\code{"fitted"} takes it on the scale fitted by \code{crf()} and converts it to the
 recorded scale before prediction.}
 
-\item{prob_vals}{Summary probabilities, in central, lower, upper order.}
+\item{prob_vals}{The probabilities of the returned quantiles, in central,
+lower, upper order. Defaults to 0.5, 0.025 and 0.975.}
 
 \item{...}{Further arguments passed to methods. Unused arguments are refused.}
 
-\item{posterior}{Return one value per posterior draw instead of quantiles.}
+\item{posterior}{If \code{TRUE}, return one value per posterior draw instead of
+quantiles. Defaults to \code{FALSE}.}
 
 \item{pool}{How observed group levels are combined: \code{"none"}, \code{"mixture"},
 \code{"mean_estimate"} or \code{"mean_curve"}. See \code{\link[=ecx]{ecx()}}.}
@@ -57,8 +59,8 @@ recorded scale before prediction.}
 single finite number. See \code{\link[=ecx]{ecx()}}.}
 
 \item{extrapolate}{\code{FALSE} uses the prediction range. One finite upper
-limit or two finite limits may extend it on the recorded scale. The floor
-for \code{type = "range"} is still read over the original range.}
+limit or two finite limits extend it on the recorded scale. The floor
+for \code{type = "range"} is still computed over the original range.}
 
 \item{dpar}{On a joint two-block fit, \code{"mu"}, \code{"hu"} or \code{"zi"} selects one
 block; \code{NULL} uses the combined curve. See \code{\link[=ecx]{ecx()}}.}
@@ -67,7 +69,8 @@ block; \code{NULL} uses the combined curve. See \code{\link[=ecx]{ecx()}}.}
 \code{"survival"}. See \code{\link[=ecx]{ecx()}}.}
 }
 \value{
-Named quantiles or, with \code{posterior = TRUE}, one percentage per draw.
+A named vector of quantiles of the percentage effect or, with
+\code{posterior = TRUE}, one percentage per draw.
 Grouped and joint fits return the same per-level structure as \code{\link[=ecx]{ecx()}}.
 }
 \description{

@@ -3,7 +3,6 @@
 #' Returns the \pkg{brms} formula of each named equation, which shows the
 #' non-linear equation and the names of its parameters.
 #'
-#' @inheritParams bnec
 #' @param model A \code{\link[base]{character}} vector naming equations,
 #' groups of equations, or both; see \code{\link{models}}. Defaults to
 #' \code{"all"}, every equation.

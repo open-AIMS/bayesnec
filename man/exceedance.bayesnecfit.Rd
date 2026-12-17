@@ -4,7 +4,7 @@
 \alias{exceedance.bayesnecfit}
 \alias{exceedance.bayesmanecfit}
 \alias{exceedance.bayesnechurdlefit}
-\title{Exceedance probabilities for an ordinary fit}
+\title{Exceedance probabilities of a single fit, model set or hurdle fit}
 \usage{
 \method{exceedance}{bayesnecfit}(object, ...)
 
@@ -13,17 +13,20 @@
 \method{exceedance}{bayesnechurdlefit}(object, ...)
 }
 \arguments{
-\item{object}{A \code{bayesnecfit}.}
+\item{object}{An object of class \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Threshold and estimator settings.}
+\item{...}{Arguments of \code{\link{exceedance}}, including
+\code{threshold}.}
 }
 \value{
-A one-row exceedance table for this fit.
-
-A one-row model-averaged exceedance table.
-
-A one-row exceedance table for the combined hurdle endpoint.
+A \code{\link[base]{data.frame}} with one row, as described in
+\code{\link{exceedance}}. For a \code{\link{bayesnechurdlefit}}, the
+estimate compared is that of the curve selected by \code{which}, passed
+in \code{...}, and by default of the combined curve.
 }
 \description{
-Exceedance probabilities for an ordinary fit
+The methods of \code{\link{exceedance}} for a \code{\link{bayesnecfit}}, a
+\code{\link{bayesmanecfit}} and a \code{\link{bayesnechurdlefit}}. See
+\code{\link{exceedance}} for the arguments and the method.
 }

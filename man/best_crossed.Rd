@@ -10,29 +10,25 @@ best_crossed(object)
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 }
 \value{
-A \code{\link[base]{list}} with elements \code{growth},
-\code{survival} (model names) and \code{weight} (the crossed weight of that
-pair). Where both blocks are model sets weighted by a method other than
-pseudo-BMA, the pair is each block's highest-weighted equation and
-\code{weight} is \code{NA}, because \code{\link{crossed_weights}} has no
-table for such a fit.
+A \code{\link[base]{list}} with elements \code{growth} and
+\code{survival} (the equation names) and \code{weight} (the crossed weight
+of the pair). Where both components are model sets weighted by a method
+other than pseudo-BMA, the pair is each component's highest-weighted
+equation and \code{weight} is \code{NA}, because
+\code{\link{crossed_weights}} refuses such a fit.
 }
 \description{
-Returns the growth and survival model pair carrying the highest crossed
-weight, that is, the single combination \code{\link{crossed_weights}} favours.
+Returns the pair of growth and survival equations with the highest crossed
+weight in \code{\link{crossed_weights}}.
 }
 \details{
 The crossed weights are the outer product of the two components'
-model weights (see \code{\link{crossed_weights}}), so the best pair is the
-best growth model paired with the best survival model. It is returned as a
-pair rather than assembled by eye because it is the natural starting point
-for a joint refit: \code{\link{bnec_joint}} takes it directly.
-
-Selecting a single combination discards the rest of the crossed table, which
-is a real loss where the weights are spread. Prefer model-averaged estimates
-from the factorised fit itself unless a single fit is needed for a reason
-the factorisation cannot serve – coupling the two blocks through a shared
-group-level effect being the main one.
+model weights, so the pair is the highest-weighted growth equation with the
+highest-weighted survival equation. \code{\link{bnec_joint}} refits the
+same pair by default. A single pair leaves out the weight given to every
+other combination, which can be substantial where the weights are spread;
+the model-averaged estimates of the factorised fit include every
+combination.
 }
 \examples{
 \dontrun{

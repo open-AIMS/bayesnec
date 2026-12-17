@@ -9,15 +9,22 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{filename}{Optional filename to save plots to.}
+\item{filename}{An optional file name for a pdf of the plots. A component
+that is a model set writes \code{<filename>-growth.pdf} or
+\code{<filename>-survival.pdf}; a component with one equation writes no file,
+as \code{\link{check_priors}} describes. Defaults to \code{NA}, which
+writes no file.}
 
-\item{ask}{Should the user be prompted between plots?}
+\item{ask}{Should the user be asked to press enter before each new page?
+Defaults to \code{TRUE}.}
 
-\item{...}{Unused; other arguments are refused.}
+\item{...}{Not used; any argument supplied here is refused.}
 }
 \value{
-A named \code{\link[base]{list}}.
+A \code{\link[base]{list}} with elements \code{growth} and
+\code{survival}, each what \code{\link{check_priors}} returns.
 }
 \description{
-Prior checks for both components of a \code{\link{bayesnechurdlefit}}
+Calls \code{\link{check_priors}} on the growth and the survival component,
+with a message that the combined curve has no priors of its own.
 }

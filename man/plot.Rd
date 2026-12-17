@@ -4,7 +4,7 @@
 \alias{plot}
 \alias{plot.bayesnecfit}
 \alias{plot.bayesmanecfit}
-\title{Generates a plot for objects fitted by \code{\link{bnec}}}
+\title{Plot a fitted model with base graphics}
 \usage{
 \method{plot}{bayesnecfit}(
   x,
@@ -45,88 +45,96 @@
 \item{x}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}}.}
 
-\item{...}{Additional arguments to \code{\link[graphics]{plot}}.}
+\item{...}{Further arguments to \code{\link[graphics]{plot}}.}
 
-\item{CI}{A \code{\link[base]{logical}} value indicating if credibility
-intervals on the model fit should be plotted, calculated as the upper and
-lower bounds of the individual predicted values from all posterior samples.}
+\item{CI}{A \code{\link[base]{logical}} value: whether to draw the 95\%
+credible band of the fitted curve, the expected response over the
+prediction grid.}
 
-\item{add_nec}{A \code{\link[base]{logical}} value indicating if the
-estimated NEC value and 95\% credible intervals should be added to the plot.}
+\item{add_nec}{A \code{\link[base]{logical}} value: whether to mark the
+no-effect estimate that \code{\link{nec}} returns and its 95\% credible
+interval.}
 
-\item{position_legend}{Where to draw the NEC or EC10 legend, in either the
-keyword form or the coordinate form \code{\link[graphics]{legend}} accepts:
-a single keyword out of \code{"left"}, \code{"topleft"}, \code{"top"},
-\code{"topright"}, \code{"right"}, \code{"bottomright"},
-\code{"bottom"} and \code{"bottomleft"}, or a \code{\link[base]{numeric}}
-vector of length two giving the x and y coordinates of the legend in user
-units. \code{legend}'s ninth keyword, \code{"center"}, is not accepted;
-give the coordinates instead.}
+\item{position_legend}{Where to draw the legend of the NEC or EC10, in
+either form that \code{\link[graphics]{legend}} accepts: one of the keywords
+\code{"left"}, \code{"topleft"}, \code{"top"}, \code{"topright"},
+\code{"right"}, \code{"bottomright"}, \code{"bottom"} and
+\code{"bottomleft"}, or a \code{\link[base]{numeric}} vector of length two
+giving the x and y coordinates of the legend in user units. The keyword
+\code{"center"} is not accepted; give the coordinates instead.}
 
-\item{add_ec10}{A \code{\link[base]{logical}} value indicating if an
-estimated EC10 value and 95\% credible intervals should be added to the plot.}
+\item{add_ec10}{A \code{\link[base]{logical}} value: whether to mark the
+EC10 and its 95\% credible interval. For a \code{gaussian} family the EC10 is
+calculated by \code{\link{ecx}} with \code{type = "range"}, and otherwise
+with its default \code{type}.}
 
 \item{xform}{\code{NULL}, the default, or a function. Where \code{crf()}
-does not transform the predictor inline, a function is applied to the x data
-and to the annotated estimates. Where it does, the x data are drawn on the
-recorded scale, and the annotation is the estimate \code{\link{nec}} or
-\code{\link{ecx}} returns by default, which is on that scale. A function
-other than \code{identity} is then applied to the recorded predictor and
-estimates, with a warning naming the inverse already applied.}
+does not transform the predictor inline, a function is applied to the x
+data and to the marked estimates. Where it does, the x data and the marked
+estimates are on the recorded scale, as \code{\link{nec}} and
+\code{\link{ecx}} return them by default, and a function other than
+\code{identity} is applied on that scale, with a warning naming the inverse
+already applied.}
 
-\item{lxform}{A function to be applied as a transformation only to axis
-labels and the annotated NEC / EC10 values.}
+\item{lxform}{A function applied only to the axis labels and the labels of
+the marked NEC and EC10 values.}
 
-\item{jitter_x}{A \code{\link[base]{logical}} value indicating if the x
-data points on the plot should be jittered.}
+\item{jitter_x}{A \code{\link[base]{logical}} value: whether to jitter the
+x values of the observations.}
 
-\item{jitter_y}{A \code{\link[base]{logical}} value indicating if the y
-data points on the plot should be jittered.}
+\item{jitter_y}{A \code{\link[base]{logical}} value: whether to jitter the
+y values of the observations.}
 
-\item{ylab}{A \code{\link[base]{character}} vector to use for the y-axis
-label.}
+\item{ylab}{A \code{\link[base]{character}} string for the y-axis label.}
 
-\item{xlab}{A \code{\link[base]{character}} vector to use for the x-axis
-label.}
+\item{xlab}{A \code{\link[base]{character}} string for the x-axis label.}
 
-\item{xticks}{A numeric vector indicate where to place the tick marks of
-the x-axis.}
+\item{xticks}{A numeric vector giving the positions of the x-axis tick
+marks.}
 
 \item{model}{\code{NULL} (the default), or a \code{\link[base]{character}}
-vector naming equations, groups or both. Group members absent from the
-set are omitted; a directly named absent equation is reported. Selected
-equations follow the fitted set's order.}
+vector naming equations, groups of equations (see \code{\link{models}}) or
+both. Equations of a named group that are absent from the set are omitted;
+a named equation that is absent from the set is reported. The selected
+equations keep the order of the fitted set.}
 
 \item{average}{\code{TRUE} (the default) plots the model average of the
-selection; \code{FALSE} plots each selected equation; \code{"add"} plots
-both, with the average first. A one-equation selection is plotted once.}
+selected equations; \code{FALSE} plots each selected equation; \code{"add"}
+plots both, the average first. A selection of one equation is plotted
+once. Several plots are drawn in a grid two panels wide.}
 
-\item{all_models}{Deprecated, and to be removed in a later release; use
-\code{model} and \code{average}. \code{all_models = TRUE} is
-\code{model = NULL, average = FALSE}, and
+\item{all_models}{Deprecated; use \code{model} and \code{average}.
+\code{all_models = TRUE} is \code{model = NULL, average = FALSE}, and
 \code{all_models = FALSE} is the default. Supplying it gives a warning, and
 supplying it together with \code{model} or \code{average} is an error.}
 }
 \value{
-A \code{\link[graphics]{plot}} of the fitted model.
+Called for the plot it draws. The value is returned invisibly and
+is not meant for use.
 }
 \description{
-Generates a plot for objects fitted by \code{\link{bnec}}.
-\code{x} should be of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}}.
+Plots the observations, the fitted curve and its 95\% credible band for a
+\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, and marks the
+no-effect estimate and, optionally, the EC10. \code{\link{autoplot}} draws
+the same plot with \pkg{ggplot2}.
+}
+\details{
+For a \code{binomial} or \code{beta_binomial} family the plotted
+response is the proportion, the response divided by the number of trials.
+With a \code{rate()} term it is the response divided by the denominator.
 }
 \examples{
 \donttest{
 library(bayesnec)
 nec4param <- pull_out(manec_example, "nec4param")
-# plot single models (bayesnecfit)
+# plot a single-equation fit (bayesnecfit)
 plot(nec4param)
 plot(nec4param, add_nec = FALSE)
 plot(nec4param, add_ec10 = TRUE)
 
 # plot model averaged predictions (bayesmanecfit)
 plot(manec_example)
-# plot the average of the selected equation
+# plot nec4param alone
 plot(manec_example, model = "nec4param")
 # plot every equation of the set
 plot(manec_example, add_ec10 = TRUE, average = FALSE)

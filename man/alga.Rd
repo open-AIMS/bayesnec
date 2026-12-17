@@ -15,68 +15,56 @@ this package.
 }
 \description{
 Final cell density and average specific growth rate for two marine
-microalgae exposed to each of two contaminants, consolidated from four
-growth inhibition tests. The species are the symbiotic dinoflagellate
+microalgae, each exposed to two contaminants, from four growth inhibition
+tests. The species are the symbiotic dinoflagellate
 \emph{Cladocopium proliferum} (\code{"c_proliferum"}) and the cryptophyte
 \emph{Rhodomonas salina} (\code{"r_salina"}). Each test ran a dilution
-series against an unexposed control with five replicate cultures per
-exposure level, and twice that at the control. The tests followed the
-methods of Thomas et al. (2020) for \emph{R. salina} and Marzonie et al.
-(2021) for \emph{C. proliferum}. Those papers are cited for the methods
-only, and the data are not from either of them.
+series with five replicate cultures at each exposure concentration, and 20
+(contaminant A) or 10 (contaminant B) unexposed control cultures. The tests
+followed the methods of Thomas et al. (2020) for \emph{R. salina} and
+Marzonie et al. (2021) for \emph{C. proliferum}. Those papers are cited for
+the methods only, and the data are not from either of them.
 }
 \details{
-This dataset exists to demonstrate two data-preparation problems that arise
-before any model is fitted: what a response owes to the control mean it is
-referenced against, and what to do with counts that fell below the
-resolution the method could record.
+The four tests are the worked case studies of the article
+\emph{Modelling growth data and other potentially negative response values}
+(\url{https://open-aims.github.io/bayesnec/articles/example7.html}), which
+compares treatments of negative growth rates and of counts below the
+counting resolution.
 
-\bold{Cell density is counted to a resolution of 10.} A recorded density of
-\code{0} therefore means "fewer than 10 cells", not "no cells". The growth
-rate such a culture implies is bounded rather than undefined, and
-left-censoring at the growth rate implied by a density of 10 is the
-treatment the recording process actually justifies.
+Cell density is counted to a resolution of 10, so a recorded density of
+\code{0} means fewer than 10 cells, not no cells. The growth rate of such a
+culture is below the rate implied by a density of 10, and can be treated as
+left-censored at that rate.
 
-\bold{Growth rate is reported exactly as supplied,} including substituted
-values, with \code{sgr_source} marking them. Where density was recorded as
-\code{0} the source set the growth rate to \code{0}. That substitution
-repays a look: a growth rate of \code{0} means "no change", and it sits in
-the middle of the observed range – above every genuinely negative value in
-the same test – so a culture that was lost entirely is recorded as
-\emph{less} affected than one that was merely declining. Correcting it in
-the shipped data would remove the example, and substitution at a boundary is
-the practice that the article
-\emph{Hurdle and zero-inflated concentration–response models}
-(\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
-against.
+Where density was recorded as \code{0}, the source set the growth rate to
+\code{0}, and \code{sgr_source} marks these values as
+\code{"substituted"}. A growth rate of \code{0} means no change in density,
+and it is above every negative growth rate measured in the same test, so a
+culture that was lost entirely is recorded as less affected than one that
+declined. The values are given as supplied, and the article cited above
+replaces them with the growth rate implied by a density of 10.
 
-\bold{The two species grow on very different scales,} which is why they were
-run over different exposure durations – seven days for
-\emph{C. proliferum} against three for \emph{R. salina}. Symbiodiniaceae
-divide slowly, and control cultures multiplied only about 2–3 fold over the
-whole exposure, against about 17–73 fold for \emph{R. salina}; control
-growth rates differ by roughly an order of magnitude between them. Only
-\emph{R. salina} was driven below the counting resolution, in 16 of its 85
-cultures under contaminant A and 4 of its 70 under contaminant B;
-\emph{C. proliferum} never was.
-
-The contrast is useful in itself: a slow grower gives a small dynamic range
-between control and complete inhibition, so the same absolute error in a
-count is a much larger error in growth rate.
+\emph{C. proliferum} divides more slowly than \emph{R. salina}, and the two
+were exposed for 7 and 3 days respectively. Over the exposure, mean control
+density increased about 2–3-fold for \emph{C. proliferum} and about
+17–73-fold for \emph{R. salina}, and mean control growth rates differ by
+roughly an order of magnitude between the species. Only \emph{R. salina}
+fell below the counting resolution, in 16 of its 85 cultures under
+contaminant A and 4 of its 70 under contaminant B.
 
 Wherever a density was measured, the growth rate satisfies
-\code{sgr = (log(density) - log(density_initial)) / days}. That holds
-exactly for contaminant A, and to the three decimals the source rounded to
-for contaminant B – itself a milder instance of the same recording
-problem. \code{density_initial} and \code{days} are supplied so that growth
-rates can be recomputed and the censoring bound derived.
+\code{sgr = (log(density) - log(density_initial)) / days}. The relation is
+exact for contaminant A. For contaminant B the source rounded growth rates
+to three decimal places, and the relation holds to within 0.001.
+\code{density_initial} and \code{days} are supplied so that growth rates
+can be recalculated and the censoring bound derived.
 
 The contaminants are anonymised and the exposure units are not stated. Dose
 values are the tested nominal concentrations on an undisclosed scale, so
 their relative spacing – and therefore every toxicity estimate derived
-from them – is preserved. \bold{The two contaminants are on different
-undisclosed scales and their dose values are not comparable with each
-other.}
+from them – is preserved. The two contaminants are on different undisclosed
+scales, so their dose values cannot be compared with each other.
 
 The columns are as follows:
 
@@ -92,7 +80,7 @@ Recorded for contaminant B only; \code{NA} throughout contaminant A
 (dbl).}
 \item{density}{Final cell density, counted to a resolution of 10. A
 \code{0} means the count fell below that resolution (int).}
-\item{sgr}{Average specific growth rate per day, exactly as supplied. A
+\item{sgr}{Average specific growth rate per day, as supplied, with a
 substituted \code{0} wherever \code{density} is \code{0} (dbl).}
 \item{sgr_source}{How \code{sgr} arose (fct), either \code{"measured"} or
 \code{"substituted"}.}

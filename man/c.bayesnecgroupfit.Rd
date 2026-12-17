@@ -7,14 +7,18 @@
 \method{c}{bayesnecgroupfit}(x, ...)
 }
 \arguments{
-\item{x}{A \code{bayesnecgroupfit}.}
+\item{x}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Further grouped fits on the same data and levels.}
+\item{...}{Further \code{bayesnecgroupfit} objects.}
 }
 \value{
-A \code{bayesnecgroupfit} whose fit at each level is the
-\code{bayesmanecfit} model set formed from that level's input fits.
+A \code{\link{bayesnecgroupfit}} whose fit at each level is the
+\code{\link{bayesmanecfit}} formed from that level's fits.
 }
 \description{
-Combine grouped fits level by level
+Combines the fits of each level of two or more
+\code{\link{bayesnecgroupfit}} objects with \code{\link{c.bnecfit}}. The
+objects must have the same grouping variable, the same levels in the same
+order and the same data. The per-level seeds of the original calls are not
+stored on the result.
 }

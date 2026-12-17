@@ -7,26 +7,29 @@
 \title{Class \code{bayesnecgroupfit} of models fitted separately at each level of a
 factor}
 \description{
-Returned by \code{\link{bnec_group}}. Each element of \code{fits} is an
-ordinary \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, so
-everything that works on those works per level.
+Returned by \code{\link{bnec_group}}. Each element of \code{fits} is a
+\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, so the methods
+for those classes can be applied to each level.
 }
 \details{
-See \code{methods(class = "bayesnecgroupfit")} for an overview of
-available methods.
+\code{methods(class = "bayesnecgroupfit")} lists the methods for
+this class.
 
 \code{\link{nec}}, \code{\link{ecx}}, \code{\link{nsec}} and
-\code{\link{ecnsec}} on a
-\code{bayesnecgroupfit} return a \code{\link[base]{data.frame}} with one row
-per level: a \code{level} column; one numeric column per quantile, named as
-the same method names them on a single fit; and, after those, one character
-column per quantile, named \code{bound_} followed by that quantile's column
-name, for example \code{bound_Q97.5}. A \code{bound_} entry is \code{">="} or
-\code{"<="} where the matching number is the end of the prediction range
-rather than a quantile, and \code{""} where it is a quantile. These are the
-marks the level's own fit returns in attribute \code{"censored_summary"} and
-prints beside the number.
-Use \code{pool} to combine the levels; see \code{\link{bnec_group}}.
+\code{\link{ecnsec}} on a \code{bayesnecgroupfit} return a
+\code{\link[base]{data.frame}} with one row per level: a \code{level}
+column; one numeric column per quantile, named as on a single fit; and,
+after those, one character column per quantile, named \code{bound_}
+followed by that quantile's column name, for example \code{bound_Q97.5}. A
+\code{bound_} entry is \code{">="} or \code{"<="} where the matching number
+is the end of the prediction range and not a quantile, and \code{""} where
+it is a quantile. These are the marks the level's own fit returns in the
+attribute \code{"censored_summary"}. With \code{posterior = TRUE} they
+return a named list of per-level draws. The \code{pool} argument of those
+functions combines the levels (see \code{\link{ecx}}). \code{nec()} returns
+\code{NA}, with a message, for a level whose equation has no \code{nec}
+parameter; pooling is then refused, and so is a fit in which no level has
+one.
 }
 \section{Slots}{
 
@@ -41,19 +44,18 @@ Use \code{pool} to combine the levels; see \code{\link{bnec_group}}.
 
 \item{\code{data}}{The full \code{\link[base]{data.frame}}, all levels.}
 
-\item{\code{family}}{The family, chosen once and shared by every level.}
+\item{\code{family}}{The family, chosen once and used at every level.}
 
 \item{\code{n}}{The number of observations per level.}
 
-\item{\code{weights_method}}{The model-averaging weighting requested of
-\code{\link{bnec_group}}, which \code{\link{crossed_group_weights}} checks
-against what the fits themselves carry.}
+\item{\code{weights_method}}{The model-weighting method requested of
+\code{\link{bnec_group}}. \code{\link{crossed_group_weights}} uses the
+method recorded on the fits where they record one, and this slot
+otherwise.}
 
-\item{\code{level_seeds}}{The seed each level was fitted under, realised in the
-calling session before the levels were dispatched. Kept so that the
-realisation is recoverable from the fit rather than regenerated, for the
-reason \code{expand_manec()} stores \code{w_draw_index} beside
-\code{w_draw_seed}.}
+\item{\code{level_seeds}}{The seed each level was fitted under, generated in the
+calling session before any level was fitted, in the order of
+\code{levels}. \code{NULL} after \code{update()} or \code{c()}.}
 }}
 
 \seealso{

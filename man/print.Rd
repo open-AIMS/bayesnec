@@ -4,7 +4,7 @@
 \alias{print}
 \alias{print.bayesnecfit}
 \alias{print.bayesmanecfit}
-\title{Prints a summary for objects fitted by \code{\link{bnec}}}
+\title{Print the summary of a fitted model}
 \usage{
 \method{print}{bayesnecfit}(x, ...)
 
@@ -17,13 +17,12 @@
 \item{...}{Unused.}
 }
 \value{
-A summary print of the fitted model as returned for a
-\code{\link[brms]{brmsfit}} object.
+The \code{\link{necsummary}} or \code{\link{manecsummary}},
+invisibly, after printing it.
 }
 \description{
-Prints a summary for objects fitted by \code{\link{bnec}}.
-\code{x} should be of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}}.
+Prints \code{summary(x)} for a \code{\link{bayesnecfit}} or
+\code{\link{bayesmanecfit}}; see \code{\link{summary}}.
 }
 \examples{
 \donttest{

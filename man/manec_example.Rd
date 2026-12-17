@@ -5,15 +5,14 @@
 \alias{manec_example}
 \title{Example bayesmanecfit object}
 \format{
-An object of class \code{\link{bayesmanecfit}}, created to reduce
-run time in examples and tests and to give the user an example to toy with.
-It was fitted to the logit-transformed response of the \code{\link{bayesnec}}
-built-in mock dataset (see ?\code{\link{nec_data}}), using the equations
-\code{nec4param} and \code{ecx4param}. Each of the two chains ran 500 warmup
-iterations and 1200 post-warmup draws, with seed 10. Both equations pass
-\code{\link{screen_models}} at its defaults, with an effective sample size
-of at least 700. The draws are few, to keep the package small. See help files
-for function \code{\link{bnec}} and class \code{\link{bayesmanecfit}} for details.
+An object of class \code{\link{bayesmanecfit}}, used in examples
+and tests so that they need not fit a model. It was fitted by
+\code{\link{bnec}} to the logit-transformed response of
+\code{\link{nec_data}}, with the equations \code{nec4param} and
+\code{ecx4param}. Each of two chains ran 500 warmup iterations and 1200
+post-warmup iterations, with seed 10. The number of draws is kept small to
+limit the size of the package, and both equations pass
+\code{\link{screen_models}} at its defaults.
 }
 \source{
 Code used to generate these models can be downloaded from \url{https://github.com/open-AIMS/bayesnec/blob/master/data-raw/manec_example.R}

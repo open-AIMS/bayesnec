@@ -2,7 +2,7 @@
 % Please edit documentation in R/bayesnechurdlefit-methods.R
 \name{posterior_predict.bayesnechurdlefit}
 \alias{posterior_predict.bayesnechurdlefit}
-\title{Generates posterior draws of the response for a
+\title{Posterior predictive draws of the response of a
 \code{\link{bayesnechurdlefit}}}
 \usage{
 \method{posterior_predict}{bayesnechurdlefit}(
@@ -18,32 +18,41 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{which}{Which curve to return: \code{"combined"} (the default),
+\item{which}{The curve to return: \code{"combined"} (the default),
 \code{"growth"} or \code{"survival"}.}
 
-\item{resolution}{The number of unique predictor values to predict over.}
+\item{resolution}{The number of unique predictor values to predict over.
+Defaults to 1000.}
 
-\item{x_range}{A range of predictor values to predict over.}
+\item{x_range}{A range of predictor values to predict over. The default,
+\code{NA}, is the range of the concentrations tested.}
 
 \item{newdata}{An optional \code{\link[base]{data.frame}} of predictor
-values. When supplied, \code{resolution} and \code{x_range} are ignored.}
+values. When supplied, \code{resolution} and \code{x_range} are ignored.
+Any other type of object is refused.}
 
-\item{re_formula}{Optional group-effects setting passed to both components.}
+\item{re_formula}{Passed to \code{posterior_predict()} and
+\code{posterior_epred()} for both components. Defaults to \code{NA}, which
+sets group-level effects to zero.}
 
-\item{...}{Passed to each component posterior method, including
-\code{ndraws} and \code{draw_ids}.}
+\item{...}{Passed to the \code{posterior_predict()} and
+\code{posterior_epred()} methods of each component, for example
+\code{ndraws} or \code{draw_ids}.}
 }
 \value{
-A \code{\link[base]{matrix}}.
+A \code{\link[base]{matrix}} with draws as rows and predictor
+values as columns.
 }
 \description{
-Generates posterior draws of the response for a
+Posterior predictive draws of the response of a
 \code{\link{bayesnechurdlefit}}
 }
 \details{
-For \code{which = "combined"} this simulates from the two-part
-process itself rather than summarising a mean curve: a survival outcome is
-drawn for each posterior draw and predictor value, and individuals that do
-not survive contribute an exact zero. The result therefore has the spike at
-zero that the observed data have, which the mean curve does not.
+With \code{which = "combined"}, a growth response is drawn from the
+growth component, and a survival outcome is drawn from the survival
+probability at the same posterior draw and predictor value. An individual
+that does not survive contributes an exact zero, so the draws include zeros
+in the proportion the model predicts, as the observed data do.
+\code{\link{posterior_epred.bayesnechurdlefit}} returns the mean, which has
+no such zeros.
 }

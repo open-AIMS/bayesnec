@@ -2,7 +2,7 @@
 % Please edit documentation in R/expand_classes.R
 \name{expand_nec}
 \alias{expand_nec}
-\title{Extracts a range of statistics from a \code{\link{prebayesnecfit}} object.}
+\title{Calculate the estimates and statistics of one fitted equation}
 \usage{
 expand_nec(
   object,
@@ -17,41 +17,54 @@ expand_nec(
 \arguments{
 \item{object}{An object of class \code{\link{prebayesnecfit}}.}
 
-\item{formula}{Either a \code{\link[base]{character}} string defining an
-R formula or an actual \code{\link[stats]{formula}} object. See
-\code{\link{bayesnecformula}} and \code{\link{check_formula}}.}
+\item{formula}{A \code{\link{bayesnecformula}}, a \code{\link[stats]{formula}}
+or a \code{\link[base]{character}} string that can be coerced to one. Its
+\code{crf()} term names the predictor and the equation, equations or group
+of equations to fit. See \code{\link{bayesnecformula}} for the syntax, and
+\code{\link{check_formula}} to check a formula against the data before
+fitting.}
 
-\item{x_range}{A range of predictor values over which to consider extracting
-ECx.}
+\item{x_range}{\code{NA} (the default), or two finite numbers in increasing
+order giving the range of the prediction grid, on the recorded predictor
+scale. The predictions stored on the fit and its stored no-effect estimate
+are calculated over this range. \code{NA} uses the range from the control
+concentration, set by the \code{x_control} argument of \code{\link{bnec}},
+to the highest observed value.}
 
-\item{resolution}{The length of the predictor vector used for posterior
-predictions, and over which to extract ECx values. Large values will be
-slower but more precise.}
+\item{resolution}{The number of points in the prediction grid, a whole
+number of at least 2. The default is 1000. A larger value gives a finer
+grid and takes longer.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values against the control
-concentration, to estimate NEC as an
-interpolated NOEC value from smooth ECx curves.}
+\item{sig_val}{The lower quantile of the posterior of the control response
+that defines the NSEC, which is the concentration at which the fitted curve
+falls below that quantile. A number strictly between 0 and 1; the default is
+0.01. See \code{\link{nsec}}.}
 
 \item{loo_controls}{A named \code{\link[base]{list}} whose "fitting"
-element holds arguments to be passed on to \code{\link[brms]{loo}}. A
-single model is not weighted, so a "weights" element is accepted and not
-read. See \code{\link{bnec}}.}
+element contains arguments passed to \code{\link[brms]{loo}}. A single
+equation is not weighted, so a "weights" element is accepted and ignored.
+See \code{\link{bnec}}.}
 
-\item{...}{Further arguments to internal function.}
+\item{...}{\code{model}, the name of the equation, which must be supplied,
+as in the example.}
 }
 \value{
-A \code{\link[base]{list}} of model statistical output derived from
-the input model object.
+A \code{\link[base]{list}} with the elements of a
+\code{\link{bayesnecfit}}, without its class.
 }
 \description{
-Extracts a range of statistics from a \code{\link{prebayesnecfit}} object.
+Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
+equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
+criteria, the parameter estimates, the predictions over the prediction
+grid, the no-effect estimate and its posterior, the dispersion statistic,
+the fitted values and the residuals. \code{\link{bnec}}, \code{\link{amend}}
+and \code{\link[=update.bnecfit]{update}} call it for each equation.
 }
 \examples{
 \donttest{
 library(bayesnec)
 data(manec_example)
-# one equation of the packaged model set, before its statistics are added
+# Take the stored nec4param equation from manec_example
 fit <- manec_example$mod_fits[["nec4param"]]
 nec_fit <- expand_nec(fit, fit$bayesnecformula, model = "nec4param",
                       resolution = 50)

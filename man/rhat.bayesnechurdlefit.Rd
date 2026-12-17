@@ -9,13 +9,15 @@
 \arguments{
 \item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Passed to the component method.}
+\item{...}{Passed to \code{\link{rhat}} for each component.}
 
-\item{rhat_cutoff}{A \code{\link[base]{numeric}} cut-off.}
+\item{rhat_cutoff}{The Rhat value used to test each component for
+convergence. Defaults to 1.01.}
 }
 \value{
-A named \code{\link[base]{list}} of two elements.
+A \code{\link[base]{list}} with elements \code{growth} and
+\code{survival}, each what \code{\link{rhat}} returns for that component.
 }
 \description{
-Rhat values for both components of a \code{\link{bayesnechurdlefit}}
+Calls \code{\link{rhat}} on the growth and the survival component.
 }
