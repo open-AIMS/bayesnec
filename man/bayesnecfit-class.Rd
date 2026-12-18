@@ -85,12 +85,6 @@ equation has none.}
 \code{\link{dispersion}} returns with \code{summary = TRUE}, or a vector of
 \code{NA} values for a family for which it is not calculated.}
 
-\item{\code{predicted_y}}{The posterior summary of the fitted values for the
-observed data, with every group deviation set to zero.}
-
-\item{\code{residuals}}{The residuals of the observed data, averaged over the
-posterior draws.}
-
 \item{\code{ne_posterior}}{The posterior of the no-effect estimate, one value per
 draw. The attribute \code{"censored"} marks the draws beyond either end
 of the prediction range, which are ranked in a summary without being

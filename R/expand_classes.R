@@ -3,9 +3,9 @@
 #' Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
 #' equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
 #' criteria, the parameter estimates, the predictions over the prediction
-#' grid, the no-effect estimate and its posterior, the dispersion statistic,
-#' the fitted values and the residuals. \code{\link{bnec}}, \code{\link{amend}}
-#' and \code{\link[=update.bnecfit]{update}} call it for each equation.
+#' grid, the no-effect estimate and its posterior, and the dispersion
+#' statistic. \code{\link{bnec}}, \code{\link{amend}} and
+#' \code{\link[=update.bnecfit]{update}} call it for each equation.
 #'
 #' @inheritParams bnec
 #'
@@ -34,7 +34,7 @@
 #' }
 #'
 #' @importFrom brms posterior_epred as_draws_df
-#' @importFrom stats quantile fitted residuals terms
+#' @importFrom stats quantile fitted terms
 #' @importFrom chk chk_numeric
 #'
 #' @export
@@ -265,16 +265,6 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
   if (length(od) == 0) {
     od <- c(Estimate = NA, Q2.5 = NA, Q97.5 = NA, `P(>1)` = NA)
   }
-  if (is_factorised_count_formula(formula, fit$family)) {
-    observed_epred <- factorised_count_epred(fit, formula, re_formula = NA)
-    predicted_y <- summarise_epred(observed_epred, robust = TRUE)
-    y_var <- hurdle_response_var(formula)
-    residuals <- fit$data[[y_var]] - colMeans(observed_epred)
-  } else {
-    predicted_y <- fitted(fit, robust = TRUE, re_formula = NA,
-                          scale = "response")
-    residuals <- residuals(fit, method = "pp_expect")[, "Estimate"]
-  }
   ne_type <- ifelse(mod_class == "nec", "NEC", "NSEC")
   if (!is.null(hurdle_parts)) {
     # A two-block fit reports the combined endpoint, whose type depends on both
@@ -283,8 +273,7 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
   }
   object$ne_type <- NULL
   out <- c(object, list(pred_vals = pred_vals), extracted_params,
-           list(dispersion = od, predicted_y = predicted_y,
-                residuals = residuals, ne_posterior = ne_posterior,
+           list(dispersion = od, ne_posterior = ne_posterior,
                 ne_type = ne_type))
   # Only hurdle fits get the extra element, so that names() of every other
   # bayesnecfit is unchanged.
@@ -599,7 +588,6 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
     "N(S)EC"
   }
   mod_dat <- model.frame(formula[[1]], data = object[[1]]$fit$data)
-  y_var <- attr(mod_dat, "bnec_pop")[["y_var"]]
   disp <-  do_wrapper(object, extract_dispersion, fct = "rbind")
   colnames(disp) <- c("dispersion_Estimate", "dispersion_Q2.5",
                       "dispersion_Q97.5", "dispersion_P_over_1")
@@ -667,8 +655,6 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
     vapply(success_models, function(m) length(draw_index[[m]]), integer(1)),
     ne_posterior
   )
-  y_pred <- rowSums(do_wrapper(success_models, w_pred_calc,
-                               object, mod_stats))
   # Thin each model's grid posterior to the rows the weighting keeps as soon
   # as it is computed. Building them all first would hold every model's full
   # draws-by-grid matrix at once.
@@ -694,9 +680,7 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
   out <- list(mod_fits = mod_fits, success_models = success_models,
               mod_stats = mod_stats, sample_size = sample_size,
               w_draw_seed = draw_seed, w_draw_index = draw_index,
-              w_ne_posterior = ne_posterior, w_predicted_y = y_pred,
-              w_residuals = mod_dat[[y_var]] - y_pred,
-              w_pred_vals = w_pred_vals,
+              w_ne_posterior = ne_posterior, w_pred_vals = w_pred_vals,
               w_ne = nec, ne_type = ne_lab)
   retain_shared_data(out, retained_sources)
 }

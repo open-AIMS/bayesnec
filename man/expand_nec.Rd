@@ -53,9 +53,9 @@ A \code{\link[base]{list}} with the elements of a
 Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
 equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
 criteria, the parameter estimates, the predictions over the prediction
-grid, the no-effect estimate and its posterior, the dispersion statistic,
-the fitted values and the residuals. \code{\link{bnec}}, \code{\link{amend}}
-and \code{\link[=update.bnecfit]{update}} call it for each equation.
+grid, the no-effect estimate and its posterior, and the dispersion
+statistic. \code{\link{bnec}}, \code{\link{amend}} and
+\code{\link[=update.bnecfit]{update}} call it for each equation.
 }
 \examples{
 \donttest{
