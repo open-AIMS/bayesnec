@@ -320,13 +320,15 @@ boundary. It is written \code{y | cens(censoring)}, or
 \code{"left"}, \code{"right"} or \code{"interval"} (or \code{0}, \code{-1},
 \code{1} and \code{2}). A \code{cens()} term with no variable gives a
 warning, because every row is then censored. For a left-censored row, the
-response is the upper bound of the true value, not zero. A censored row is
-not shifted off zero or one as \code{\link{bnec}} shifts other values of a
-Gamma or Beta response, and a row censored at a value
-the family excludes is refused: left-censored at 0 under a Gamma or Beta
-family, or right-censored at 1 under a Beta family, including their
-two-block forms. In a two-block fit by \code{\link{bnec}}, a left-censored
-row includes the possibility of a structural zero. \code{\link{bnec_hurdle}}
+response is the upper bound of the true value, not zero.
+\code{\link{bnec}} shifts an uncensored 0 under a Gamma or Beta family, and
+an uncensored 1 under a Beta family, off the boundary, but uses a censored
+value as given. A row left-censored at 0 under a Gamma or Beta family, or
+right-censored at 1 under a Beta family, is refused, because the
+distribution has no probability beyond that bound. The same applies to the
+two-block forms of these families. In a two-block fit by
+\code{\link{bnec}}, a left-censored row includes the possibility of a
+structural zero. \code{\link{bnec_hurdle}}
 records the survival of an individual measured below the bound separately,
 and \code{\link{bnec_joint}} keeps that record for a Gamma refit and
 refuses a zero-inflated Beta refit with left-censored survivors.
