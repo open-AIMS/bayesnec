@@ -148,8 +148,8 @@ the slope cannot be computed, and for a \code{negbinomial} response with a
 Both sets assume that the
 highest concentrations tested reached the lower asymptote of the curve (see
 \code{asymptote_observed}). The rules for each prior are given in the
-article \emph{Priors}
-(\url{https://open-aims.github.io/bayesnec/articles/example3.html}).}
+article
+\href{https://open-aims.github.io/bayesnec/articles/example3.html}{\emph{Priors}}.}
 
 \item{asymptote_observed}{A \code{\link[base]{logical}} declaring whether
 the highest concentrations tested reached the lower asymptote of the curve.
@@ -173,8 +173,7 @@ gives the mean at the highest concentration as a percentage of the control
 mean. Under \code{TRUE}, it also advises that the asymptote may not have
 been observed where that percentage exceeds 5\% or cannot be calculated. The
 message does not establish whether the asymptote was observed. The article
-\emph{Priors}
-(\url{https://open-aims.github.io/bayesnec/articles/example3.html})
+\href{https://open-aims.github.io/bayesnec/articles/example3.html}{\emph{Priors}}
 describes the effect of \code{FALSE} on each prior set.}
 
 \item{timeout}{The maximum number of seconds allowed for fitting any one
@@ -307,9 +306,9 @@ zeros are deaths or failed replicates, a two-block family models them
 been divided by its observed maximum or by the control mean gives a message,
 because a divisor estimated from the same data biases ECx estimates (Ritz et
 al. 2026). \code{ecx(type = "absolute")}, the default, already expresses an
-effect relative to the fitted control. The article \emph{Single model usage}
-(\url{https://open-aims.github.io/bayesnec/articles/example1.html})
-describes when to divide by a fixed value to fit a Beta family.
+effect relative to the fitted control. The article
+\href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
+model usage}} describes when to divide by a fixed value to fit a Beta family.
 
 A \code{bernoulli}, \code{binomial}, \code{beta_binomial}, \code{Beta} or
 \code{zero_inflated_beta} response with every observation at one bound of
@@ -355,9 +354,8 @@ threshold equations, \code{\link{nec}} returns the lower of the two
 thresholds. \code{\link{bnec_hurdle}} fits the two components separately,
 which allows the crossed comparison of \code{\link{crossed_weights}}, and
 \code{\link{bnec_joint}} refits a selected pair jointly. The article
-\emph{Hurdle and zero-inflated concentration–response models}
-(\url{https://open-aims.github.io/bayesnec/articles/example6.html}) compares
-the two routes.
+\href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+and zero-inflated concentration–response models}} compares the two routes.
 
 \code{zero_inflated_poisson} and \code{zero_inflated_negbinomial} are
 single-block families: the curve is fitted to \code{mu}, and \pkg{brms}
@@ -393,11 +391,11 @@ population curve must predict the level. This is supported for one such
 grouping with up to two independent normal intercepts per level, as in an
 \code{ogl()} term with one \code{(par | group)} term. For any other
 structure, such as \code{pgl()} on the grouping, each observation is left
-out, with a warning. The articles \emph{Grouping and factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html}) and
-\emph{A complete analysis workflow}
-(\url{https://open-aims.github.io/bayesnec/articles/example9.html}) apply
-this score.
+out, with a warning. The articles
+\href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+and factor covariates}} and
+\href{https://open-aims.github.io/bayesnec/articles/example9.html}{\emph{A complete
+analysis workflow}} apply this score.
 
 The score of a level with a Pareto k at or above 0.7 is approximate. With
 \code{loo_controls = list(refit = TRUE)}, each equation is refitted without
@@ -455,8 +453,9 @@ plan(sequential)
 This requires the \pkg{future} and \pkg{future.apply} packages. Under a
 plan with more than one worker, the chains of each equation are sampled one
 after another unless \code{cores} is supplied. \code{\link{amend}} uses a plan
-in the same way. The article \emph{Multi model usage}
-(\url{https://open-aims.github.io/bayesnec/articles/example2.html})
+in the same way. The article
+\href{https://open-aims.github.io/bayesnec/articles/example2.html}{\emph{Multi
+model usage}}
 describes the choice of plan and Stan backend, run times and memory.
 }
 }

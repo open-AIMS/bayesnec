@@ -43,8 +43,8 @@ at 9.6 and 29 \eqn{\mu}g/L. They are readings at the floor of the
 fluorometer: no reading is between 0 and the smallest positive value,
 0.007, and a fragment measured twice can give one 0 and one positive
 reading. A \code{Beta} likelihood cannot represent a 0, so the article
-\emph{Comparisons and exceedance probabilities}
-(\url{https://open-aims.github.io/bayesnec/articles/example4.html}) treats
+\href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+and exceedance probabilities}} treats
 these readings as left-censored at the smallest positive value.
 
 The control concentration is recorded as \code{0}, and the substitute value

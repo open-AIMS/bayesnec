@@ -38,9 +38,9 @@ The equations are \code{"nec3param"}, \code{"nec4param"},
 \code{"ecxwb1p3"}, \code{"ecxwb2p3"}, \code{"ecxll5"}, \code{"ecxll4"},
 \code{"ecxll3"}, \code{"ecxhormebc4"}, \code{"ecxhormebc5"} and
 \code{"ecxflat"}. \code{\link{show_params}} gives the formula and
-parameters of one equation, and the article \emph{Model details}
-(\url{https://open-aims.github.io/bayesnec/articles/example2b.html})
-describes each.
+parameters of one equation, and the article
+\href{https://open-aims.github.io/bayesnec/articles/example2b.html}{\emph{Model
+details}} describes each.
 
 The groups of equations are:
 \itemize{

@@ -60,9 +60,8 @@
 #' differences can be summed within a coarser grouping, such as plate, for
 #' its standard error. The \code{p_kfold} column is \code{NA}, because the log
 #' predictive density of the full fit is not computed. The article
-#' \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}) gives
-#' an example.
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}} gives an example.
 #'
 #' @return Where every fold is computed and scored, a criterion of class
 #' \code{c("kfold", "loo")} with one pointwise row per level, or for a model

@@ -35,11 +35,10 @@ under 2050 and 5 under 2100. \code{\link{coral_pam}} has a sixth concentration, 
 Each chamber is at one concentration, so a group-level term on
 \code{chamber} describes variation within a concentration and not part of
 the concentration–response curve. The article
-\emph{Grouping and factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html})
-describes such terms, and the article
-\emph{Comparisons and exceedance probabilities}
-(\url{https://open-aims.github.io/bayesnec/articles/example4.html}) fits
+\href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+and factor covariates}} describes such terms, and the article
+\href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+and exceedance probabilities}} fits
 these data with \code{ogl(chamber)}. Under the default \code{loo_controls}
 of \code{\link{bnec}}, the model weights of a set fitted with that term are
 calculated by leaving out one chamber at a time. With five concentrations,
@@ -53,16 +52,16 @@ values in the two pixel columns together, and \code{proportion} is exactly
 its complement. The fragment with the largest value therefore has an
 \code{intensity} of 1 and a \code{proportion} of 0, a value on the boundary
 that a \code{Beta} likelihood cannot represent. The article
-\emph{Hurdle and zero-inflated concentration–response models}
-(\url{https://open-aims.github.io/bayesnec/articles/example6.html})
+\href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+and zero-inflated concentration–response models}}
 describes treatments of a value on a boundary.
 
 The control concentration is recorded as \code{0}, so \code{\link{bnec}}
 refuses \code{crf(log(diuron))}. The source file also contains a column
 that substitutes \code{0.1} for the control so that a log predictor can be
 taken. That column is not included, and the article
-\emph{Comparisons and exceedance probabilities}
-(\url{https://open-aims.github.io/bayesnec/articles/example4.html}) makes
+\href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+and exceedance probabilities}} makes
 the substitution before fitting on a log scale.
 
 The columns are as follows:
@@ -82,9 +81,9 @@ numbers of the nine 29 \eqn{\mu}g/L chambers are absent.}
 \item{intensity}{Derived colour intensity on the unit interval (dbl).
 Exactly one observation is 1.}
 \item{proportion}{\code{1 - intensity} (dbl), the response used in
-the article \emph{Comparisons and exceedance probabilities}
-(\url{https://open-aims.github.io/bayesnec/articles/example4.html}).
-Exactly one observation is 0.}
+the article
+\href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+and exceedance probabilities}}. Exactly one observation is 0.}
 }
 }
 \examples{

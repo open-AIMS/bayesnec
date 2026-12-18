@@ -76,8 +76,9 @@ NULL
 #'
 #' Twenty-three readings of \code{fvfm} are 0. Each is a yield below the
 #' recording step of 0.01 that was rounded down (see \emph{Zeros from rounding}
-#' in the article \emph{Hurdle and zero-inflated concentration–response
-#' models}, \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
+#' in the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example6.html#zeros-from-rounding}{\emph{Hurdle
+#' and zero-inflated concentration–response models}}).
 #'
 #' @name herbicide
 #' @docType data
@@ -112,8 +113,8 @@ NULL
 #'
 #' Exposure both reduced growth in the snails that survived and killed others.
 #' The data are used to demonstrate \code{\link{bnec_hurdle}} in the article
-#' \emph{Hurdle and zero-inflated concentration–response models}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}).
+#' \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+#' and zero-inflated concentration–response models}}.
 #'
 #' A snail that died has \code{alive = 0} and \code{growth = 0}. The source
 #' records did not code deaths in that way. Each death appeared there in one of
@@ -208,8 +209,8 @@ NULL
 #' the methods only, and the data are not from either of them.
 #'
 #' The four tests are the worked case studies of the article
-#' \emph{Modelling growth data and other potentially negative response values}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example7.html}), which
+#' \href{https://open-aims.github.io/bayesnec/articles/example7.html}{\emph{Modelling
+#' growth data and other potentially negative response values}}, which
 #' compares treatments of negative growth rates and of counts below the
 #' counting resolution.
 #'
@@ -304,8 +305,8 @@ NULL
 #' the paper is at \url{https://github.com/open-AIMS/Lum31-tox-assays}.
 #'
 #' The data are used to demonstrate group-level terms in the article
-#' \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}).
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}}.
 #' Replication is at three nested scales: four wells at each concentration on
 #' a plate (\code{conc_group}), 33 plates each with a complete dilution series
 #' (\code{plate}), and two toxicants each read at two exposure times. The data
@@ -350,8 +351,8 @@ NULL
 #' Because of the auto-scale gain, absolute luminescence is not comparable
 #' between plates: median control luminescence differs up to 2.8-fold between
 #' plates read on the same day. The article
-#' \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html})
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}}
 #' compares the published analysis, which divides each plate by the median of
 #' its four control wells, with a group-level term on the control parameter.
 #'
@@ -433,11 +434,10 @@ NULL
 #' Each chamber is at one concentration, so a group-level term on
 #' \code{chamber} describes variation within a concentration and not part of
 #' the concentration–response curve. The article
-#' \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html})
-#' describes such terms, and the article
-#' \emph{Comparisons and exceedance probabilities}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example4.html}) fits
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}} describes such terms, and the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#' and exceedance probabilities}} fits
 #' these data with \code{ogl(chamber)}. Under the default \code{loo_controls}
 #' of \code{\link{bnec}}, the model weights of a set fitted with that term are
 #' calculated by leaving out one chamber at a time. With five concentrations,
@@ -451,16 +451,16 @@ NULL
 #' its complement. The fragment with the largest value therefore has an
 #' \code{intensity} of 1 and a \code{proportion} of 0, a value on the boundary
 #' that a \code{Beta} likelihood cannot represent. The article
-#' \emph{Hurdle and zero-inflated concentration–response models}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example6.html})
+#' \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+#' and zero-inflated concentration–response models}}
 #' describes treatments of a value on a boundary.
 #'
 #' The control concentration is recorded as \code{0}, so \code{\link{bnec}}
 #' refuses \code{crf(log(diuron))}. The source file also contains a column
 #' that substitutes \code{0.1} for the control so that a log predictor can be
 #' taken. That column is not included, and the article
-#' \emph{Comparisons and exceedance probabilities}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example4.html}) makes
+#' \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#' and exceedance probabilities}} makes
 #' the substitution before fitting on a log scale.
 #'
 #' The columns are as follows:
@@ -480,9 +480,9 @@ NULL
 #' \item{intensity}{Derived colour intensity on the unit interval (dbl).
 #'   Exactly one observation is 1.}
 #' \item{proportion}{\code{1 - intensity} (dbl), the response used in
-#'   the article \emph{Comparisons and exceedance probabilities}
-#'   (\url{https://open-aims.github.io/bayesnec/articles/example4.html}).
-#'   Exactly one observation is 0.}
+#'   the article
+#'   \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#'   and exceedance probabilities}}. Exactly one observation is 0.}
 #' }
 #'
 #' @source The experiment of Flores et al. (2021), \doi{10.1016/j.marpolbul.2021.112582}.
@@ -534,8 +534,8 @@ NULL
 #' fluorometer: no reading is between 0 and the smallest positive value,
 #' 0.007, and a fragment measured twice can give one 0 and one positive
 #' reading. A \code{Beta} likelihood cannot represent a 0, so the article
-#' \emph{Comparisons and exceedance probabilities}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example4.html}) treats
+#' \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#' and exceedance probabilities}} treats
 #' these readings as left-censored at the smallest positive value.
 #'
 #' The control concentration is recorded as \code{0}, and the substitute value

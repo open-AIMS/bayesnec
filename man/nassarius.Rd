@@ -23,8 +23,8 @@ Australian Institute of Marine Science.
 \details{
 Exposure both reduced growth in the snails that survived and killed others.
 The data are used to demonstrate \code{\link{bnec_hurdle}} in the article
-\emph{Hurdle and zero-inflated concentration–response models}
-(\url{https://open-aims.github.io/bayesnec/articles/example6.html}).
+\href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+and zero-inflated concentration–response models}}.
 
 A snail that died has \code{alive = 0} and \code{growth = 0}. The source
 records did not code deaths in that way. Each death appeared there in one of

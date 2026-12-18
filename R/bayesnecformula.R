@@ -120,9 +120,9 @@
 #' Where each level of a grouping is observed at a single concentration, such
 #' as the replicate vessels at each concentration, the model weights of a set
 #' leave out each level whole; see the \code{loo_controls} argument of
-#' \code{\link{bnec}}. The article \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html})
-#' describes the kinds of term and when each applies.
+#' \code{\link{bnec}}. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}} describes the kinds of term and when each applies.
 #'
 #' Under the identity link that \code{\link{bnec}} assigns, the deviation of an
 #' \code{ogl()} term and a deviation on \code{top} or \code{bot} are applied
@@ -141,9 +141,9 @@
 #' one that does not is refused with a message naming the bounds to add. The
 #' generated names \code{ogl}, \code{bnecmu}, \code{topgl}, \code{botgl},
 #' \code{bnectop} and \code{bnecbot} are refused as column names of the data.
-#' The article \emph{Priors}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example3.html}) describes
-#' the default priors on the deviations.
+#' The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example3.html}{\emph{Priors}}
+#' describes the default priors on the deviations.
 #'
 #' ## Dispersion sub-models
 #'
@@ -260,8 +260,9 @@
 #' for \code{hurdle_negbinomial} and for a \code{negbinomial} growth component
 #' of \code{\link{bnec_hurdle}}, whose curves depend on the shape parameter.
 #'
-#' The article \emph{Single model usage}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example1.html})
+#' The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
+#' model usage}}
 #' describes when a dispersion sub-model is needed and how to choose a
 #' variance function.
 #'

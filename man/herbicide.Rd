@@ -62,8 +62,9 @@ before applying the chosen treatment.
 
 Twenty-three readings of \code{fvfm} are 0. Each is a yield below the
 recording step of 0.01 that was rounded down (see \emph{Zeros from rounding}
-in the article \emph{Hurdle and zero-inflated concentration–response
-models}, \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
+in the article
+\href{https://open-aims.github.io/bayesnec/articles/example6.html#zeros-from-rounding}{\emph{Hurdle
+and zero-inflated concentration–response models}}).
 }
 \examples{
 head(herbicide)

@@ -119,9 +119,9 @@
 #' fitted. It is not a posterior probability of a difference, because no
 #' joint posterior of the two estimates is defined.
 #'
-#' The article \emph{Comparisons and exceedance probabilities}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example4.html}) gives
-#' worked examples.
+#' The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#' and exceedance probabilities}} gives worked examples.
 #'
 #' @export
 compare_estimates <- function(x, comparison = "n(s)ec", ecx_val = 10,

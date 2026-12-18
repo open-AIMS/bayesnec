@@ -6,9 +6,9 @@
 #'
 #' @details Only the sampler diagnostics of \code{\link{check_sampling}} are
 #' used; an equation that \code{\link{check_fit}} shows to fit the data poorly
-#' is not removed. The article \emph{Divergent transitions and the
-#' screening of model averages}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example11.html})
+#' is not removed. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example11.html}{\emph{Divergent
+#' transitions and the screening of model averages}}
 #' describes the choice of \code{divergence_cutoff}, and the refit of failing
 #' equations before screening.
 #'

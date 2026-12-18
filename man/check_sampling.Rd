@@ -112,9 +112,9 @@ The default \code{divergence_cutoff} of 0.00125 is 10 of the 8,000 draws
 \code{\link{bnec}} retains by default, so at the defaults an equation with
 11 or more divergent transitions fails. Stan's documentation gives no
 acceptable proportion; Fuglstad et al. (2020) used a tolerance of 0.1\% of
-post-warm-up iterations. The article \emph{Divergent transitions and the
-screening of model averages}
-(\url{https://open-aims.github.io/bayesnec/articles/example11.html})
+post-warm-up iterations. The article
+\href{https://open-aims.github.io/bayesnec/articles/example11.html}{\emph{Divergent
+transitions and the screening of model averages}}
 describes a simulation study of how this limit changes the model-averaged
 estimates, and the screening it recommends. Stan records divergent
 transitions only at the iterations it saves, so thinning reduces their

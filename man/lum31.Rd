@@ -31,8 +31,8 @@ the paper is at \url{https://github.com/open-AIMS/Lum31-tox-assays}.
 }
 \details{
 The data are used to demonstrate group-level terms in the article
-\emph{Grouping and factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html}).
+\href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+and factor covariates}}.
 Replication is at three nested scales: four wells at each concentration on
 a plate (\code{conc_group}), 33 plates each with a complete dilution series
 (\code{plate}), and two toxicants each read at two exposure times. The data
@@ -77,8 +77,8 @@ zinc readings at 15 minutes.
 Because of the auto-scale gain, absolute luminescence is not comparable
 between plates: median control luminescence differs up to 2.8-fold between
 plates read on the same day. The article
-\emph{Grouping and factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html})
+\href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+and factor covariates}}
 compares the published analysis, which divides each plate by the median of
 its four control wells, with a group-level term on the control parameter.
 

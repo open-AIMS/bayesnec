@@ -27,8 +27,8 @@ the methods only, and the data are not from either of them.
 }
 \details{
 The four tests are the worked case studies of the article
-\emph{Modelling growth data and other potentially negative response values}
-(\url{https://open-aims.github.io/bayesnec/articles/example7.html}), which
+\href{https://open-aims.github.io/bayesnec/articles/example7.html}{\emph{Modelling
+growth data and other potentially negative response values}}, which
 compares treatments of negative growth rates and of counts below the
 counting resolution.
 

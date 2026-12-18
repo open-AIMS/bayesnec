@@ -79,9 +79,9 @@ plan that is a list, such as \code{plan(list(tweak(multisession, workers =
 2), tweak(multisession, workers = I(4))))}, fits the levels under its first
 strategy and the equations under its second, and
 \code{plan(list(sequential, ...))} fits the levels one at a time. No
-argument of \code{bnec_group()} changes this. The article \emph{Grouping and
-factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html}) gives an
+argument of \code{bnec_group()} changes this. The article
+\href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+and factor covariates}} gives an
 example under \emph{Fitting the levels in parallel}.
 
 Each level is fitted under its own seed, generated in the calling session
