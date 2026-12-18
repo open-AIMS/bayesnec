@@ -49,11 +49,11 @@
 #' and \code{warmup}, and one \code{fold}, and save the returned part.
 #' \code{\link{kfold_combine}} joins the parts.
 #'
-#' The attribute \code{refit_diagnostics} contains each refit's largest Rhat,
-#' number of divergent transitions, share of transitions at the maximum tree
-#' depth, elapsed seconds and any error. A fold whose refit fails, or which gives a held-out
-#' level no finite log predictive density, leaves its levels without a score
-#' and gives a warning.
+#' The criterion's attribute \code{refit_diagnostics} contains each refit's
+#' largest Rhat, number of divergent transitions, share of transitions at the
+#' maximum tree depth, elapsed seconds and any error. A fold whose refit
+#' fails, or which gives a held-out level no finite log predictive density,
+#' leaves its levels without a score and gives a warning.
 #'
 #' \code{loo::loo_compare()} compares the criteria of two fits to the same
 #' data and levels. The pointwise rows are named by level, so that the

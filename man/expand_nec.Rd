@@ -17,17 +17,14 @@ expand_nec(
 \arguments{
 \item{object}{An object of class \code{\link{prebayesnecfit}}.}
 
-\item{formula}{A \code{\link{bayesnecformula}}, a \code{\link[stats]{formula}}
-or a \code{\link[base]{character}} string that can be coerced to one. Its
-\code{crf()} term names the predictor and the equation, equations or group
-of equations to fit. See \code{\link{bayesnecformula}} for the syntax, and
-\code{\link{check_formula}} to check a formula against the data before
-fitting.}
+\item{formula}{The \code{\link{bayesnecformula}} the equation was fitted
+with, stored in the \code{bayesnecformula} element of \code{object}.}
 
 \item{x_range}{\code{NA} (the default), or two finite numbers in increasing
 order giving the range of the prediction grid, on the recorded predictor
-scale. The predictions stored on the fit and its stored no-effect estimate
-are calculated over this range. \code{NA} uses the range from the control
+scale. The predictions stored on the fit and its stored NSEC are calculated
+over this range, and a sampled \code{nec} is reported as censored beyond
+it. \code{NA} uses the range from the control
 concentration, set by the \code{x_control} argument of \code{\link{bnec}},
 to the highest observed value.}
 

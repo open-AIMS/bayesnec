@@ -10,6 +10,8 @@
 #' @inheritParams bnec
 #'
 #' @param object An object of class \code{\link{prebayesnecfit}}.
+#' @param formula The \code{\link{bayesnecformula}} the equation was fitted
+#' with, stored in the \code{bayesnecformula} element of \code{object}.
 #' @param loo_controls A named \code{\link[base]{list}} whose "fitting"
 #' element contains arguments passed to \code{\link[brms]{loo}}. A single
 #' equation is not weighted, so a "weights" element is accepted and ignored.
@@ -493,10 +495,9 @@ check_weight_controls <- function(weights) {
 #'
 #' @param object A named \code{\link[base]{list}} of objects of class
 #' \code{\link{prebayesnecfit}}.
-#' @param formula A \code{\link{bayesnecformula}}, a
-#' \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
-#' defining one, or a \code{\link[base]{list}} of these with one element per
-#' element of \code{object}. See \code{\link{check_formula}}.
+#' @param formula A \code{\link[base]{list}} of the
+#' \code{\link{bayesnecformula}} objects the equations were fitted with, with
+#' the names of \code{object}.
 #'
 #' @details Where only one element of \code{object} is a fitted equation, a
 #' message is printed and that element is returned without model averaging.

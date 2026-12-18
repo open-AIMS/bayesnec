@@ -34,7 +34,8 @@ curve is evaluated, 500 by default, as in \code{\link{ecx}} and
 denominator is the lowest response the curve predicts over the grid.}
 
 \item{x_range}{A pair of predictor values, on the recorded scale, giving
-the range of the grid. \code{NA}, the default, uses the range of the data.}
+the range of the grid. \code{NA}, the default, uses the range from the
+control concentration to the highest concentration in the data.}
 
 \item{type}{A \code{\link[base]{character}} vector, taking values of
 "absolute" (the default), "relative" or "range". "direct" is refused. See

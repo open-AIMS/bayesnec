@@ -53,20 +53,21 @@ lower, upper order. Defaults to 0.5, 0.025 and 0.975.}
 quantiles. Defaults to \code{FALSE}.}
 
 \item{pool}{How observed group levels are combined: \code{"none"}, \code{"mixture"},
-\code{"mean_estimate"} or \code{"mean_curve"}. See \code{\link[=ecx]{ecx()}}.}
+\code{"mean_estimate"} or \code{"mean_curve"}. See \code{\link[=nsec]{nsec()}}.}
 
 \item{x_control}{The control concentration: \code{"own"}, \code{"shared"} or a
-single finite number. See \code{\link[=ecx]{ecx()}}.}
+single finite number. See \code{\link[=nsec]{nsec()}}.}
 
 \item{extrapolate}{\code{FALSE} uses the prediction range. One finite upper
-limit or two finite limits extend it on the recorded scale. The floor
-for \code{type = "range"} is still computed over the original range.}
+limit or two finite limits extend it on the recorded scale, whatever
+\code{x_scale} is given. The floor for \code{type = "range"} is still computed
+over the original range.}
 
 \item{dpar}{On a joint two-block fit, \code{"mu"}, \code{"hu"} or \code{"zi"} selects one
 block; \code{NULL} uses the combined curve. See \code{\link[=ecx]{ecx()}}.}
 
 \item{which}{On a \code{bayesnechurdlefit}, \code{"combined"}, \code{"growth"} or
-\code{"survival"}. See \code{\link[=ecx]{ecx()}}.}
+\code{"survival"}. See \code{\link[=ecx.bayesnechurdlefit]{ecx.bayesnechurdlefit()}}.}
 }
 \value{
 A named vector of quantiles of the percentage effect or, with
@@ -82,9 +83,10 @@ control to the floor selected by \code{type}.
 The draw-level calculation is
 \code{(control - response_at_x) / (control - floor) * 100}. \code{"relative"} is
 refused for the combined curve of a joint two-block fit and for a hurdle
-pair, as in \code{\link[=ecx]{ecx()}}. Values are not truncated: a response below zero can
-give more than 100 percent under \code{"absolute"}, and a response above the
-control, such as the rising limb of \code{nechorme}, gives a negative value.
+pair, as in \code{\link[=ecx]{ecx()}} and \code{\link[=ecx.bayesnechurdlefit]{ecx.bayesnechurdlefit()}}. Values are not
+truncated: a response below zero can give more than 100 percent under
+\code{"absolute"}, and a response above the control, such as the rising limb
+of \code{nechorme}, gives a negative value.
 At the control concentration every draw is exactly zero. A concentration
 outside the prediction range is refused unless \code{x_range} or
 \code{extrapolate} includes it.

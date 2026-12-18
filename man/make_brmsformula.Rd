@@ -16,12 +16,13 @@ syntax described in \code{\link{bayesnecformula}}.}
 
 \item{family}{A \code{\link[stats]{family}} object, or \code{NULL} (the
 default). The family sets the parts of the formula that depend on it: the
-second parameter block of a two-block family, the dispersion parameter a
+second parameter block of a two-block family, fitted with the equation
+that \code{crf(..., survival = )} names, the dispersion parameter a
 \code{disp()} term models, and whether the deviation of an \code{ogl()}
 term, or on \code{top} or \code{bot}, is applied multiplicatively (see
-\code{\link{bayesnecformula}}). With \code{NULL}, a \code{disp()} term is
-refused, deviations are added, and a \code{rate()} term is not checked
-against the family. The family is used
+\code{\link{bayesnecformula}}). With \code{NULL}, a \code{disp()} term and
+\code{crf(..., survival = )} are refused, deviations are added, and a
+\code{rate()} term is not checked against the family. The family is used
 as given: unlike \code{\link{bnec}}, this function does not assign the
 identity link, so pass, for example, \code{Beta(link = "identity")} to see
 the formula that \code{bnec(family = Beta())} fits.}

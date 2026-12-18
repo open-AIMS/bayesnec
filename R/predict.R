@@ -90,7 +90,7 @@ predict.bayesnecfit <- function(object, newdata = NULL, ...) {
 #' @param average \code{TRUE} (the default) returns the model average of the
 #'  selected equations; \code{FALSE} returns a list named by equation;
 #'  \code{"add"} returns a named list with the average first, followed by
-#'  each equation. A selection of one equation is returned once.
+#'  each equation, also where one equation is selected.
 #'
 #' @return For a \code{\link{bayesmanecfit}}, \code{average = TRUE} returns
 #'  the model-averaged predictions in the form above. \code{average = FALSE}

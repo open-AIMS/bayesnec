@@ -24,9 +24,10 @@ followed by that quantile's column name, for example \code{bound_Q97.5}. A
 \code{bound_} entry is \code{">="} or \code{"<="} where the matching number
 is the end of the prediction range and not a quantile, and \code{""} where
 it is a quantile. These are the marks the level's own fit returns in the
-attribute \code{"censored_summary"}. With \code{posterior = TRUE} they
-return a named list of per-level draws. The \code{pool} argument of those
-functions combines the levels (see \code{\link{ecx}}). \code{nec()} returns
+attribute \code{"censored_summary"}. With \code{posterior = TRUE} and the
+default \code{pool = "none"} they return a named list of per-level draws.
+Another \code{pool} combines the levels into one estimate, or one vector of
+draws (see \code{\link{ecx}}). \code{nec()} returns
 \code{NA}, with a message, for a level whose equation has no \code{nec}
 parameter; pooling is then refused, and so is a fit in which no level has
 one.

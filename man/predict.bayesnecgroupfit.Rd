@@ -20,8 +20,10 @@ Without that column, every level is predicted at all rows.}
 every level.}
 }
 \value{
-For one level, a matrix; for every level, a named list of
-matrices.
+For one level, what \code{predict()} returns for its fit: a
+matrix, or a list named by equation where \code{average} is \code{FALSE}
+or \code{"add"} at a level fitted with a model set. For every level, a
+named list of those results.
 }
 \description{
 Calls \code{predict()} on the fit of each level of a

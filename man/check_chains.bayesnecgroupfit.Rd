@@ -4,10 +4,15 @@
 \alias{check_chains.bayesnecgroupfit}
 \title{Chain plots at each level of a grouped fit}
 \usage{
-\method{check_chains}{bayesnecgroupfit}(x, ..., level = NULL)
+\method{check_chains}{bayesnecgroupfit}(x, filename = NA, ..., level = NULL)
 }
 \arguments{
 \item{x}{A \code{\link{bayesnecgroupfit}}.}
+
+\item{filename}{An optional name for the PDF file written for a level
+fitted with a model set. For one level the file is
+\code{<filename>.pdf}; where every level is plotted, each level's file is
+\code{<filename>-<level>.pdf}.}
 
 \item{...}{Passed to the \code{check_chains()} method of each level's fit.}
 

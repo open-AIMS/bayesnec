@@ -1,7 +1,9 @@
-#' Class \code{bnecfit}: the parent class of fitted models
+#' Class \code{bnecfit} shared by all fitted objects
 #'
-#' \code{bnecfit} is a class shared by \code{\link{bayesnecfit}} and
-#' \code{\link{bayesmanecfit}} objects, for methods that accept either.
+#' \code{bnecfit} is a class shared by \code{\link{bayesnecfit}},
+#' \code{\link{bayesmanecfit}}, \code{\link{bayesnecgroupfit}},
+#' \code{\link{bayesnechurdlefit}} and \code{\link{bayesnecjointfit}} objects,
+#' for methods that accept any of them.
 #'
 #' @name bnecfit-class
 #' @aliases bnecfit

@@ -1,9 +1,15 @@
 #' Extract the predicted NEC value
 #'
-#' Returns the no-effect estimate of a fitted model: the no-effect
-#' concentration (NEC) where the fitted equation samples one as its
-#' \code{nec} parameter, and otherwise the no-significant-effect concentration
-#' (NSEC) estimated from the fitted curve.
+#' Returns the no-effect estimate of a fitted model. For a monotone threshold
+#' equation (\code{nec3param}, \code{nec4param}, \code{neclin} or
+#' \code{necsigm}) this is the no-effect concentration (NEC), the posterior of
+#' its \code{nec} parameter. For a hormesis threshold equation
+#' (\code{nechorme}, \code{nechorme4}, \code{neclinhorme}, \code{nechormepwr},
+#' \code{nechorme4pwr} or \code{nechormepwr01}) it is the
+#' no-significant-effect concentration (NSEC) estimated from the fitted curve.
+#' A model set returns the mixture of its equations' estimates in proportion
+#' to their model weights, with the NSEC for a smooth equation, and a single
+#' fit of a smooth equation is refused.
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
@@ -39,7 +45,9 @@
 #' \code{resolution} where a finite \code{extrapolate} limit requires a curve
 #' to be evaluated again. Otherwise \code{nec} returns the estimate stored
 #' when the model was fitted, and a message names the arguments it did not
-#' use. Any other argument is refused.
+#' use. Where the levels of an observed group term are estimated from the
+#' sampled \code{nec} parameter, they are not used and no message names them.
+#' Any other argument is refused.
 #' @param no_effect For a \code{\link{bayesnecjointfit}} only, a
 #' \code{\link[base]{logical}} value. \code{FALSE}, the default, returns
 #' \code{NA} for a level fitted with a smooth equation, which has no
@@ -51,21 +59,17 @@
 #'
 #' @seealso \code{\link{bnec}}, \code{\link{nsec}}, \code{\link{summary}}
 #'
-#' @details The monotone threshold equations are \code{nec3param},
-#' \code{nec4param}, \code{neclin} and \code{necsigm}. In each, the
-#' \code{nec} parameter is the highest concentration at which the fitted
-#' response is still at its control level (Fox 2010), and \code{nec} returns
-#' its posterior as the NEC.
+#' @details In a monotone threshold equation, the \code{nec} parameter is the
+#' highest concentration at which the fitted response is still at its control
+#' level (Fox 2010).
 #'
-#' The hormesis threshold equations are \code{nechorme}, \code{nechorme4},
-#' \code{neclinhorme}, \code{nechormepwr}, \code{nechorme4pwr} and
-#' \code{nechormepwr01}. In each, the \code{nec} parameter is the
+#' In a hormesis threshold equation, the \code{nec} parameter is the
 #' concentration at which the decline term starts. The fitted response there
 #' can be above the control, and the curve can continue to rise beyond it, so
-#' the parameter is not a no-effect concentration. \code{nec} returns the NSEC
-#' of these equations instead (see \code{\link{nsec}}), which extends the NSEC
-#' of Fisher and Fox (2023) to a hormetic curve. The \code{nec} parameter is
-#' available from \code{\link{curve_params}}.
+#' the parameter is not a no-effect concentration. The NSEC that \code{nec}
+#' returns instead (see \code{\link{nsec}}) extends the NSEC of Fisher and Fox
+#' (2023) to a hormetic curve. The \code{nec} parameter is available from
+#' \code{\link{curve_params}}.
 #'
 #' The type of estimate therefore depends on the class of the fit and on its
 #' equations, following Fisher et al. (2023):
@@ -82,11 +86,11 @@
 #'   \item For a \code{\link{bayesnecfit}} with a smooth (ECx-type) equation,
 #'     which has no \code{nec} parameter, an error. Use \code{\link{nsec}} for
 #'     its no-effect estimate.
-#'   \item For a \code{\link{bayesmanecfit}} whose model set contains both
-#'     kinds, a mixture of the NEC draws of the monotone threshold equations
-#'     and the NSEC draws of the other equations, in proportion to the model
-#'     weights, with a message saying so. The result is labelled N(S)EC, and
-#'     is not an NEC.
+#'   \item For a \code{\link{bayesmanecfit}}, a mixture of the NEC draws of
+#'     its monotone threshold equations and the NSEC draws of its other
+#'     equations, in proportion to the model weights, with a message where the
+#'     set includes any of those other equations. A set that mixes the two is
+#'     labelled N(S)EC, and is not an NEC.
 #'   \item For a \code{\link{bayesnecjointfit}}, a
 #'     \code{\link[base]{data.frame}} with one row per level of the grouping
 #'     factor, the equation fitted at that level in a \code{model} column and
@@ -135,9 +139,11 @@
 #'
 #' @return A named vector of the quantiles given by \code{prob_vals}, or with
 #' \code{posterior = TRUE} the estimate of every posterior draw. A draw beyond
-#' the prediction range is censored: it keeps its rank in the summary and has
-#' no value, and attribute \code{"censored_summary"} marks the entries of the
-#' summary that are bounds and gives the number of draws beyond each end. With
+#' the prediction range is censored: it keeps its rank in the summary and is
+#' given no value, although a sampled NEC draw has one (see
+#' \emph{Extrapolation}). Attribute \code{"censored_summary"} marks the
+#' entries of the summary that are bounds and gives the number of draws beyond
+#' each end. With
 #' \code{posterior = TRUE} a censored draw is \code{Inf} above the range and
 #' \code{-Inf} below it, and attribute \code{"censored"} records the bounds.
 #' The \emph{Censored draws} section of \code{\link{nsec}} describes the
@@ -172,11 +178,11 @@
 #' parameter, whatever the share.
 #'
 #' @section Extrapolation:
-#' \code{extrapolate} is on the recorded predictor scale: the scale of the
-#' data, of \code{x_range} in \code{\link{bnec}} and \code{\link{nsec}}, and
-#' of the estimate returned without \code{xform}. Under
+#' \code{extrapolate} is on the recorded predictor scale, the scale of the
+#' data and of \code{x_range} in \code{\link{bnec}} and \code{\link{nsec}},
+#' whatever \code{xform} or \code{x_scale} is given. Under
 #' \code{crf(log(concentration))} the limit is therefore a concentration and
-#' not a log concentration, whatever \code{xform} is given.
+#' not a log concentration.
 #'
 #' \code{TRUE} is accepted only where every component of the estimate is a
 #' sampled NEC. An NSEC is calculated from a fitted curve, and a curve cannot

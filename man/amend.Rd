@@ -37,12 +37,13 @@ exclude it for these data and this family, and the exclusion is recorded in
 
 \item{loo_controls}{A named \code{\link[base]{list}} as for
 \code{\link{bnec}}. An element not named is taken from \code{object}: its
-"fitting" arguments, and its "weights" arguments where the weighting method
-is unchanged. A "weights" list that names no method keeps the method of
-\code{object}. The \code{report_k} element controls the diagnostic messages
-printed as the amended set is assembled, and does not change the scores or
-weights. \code{leave_out = "kfold"} is refused where an equation is added,
-because the added equation has no K-fold score; use
+"fitting", "leave_out" and "refit" arguments, and its "weights" arguments
+where the weighting method is unchanged. A "weights" list that names no
+method keeps the method of \code{object}. The \code{report_k} element
+controls the diagnostic messages printed as the amended set is assembled,
+and does not change the scores or weights. An equation cannot be added
+while \code{leave_out} is \code{"kfold"}, whether supplied or taken from
+\code{object}, because the added equation has no K-fold score; use
 \code{leave_out = "group"}, then \code{\link{kfold_groups}} and
 \code{\link{kfold_weights}}.}
 
@@ -135,14 +136,15 @@ defaults are then used for \code{prior_type}, \code{asymptote_observed},
 and \code{loo_controls}, and the survival-block equation is taken from the
 stored formula or the fitted survival block.
 
-For a hormesis equation such as \code{nechorme4}, the no-effect estimate is
-the NSEC. A fit saved by an earlier version of \pkg{bayesnec} stores the
-\code{nec} parameter instead, and \code{\link{nec}},
+For a hormesis threshold equation such as \code{nechorme4}, the no-effect
+estimate is the NSEC. A fit saved by an earlier version of \pkg{bayesnec}
+stores the \code{nec} parameter instead, and \code{\link{nec}},
 \code{\link{summary}} and the plots warn about it. \code{amend(object)},
 with no other argument, recomputes the estimate from the stored fits without
 refitting any equation. The same call rebuilds the stored predictions and
-no-effect summary of a fit with a group-level term saved by an earlier
-version, which \code{\link{summary}} also warns about.
+no-effect summary of a fit saved by an earlier version whose group-level
+term spans the predictor; \code{\link{summary}} and the plots warn about
+such a fit.
 
 A \code{\link{bayesnecgroupfit}} is amended level by level, with the same
 arguments applied to the fit of each level. Each message, warning and error

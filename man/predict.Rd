@@ -52,7 +52,7 @@ equations keep the order of the fitted set.}
 \item{average}{\code{TRUE} (the default) returns the model average of the
 selected equations; \code{FALSE} returns a list named by equation;
 \code{"add"} returns a named list with the average first, followed by
-each equation. A selection of one equation is returned once.}
+each equation, also where one equation is selected.}
 }
 \value{
 A matrix with one row per prediction point and the columns

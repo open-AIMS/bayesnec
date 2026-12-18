@@ -4,7 +4,8 @@
 \name{prebayesnecfit-class}
 \alias{prebayesnecfit-class}
 \alias{prebayesnecfit}
-\title{Class \code{prebayesnecfit}: one fitted equation before its estimates are calculated}
+\title{Class \code{prebayesnecfit} for a fitted equation before its estimates are
+calculated}
 \description{
 A \code{prebayesnecfit} contains the \code{\link[brms]{brmsfit}} of one
 equation, the equation's name, the initial values used and the validated

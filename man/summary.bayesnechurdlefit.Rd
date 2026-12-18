@@ -12,8 +12,8 @@
 \item{...}{Passed to \code{\link{nec}} and, with \code{ecx = TRUE}, to
 \code{\link{ecx}} for each curve, so that an argument such as \code{xform}
 applies to every estimate in the table. \code{x_range} is passed to
-\code{\link{ecx}} only, and must be given by its full name, because an
-abbreviation can be ignored without a message.}
+\code{\link{ecx}} only, and must be given by its full name; an
+abbreviation is refused.}
 
 \item{ecx}{Should ECx estimates be included? Defaults to \code{FALSE}.}
 

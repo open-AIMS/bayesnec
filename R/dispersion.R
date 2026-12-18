@@ -23,8 +23,9 @@
 #' posterior probability that the ratio exceeds 1, and \code{1 - P(>1)} is the
 #' posterior probability of under-dispersion.
 #'
-#' The Pearson residual divides by the fitted standard deviation, which is
-#' exactly zero where the fitted mean of a steeply declining curve underflows.
+#' The denominator of each Pearson residual is the fitted standard deviation,
+#' which is exactly zero where the fitted mean of a steeply declining curve
+#' underflows.
 #' In a draw where such an observation's response equals the fitted value, the
 #' observation contributes \code{0/0} to both sums and is excluded from both;
 #' a message gives the number of observations and draws affected. In a draw

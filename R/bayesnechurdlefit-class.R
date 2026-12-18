@@ -224,8 +224,8 @@ hurdle_check_which <- function(which) {
 #'
 #' A component whose model set includes a smooth equation, such as
 #' \code{ecx4param}, or a hormesis threshold equation, such as
-#' \code{nechorme4}, contributes NSEC draws, as \code{\link{nec}} does for
-#' any fit. A component fitted to a single smooth equation contributes the
+#' \code{nechorme4}, contributes NSEC draws, as \code{\link{nec}} does for a
+#' model set. A component fitted to a single smooth equation contributes the
 #' NSEC draws stored when it was fitted, although \code{nec()} refuses that
 #' equation fitted on its own with \code{\link{bnec}}. The estimate is then
 #' labelled NSEC or N(S)EC, and \code{\link{summary.bayesnechurdlefit}}
@@ -238,9 +238,10 @@ hurdle_check_which <- function(which) {
 #' is then returned on the scale \code{x_scale} and \code{xform} select.
 #' Under a decreasing transformation in \code{crf()}, such as
 #' \code{crf(I(-x))}, the smaller fitted-scale value is therefore the larger
-#' of the two recorded values. A combined draw is censored above the
-#' prediction range only where both component draws are, and below it where
-#' either is. \code{extrapolate} is passed to each component and applies to
+#' of the two recorded values. A combined draw is censored below the
+#' prediction range where either component draw is, and above it where both
+#' are or where the two ranges differ and the minimum cannot be identified.
+#' \code{extrapolate} is passed to each component and applies to
 #' that component's own prediction range; a refusal names the component that
 #' raised it.
 #'
@@ -401,8 +402,9 @@ hurdle_component_ne <- function(part, extrapolate, ...) {
 #' @details The combined curve is the product of the growth and survival
 #' curves. Where both decline monotonically, its ECx under
 #' \code{type = "absolute"} is at or below the ECx of either component.
-#' \code{type = "relative"} is refused for every curve, because the asymptote
-#' of a hurdle curve is not a single fitted parameter.
+#' \code{type = "relative"} is refused for every curve, because the combined
+#' curve has no single fitted asymptote; call \code{ecx()} on one component,
+#' such as \code{fit$growth}, for its relative ECx.
 #'
 #' Without \code{x_range}, every ECx, the growth ECx included, is calculated
 #' over the whole concentration series, as are the other estimates and the

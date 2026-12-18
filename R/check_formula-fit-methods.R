@@ -1,9 +1,7 @@
 #' Check the formulas stored in a fitted object
 #'
 #' Runs \code{\link{check_formula}} on each formula stored in a fitted object,
-#' against the data it was fitted to or against supplied data. The result has
-#' the structure that \code{\link[=formula.bayesnecfit]{formula}} returns for the
-#' class.
+#' against the data it was fitted to or against supplied data.
 #'
 #' @param formula A fitted \code{bayesnecfit}, \code{bayesmanecfit},
 #' \code{bayesnecgroupfit}, \code{bayesnechurdlefit} or

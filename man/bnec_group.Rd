@@ -44,11 +44,12 @@ per-level weights.
 }
 \details{
 Each level is fitted by \code{\link{bnec}} as a separate model, so
-the levels share no parameters. Each level has its own dispersion parameter
-(\code{sigma}, \code{shape} or \code{phi}), and its model weights are
-computed from its own observations. \code{\link{bnec_joint}} fits the
-equation with the highest weight at each level as one model, in which the
-dispersion parameter can be shared across levels.
+the levels share no parameters. Where the family has a dispersion parameter
+(\code{sigma}, \code{shape} or \code{phi}), each level has its own, and
+each level's model weights are computed from its own observations.
+\code{\link{bnec_joint}} fits the equation with the highest weight at each
+level as one model, in which the dispersion parameter can be shared across
+levels.
 
 The family is chosen once, from the whole response, because a family chosen
 at each level could differ between levels, and the levels' expected log

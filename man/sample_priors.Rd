@@ -2,7 +2,7 @@
 % Please edit documentation in R/sample_priors.R
 \name{sample_priors}
 \alias{sample_priors}
-\title{Draws from the priors of a fit}
+\title{Draws from a set of priors}
 \usage{
 sample_priors(priors, n_samples = 10000, plot = "ggplot", seed = 10)
 }

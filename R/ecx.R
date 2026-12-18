@@ -36,17 +36,20 @@
 #' \code{crf()}. The scales differ only where \code{crf()} transforms the
 #' predictor inline.
 #' @param x_range A pair of predictor values, on the recorded scale, giving
-#' the range of the grid. \code{NA}, the default, uses the range of the data.
+#' the range of the grid. \code{NA}, the default, uses the range from the
+#' control concentration to the highest concentration in the data.
 #' @param extrapolate \code{FALSE}, the default, uses the prediction range.
 #' A finite upper limit, or a pair of finite lower and upper limits, adds
 #' points to the grid at its own spacing and censors at the limit any draw
-#' whose curve has not fallen to the reference. Limits are on the recorded predictor
-#' scale. \code{TRUE}, and limits that narrow the current range, are refused.
+#' whose curve has not fallen to the reference. Limits are on the recorded
+#' predictor scale, whatever \code{xform} or \code{x_scale} is given.
+#' \code{TRUE}, and limits that narrow the current range, are refused.
 #' The search begins at the control, so a lower limit extends it only where
 #' the prediction range begins above the control. For \code{type = "range"}
 #' the lowest response is taken over the prediction range before it is
-#' extended, so a limit beyond the data does not change the estimate. See the
-#' \emph{Extrapolation} section of \code{\link{nsec}}.
+#' extended, so a limit beyond the data does not change the estimate where
+#' \code{ecx_val} is 100 or less. See the \emph{Extrapolation} section of
+#' \code{\link{nsec}}.
 #' @param pool How the estimates of observed group levels are combined, as
 #' for \code{\link{nsec}}: `"none"`, `"mixture"`, `"mean_estimate"` or
 #' `"mean_curve"`. A joint fit defaults to `"none"`, and other fits with a
@@ -69,13 +72,15 @@
 #' equation has none. \code{dpar = NULL} is refused under
 #' \code{type = "relative"}, because the asymptote of the combined curve is
 #' the product of the two blocks' asymptotes and not a fitted parameter. A
-#' \code{\link{bayesnechurdlefit}} takes \code{which} instead.
+#' \code{\link{bayesnechurdlefit}} takes \code{which} instead; see
+#' \code{\link{ecx.bayesnechurdlefit}}.
 #' @param ... Additional arguments passed to methods. A method refuses any
 #' argument it does not use.
 #'
 #' @details The control is the predicted mean response at the control
-#' concentration, for each posterior draw: the \code{x_control} given to
-#' \code{\link{bnec}}, or otherwise the lowest concentration in the data. The
+#' concentration chosen by \code{x_control}, for each posterior draw: by
+#' default the \code{x_control} given to \code{\link{bnec}}, or otherwise the
+#' lowest concentration in the data. The
 #' reference is the response the curve must fall to: the control minus
 #' \code{ecx_val} per cent of the span chosen by \code{type}. Under
 #' \code{type = "direct"}, \code{ecx_val} is itself the reference. The spans
@@ -111,18 +116,22 @@
 #' the curve crosses it once, on its declining limb.
 #'
 #' A draw whose curve has not fallen to the reference by the end of the grid
-#' is censored above it, and a draw whose curve has already passed the
-#' reference where the grid begins is censored below it. A warning gives the
-#' number of draws censored at each end, and the \emph{Censored draws}
+#' is censored above it, and a draw whose curve has already passed a
+#' reference below its control where the grid begins is censored below it. A
+#' draw whose reference is at or above its control is censored above wherever
+#' its curve at the first grid value is at or below the reference, even if
+#' the curve falls to the reference later. This occurs under
+#' \code{type = "direct"} with a value at or above the control, which a
+#' hormetic curve can reach on its declining limb, and under
+#' \code{"absolute"} where the control is negative. Such a draw cannot be
+#' distinguished from one whose crossing is beyond the grid. A warning gives
+#' the number of draws censored at each end, and the \emph{Censored draws}
 #' section of \code{\link{nsec}} describes how they are returned and
-#' summarised. A curve may have no crossing at any concentration: under
-#' \code{type = "direct"} with a response value the curve never takes, or
-#' under \code{"absolute"} where the control is negative, so that the
-#' reference is above it. Such a draw is also censored above the grid, and
-#' cannot be distinguished from one whose crossing is beyond the grid. Where
-#' no draw is censored but, to three significant figures, the median equals
-#' the upper credible limit or the upper limit equals the end of the grid, a
-#' message suggests widening \code{x_range}.
+#' summarised. Where no draw is censored
+#' but, to three significant figures, the median equals the upper credible
+#' limit or a credible limit equals the upper end of the grid, a message
+#' suggests widening \code{x_range}; for a model set it refers to the estimate
+#' of each equation.
 #'
 #' The handling of an inline predictor transformation, of a group term whose
 #' levels span more than one concentration, and of the levels of a
@@ -140,8 +149,9 @@
 #' \emph{Censored draws} section of \code{\link{nsec}}. Attributes
 #' \code{ecx_val}, \code{resolution} and \code{toxicity_estimate}
 #' (\code{"ecx"}) are also set. Where group levels are returned separately,
-#' the summary is a data frame with one row per level, and the draws are a
-#' list named by level.
+#' the summary is a data frame with one row per level, in which a
+#' \code{bound_} column for each quantile contains the marks of
+#' \code{"censored_summary"}, and the draws are a list named by level.
 #'
 #' @examples
 #' \donttest{
@@ -314,6 +324,10 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
   attr(ecx_out, "ecx_val") <- ecx_val
   attr(ecx_estimate, "toxicity_estimate") <- "ecx"
   attr(ecx_out, "toxicity_estimate") <-  "ecx"
+  # Compare with the top of the grid on the scale of the estimate. A
+  # decreasing map sends that end to the lower credible limit.
+  grid_top <- censored_end(cens, "above")
+  limit_at_top <- ecx_estimate[if (isTRUE(attr(cens, "swapped"))) 2 else 3]
   # Skip both advisory messages when every draw is NA: signif(NA) == signif(NA)
   # is NA, and if() on it is an error. The warning above has reported it.
   if (all(is.na(ecx_estimate))) {
@@ -330,12 +344,12 @@ ecx.bayesnecfit <- function(object, ecx_val = 10, resolution = 500,
             " as a censored value. You could try increasing x_range, although",
             " extrapolation beyond the data range should be done with",
             " caution.")
-  } else if (signif(ecx_estimate[3], 3) == signif(max(x_vec), 3)) {
-    message("The estimated upper credible interval is identical or nearly",
-            " identical to the upper bound of your x_range value for the ",
-            object$model, " model. This suggests the estimated uncertainty",
-            " may be constrained. You could try increasing x_range to ensure",
-            " this is not the case.")
+  } else if (signif(limit_at_top, 3) == signif(grid_top, 3)) {
+    message("A limit of the estimated credible interval is identical or",
+            " nearly identical to the upper bound of your x_range value for",
+            " the ", object$model, " model. This suggests the estimated",
+            " uncertainty may be constrained. You could try increasing",
+            " x_range to ensure this is not the case.")
   }
   if (!posterior) {
     ecx_estimate

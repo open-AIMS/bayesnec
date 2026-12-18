@@ -6,10 +6,15 @@
 #'
 #' @inheritParams compare_posterior
 #' @param comparison The estimate to compare: \code{"n(s)ec"} (the default),
-#' the no-effect estimate stored on each fit, which is the NEC for an equation
-#' with a \code{nec} parameter and the NSEC otherwise; \code{"nec"}, which
-#' refuses a fit whose single equation has no \code{nec} parameter;
+#' the no-effect estimate stored on each fit, which is the NEC of a monotone
+#' threshold equation, the NSEC of any other equation, and their model average
+#' for a model set (see \code{\link{nec}}); \code{"nec"}, the same estimate,
+#' refused for a single equation with no \code{nec} parameter;
 #' \code{"nsec"}; or \code{"ecx"}.
+#' @param x_range A \code{\link[base]{numeric}} vector of length 2 giving the
+#' range of predictor values over which ECx and NSEC estimates are calculated.
+#' Where it is \code{NA}, the default, one range covering every fit is used.
+#' It is not used for \code{"nec"} or \code{"n(s)ec"}.
 #' @param sig_val The control posterior quantile used for NSEC comparisons.
 #' Unless supplied, an agreed recorded value is used. If the fits record
 #' different values, 0.01 is used and a message is given.

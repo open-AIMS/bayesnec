@@ -65,8 +65,9 @@ computed from the per-level weights.
 
 \code{best_combination} is the equation with the highest weight at each
 level, chosen at each level separately, so it can name different equations
-at different levels. It shows whether the shape of the response differs
-between levels. \code{diagonal} contains the crossed weights of the
+at different levels. Different equations suggest that the shape of the
+response differs between levels, and \code{per_level} gives the weights
+behind each choice. \code{diagonal} contains the crossed weights of the
 combinations that fit the same equation at every level, rescaled to sum to
 one. Its highest-weighted equation is the single equation that best
 describes all levels. Only equations fitted at every level

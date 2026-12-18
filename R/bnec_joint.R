@@ -15,10 +15,9 @@
 #'
 #' @return A \code{\link[base]{list}} with elements \code{growth} and
 #' \code{survival} (the equation names) and \code{weight} (the crossed weight
-#' of the pair). Where both components are model sets weighted by a method
-#' other than pseudo-BMA, the pair is each component's highest-weighted
-#' equation and \code{weight} is \code{NA}, because
-#' \code{\link{crossed_weights}} refuses such a fit.
+#' of the pair). Where \code{\link{crossed_weights}} refuses the fit, the pair
+#' is each component's highest-weighted equation and \code{weight} is
+#' \code{NA}.
 #'
 #' @seealso \code{\link{crossed_weights}}, \code{\link{bnec_joint}},
 #' \code{\link{bnec_hurdle}}
@@ -53,8 +52,7 @@ best_crossed <- function(object) {
 
 #' Refit a factorised model as a single joint fit
 #'
-#' Refits the equations a factorised fit favoured as one model, in which
-#' structure shared across its parts can be fitted. For a
+#' Refits the equations a factorised fit favoured as one model. For a
 #' \code{\link{bayesnechurdlefit}}, the highest-weighted growth equation and
 #' the highest-weighted survival equation are refitted together with the
 #' corresponding two-block family (\code{hurdle_gamma},
@@ -81,8 +79,9 @@ best_crossed <- function(object) {
 #' those fitted in \code{object}.
 #' @param disp_by_level A \code{\link[base]{logical}}. Should the family's
 #' dispersion parameter also take a separate value per level? Defaults to
-#' \code{TRUE}, which is refused where \code{formula} has a \code{disp()}
-#' term. Grouped fits only; refused for a hurdle fit.
+#' \code{TRUE}, which is refused where the formula to be fitted, whether
+#' supplied or stored in \code{object}, has a \code{disp()} term. Grouped fits
+#' only; refused for a hurdle fit.
 #' @param prior_type,asymptote_observed,predictor_scale The arguments of
 #' \code{\link{bnec}} that build the default priors. Each defaults to the value
 #' \code{object} was fitted with, or to the \code{\link{bnec}} default where
@@ -95,10 +94,11 @@ best_crossed <- function(object) {
 #'
 #' @details With the same equations and priors, the factorised and joint fits
 #' give equivalent inference where the components or levels share no
-#' parameter, and their estimates differ by Monte Carlo error. A joint refit
-#' is needed to fit a term shared across the hurdle components or across the
-#' levels, such as a group-level effect. Such a term makes their posteriors
-#' dependent, so it cannot be fitted in separate models. Model sets are
+#' parameter, and their estimates differ by Monte Carlo error. A joint refit of
+#' a grouped fit can share a term across the levels, through a group-level
+#' term or \code{disp_by_level = FALSE}, which makes their posteriors
+#' dependent. In a hurdle refit a group-level term applies to the response
+#' block only, so the two blocks share no parameter. Model sets are
 #' compared and averaged in the factorised fit, because \code{bnec_joint()}
 #' fits one equation per component or level.
 #'
@@ -140,9 +140,10 @@ best_crossed <- function(object) {
 #' level or component, the elements mapped and kept, and any values excluded
 #' by a bound.
 #'
-#' A \code{disp()} term in the formula stored in \code{object} is kept. In a
-#' hurdle refit it fits the same variance function to the dispersion
-#' parameter of the positive block as the growth component fitted. A supplied \code{formula}
+#' A \code{disp()} term in the formula stored in \code{object} is kept, for a
+#' grouped fit only with \code{disp_by_level = FALSE}. In a hurdle refit the
+#' joint model fits the same variance function to the dispersion parameter of
+#' the positive block as the growth component did. A supplied \code{formula}
 #' replaces the stored one, so a \code{disp()} term is fitted only where that
 #' formula includes one.
 #'
@@ -162,9 +163,8 @@ best_crossed <- function(object) {
 #' that where every level fits the same equation each curve parameter is
 #' bounded by the union of the levels' bounds, because \pkg{brms} cannot
 #' bound one coefficient at a time. Where the levels share a parameter,
-#' through a group-level term or through \code{disp_by_level = FALSE}, their
-#' posteriors are dependent, and \code{\link{compare_posterior}} contrasts
-#' two levels between draws from the same posterior iteration.
+#' \code{\link{compare_posterior}} contrasts two levels between draws from the
+#' same posterior iteration.
 #' \code{disp_by_level = FALSE} fits one dispersion parameter for all levels,
 #' which suits a measurement error that is a property of the assay and not of
 #' the level.

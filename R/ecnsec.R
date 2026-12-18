@@ -14,7 +14,8 @@
 #' "absolute" (the default), "relative" or "range". "direct" is refused. See
 #' Details.
 #' @param x_range A pair of predictor values, on the recorded scale, giving
-#' the range of the grid. \code{NA}, the default, uses the range of the data.
+#' the range of the grid. \code{NA}, the default, uses the range from the
+#' control concentration to the highest concentration in the data.
 #' @param sig_val The probability of the quantile of the control posterior
 #' used as the NSEC reference. Unless supplied, it is the value recorded in the
 #' fitted object, or 0.01 where the object records none, as in
@@ -207,6 +208,8 @@ ecnsec.bnecfit <- function(object, ..., resolution = 500, x_range = NA,
   lims <- curve_extrapolate_limits(extrapolate, object, x_range, x_control,
                                    "ECNSEC")
   control_reading <- resolve_x_control(object, x_control, x_range)
+  report_curve_read_lower_limit(extrapolate, lims, control_reading$value,
+                                curve_start_label(object, x_control))
   newdata_list <- extended_newdata_eval(
     object, resolution = resolution, x_range = control_reading$x_range,
     lims = lims

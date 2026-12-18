@@ -36,12 +36,13 @@ exclude it for these data and this family, and the exclusion is recorded in
 
 \item{loo_controls}{A named \code{\link[base]{list}} as for
 \code{\link{bnec}}. An element not named is taken from \code{object}: its
-"fitting" arguments, and its "weights" arguments where the weighting method
-is unchanged. A "weights" list that names no method keeps the method of
-\code{object}. The \code{report_k} element controls the diagnostic messages
-printed as the amended set is assembled, and does not change the scores or
-weights. \code{leave_out = "kfold"} is refused where an equation is added,
-because the added equation has no K-fold score; use
+"fitting", "leave_out" and "refit" arguments, and its "weights" arguments
+where the weighting method is unchanged. A "weights" list that names no
+method keeps the method of \code{object}. The \code{report_k} element
+controls the diagnostic messages printed as the amended set is assembled,
+and does not change the scores or weights. An equation cannot be added
+while \code{leave_out} is \code{"kfold"}, whether supplied or taken from
+\code{object}, because the added equation has no K-fold score; use
 \code{leave_out = "group"}, then \code{\link{kfold_groups}} and
 \code{\link{kfold_weights}}.}
 

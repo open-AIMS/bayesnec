@@ -28,7 +28,8 @@
 #' \code{crf()}. The scales differ only where \code{crf()} transforms the
 #' predictor inline.
 #' @param x_range A pair of predictor values, on the recorded scale, giving
-#' the range of the grid. \code{NA}, the default, uses the range of the data.
+#' the range of the grid. \code{NA}, the default, uses the range from the
+#' control concentration to the highest concentration in the data.
 #' @param pool How the estimates of observed group levels are combined.
 #' `"none"` returns an estimate for each level. `"mixture"` gives each
 #' posterior draw to one level, in proportion to the levels' numbers of
@@ -77,8 +78,9 @@
 #' summary given by \code{prob_vals}.
 #'
 #' @details The control is the predicted mean response at the control
-#' concentration: the \code{x_control} given to \code{\link{bnec}}, or
-#' otherwise the lowest concentration in the data. The reference is the
+#' concentration chosen by \code{x_control}: by default the \code{x_control}
+#' given to \code{\link{bnec}}, or otherwise the lowest concentration in the
+#' data. The reference is the
 #' \code{sig_val} quantile of the posterior of the control. The NSEC of a
 #' posterior draw is the first concentration at or above the control at which
 #' its curve falls below the reference, interpolated between grid values. The
@@ -98,8 +100,11 @@
 #' concentration is 0 and the predictor is not transformed. The search starts
 #' at the control, so an \code{x_range}
 #' extending below the data does not give an estimate below the control.
-#' Where \code{x_range} begins above the control, a draw already at or below
-#' the reference at the first grid value is censored below the grid.
+#' Where \code{x_range} begins above the control, a draw whose control is
+#' above the reference but whose curve is at or below it at the first grid
+#' value is censored below the grid. A draw whose control is at or below the
+#' reference and that has no later crossing takes the control concentration,
+#' below \code{x_range}, and is not censored.
 #'
 #' A draw whose curve does not fall below the reference within the grid is
 #' censored above it. A warning gives the number of draws censored at each
@@ -157,7 +162,8 @@
 #' draw, and attributes \code{sig_val}, \code{resolution} and
 #' \code{toxicity_estimate} (\code{"nsec"}) are also set. Where group levels
 #' are returned separately, the summary is a data frame with one row per
-#' level, and the draws are a list named by level.
+#' level, in which a \code{bound_} column for each quantile contains the marks
+#' of \code{"censored_summary"}, and the draws are a list named by level.
 #'
 #' @section Censored draws:
 #' A draw whose curve does not cross the reference within the grid has no
@@ -181,8 +187,8 @@
 #'
 #' @section Extrapolation:
 #' \code{extrapolate} is on the recorded predictor scale, the scale of
-#' \code{x_range}, of the data and of the estimate returned without
-#' \code{xform}, not the scale \code{crf()} fits on.
+#' \code{x_range} and of the data, whatever \code{xform} or \code{x_scale} is
+#' given. It is not the scale \code{crf()} fits on.
 #'
 #' \code{TRUE} would remove the bound at both ends, and is refused here for
 #' every fit: an NSEC is found by evaluating a curve on a grid, and a grid

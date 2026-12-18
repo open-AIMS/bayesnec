@@ -1308,7 +1308,7 @@ compose_level_defaults <- function(brm_args, level_spec, family, predictor,
     message("The initial-value search gave up for ",
             paste0(level_spec$levels[gave_up], collapse = ", "),
             ", so Stan's own initialisation is used for every level. On a",
-            " bounded response the fit may fail to initialise; see ?bnec for",
+            " bounded response the fit may fail to initialise; see ?brms::brm for",
             " supplying `init` directly.")
     brm_args$init <- "random"
     return(brm_args)

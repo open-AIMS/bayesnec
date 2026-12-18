@@ -37,7 +37,8 @@ slightly and takes longer to compute. With an inline predictor
 transformation the grid is evenly spaced on the fitted scale.}
 
 \item{x_range}{A pair of predictor values, on the recorded scale, giving
-the range of the grid. \code{NA}, the default, uses the range of the data.}
+the range of the grid. \code{NA}, the default, uses the range from the
+control concentration to the highest concentration in the data.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves the estimate on
 \code{x_scale}. Any other function is applied to the estimate on the

@@ -59,8 +59,9 @@ messages and changes no score or weight.
 \code{\link{amend}}, \code{update} and \code{\link{pull_out}} keep the
 \code{fitting} arguments and the weighting method a set was built with,
 unless the call names others. \code{\link{pull_out}} keeps the set's scores
-and weights, and ignores \code{weights}, \code{leave_out} and \code{refit}
-with a message. \code{\link[base]{c}} and \code{+} take no
+and weighting method, calculates the weights again for the equations it
+keeps, and ignores \code{weights}, \code{leave_out} and \code{refit} with a
+message. \code{\link[base]{c}} and \code{+} take no
 \code{loo_controls}; see \code{\link{c.bnecfit}}.}
 
 \item{x_range, resolution, sig_val}{As for \code{\link{bnec}}. Each is taken

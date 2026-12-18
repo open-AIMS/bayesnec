@@ -45,8 +45,9 @@ fit then align row for row with the data frame \code{na.omit()} returned.}
 
 \item{x_range}{\code{NA} (the default), or two finite numbers in increasing
 order giving the range of the prediction grid, on the recorded predictor
-scale. The predictions stored on the fit and its stored no-effect estimate
-are calculated over this range. \code{NA} uses the range from the control
+scale. The predictions stored on the fit and its stored NSEC are calculated
+over this range, and a sampled \code{nec} is reported as censored beyond
+it. \code{NA} uses the range from the control
 concentration, set by the \code{x_control} argument of \code{\link{bnec}},
 to the highest observed value.}
 
@@ -96,8 +97,9 @@ messages and changes no score or weight.
 \code{\link{amend}}, \code{update} and \code{\link{pull_out}} keep the
 \code{fitting} arguments and the weighting method a set was built with,
 unless the call names others. \code{\link{pull_out}} keeps the set's scores
-and weights, and ignores \code{weights}, \code{leave_out} and \code{refit}
-with a message. \code{\link[base]{c}} and \code{+} take no
+and weighting method, calculates the weights again for the equations it
+keeps, and ignores \code{weights}, \code{leave_out} and \code{refit} with a
+message. \code{\link[base]{c}} and \code{+} take no
 \code{loo_controls}; see \code{\link{c.bnecfit}}.}
 
 \item{x_var}{Not used. Supplying it is an error: name the predictor in
@@ -123,8 +125,8 @@ equation is fitted, a \code{\link[base]{list}} of them named by equation,
 each name at most once. A supplied prior is used as written, and any
 parameter or equation it omits takes its default from \code{prior_type}.
 Where \code{crf()} names a group of equations, the names of the list are
-the names of the equations, for example \code{models("ecx")}, not the name
-of the group. The default \code{NULL} builds every prior from
+the names of the equations, for example \code{names(models("ecx"))}, not
+the name of the group. The default \code{NULL} builds every prior from
 \code{prior_type}. \code{\link{get_priors}} returns the default priors,
 without fitting, in the form this argument accepts.}
 
@@ -168,7 +170,9 @@ data cannot distinguish them.
 
 Before fitting, \code{bnec()} gives a message where the mean response at the
 highest concentration is lower than at the second highest, in a one-sided
-test at the 5\% level under the variance function of the family. The message
+test at the 5\% level under the variance function of the family, unless
+\code{prior} supplies every \code{bot}, \code{nec} and \code{ec50}
+parameter of every equation. The message
 gives the mean at the highest concentration as a percentage of the control
 mean. Under \code{TRUE}, it also advises that the asymptote may not have
 been observed where that percentage exceeds 5\% or cannot be calculated. The
@@ -201,8 +205,9 @@ stored no-effect estimate, and the default control of \code{\link{ecx}},
 transformation it must be finite and below the highest observed value, and
 it cannot be negative where the predictor is treated as a concentration
 (see \code{predictor_scale}). Where \code{x_range} is supplied, its lower
-end must equal \code{x_control}. A control below the lowest observed value
-gives a message, because the curve is extrapolated to it. With
+end must equal \code{x_control}. \code{bnec()} gives a message where the
+control is below the lowest observed value, because the curve is
+extrapolated to it. With
 \code{prior_type = "regularizing"}, the \code{top} prior is centred on the
 mean response over the lowest concentrations from the control upwards, and
 a control with no observation requires \code{prior} to supply \code{top}.}
@@ -219,8 +224,8 @@ that failed are listed by \code{\link{failed_models}}.
 \description{
 Fits one or more of the concentration–response equations of \pkg{bayesnec}
 with \code{\link[brms]{brm}}. Where more than one equation is fitted, the
-result also contains their model average, weighted by pseudo-BMA model
-weights.
+result also contains their model average, weighted by model weights,
+pseudo-BMA by default.
 }
 \details{
 \code{bnec()} fits each equation named in \code{crf()} with
@@ -238,18 +243,20 @@ by \code{\link{models}} and \code{\link{show_params}}. The equations
 named in \code{crf()}, singly or as a group, are checked against the
 family, and an equation that cannot be fitted with it is dropped with a
 message (see \code{\link{models}}). A call that leaves no equation is
-refused. The equations requested and not fitted, and the reason, are
-recorded by \code{\link{bnec_record}}.
+refused. The equations requested but not attempted, with the reason for
+each, are recorded by \code{\link{bnec_record}}.
 \subsection{No-effect estimates}{
 
 Every fit stores a no-effect estimate. For \code{nec3param},
 \code{nec4param}, \code{neclin} and \code{necsigm} it is the sampled
 \code{nec} parameter, a no-effect concentration (NEC; Fox 2010). For every
 other equation it is the no-significant-effect concentration (NSEC; Fisher
-and Fox 2023) calculated from the fitted curve. This includes the six
-hormesis threshold equations, whose \code{nec} parameter marks where the
-decline term starts and can be on a rising part of the curve, and
-\code{ecxflat}. A model set that combines the two kinds averages them into
+and Fox 2023) calculated from the fitted curve. This includes
+\code{ecxflat} and the hormesis equations \code{nechorme},
+\code{nechorme4}, \code{neclinhorme}, \code{nechormepwr},
+\code{nechorme4pwr} and \code{nechormepwr01}, whose \code{nec} parameter
+marks where the decline term starts and can be on a rising part of the
+curve. A model set that combines the two kinds averages them into
 an N(S)EC (Fisher et al. 2023). See \code{\link{nec}}.
 }
 
@@ -275,8 +282,9 @@ requested on the
 \href{https://github.com/open-AIMS/bayesnec/issues}{GitHub issue tracker}.
 
 \code{bnec()} fits on the identity link unless a link is written in the
-family call, so that \code{top}, \code{bot} and \code{nec} are on the scale
-of the response. A family named without a link argument, as in
+family call, so that \code{top} and \code{bot} are on the scale of the
+response; \code{nec} is on the scale of the fitted predictor under any
+link. A family named without a link argument, as in
 \code{family = "Beta"}, \code{Beta} or \code{Beta()}, fits on the identity
 link whatever that family's own default. A link written by name or by
 position, as in \code{Beta(link = "logit")} or \code{Beta("logit")}, is
@@ -302,11 +310,12 @@ and ones in a \code{Beta} or \code{zero_inflated_beta} response to 0.999,
 with a message; \code{\link{bnec_record}} records each substitution. A
 censored value is not shifted (see \code{\link{bayesnecformula}}). Where the
 zeros are deaths or failed replicates, a two-block family models them
-(below), but none is chosen automatically. A response that appears to have
-been divided by its observed maximum or by the control mean gives a message,
-because a divisor estimated from the same data biases ECx estimates (Ritz et
-al. 2026). \code{ecx(type = "absolute")}, the default, already expresses an
-effect relative to the fitted control. The article
+(below), but none is chosen automatically. \code{bnec()} gives a message
+where the response appears to have been divided by its observed maximum or
+by the control mean, because a divisor estimated from the same data biases
+ECx estimates (Ritz et al. 2026). \code{ecx(type = "absolute")}, the
+default, already expresses an effect relative to the fitted control. The
+article
 \href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
 model usage}} describes when to divide by a fixed value to fit a Beta family.
 
@@ -334,8 +343,8 @@ Add an offset to a column of the data and name that column in the formula.
 \code{hurdle_negbinomial} fit a response whose zeros are structural, such
 as individuals that died or colonies that failed. A second parameter block
 gives the probability of a non-zero response its own concentration–response
-curve. Its parameters have the names \code{\link{show_params}} lists for the
-response block, with the prefix \code{hu} or \code{zi}: \code{hutop} and
+curve. Its parameters have the names \code{\link{show_params}} lists for its
+equation, with the prefix \code{hu} or \code{zi}: \code{hutop} and
 \code{hunec} for \code{hurdle_gamma}, and \code{zitop} and \code{zinec}
 for \code{zero_inflated_beta}. \pkg{brms} defines \code{hu} and \code{zi}
 as the probability of a zero, and \code{bnec()} writes that block as 1
@@ -349,10 +358,13 @@ Without it, the survival block uses the response block's equation, and where
 \code{crf()} names a set, the set is averaged with the survival block held
 fixed. \code{\link{ecx}}, \code{\link{nsec}} and the plots describe the
 expected response per individual exposed by default; the \code{dpar}
-argument of \code{\link{ecx}} selects one component. Where both blocks are
-threshold equations, \code{\link{nec}} returns the lower of the two
-thresholds. \code{\link{bnec_hurdle}} fits the two components separately,
-which allows the crossed comparison of \code{\link{crossed_weights}}, and
+argument of \code{\link{ecx}} and \code{\link{nsec}} selects one component.
+Where each block uses \code{nec3param}, \code{nec4param}, \code{neclin} or
+\code{necsigm}, \code{\link{nec}} returns the lower of the two sampled
+thresholds; otherwise the no-effect estimate is calculated from the
+combined curve. \code{\link{bnec_hurdle}} fits the two components
+separately, which allows the crossed comparison of
+\code{\link{crossed_weights}}, and
 \code{\link{bnec_joint}} refits a selected pair jointly. The article
 \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
 and zero-inflated concentration–response models}} compares the two routes.
@@ -364,8 +376,11 @@ estimates one constant \code{zi}. They take no survival equation,
 them. Their predictions, from \code{predict}, \code{fitted},
 \code{autoplot} and the stored \code{pred_vals}, are of the mean of the
 mixture, \code{mu * (1 - zi)}, which is lower than the \code{top} and
-\code{bot} that \code{summary} prints on the scale of \code{mu}. The
-constant factor does not change \code{\link{ecx}} or the no-effect estimate.
+\code{bot} that \code{summary} prints on the scale of \code{mu}. The factor
+cancels from \code{\link{ecx}} of type \code{"absolute"}, \code{"relative"}
+and \code{"range"} and from the \code{nec} parameter;
+\code{ecx(type = "direct")} and the NSEC are calculated on the scale of the
+mixture mean.
 Where it is known which zeros are structural, use a hurdle family.
 
 A \code{disp()} term models the dispersion parameter as a function of the

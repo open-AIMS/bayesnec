@@ -1,4 +1,5 @@
-#' Class \code{prebayesnecfit}: one fitted equation before its estimates are calculated
+#' Class \code{prebayesnecfit} for a fitted equation before its estimates are
+#' calculated
 #'
 #' A \code{prebayesnecfit} contains the \code{\link[brms]{brmsfit}} of one
 #' equation, the equation's name, the initial values used and the validated

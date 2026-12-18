@@ -13,7 +13,7 @@
 #' a \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
 #' that can be coerced to one.
 #' @param ... For a grouped fit, \code{level}, one level or \code{NULL} (the
-#' default) for every level. Any other argument is refused for a fitted object.
+#' default) for every level. Any other argument is refused.
 #'
 #' @details For a fitted object, \code{get_priors()} returns the priors the
 #' fit used, including any supplied through \code{prior}. Passing them back, as
@@ -25,11 +25,12 @@
 #' makes the checks \code{\link{bnec}} makes: unless a family is supplied it
 #' is chosen from the data as \code{\link{bnec}} chooses it, equations not
 #' valid for the family are dropped with the same message, and a substituted
-#' response value is reported. One difference: where every observation of a
-#' bounded response is at one bound, a set of equations is refused, whereas
-#' \code{\link{bnec}} fits \code{"ecxflat"} alone. For the same formula,
-#' data and family, the two routes give the same priors unless a prior was
-#' supplied to the fit.
+#' response value is reported. It differs in two respects: it does not report
+#' a response divided by its maximum or its control mean, and where every
+#' observation of a bounded response is at one bound, a set of equations is
+#' refused, whereas \code{\link{bnec}} fits \code{"ecxflat"} alone. For the
+#' same formula, data and family, the two routes give the same priors unless a
+#' prior was supplied to the fit.
 #'
 #' The result includes the priors on the parameters of each equation, on the
 #' parameters \code{c0}, \code{c1} and \code{c2} of a variance function in

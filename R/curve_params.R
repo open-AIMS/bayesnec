@@ -35,18 +35,19 @@
 #'
 #' The estimates are per equation and are not averaged across a model set.
 #' The equations of a set have different parameters: \code{ecxexp} has no
-#' \code{bot}, the three-parameter equations have no \code{d}, and only the
-#' equations of \code{mod_groups$nec} have \code{nec}. An average of one
-#' parameter over the equations that have it would use weights that do not
+#' \code{bot}, only \code{necsigm} and \code{ecxsigm} have \code{d}, and
+#' only the equations of \code{mod_groups$nec} have \code{nec}. An average of
+#' one parameter over the equations that have it would use weights that do not
 #' sum to one. The model weight of each equation is given beside its rows, and
 #' \code{\link{nec}}, \code{\link{nsec}} and \code{\link{ecx}} return the
 #' model-averaged estimates.
 #'
-#' The parameters are on the scale of the fitted model. \code{\link{bnec}}
-#' assigns the identity link unless a link is named, and \code{top} and
-#' \code{bot} are then on the response scale. Where a link was named,
-#' \pkg{brms} applies its inverse to the whole non-linear expression, so
-#' \code{top} and \code{bot} are on the link scale. The \code{link} column
+#' The parameters are on the scale of the fitted model. Under the identity
+#' link, which \code{\link{bnec}} assigns unless a link is named or a family
+#' object is supplied in a variable, \code{top} and \code{bot} are on the
+#' response scale. Under any other link, \pkg{brms} applies its inverse to the
+#' whole non-linear expression, so \code{top} and \code{bot} are on the link
+#' scale. The \code{link} column
 #' gives the link of each row, and a message names any link that is not the
 #' identity. \code{bot} is not always the lower limit that
 #' \code{ecx(type = "relative")} uses: that limit is computed from the expected
@@ -100,7 +101,8 @@
 #'
 #' \code{dpar} is the \pkg{brms} distributional parameter the row belongs to:
 #' \code{"mu"} for an ordinary fit, and also \code{"hu"} or \code{"zi"} for a
-#' joint two-block fit from \code{bnec(family = "hurdle_gamma")} or
+#' joint two-block fit with family \code{"hurdle_gamma"},
+#' \code{"hurdle_poisson"}, \code{"hurdle_negbinomial"} or
 #' \code{"zero_inflated_beta"}. The two blocks can use different equations
 #' (see \code{crf(..., survival = )}), so \code{model} names each block's own
 #' equation, and is \code{NA} for a second block whose equation cannot be

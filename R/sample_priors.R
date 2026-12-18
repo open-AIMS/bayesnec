@@ -1,4 +1,4 @@
-#' Draws from the priors of a fit
+#' Draws from a set of priors
 #'
 #' Draws samples from the population-level priors (class \code{"b"}) in a
 #' \code{\link[brms]{brmsprior}}, and returns them or plots their histograms.

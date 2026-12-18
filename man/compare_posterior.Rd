@@ -54,12 +54,13 @@ a \code{\link{bayesnecgroupfit}}, \code{\link{bayesnecjointfit}},
 or a single joint two-block \code{\link{bayesnecfit}}. A hurdle fit inside
 a named list is compared on its combined estimate.}
 
-\item{comparison}{The quantity to compare: \code{"nec"}, the \code{nec}
-parameter, refused where a fitted equation has none; \code{"n(s)ec"} (the
-default),
-the no-effect estimate each equation supports (see \code{\link{nec}});
-\code{"nsec"}; \code{"ecx"}; or \code{"fitted"}, the expected response
-over a grid of predictor values.}
+\item{comparison}{The quantity to compare: \code{"n(s)ec"} (the default),
+the no-effect estimate of each fit, equation or level, which is the NEC of
+a monotone threshold equation, the NSEC of any other equation, and their
+model average for a model set in a list (see \code{\link{nec}});
+\code{"nec"}, the same estimate, refused for a single equation with no
+\code{nec} parameter; \code{"nsec"}; \code{"ecx"}; or \code{"fitted"}, the
+expected response over a grid of predictor values.}
 
 \item{ecx_val}{The effect as a percentage of the span chosen by
 \code{type}, 10 by default. Any value above 0 is accepted for the
@@ -160,9 +161,8 @@ For a \code{\link{bayesnecgroupfit}}, the levels of the grouping
 factor are compared, each level fitted separately. The levels share no data
 and no parameters, so their posteriors are independent, and no adjustment
 for multiple comparisons is made. \code{\link{crossed_group_weights}} gives
-the model weight of each equation at each level. The weights and the
-estimates can disagree: two levels can favour the same equation and differ
-in the estimate.
+the model weight of each equation at each level. The same equation can
+have the highest weight at two levels whose estimates differ.
 
 For a \code{\link{bayesnecjointfit}}, the levels are estimated in
 one posterior, and each difference is taken between the levels' values at

@@ -34,8 +34,7 @@ Runs \code{\link[brms]{pp_check}} on the \code{\link[brms]{brmsfit}} of a
 }
 \details{
 \code{pp_check(x, type = "loo_pit_overlay")} gives a LOO-PIT
-check, which uses the \code{loo} criterion that \code{\link{bnec}} adds to
-every fit.
+check, for which \pkg{brms} computes the PSIS weights it needs.
 
 For a \code{\link{bayesmanecfit}}, the check is run on each equation and not
 on the model average, because \pkg{brms} has no object for the

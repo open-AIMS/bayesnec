@@ -36,11 +36,11 @@
 #' @param ... Unused.
 #'
 #' @details \code{\link{dispersion}} computes one statistic over all
-#' observations, and in a family with a free dispersion parameter that
-#' parameter absorbs the discrepancy the global statistic measures.
-#' \code{check_fit()} computes the statistics within each group, so it shows
-#' where along the curve the fit simulates more or less variability than the
-#' data show.
+#' observations. In a family with a free dispersion parameter, that parameter
+#' is estimated to match the overall variability, which is what the global
+#' statistic measures. \code{check_fit()} computes the statistics within each
+#' group, so it shows the groups in which the responses simulated from the fit
+#' vary more or less than the observations.
 #'
 #' The mean statistic is computed on the responses. The standard deviation
 #' statistic is computed on residuals about the posterior median of the fitted
@@ -55,12 +55,13 @@
 #'
 #' The control group is marked in the column \code{control}. It is the group
 #' containing the control recorded at fitting, or the group containing the
-#' lowest predictor value where none was recorded. \code{\link{nsec}} sets its
-#' reference from the \code{sig_val} quantile of the posterior of the control
-#' mean. Where the fit simulates more variability at the control than the data
-#' show, the reference is lower and the NSEC higher; where it simulates less,
-#' the NSEC is lower. Where the fitted control mean differs from the observed
-#' one, the reference changes with it.
+#' lowest predictor value where none was recorded. Where no observation is at
+#' the recorded control, no group is marked, and \code{print()} says so.
+#' \code{\link{nsec}} sets its reference from the \code{sig_val} quantile of
+#' the posterior of the control mean. Where the simulated responses vary more
+#' at the control than the observations, the reference is lower and the NSEC
+#' higher; where they vary less, the NSEC is lower. Where the fitted control
+#' mean differs from the observed one, the reference changes with it.
 #'
 #' For a \code{\link{bayesmanecfit}}, each equation of the set is checked. An
 #' equation can have a high model weight while fitting the control poorly,

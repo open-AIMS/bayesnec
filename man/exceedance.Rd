@@ -102,17 +102,17 @@ sampled \code{nec} draw beyond the range, which \code{\link{nec}} returns
 as a bound. The censoring record states that the draw is at or above the
 upper bound of the range, or at or below its lower bound.
 
-For a threshold inside the prediction range the record decides every draw,
-so \code{prob_lower} and \code{prob_upper} are equal and \code{prob} is
-that value. For a threshold at or above the upper bound, the record does
-not decide the draws censored above: \code{prob_lower} counts them as not
-exceeding the threshold and \code{prob_upper} as exceeding it, and
-\code{prob} is \code{NA}. A threshold below the lower bound is treated in
-the same way with the draws censored below. A threshold equal to the lower
-bound is decided. Widening the prediction range decides more draws but
-extrapolates the curve beyond the data: \code{x_range} widens it for
-\code{\link{ecx}} and \code{\link{nsec}}, and \code{extrapolate} for
-\code{\link{nec}} and \code{\link{nsec}}.
+For a threshold inside the prediction range, every censored draw is known
+to be on one side of it, so \code{prob_lower} and \code{prob_upper} are
+equal and \code{prob} is that value. For a threshold at or above the upper
+bound, a draw censored above can be on either side: \code{prob_lower}
+counts it as not exceeding the threshold and \code{prob_upper} as
+exceeding it, and \code{prob} is \code{NA}. A threshold below the lower
+bound is treated in the same way with the draws censored below, and one
+equal to the lower bound gives an exact probability. Widening the
+prediction range leaves fewer draws censored but extrapolates the curve
+beyond the data: \code{x_range} widens it for \code{\link{ecx}} and
+\code{\link{nsec}}, and \code{extrapolate} for all three estimators.
 
 Where the bound is back-transformed, as for \code{"nec"} on a fit to
 \code{crf(log(concentration))}, it can differ in the last digits from the

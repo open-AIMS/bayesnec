@@ -12,12 +12,13 @@
 #' \code{\link{bayesnechurdlefit}} or model set (\code{\link{bayesmanecfit}});
 #' or a single joint two-block \code{\link{bayesnecfit}}. A hurdle fit inside
 #' a named list is compared on its combined estimate.
-#' @param comparison The quantity to compare: \code{"nec"}, the \code{nec}
-#' parameter, refused where a fitted equation has none; \code{"n(s)ec"} (the
-#' default),
-#' the no-effect estimate each equation supports (see \code{\link{nec}});
-#' \code{"nsec"}; \code{"ecx"}; or \code{"fitted"}, the expected response
-#' over a grid of predictor values.
+#' @param comparison The quantity to compare: \code{"n(s)ec"} (the default),
+#' the no-effect estimate of each fit, equation or level, which is the NEC of
+#' a monotone threshold equation, the NSEC of any other equation, and their
+#' model average for a model set in a list (see \code{\link{nec}});
+#' \code{"nec"}, the same estimate, refused for a single equation with no
+#' \code{nec} parameter; \code{"nsec"}; \code{"ecx"}; or \code{"fitted"}, the
+#' expected response over a grid of predictor values.
 #' @param make_newdata Used only for \code{comparison = "fitted"}. Where
 #' \code{TRUE} (the default), the curves are predicted over a grid built from
 #' \code{resolution} and \code{x_range}. Where \code{FALSE}, they are
@@ -81,9 +82,8 @@
 #' factor are compared, each level fitted separately. The levels share no data
 #' and no parameters, so their posteriors are independent, and no adjustment
 #' for multiple comparisons is made. \code{\link{crossed_group_weights}} gives
-#' the model weight of each equation at each level. The weights and the
-#' estimates can disagree: two levels can favour the same equation and differ
-#' in the estimate.
+#' the model weight of each equation at each level. The same equation can
+#' have the highest weight at two levels whose estimates differ.
 #'
 #' For a \code{\link{bayesnecjointfit}}, the levels are estimated in
 #' one posterior, and each difference is taken between the levels' values at

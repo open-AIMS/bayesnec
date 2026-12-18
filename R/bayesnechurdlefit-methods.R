@@ -485,8 +485,8 @@ hurdle_xform_x <- function(object, out) {
 #' @param ... Passed to \code{\link{nec}} and, with \code{ecx = TRUE}, to
 #' \code{\link{ecx}} for each curve, so that an argument such as \code{xform}
 #' applies to every estimate in the table. \code{x_range} is passed to
-#' \code{\link{ecx}} only, and must be given by its full name, because an
-#' abbreviation can be ignored without a message.
+#' \code{\link{ecx}} only, and must be given by its full name; an
+#' abbreviation is refused.
 #' @param ecx Should ECx estimates be included? Defaults to \code{FALSE}.
 #' @param ecx_vals The ECx levels, as percentages. Defaults to 10, 50 and 90.
 #'

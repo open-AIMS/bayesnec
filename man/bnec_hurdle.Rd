@@ -27,7 +27,8 @@ one value above zero; otherwise the call is refused before fitting.}
 \item{family_growth}{A \code{\link[stats]{family}} for the non-zero
 responses. The default, \code{NULL}, chooses it from those responses as
 \code{\link{bnec}} would: \code{Gamma} for a positive continuous response,
-\code{Beta} for one bounded on (0, 1), and \code{poisson} for counts. The
+\code{Beta} for one bounded on (0, 1), and \code{poisson} for counts stored
+as integers. Whole numbers stored as numeric are given \code{Gamma}. The
 two-block families, such as \code{hurdle_gamma} and
 \code{zero_inflated_beta}, are refused, because \code{bnec_hurdle()} is
 itself the two-part model. \code{zero_inflated_poisson} and
@@ -65,7 +66,7 @@ The function also fits the zero-inflated case. \pkg{brms} names the
 corresponding joint families \code{hurdle_gamma} and
 \code{zero_inflated_beta}. A zero-inflated model differs from a hurdle model
 only where the distribution of the non-zero responses can itself produce a
-zero, which neither the Gamma nor the Beta distribution can, and the Stan
+zero, which neither the Gamma nor the Beta distribution can. The Stan
 density \pkg{brms} generates for \code{zero_inflated_beta} is the hurdle
 form.
 
@@ -92,8 +93,8 @@ so every combination of the two model sets can be compared from the two
 fits (see \code{\link{crossed_weights}}). The factorisation does not hold
 where the two components share a parameter, for example a group-level
 effect common to both. A group-level term in \code{formula} is fitted
-within each component separately; \code{\link{bnec_joint}} refits a chosen
-pair of equations as one model in which such a term can be shared.
+within each component separately, and in a joint refit by
+\code{\link{bnec_joint}} it applies to the response block only.
 
 Without an \code{x_range} in \code{...}, both components are predicted over
 the whole concentration series, including the growth component above the

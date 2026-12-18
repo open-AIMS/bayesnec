@@ -18,15 +18,15 @@ expand_manec(
 \item{object}{A named \code{\link[base]{list}} of objects of class
 \code{\link{prebayesnecfit}}.}
 
-\item{formula}{A \code{\link{bayesnecformula}}, a
-\code{\link[stats]{formula}} or a \code{\link[base]{character}} string
-defining one, or a \code{\link[base]{list}} of these with one element per
-element of \code{object}. See \code{\link{check_formula}}.}
+\item{formula}{A \code{\link[base]{list}} of the
+\code{\link{bayesnecformula}} objects the equations were fitted with, with
+the names of \code{object}.}
 
 \item{x_range}{\code{NA} (the default), or two finite numbers in increasing
 order giving the range of the prediction grid, on the recorded predictor
-scale. The predictions stored on the fit and its stored no-effect estimate
-are calculated over this range. \code{NA} uses the range from the control
+scale. The predictions stored on the fit and its stored NSEC are calculated
+over this range, and a sampled \code{nec} is reported as censored beyond
+it. \code{NA} uses the range from the control
 concentration, set by the \code{x_control} argument of \code{\link{bnec}},
 to the highest observed value.}
 
@@ -76,8 +76,9 @@ messages and changes no score or weight.
 \code{\link{amend}}, \code{update} and \code{\link{pull_out}} keep the
 \code{fitting} arguments and the weighting method a set was built with,
 unless the call names others. \code{\link{pull_out}} keeps the set's scores
-and weights, and ignores \code{weights}, \code{leave_out} and \code{refit}
-with a message. \code{\link[base]{c}} and \code{+} take no
+and weighting method, calculates the weights again for the equations it
+keeps, and ignores \code{weights}, \code{leave_out} and \code{refit} with a
+message. \code{\link[base]{c}} and \code{+} take no
 \code{loo_controls}; see \code{\link{c.bnecfit}}.}
 }
 \value{

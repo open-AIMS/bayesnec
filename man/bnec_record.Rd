@@ -21,8 +21,8 @@ to the response, or \code{NULL} where none were made. Each equation in
 with one exception: where the response does not vary, \code{\link{bnec}}
 fits the constant equation \code{ecxflat} alone, so \code{attempted} is
 \code{"ecxflat"} whether or not it was requested, and every other requested
-equation is in \code{excluded} with that reason. See the section of
-\code{?bnec} on a response that does not vary.
+equation is in \code{excluded} with that reason. See \emph{The response}
+under Details in \code{\link{bnec}}.
 
 \code{attempted} includes equations that were attempted and failed to
 fit. For \code{\link{bnec}} and \code{\link{amend}}, these are also listed

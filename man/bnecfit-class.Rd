@@ -4,10 +4,12 @@
 \name{bnecfit-class}
 \alias{bnecfit-class}
 \alias{bnecfit}
-\title{Class \code{bnecfit}: the parent class of fitted models}
+\title{Class \code{bnecfit} shared by all fitted objects}
 \description{
-\code{bnecfit} is a class shared by \code{\link{bayesnecfit}} and
-\code{\link{bayesmanecfit}} objects, for methods that accept either.
+\code{bnecfit} is a class shared by \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}}, \code{\link{bayesnecgroupfit}},
+\code{\link{bayesnechurdlefit}} and \code{\link{bayesnecjointfit}} objects,
+for methods that accept any of them.
 }
 \details{
 See \code{methods(class = "bnecfit")} for the available

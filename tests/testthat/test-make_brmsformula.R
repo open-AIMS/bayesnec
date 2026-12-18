@@ -216,3 +216,21 @@ test_that("an I() predictor gives Stan code that compiles (#479)", {
     gamma
   ))
 })
+
+test_that("the survival block uses the equation crf(survival = ) names", {
+  hurdle <- brms::hurdle_gamma(link = "identity", link_shape = "log",
+                               link_hu = "identity")
+  hu_pars <- function(f) sort(setdiff(grep("^hu", names(f$pforms), value = TRUE),
+                                      "hu"))
+  own <- make_brmsformula(y ~ crf(x, "nec3param"), crf_data,
+                          family = hurdle)$nec3param
+  named <- make_brmsformula(y ~ crf(x, "nec3param", survival = "ecx4param"),
+                            crf_data, family = hurdle)$nec3param
+  expect_identical(hu_pars(own), c("hubeta", "hunec", "hutop"))
+  expect_identical(hu_pars(named), c("hubeta", "hubot", "huec50", "hutop"))
+  expect_error(
+    make_brmsformula(y ~ crf(x, "nec3param", survival = "ecx4param"),
+                     crf_data),
+    "only applies to the two-block families"
+  )
+})

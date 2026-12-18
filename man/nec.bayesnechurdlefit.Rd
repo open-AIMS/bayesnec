@@ -55,7 +55,9 @@ observed group level is calculated from its curve, and \code{sig_val} and
 \code{resolution} where a finite \code{extrapolate} limit requires a curve
 to be evaluated again. Otherwise \code{nec} returns the estimate stored
 when the model was fitted, and a message names the arguments it did not
-use. Any other argument is refused.}
+use. Where the levels of an observed group term are estimated from the
+sampled \code{nec} parameter, they are not used and no message names them.
+Any other argument is refused.}
 
 \item{pool}{How the estimates of observed group levels are combined, as
 for \code{\link{nsec}}: \code{"none"}, \code{"mixture"} or \code{"mean_estimate"}.
@@ -87,8 +89,8 @@ concentration, which \code{ecx(which = "combined")} estimates.
 
 A component whose model set includes a smooth equation, such as
 \code{ecx4param}, or a hormesis threshold equation, such as
-\code{nechorme4}, contributes NSEC draws, as \code{\link{nec}} does for
-any fit. A component fitted to a single smooth equation contributes the
+\code{nechorme4}, contributes NSEC draws, as \code{\link{nec}} does for a
+model set. A component fitted to a single smooth equation contributes the
 NSEC draws stored when it was fitted, although \code{nec()} refuses that
 equation fitted on its own with \code{\link{bnec}}. The estimate is then
 labelled NSEC or N(S)EC, and \code{\link{summary.bayesnechurdlefit}}
@@ -101,9 +103,10 @@ The minimum is taken on the scale the model was fitted on, and the result
 is then returned on the scale \code{x_scale} and \code{xform} select.
 Under a decreasing transformation in \code{crf()}, such as
 \code{crf(I(-x))}, the smaller fitted-scale value is therefore the larger
-of the two recorded values. A combined draw is censored above the
-prediction range only where both component draws are, and below it where
-either is. \code{extrapolate} is passed to each component and applies to
+of the two recorded values. A combined draw is censored below the
+prediction range where either component draw is, and above it where both
+are or where the two ranges differ and the minimum cannot be identified.
+\code{extrapolate} is passed to each component and applies to
 that component's own prediction range; a refusal names the component that
 raised it.
 }

@@ -47,7 +47,8 @@ summary given by \code{prob_vals}.}
 \code{\link{ecx}}.}
 
 \item{x_range}{A pair of predictor values, on the recorded scale, giving
-the range of the grid. \code{NA}, the default, uses the range of the data.}
+the range of the grid. \code{NA}, the default, uses the range from the
+control concentration to the highest concentration in the data.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves the estimate on
 \code{x_scale}. Any other function is applied to the estimate on the
@@ -83,13 +84,15 @@ number.}
 \item{extrapolate}{\code{FALSE}, the default, uses the prediction range.
 A finite upper limit, or a pair of finite lower and upper limits, adds
 points to the grid at its own spacing and censors at the limit any draw
-whose curve has not fallen to the reference. Limits are on the recorded predictor
-scale. \code{TRUE}, and limits that narrow the current range, are refused.
+whose curve has not fallen to the reference. Limits are on the recorded
+predictor scale, whatever \code{xform} or \code{x_scale} is given.
+\code{TRUE}, and limits that narrow the current range, are refused.
 The search begins at the control, so a lower limit extends it only where
 the prediction range begins above the control. For \code{type = "range"}
 the lowest response is taken over the prediction range before it is
-extended, so a limit beyond the data does not change the estimate. See the
-\emph{Extrapolation} section of \code{\link{nsec}}.}
+extended, so a limit beyond the data does not change the estimate where
+\code{ecx_val} is 100 or less. See the \emph{Extrapolation} section of
+\code{\link{nsec}}.}
 }
 \value{
 A named vector of the ECx estimate and its credible limits, or one
@@ -105,8 +108,9 @@ page describes what differs for a hurdle fit.
 The combined curve is the product of the growth and survival
 curves. Where both decline monotonically, its ECx under
 \code{type = "absolute"} is at or below the ECx of either component.
-\code{type = "relative"} is refused for every curve, because the asymptote
-of a hurdle curve is not a single fitted parameter.
+\code{type = "relative"} is refused for every curve, because the combined
+curve has no single fitted asymptote; call \code{ecx()} on one component,
+such as \code{fit$growth}, for its relative ECx.
 
 Without \code{x_range}, every ECx, the growth ECx included, is calculated
 over the whole concentration series, as are the other estimates and the

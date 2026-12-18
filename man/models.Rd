@@ -100,8 +100,8 @@ family requires a positive mean under the identity link, because a
 valid starting point cannot be found reliably.
 }
 
-The last two exclusions depend on the data, so a numeric \code{object}
-does not apply them.
+The last two exclusions depend on the data, so \code{models()} does not
+apply them to a numeric \code{object}.
 
 \code{"ecxflat"} is the constant equation: its mean is its one parameter,
 \code{top}, at every concentration, and its formula is written

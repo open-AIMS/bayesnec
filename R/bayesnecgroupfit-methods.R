@@ -180,8 +180,10 @@ fitted.bayesnecgroupfit <- function(object, newdata = NULL, ...,
 #'
 #' @inheritParams fitted.bayesnecgroupfit
 #' @param ... Passed to the \code{predict()} method of each level's fit.
-#' @return For one level, a matrix; for every level, a named list of
-#' matrices.
+#' @return For one level, what \code{predict()} returns for its fit: a
+#' matrix, or a list named by equation where \code{average} is \code{FALSE}
+#' or \code{"add"} at a level fitted with a model set. For every level, a
+#' named list of those results.
 #' @method predict bayesnecgroupfit
 #' @importFrom stats predict
 #' @export
@@ -291,14 +293,20 @@ rhat.bayesnecgroupfit <- function(x, ..., level = NULL) {
 #' \code{\link{bayesnecgroupfit}}.
 #'
 #' @inheritParams rhat.bayesnecgroupfit
+#' @param filename An optional name for the PDF file written for a level
+#' fitted with a model set. For one level the file is
+#' \code{<filename>.pdf}; where every level is plotted, each level's file is
+#' \code{<filename>-<level>.pdf}.
 #' @param ... Passed to the \code{check_chains()} method of each level's fit.
 #' @return Invisibly, for one level, the result of \code{check_chains()} on
 #' its fit; for every level, a named list of those results.
 #' @method check_chains bayesnecgroupfit
 #' @export
-check_chains.bayesnecgroupfit <- function(x, ..., level = NULL) {
+check_chains.bayesnecgroupfit <- function(x, filename = NA, ..., level = NULL) {
   invisible(group_method(x, level, function(fit, lev) {
-    check_chains(fit, ...)
+    file <- if (is.na(filename) || !is.null(level)) filename else
+      paste0(filename, "-", lev)
+    check_chains(fit, filename = file, ...)
   }))
 }
 
@@ -538,7 +546,8 @@ group_combination_check <- function(objects) {
 #' Combine grouped fits level by level
 #'
 #' Combines the fits of each level of two or more
-#' \code{\link{bayesnecgroupfit}} objects with \code{\link{c.bnecfit}}. The
+#' \code{\link{bayesnecgroupfit}} objects with \code{c()} (see
+#' \code{\link{c.bnecfit}}). The
 #' objects must have the same grouping variable, the same levels in the same
 #' order and the same data. The per-level seeds of the original calls are not
 #' stored on the result.

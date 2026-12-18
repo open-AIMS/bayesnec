@@ -17,8 +17,8 @@ See \code{methods(class = "bayesnecfit")} for the available
 methods. Each parameter estimate, and \code{ne}, is the posterior median and
 95\% credible interval on the scale the equation was fitted on. With a log
 or logit link, \code{top} and \code{bot} are on the linear-predictor scale.
-Where \code{crf()} transforms the predictor inline, \code{nec}, \code{ec50},
-\code{ne} and \code{ne_posterior} are on the transformed scale, whereas
+Where \code{crf()} transforms the predictor inline, \code{ec50}, \code{ne}
+and \code{ne_posterior} are on the transformed scale, whereas
 \code{\link{nec}} returns the no-effect estimate on the recorded scale by
 default.
 }
@@ -54,8 +54,9 @@ because the no-effect estimate is calculated from the observed levels while
 the band is that of the population curve. The draws are not stored;
 \code{posterior_epred(x, newdata = bnec_newdata(x, resolution = 1000),
 re_formula = NA)} returns them. Where a fit saved by an earlier version of
-\pkg{bayesnec} lacks both flags, a warning is given when these values are
-displayed, naming the \code{\link{amend}} call that rebuilds them.}
+\pkg{bayesnec} has a group term that spans concentrations and lacks either
+flag, a warning is given when these values are displayed, naming the
+\code{\link{amend}} call that rebuilds them.}
 
 \item{\code{top}}{The estimate of the parameter \code{top}.}
 
@@ -81,8 +82,8 @@ equation has none.}
 equation has none.}
 
 \item{\code{dispersion}}{The summary of the dispersion statistic that
-\code{\link{dispersion}} returns with \code{summary = TRUE}, or \code{NA}
-for a family for which it is not calculated.}
+\code{\link{dispersion}} returns with \code{summary = TRUE}, or a vector of
+\code{NA} values for a family for which it is not calculated.}
 
 \item{\code{predicted_y}}{The posterior summary of the fitted values for the
 observed data, with every group deviation set to zero.}
@@ -103,15 +104,16 @@ no-effect estimate. \code{"NEC"} is the sampled no-effect concentration of
 2010). \code{"NSEC"} is the no-significant-effect concentration of an ECx or
 hormesis equation, estimated from its curve (Fisher and Fox 2023). For a
 two-block family, \code{"N(S)EC"} combines an NEC from one block and an
-NSEC from the other (Fisher et al. 2023). A hormesis equation still has
-a sampled \code{nec} parameter, the concentration at which its decline term starts;
-\code{\link{curve_params}} returns it.}
+NSEC from the other (Fisher et al. 2023). A hormesis threshold equation
+still has a sampled \code{nec} parameter, the concentration at which its
+decline term starts; \code{\link{curve_params}} returns it.}
 
-\item{\code{hurdle}}{For a two-block family only, a \code{\link[base]{list}} of the
-no-effect posterior of each block (\code{mu_ne_posterior},
-\code{hu_ne_posterior}), the parameter estimates of the second block
-(\code{hu_params}), its type (\code{hu_ne_type}) and the type of the
-combined estimate (\code{ne_type}).}
+\item{\code{hurdle}}{For a two-block family only, a \code{\link[base]{list}} of
+\code{mu_ne_posterior}, the no-effect draws before the blocks are combined;
+\code{hu_ne_posterior}, the draws of the \code{nec} parameter of the second
+block, or \code{NULL} where its equation has none; the parameter estimates
+of the second block (\code{hu_params}); its type (\code{hu_ne_type}); and
+the type of the combined estimate (\code{ne_type}).}
 
 \item{\code{failed_models}}{Present only where equations requested from
 \code{\link{bnec}} failed to fit; see \code{\link{failed_models}}.}

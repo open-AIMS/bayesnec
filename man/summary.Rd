@@ -87,14 +87,15 @@ estimates, the Bayesian R2, the divergent transitions and the equations that
 failed to fit.
 }
 \details{
-Both summaries include a no-effect estimate. For the threshold
-equations \code{nec3param}, \code{nec4param}, \code{neclin} and
+Both summaries include a no-effect estimate. For the monotone
+threshold equations \code{nec3param}, \code{nec4param}, \code{neclin} and
 \code{necsigm}, it is the sampled \code{nec} parameter, the
 no-effect concentration (NEC; Fox 2010). For an ECx equation, and for the
-hormesis equations \code{nechorme}, \code{nechorme4}, \code{neclinhorme},
-\code{nechormepwr}, \code{nechorme4pwr} and \code{nechormepwr01}, it is the
-no-significant-effect concentration (NSEC; Fisher and Fox 2023) estimated
-from the fitted curve; \code{\link{nec}} gives the reason. For a model set
+hormesis threshold equations \code{nechorme}, \code{nechorme4},
+\code{neclinhorme}, \code{nechormepwr}, \code{nechorme4pwr} and
+\code{nechormepwr01}, it is the no-significant-effect concentration (NSEC;
+Fisher and Fox 2023) estimated from the fitted curve; \code{\link{nec}}
+gives the reason. For a model set
 containing both kinds of equation, the estimate is the model-averaged
 combination of the NEC and NSEC posteriors, labelled N(S)EC (Fisher et al.
 2023).

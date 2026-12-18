@@ -26,23 +26,25 @@
 #' @param posterior If `TRUE`, return one value per posterior draw instead of
 #'   quantiles. Defaults to `FALSE`.
 #' @param pool How observed group levels are combined: `"none"`, `"mixture"`,
-#'   `"mean_estimate"` or `"mean_curve"`. See [ecx()].
+#'   `"mean_estimate"` or `"mean_curve"`. See [nsec()].
 #' @param x_control The control concentration: `"own"`, `"shared"` or a
-#'   single finite number. See [ecx()].
+#'   single finite number. See [nsec()].
 #' @param extrapolate `FALSE` uses the prediction range. One finite upper
-#'   limit or two finite limits extend it on the recorded scale. The floor
-#'   for `type = "range"` is still computed over the original range.
+#'   limit or two finite limits extend it on the recorded scale, whatever
+#'   `x_scale` is given. The floor for `type = "range"` is still computed
+#'   over the original range.
 #' @param dpar On a joint two-block fit, `"mu"`, `"hu"` or `"zi"` selects one
 #'   block; `NULL` uses the combined curve. See [ecx()].
 #' @param which On a `bayesnechurdlefit`, `"combined"`, `"growth"` or
-#'   `"survival"`. See [ecx()].
+#'   `"survival"`. See [ecx.bayesnechurdlefit()].
 #'
 #' @details The draw-level calculation is
 #'   `(control - response_at_x) / (control - floor) * 100`. `"relative"` is
 #'   refused for the combined curve of a joint two-block fit and for a hurdle
-#'   pair, as in [ecx()]. Values are not truncated: a response below zero can
-#'   give more than 100 percent under `"absolute"`, and a response above the
-#'   control, such as the rising limb of `nechorme`, gives a negative value.
+#'   pair, as in [ecx()] and [ecx.bayesnechurdlefit()]. Values are not
+#'   truncated: a response below zero can give more than 100 percent under
+#'   `"absolute"`, and a response above the control, such as the rising limb
+#'   of `nechorme`, gives a negative value.
 #'   At the control concentration every draw is exactly zero. A concentration
 #'   outside the prediction range is refused unless `x_range` or
 #'   `extrapolate` includes it.

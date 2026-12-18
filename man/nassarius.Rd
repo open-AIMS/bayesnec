@@ -49,7 +49,7 @@ and are reinstated here at the doses tested for contaminant C. An analysis
 of the survivors alone would therefore include only four of the 14 doses of
 contaminant B, the control among them.
 
-The source file lists the snails of each treatment in rows of six or seven,
+The source file lists the snails of each treatment in rows of up to seven,
 labelled as tanks. The snails were mixed before they were recorded, so a row
 is not the tank a snail was held in. Summing the snails in each row gives
 valid binomial counts, but the data contain no information about variation

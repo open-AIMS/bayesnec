@@ -61,11 +61,11 @@ with the \code{\link[brms]{brmsformula}} of each equation (see
 \code{model} may be a variable, as in
 \code{eqs <- c("nec3param", "ecxll3"); bnf(y ~ crf(x, eqs))}. It is
 resolved in the environment in which the formula was written, or in
-\code{env} for a character formula, and so is a function that transforms
-the predictor inside \code{crf()}. Such a function must also be valid Stan
-syntax, either because Stan provides it or because the corresponding Stan
-function is supplied through \code{stanvars}; otherwise, transform the
-predictor in the data first.
+\code{env} for a character formula. A function that transforms the
+predictor inside \code{crf()} is resolved in the same way. It must also be
+valid Stan syntax, either because Stan provides it or because the
+corresponding Stan function is supplied through \code{stanvars}; otherwise,
+transform the predictor in the data first.
 
 \code{survival} names the equation of the survival block of a two-block
 family. \code{\link{bnec}} accepts one equation and
@@ -137,13 +137,16 @@ leave out each level whole; see the \code{loo_controls} argument of
 \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
 and factor covariates}} describes the kinds of term and when each applies.
 
-Under the identity link that \code{\link{bnec}} assigns, the deviation of an
-\code{ogl()} term and a deviation on \code{top} or \code{bot} are applied
-multiplicatively for every family except \code{gaussian}, so that the mean
-stays inside the range on which the likelihood is defined. On a response
-between 0 and 1 it scales the odds, and on a positive response it scales the
-value. A deviation on \code{nec}, \code{ec50}, \code{beta}, \code{slope},
-\code{d} or \code{f} is added, so a \code{pgl()} term combines the two. A
+Under the identity link that \code{\link{bnec}} assigns, a deviation on
+\code{top} or \code{bot} is applied multiplicatively for every family except
+\code{gaussian}, so that the mean stays inside the range on which the
+likelihood is defined. The deviation of an \code{ogl()} term is applied in
+the same way, except that it is added in an equation whose mean can fall
+below zero, such as \code{neclin}, or reach 1 on a response between 0 and 1,
+such as \code{nechorme}. A multiplicative deviation scales the odds of a
+response between 0 and 1 and the value of a positive response. A deviation
+on \code{nec}, \code{ec50}, \code{beta}, \code{slope}, \code{d} or \code{f}
+is added, so a \code{pgl()} term combines the two. A
 deviation of zero leaves the value unchanged, so \code{top}, \code{bot},
 \code{nec} and \code{beta} keep their meanings and their own priors. A
 multiplicative deviation on \code{top} or \code{bot} adds no population-level
@@ -321,12 +324,13 @@ boundary. It is written \code{y | cens(censoring)}, or
 \code{1} and \code{2}). A \code{cens()} term with no variable gives a
 warning, because every row is then censored. For a left-censored row, the
 response is the upper bound of the true value, not zero.
-\code{\link{bnec}} shifts an uncensored 0 under a Gamma or Beta family, and
-an uncensored 1 under a Beta family, off the boundary, but uses a censored
-value as given. A row left-censored at 0 under a Gamma or Beta family, or
-right-censored at 1 under a Beta family, is refused, because the
-distribution has no probability beyond that bound. The same applies to the
-two-block forms of these families. In a two-block fit by
+\code{\link{bnec}} shifts an uncensored 0 under \code{Gamma} or \code{beta},
+and an uncensored 1 under \code{beta} or \code{zero_inflated_beta}, off the
+boundary, but uses a censored value as given. A row left-censored at 0
+under \code{Gamma}, \code{beta}, \code{hurdle_gamma} or
+\code{zero_inflated_beta}, or right-censored at 1 under \code{beta} or
+\code{zero_inflated_beta}, is refused, because the distribution has no
+probability beyond that bound. In a two-block fit by
 \code{\link{bnec}}, a left-censored row includes the possibility of a
 structural zero. \code{\link{bnec_hurdle}}
 records the survival of an individual measured below the bound separately,
