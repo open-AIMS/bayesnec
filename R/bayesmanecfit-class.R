@@ -2,8 +2,8 @@
 #'
 #' A \code{bayesmanecfit} is returned by \code{\link{bnec}} where more than
 #' one equation fits. It contains the fit of each equation, the model
-#' statistics and weights, and the model-averaged predictions, residuals and
-#' no-effect estimate (an NEC, NSEC or N(S)EC).
+#' statistics and weights, and the model-averaged predictions and no-effect
+#' estimate (an NEC, NSEC or N(S)EC).
 #'
 #' @name bayesmanecfit-class
 #' @aliases bayesmanecfit
@@ -48,9 +48,6 @@
 #' @slot w_ne_posterior The model-averaged posterior of the no-effect
 #' estimate. Draws beyond the prediction range are recorded and stored as
 #' described for \code{ne_posterior} in \code{\link{bayesnecfit}}.
-#' @slot w_predicted_y The model-averaged fitted values for the observed data.
-#' @slot w_residuals The model-averaged residuals: the observed response minus
-#' \code{w_predicted_y}.
 #' @slot w_pred_vals A \code{\link[base]{list}} with \code{data}, a
 #' \code{\link[base]{data.frame}} of the model-averaged posterior predictions
 #' summarised over a grid of predictor values set by \code{resolution} and

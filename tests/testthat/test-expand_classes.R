@@ -10,8 +10,8 @@ test_that("expand_nec defaults work for nec model", {
   expect_equal(names(nec_fit), c("fit", "model", "init", "bayesnecformula",
                                  "call_args", "pred_vals", "top",
                                  "beta", "ne", "f", "bot", "d",
-                                 "slope", "ec50", "dispersion", "predicted_y",
-                                 "residuals", "ne_posterior", "ne_type"))
+                                 "slope", "ec50", "dispersion",
+                                 "ne_posterior", "ne_type"))
   expect_equal(class(nec_fit$fit), "brmsfit")
   expect_equal(nec_fit$model, "nec4param")
   # Keep the prediction summary only; do not store the full draw-by-grid matrix.
@@ -31,8 +31,8 @@ test_that("expand_nec arguments work for nec model", {
   expect_equal(names(nec_fit), c("fit", "model", "init", "bayesnecformula",
                                  "call_args", "pred_vals", "top",
                                  "beta", "ne", "f", "bot", "d",
-                                 "slope", "ec50", "dispersion", "predicted_y",
-                                 "residuals", "ne_posterior", "ne_type"))
+                                 "slope", "ec50", "dispersion",
+                                 "ne_posterior", "ne_type"))
   expect_equal(class(nec_fit$fit), "brmsfit")
   expect_equal(nec_fit$model, "nec4param")
   expect_named(nec_fit$pred_vals, "data")
@@ -49,8 +49,8 @@ test_that("expand_ecx defaults work for ecx model", {
   expect_equal(names(ecx_fit), c("fit", "model", "init", "bayesnecformula",
                                  "call_args", "pred_vals", "top",
                                  "beta", "ne", "f", "bot", "d",
-                                 "slope", "ec50", "dispersion", "predicted_y",
-                                 "residuals", "ne_posterior", "ne_type"))
+                                 "slope", "ec50", "dispersion",
+                                 "ne_posterior", "ne_type"))
   expect_equal(class(ecx_fit$fit), "brmsfit")
   expect_equal(ecx_fit$model, "ecx4param")
   expect_named(ecx_fit$pred_vals, "data")
@@ -68,8 +68,8 @@ test_that("expand_ecx arguments work for ecx model", {
   expect_equal(names(ecx_fit), c("fit", "model", "init", "bayesnecformula",
                                  "call_args", "pred_vals", "top",
                                  "beta", "ne", "f", "bot", "d", "slope",
-                                 "ec50", "dispersion", "predicted_y",
-                                 "residuals", "ne_posterior", "ne_type"))
+                                 "ec50", "dispersion",
+                                 "ne_posterior", "ne_type"))
   expect_equal(class(ecx_fit$fit), "brmsfit")
   expect_equal(ecx_fit$model, "ecx4param")
   expect_named(ecx_fit$pred_vals, "data")
@@ -157,6 +157,7 @@ test_that("expand_manec defaults work correctly", {
   tt3 <- expand_manec(tt1, formulas) |>
     suppressMessages() |>
     suppressWarnings()
+  expect_false(any(c("w_predicted_y", "w_residuals") %in% names(tt3)))
   # Keep the weighted prediction summary without its full draw-by-grid matrix.
   expect_named(tt3$w_pred_vals, "data")
   expect_null(tt3$w_pred_vals$posterior)

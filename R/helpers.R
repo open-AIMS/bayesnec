@@ -262,11 +262,6 @@ w_nec_calc <- function(index, mod_fits, draw_index) {
   mod_fits[[index]]$ne_posterior[draw_index[[index]]]
 }
 
-#' @noRd
-w_pred_calc <- function(index, mod_fits, mod_stats) {
-  mod_fits[[index]]$predicted_y * mod_stats[index, "wi"]
-}
-
 #' Take one model's weighted share of rows from its posterior matrix
 #'
 #' Keep \code{drop = FALSE}. With a one-row \code{newdata} the matrix has one
