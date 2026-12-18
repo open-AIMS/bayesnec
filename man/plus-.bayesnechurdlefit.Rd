@@ -7,11 +7,15 @@
 \method{+}{bayesnechurdlefit}(e1, e2)
 }
 \arguments{
-\item{e1, e2}{Hurdle fits to combine.}
+\item{e1, e2}{Objects of class \code{\link{bayesnechurdlefit}} with the
+same response variable.}
 }
 \value{
-A combined \code{bayesnechurdlefit}.
+An object of class \code{\link{bayesnechurdlefit}}.
 }
 \description{
-Combine two hurdle fits
+\code{e1 + e2} combines the growth components with each other and the
+survival components with each other, as
+\code{\link{c.bayesnechurdlefit}} does. An object of another class on
+either side is refused.
 }

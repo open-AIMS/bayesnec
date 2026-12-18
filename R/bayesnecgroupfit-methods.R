@@ -118,15 +118,21 @@ group_prediction_data <- function(newdata, level, levels) {
   out
 }
 
-#' Predictor grids for a grouped fit
+#' Prediction grids for a grouped fit
 #'
-#' @param x A \code{bayesnecgroupfit}.
-#' @param resolution Number of grid rows per level.
-#' @param x_range Optional predictor range.
-#' @param level One level, or \code{NULL} for all levels.
-#' @param ... Unused; other arguments are refused.
-#' @return A data frame for one level, or a data frame with a leading
-#' \code{level} column when all grids share a schema; otherwise a named list.
+#' Builds the predictor grid of each level of a \code{\link{bayesnecgroupfit}}
+#' with \code{\link{bnec_newdata}}.
+#'
+#' @param x A \code{\link{bayesnecgroupfit}}.
+#' @param resolution The number of grid rows for each level.
+#' @param x_range An optional range of predictor values, applied to every
+#' level, as in \code{\link{bnec_newdata}}.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @param ... Unused; any argument is refused.
+#' @return For one level, a data frame. For every level, a data frame with a
+#' leading \code{level} column where the levels' grids have the same columns
+#' and column classes, and otherwise a named list of data frames.
 #' @method bnec_newdata bayesnecgroupfit
 #' @export
 bnec_newdata.bayesnecgroupfit <- function(x, resolution = 100, x_range = NA,
@@ -138,13 +144,21 @@ bnec_newdata.bayesnecgroupfit <- function(x, resolution = 100, x_range = NA,
   if (is.null(level)) group_method_table(out) else out
 }
 
-#' Fitted summaries or draws for each grouped level
+#' Fitted values at each level of a grouped fit
 #'
-#' @param object A \code{bayesnecgroupfit}.
-#' @param newdata Optional predictor data.
-#' @param ... Passed to each level fit's \code{fitted()} method.
-#' @param level One level, or \code{NULL} for all levels.
-#' @return A matrix for one level, or a named list of matrices by level.
+#' Calls \code{fitted()} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param object A \code{\link{bayesnecgroupfit}}.
+#' @param newdata An optional data frame of predictor values. Where it has a
+#' column \code{level}, each level is predicted at the rows that name it; every
+#' row must name a fitted level, and every level predicted must have a row.
+#' Without that column, every level is predicted at all rows.
+#' @param ... Passed to the \code{fitted()} method of each level's fit.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @return For one level, a matrix; for every level, a named list of
+#' matrices.
 #' @method fitted bayesnecgroupfit
 #' @importFrom stats fitted
 #' @export
@@ -156,10 +170,20 @@ fitted.bayesnecgroupfit <- function(object, newdata = NULL, ...,
   })
 }
 
-#' Predictions for each grouped level
+#' Predictions at each level of a grouped fit
+#'
+#' Calls \code{predict()} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}. The arguments \code{model} and
+#' \code{average} (see \code{\link{predict}}) apply to a level fitted with a
+#' model set; at a level fitted with one equation they are checked and then
+#' not passed on.
 #'
 #' @inheritParams fitted.bayesnecgroupfit
-#' @return A matrix for one level, or a named list of matrices by level.
+#' @param ... Passed to the \code{predict()} method of each level's fit.
+#' @return For one level, what \code{predict()} returns for its fit: a
+#' matrix, or a list named by equation where \code{average} is \code{FALSE}
+#' or \code{"add"} at a level fitted with a model set. For every level, a
+#' named list of those results.
 #' @method predict bayesnecgroupfit
 #' @importFrom stats predict
 #' @export
@@ -183,11 +207,16 @@ predict.bayesnecgroupfit <- function(object, newdata = NULL, ...,
   })
 }
 
-#' Expected posterior draws for each grouped level
+#' Posterior draws of the expected response at each level of a grouped fit
+#'
+#' Calls \code{posterior_epred()} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
 #'
 #' @inheritParams fitted.bayesnecgroupfit
-#' @return A draws-by-observation matrix for one level, or a named list
-#' of such matrices by level.
+#' @param ... Passed to the \code{posterior_epred()} method of each level's
+#' fit.
+#' @return For one level, a draws-by-observation matrix; for every level, a
+#' named list of such matrices.
 #' @method posterior_epred bayesnecgroupfit
 #' @importFrom brms posterior_epred
 #' @export
@@ -200,11 +229,16 @@ posterior_epred.bayesnecgroupfit <- function(object, newdata = NULL, ...,
   })
 }
 
-#' Posterior predictive draws for each grouped level
+#' Posterior predictive draws at each level of a grouped fit
+#'
+#' Calls \code{posterior_predict()} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
 #'
 #' @inheritParams fitted.bayesnecgroupfit
-#' @return A draws-by-observation matrix for one level, or a named list
-#' of such matrices by level.
+#' @param ... Passed to the \code{posterior_predict()} method of each level's
+#' fit.
+#' @return For one level, a draws-by-observation matrix; for every level, a
+#' named list of such matrices.
 #' @method posterior_predict bayesnecgroupfit
 #' @importFrom brms posterior_predict
 #' @export
@@ -217,13 +251,17 @@ posterior_predict.bayesnecgroupfit <- function(object, newdata = NULL, ...,
   })
 }
 
-#' Posterior predictive checks for a grouped fit
+#' Posterior predictive checks at each level of a grouped fit
 #'
-#' @param object A \code{bayesnecgroupfit}.
-#' @param ... Passed to the level method.
-#' @param level One level, or \code{NULL} for all levels.
-#' @return A plot or named list of plots for one level, or a named list
-#' of those results by level.
+#' Calls \code{\link{pp_check}} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param object A \code{\link{bayesnecgroupfit}}.
+#' @param ... Passed to the \code{pp_check()} method of each level's fit.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @return For one level, a plot, or a named list of plots for a model set;
+#' for every level, a named list of those results.
 #' @method pp_check bayesnecgroupfit
 #' @importFrom brms pp_check
 #' @export
@@ -231,12 +269,17 @@ pp_check.bayesnecgroupfit <- function(object, ..., level = NULL) {
   group_method(object, level, function(fit, lev) pp_check(fit, ...))
 }
 
-#' Rhat diagnostics for a grouped fit
+#' Rhat diagnostics at each level of a grouped fit
 #'
-#' @param x A \code{bayesnecgroupfit}.
-#' @param ... Passed to the level method.
-#' @param level One level, or \code{NULL} for all levels.
-#' @return A diagnostic list for one level, or a named list by level.
+#' Calls \code{\link{rhat}} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param x A \code{\link{bayesnecgroupfit}}.
+#' @param ... Passed to the \code{rhat()} method of each level's fit.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @return For one level, the list \code{rhat()} returns for its fit; for
+#' every level, a named list of those lists.
 #' @method rhat bayesnecgroupfit
 #' @importFrom brms rhat
 #' @export
@@ -244,28 +287,44 @@ rhat.bayesnecgroupfit <- function(x, ..., level = NULL) {
   group_method(x, level, function(fit, lev) rhat(fit, ...))
 }
 
-#' Chain plots for a grouped fit
+#' Chain plots at each level of a grouped fit
+#'
+#' Calls \code{\link{check_chains}} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
 #'
 #' @inheritParams rhat.bayesnecgroupfit
-#' @return Invisibly, one plotting result for a selected level, or a named
-#' list of plotting results by level.
+#' @param filename An optional name for the PDF file written for a level
+#' fitted with a model set. For one level the file is
+#' \code{<filename>.pdf}; where every level is plotted, each level's file is
+#' \code{<filename>-<level>.pdf}.
+#' @param ... Passed to the \code{check_chains()} method of each level's fit.
+#' @return Invisibly, for one level, the result of \code{check_chains()} on
+#' its fit; for every level, a named list of those results.
 #' @method check_chains bayesnecgroupfit
 #' @export
-check_chains.bayesnecgroupfit <- function(x, ..., level = NULL) {
+check_chains.bayesnecgroupfit <- function(x, filename = NA, ..., level = NULL) {
   invisible(group_method(x, level, function(fit, lev) {
-    check_chains(fit, ...)
+    file <- if (is.na(filename) || !is.null(level)) filename else
+      paste0(filename, "-", lev)
+    check_chains(fit, filename = file, ...)
   }))
 }
 
-#' Prior and posterior plots for a grouped fit
+#' Prior and posterior plots at each level of a grouped fit
 #'
-#' @param object A \code{bayesnecgroupfit}.
-#' @param filename Optional PDF name for model-set levels.
+#' Calls \code{\link{check_priors}} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param object A \code{\link{bayesnecgroupfit}}.
+#' @param filename An optional name for the PDF file written for a level
+#' fitted with a model set. Where every level is plotted, \code{"-"} and the
+#' level's name are appended to it for each level.
 #' @param ask Whether to prompt between pages.
-#' @param ... Unused.
-#' @param level One level, or \code{NULL} for all levels.
-#' @return A plot or named list of model plots for one level, or a named
-#' list of those results by level.
+#' @param ... Unused; any argument is refused.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @return For one level, a plot, or a named list of plots for a model set;
+#' for every level, a named list of those results.
 #' @method check_priors bayesnecgroupfit
 #' @export
 check_priors.bayesnecgroupfit <- function(object, filename = NA, ask = TRUE,
@@ -281,14 +340,20 @@ check_priors.bayesnecgroupfit <- function(object, filename = NA, ask = TRUE,
   })
 }
 
-#' Brms fits for a grouped fit
+#' The brmsfit objects of each level of a grouped fit
 #'
-#' @param object A \code{bayesnecgroupfit}.
-#' @param model One equation of each model-set level, or \code{NULL}.
-#' @param ... Passed to the level method.
-#' @param level One level, or \code{NULL} for all levels.
-#' @return A \code{brmsfit} or named list by equation for one level, or a
-#' named list of those results by level.
+#' Calls \code{\link{pull_brmsfit}} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param object A \code{\link{bayesnecgroupfit}}.
+#' @param model The name of one equation, or \code{NULL} (the default) for
+#' every equation of a level fitted with a model set. Each level must include
+#' the equation named.
+#' @param ... Passed to the \code{pull_brmsfit()} method of each level's fit.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @return For one level, a \code{brmsfit}, or a named list of them by
+#' equation; for every level, a named list of those results.
 #' @method pull_brmsfit bayesnecgroupfit
 #' @export
 pull_brmsfit.bayesnecgroupfit <- function(object, model = NULL, ...,
@@ -298,13 +363,17 @@ pull_brmsfit.bayesnecgroupfit <- function(object, model = NULL, ...,
   })
 }
 
-#' Priors used at each grouped level
+#' Priors used at each level of a grouped fit
 #'
-#' @param object A \code{bayesnecgroupfit}.
-#' @param ... Unused.
-#' @param level One level, or \code{NULL} for all levels.
-#' @return A prior object or named list by equation for one level, or a
-#' named list of those results by level.
+#' Calls \code{\link{get_priors}} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param object A \code{\link{bayesnecgroupfit}}.
+#' @param ... Unused; any argument is refused.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @return For one level, a prior object, or a named list of them by
+#' equation; for every level, a named list of those results.
 #' @method get_priors bayesnecgroupfit
 #' @export
 get_priors.bayesnecgroupfit <- function(object, ..., level = NULL) {
@@ -312,11 +381,14 @@ get_priors.bayesnecgroupfit <- function(object, ..., level = NULL) {
   group_method(object, level, function(fit, lev) get_priors(fit))
 }
 
-#' Highest-weighted fit at each grouped level
+#' The highest-weighted equation at each level of a grouped fit
+#'
+#' Calls \code{\link{pull_best}} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
 #'
 #' @inheritParams get_priors.bayesnecgroupfit
-#' @return A \code{bayesnecfit} for one level, or a named list of
-#' \code{bayesnecfit} objects by level.
+#' @return For one level, a \code{\link{bayesnecfit}}; for every level, a
+#' named list of them.
 #' @method pull_best bayesnecgroupfit
 #' @export
 pull_best.bayesnecgroupfit <- function(object, ..., level = NULL) {
@@ -327,14 +399,20 @@ pull_best.bayesnecgroupfit <- function(object, ..., level = NULL) {
   group_method(object, level, function(fit, lev) pull_best(fit))
 }
 
-#' Formulas fitted at each grouped level
+#' Formulas fitted at each level of a grouped fit
 #'
-#' @param x A \code{bayesnecgroupfit}.
-#' @param ... Passed to the level method.
-#' @param level One level, or \code{NULL} for all levels.
-#' @param model One equation of each model-set level, or \code{NULL}.
-#' @return A \code{bayesnecformula} or named list by equation for one
-#' level, or a named list of those results by level.
+#' Calls \code{formula()} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param x A \code{\link{bayesnecgroupfit}}.
+#' @param ... Passed to the \code{formula()} method of each level's fit.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @param model The name of one equation, or \code{NULL} (the default) for
+#' every equation of a level fitted with a model set. Each level must include
+#' the equation named.
+#' @return For one level, a \code{\link{bayesnecformula}}, or a named list of
+#' them by equation; for every level, a named list of those results.
 #' @method formula bayesnecgroupfit
 #' @export
 formula.bayesnecgroupfit <- function(x, ..., level = NULL, model = NULL) {
@@ -343,15 +421,22 @@ formula.bayesnecgroupfit <- function(x, ..., level = NULL, model = NULL) {
   })
 }
 
-#' Model frames fitted at each grouped level
+#' Model frames at each level of a grouped fit
 #'
-#' @param formula A \code{bayesnecgroupfit}.
-#' @param ... Passed to the level method.
-#' @param level One level, or \code{NULL} for all levels.
-#' @param model One equation of each model-set level, or \code{NULL}.
-#' @return A data frame or named list by equation for one level. Across
-#' levels, a data frame with a leading level column is returned when all
-#' frames have one schema; otherwise a named list by level is returned.
+#' Calls \code{model.frame()} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}.
+#'
+#' @param formula A \code{\link{bayesnecgroupfit}}.
+#' @param ... Passed to the \code{model.frame()} method of each level's fit.
+#' @param level The name of one level, or \code{NULL} (the default) for
+#' every level.
+#' @param model The name of one equation, or \code{NULL} (the default) for
+#' every equation of a level fitted with a model set. Each level must include
+#' the equation named.
+#' @return For one level, a data frame, or a named list of them by equation.
+#' For every level, a data frame with a leading \code{level} column where the
+#' levels' frames have the same columns and column classes, and otherwise a
+#' named list by level.
 #' @method model.frame bayesnecgroupfit
 #' @importFrom stats model.frame
 #' @export
@@ -363,13 +448,20 @@ model.frame.bayesnecgroupfit <- function(formula, ..., level = NULL,
   if (is.null(level)) group_method_table(out) else out
 }
 
-#' Refit every grouped level
+#' Refit every level of a grouped fit
 #'
-#' @param object A \code{bayesnecgroupfit}.
-#' @param newdata New data with the fitted grouping column and every level.
-#' @param recompile Passed to each level's update method.
-#' @param ... Further update settings applied to every level.
-#' @return A \code{bayesnecgroupfit} with every level refitted.
+#' Calls \code{update()} on the fit of each level of a
+#' \code{\link{bayesnecgroupfit}}. Every level is refitted; to refit one
+#' level, call \code{update()} on its element of \code{fits}. The per-level
+#' seeds of the original call are not stored on the result.
+#'
+#' @param object A \code{\link{bayesnecgroupfit}}.
+#' @param newdata Optional new data. It must contain the grouping column, with
+#' every fitted level and no other level.
+#' @param recompile Passed to the \code{update()} method of each level's fit.
+#' @param ... Further arguments passed to the \code{update()} method of each
+#' level's fit. \code{level} is refused.
+#' @return A \code{\link{bayesnecgroupfit}} with every level refitted.
 #' @method update bayesnecgroupfit
 #' @importFrom stats update
 #' @export
@@ -453,10 +545,17 @@ group_combination_check <- function(objects) {
 
 #' Combine grouped fits level by level
 #'
-#' @param x A \code{bayesnecgroupfit}.
-#' @param ... Further grouped fits on the same data and levels.
-#' @return A \code{bayesnecgroupfit} whose fit at each level is the
-#' \code{bayesmanecfit} model set formed from that level's input fits.
+#' Combines the fits of each level of two or more
+#' \code{\link{bayesnecgroupfit}} objects with \code{c()} (see
+#' \code{\link{c.bnecfit}}). The
+#' objects must have the same grouping variable, the same levels in the same
+#' order and the same data. The per-level seeds of the original calls are not
+#' stored on the result.
+#'
+#' @param x A \code{\link{bayesnecgroupfit}}.
+#' @param ... Further \code{bayesnecgroupfit} objects.
+#' @return A \code{\link{bayesnecgroupfit}} whose fit at each level is the
+#' \code{\link{bayesmanecfit}} formed from that level's fits.
 #' @method c bayesnecgroupfit
 #' @export
 c.bayesnecgroupfit <- function(x, ...) {

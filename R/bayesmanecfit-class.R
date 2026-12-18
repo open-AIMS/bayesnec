@@ -1,80 +1,75 @@
-#' Class \code{bayesmanecfit} of models fitted with the \pkg{brms} package
+#' Class \code{bayesmanecfit} of model sets fitted by \code{bnec()}
 #'
-#' Multiple models fitted with the
-#' \code{\link[bayesnec:bayesnec-package]{bayesnec}} package are
-#' represented as a \code{bayesmanecfit} object, which contains the original
-#' \code{\link[brms]{brmsfit}} fitted objects, names of non-linear models that
-#' were fitted, model averaging WAIC stats, sample size, mean posterior
-#' no-effect toxicity values (NEC, NSEC or N(S)EC), mean model averaged
-#' predictions on the data  scale, model averaged residuals, full posterior
-#' distribution of predicated values, and summary statistics of no-effect
-#' toxicity.
+#' A \code{bayesmanecfit} is returned by \code{\link{bnec}} where more than
+#' one equation fits. It contains the fit of each equation, the model
+#' statistics and weights, and the model-averaged predictions and no-effect
+#' estimate (an NEC, NSEC or N(S)EC).
 #'
 #' @name bayesmanecfit-class
 #' @aliases bayesmanecfit
 #' @docType class
 #'
-#' @details See \code{methods(class = "bayesmanecfit")} for an overview of
-#' available methods.
+#' @details See \code{methods(class = "bayesmanecfit")} for the available
+#' methods. The draws of the model average are taken from the posterior of
+#' each equation in proportion to its model weight, which is a pseudo-BMA weight unless another
+#' method is named in \code{loo_controls} (see \code{\link{bnec}}).
 #'
-#' @slot mod_fits A \code{\link[base]{list}} of fitted model outputs of class
-#' \code{prebayesnecfit} for each of the fitted models.
-#' @slot retained_data A \code{\link[base]{data.frame}} containing columns of
-#' the data supplied to \code{\link{bnec}} that \code{brm()} omitted from its
-#' stored model frame. The columns are stored once for the model set, in
-#' fitted-data order. The element is absent when every supplied column was used
-#' by the fit.
-#' @slot success_models A \code{\link[base]{character}} vector indicating the
-#' name of the successfully fitted models.
-#' @slot mod_stats A \code{\link[base]{data.frame}} of model fit statistics,
-#' including \code{elpd}, the expected log predictive density the weights
-#' \code{wi} were computed from. Attribute \code{"leave_out"} of \code{wi}
-#' names the grouping each of whose levels that score left out, or is
-#' \code{"observation"}. See the \code{loo_controls} argument of
-#' \code{\link{bnec}}.
-#' @slot sample_size The number of draws in the model-averaged mixture, set to
-#' the smallest posterior draw count among the component models.
-#' @slot w_draw_index The realised model-averaging draw: a
-#' \code{\link[base]{list}} of the row indices kept for each component model.
-#' Model averaging keeps a weighted subset of each model's draws, and this
-#' records which ones, so every call on the object uses the same subset.
-#' \code{fitted}, \code{posterior_epred}, \code{ecx} and \code{nsec} are
-#' therefore reproducible, and agree with \code{w_ne_posterior} and
-#' \code{w_pred_vals}. \code{predict} and \code{posterior_predict} still vary
-#' between calls unless a seed is set, because they simulate new observations
-#' from the likelihood, as they do for a single \code{\link[brms]{brmsfit}}.
-#' @slot w_draw_seed The seed that realised \code{w_draw_index}. Used only
-#' where the stored index cannot apply: when a caller thins to a different
-#' number of draws, and for an object saved by an earlier version that carries
-#' neither field, which falls back to a fixed seed.
-#' @slot w_ne_posterior The model-weighted posterior estimate of the no-effect
-#' toxicity estimate. Its draws beyond the prediction range are recorded and
-#' stored as described for \code{ne_posterior} in \code{\link{bayesnecfit}}.
-#' @slot w_predicted_y The model-weighted predicted values for the observed
-#' data.
-#' @slot w_residuals Model-weighted residual values
-#' (i.e. observed - w_predicted_y).
+#' @slot mod_fits A named \code{\link[base]{list}} of
+#' \code{\link{prebayesnecfit}} objects, one per fitted equation.
+#' @slot retained_data A \code{\link[base]{data.frame}} of the columns of the
+#' data supplied to \code{\link{bnec}} that \code{brm()} omitted from its
+#' stored model frame, stored once for the set in the order of the fitted
+#' rows. Absent where every supplied column was used.
+#' @slot success_models A \code{\link[base]{character}} vector naming the
+#' equations that fitted successfully.
+#' @slot mod_stats A \code{\link[base]{data.frame}} with one row per
+#' equation: \code{model}; \code{waic}; \code{elpd}, the expected log
+#' predictive density from which the weights are calculated; \code{wi}, the
+#' model weight; and the dispersion summary of each equation
+#' (\code{dispersion_Estimate}, \code{dispersion_Q2.5},
+#' \code{dispersion_Q97.5} and \code{dispersion_P_over_1}; see
+#' \code{\link{dispersion}}). The attributes \code{"method"} and
+#' \code{"leave_out"} of \code{wi} name the weighting method and what was left
+#' out when \code{elpd} was calculated: the grouping variable whose levels were
+#' left out, \code{"observation"} or \code{"kfold"}. See the
+#' \code{loo_controls} argument of \code{\link{bnec}}.
+#' @slot sample_size The number of draws in the model average, the smallest
+#' number of posterior draws among the equations.
+#' @slot w_draw_index A \code{\link[base]{list}} of the row indices of the
+#' posterior draws of each equation that form the model average. Every call
+#' on the object uses this subset, so \code{fitted}, \code{posterior_epred},
+#' \code{ecx} and \code{nsec} return the same result on each call and agree
+#' with \code{w_ne_posterior} and \code{w_pred_vals}. \code{predict} and
+#' \code{posterior_predict} simulate new observations, so they vary between
+#' calls unless a seed is set, as for a \code{\link[brms]{brmsfit}}.
+#' @slot w_draw_seed The seed that generated \code{w_draw_index}, used where a
+#' caller requests a different number of draws. An object saved by an earlier
+#' version of \pkg{bayesnec} has neither element, and a fixed seed is used.
+#' @slot w_ne_posterior The model-averaged posterior of the no-effect
+#' estimate. Draws beyond the prediction range are recorded and stored as
+#' described for \code{ne_posterior} in \code{\link{bayesnecfit}}.
 #' @slot w_pred_vals A \code{\link[base]{list}} with \code{data}, a
-#' \code{\link[base]{data.frame}} of summary model-weighted
-#' posterior predicted values over a grid set by \code{resolution} and
+#' \code{\link[base]{data.frame}} of the model-averaged posterior predictions
+#' summarised over a grid of predictor values set by \code{resolution} and
 #' \code{x_range}, and the \code{observed_levels} and \code{band} flags
-#' described for \code{pred_vals} in \code{\link{bayesnecfit}}. It does not
-#' hold the matrix of weighted draws those summaries came from. To obtain it,
-#' use \code{posterior_epred(x, newdata =
-#' bnec_newdata(x, resolution = 1000), re_formula = NA)}, which draws from the
-#' component models in the same weighted proportions where no group term
-#' spans concentrations. A fit saved before observed-level curves were stored
-#' retains its earlier values and gives a warning when they are displayed.
-#' @slot w_ne The summary stats (median and 95% credibility intervals) of
-#' w_ne_posterior.
-#' @slot ne_type A \code{\link[base]{character}} vector indicating the type of
-#' no-effect toxicity estimate. A monotone threshold equation contributes its
-#' sampled no-effect-concentration (\code{NEC}, see Fox 2010). A smooth or
-#' hormesis threshold equation contributes a curve-read
-#' no-significant-effect-concentration (\code{NSEC}, see Fisher and Fox 2023).
-#' A set containing both contributions reports their model-averaged mixture as
-#' the \code{N(S)EC}
-#' (see Fisher et al. 2023).
+#' described for \code{pred_vals} in \code{\link{bayesnecfit}}. The draws are
+#' not stored; \code{posterior_epred(x, newdata = bnec_newdata(x, resolution =
+#' 1000), re_formula = NA)} returns them, drawn from the equations in the same
+#' weighted proportions where no group term spans concentrations. Where a fit
+#' saved by an earlier version of \pkg{bayesnec} has a group term that spans
+#' concentrations and lacks either flag, a warning is given when these values
+#' are displayed, naming the \code{\link{amend}} call that rebuilds them.
+#' @slot w_ne The median and 95% credible interval of \code{w_ne_posterior}.
+#' @slot ne_type A \code{\link[base]{character}} string giving the type of the
+#' model-averaged no-effect estimate: \code{"NEC"} where every equation has
+#' a sampled no-effect concentration (\code{nec3param}, \code{nec4param},
+#' \code{neclin} or \code{necsigm}; Fox 2010), \code{"NSEC"} where every
+#' equation is an ECx or hormesis equation, whose no-significant-effect
+#' concentration is estimated from its curve (Fisher and Fox 2023), and
+#' \code{"N(S)EC"} for the model-averaged mixture of the two (Fisher et al.
+#' 2023).
+#' @slot failed_models Present only where equations requested from
+#' \code{\link{bnec}} failed to fit; see \code{\link{failed_models}}.
 #'
 #' @seealso
 #'   \code{\link{bayesnec}},
@@ -87,7 +82,7 @@
 #' doi:10.18637/jss.v110.i05.
 #' 
 #' Fisher R, Fox DR (2023). Introducing the no significant effect concentration 
-#' (NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028.
+#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 #' doi: 10.1002/etc.5610.
 #'
 #' Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for

@@ -3,7 +3,7 @@
 \name{update.bayesnecfit}
 \alias{update.bayesnecfit}
 \alias{update.bayesmanecfit}
-\title{Refit a single \code{bayesnecfit}}
+\title{Refit a single-equation fit or a model set}
 \usage{
 \method{update}{bayesnecfit}(
   object,
@@ -33,29 +33,36 @@
 \item{object}{An object of class \code{\link{bnecfit}} as fitted by function
 \code{\link{bnec}}.}
 
-\item{newdata}{Optional \code{\link[base]{data.frame}} to update the model
-with new data. Data-dependent default priors will not be updated
-automatically.}
+\item{newdata}{Optional \code{\link[base]{data.frame}} of new data to refit
+the model to. Priors that \code{\link{bnec}} set from the original data are
+not recalculated.}
 
-\item{recompile}{A \code{\link[base]{logical}}, indicating whether the Stan
-model should be recompiled. If \code{NULL} (the default), \code{update}
-tries to figure out internally, if recompilation is necessary. Setting it to
-\code{FALSE} will cause all Stan code changing arguments to be ignored.}
+\item{recompile}{A \code{\link[base]{logical}}: whether to recompile the
+Stan model. If \code{NULL} (the default), \pkg{brms} decides whether
+recompilation is needed. If \code{FALSE}, arguments that would change the
+Stan code are ignored.}
 
 \item{x_range, resolution, sig_val}{As for \code{\link{bnec}}. Each is taken
-from \code{object} unless supplied, and is the \code{\link{bnec}} default
-where \code{object} records none, as an object fitted by an earlier version
-of \pkg{bayesnec} does not. An \code{x_range} of \code{NA}, the default of
-\code{\link{bnec}}, follows the range of \code{newdata}.}
+from \code{object} unless supplied, or is the \code{\link{bnec}} default
+where \code{object} records none, as for an object fitted by an earlier
+version of \pkg{bayesnec}. An \code{x_range} of \code{NA}, the
+\code{\link{bnec}} default, sets the range from the data the model is
+refitted to.}
 
 \item{loo_controls}{As for \code{\link{bnec}}. An element not named is
-taken from \code{object}, as \code{\link{amend}} describes.}
+taken from \code{object}, as \code{\link{amend}} describes, so a model set
+keeps its weighting method unless another is named.
+\code{leave_out = "kfold"} is refused for a model set, because the refit
+replaces the fits the K-fold scores were computed from; use
+\code{leave_out = "group"}, then \code{\link{kfold_groups}} and
+\code{\link{kfold_weights}}.}
 
 \item{force_fit}{Whether to refit where \code{family} names a family or
 link that differs from the one the model was fitted with. New data alone
 never require it.}
 
-\item{...}{Further arguments to \code{\link[brms]{brm}}.}
+\item{...}{Further arguments to \code{\link[brms]{brm}}, such as
+\code{family}, \code{iter} and \code{seed}.}
 }
 \value{
 A \code{bayesnecfit} if the equation refits successfully.
@@ -64,7 +71,7 @@ A \code{bayesmanecfit} if several equations refit, or a
 \code{bayesnecfit} if only one succeeds.
 }
 \description{
-Refit a single \code{bayesnecfit}
-
-Refit a \code{bayesmanecfit} model set
+The \code{update()} methods for \code{\link{bayesnecfit}} and
+\code{\link{bayesmanecfit}} objects. See \code{\link{update.bnecfit}} for
+the checks made, the refusals and the records kept.
 }

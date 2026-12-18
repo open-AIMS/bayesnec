@@ -15,15 +15,14 @@ NULL
 
 #' Example bayesmanecfit object
 #'
-#' @format An object of class \code{\link{bayesmanecfit}}, created to reduce
-#' run time in examples and tests and to give the user an example to toy with.
-#' It was fitted to the logit-transformed response of the \code{\link{bayesnec}}
-#' built-in mock dataset (see ?\code{\link{nec_data}}), using the equations
-#' \code{nec4param} and \code{ecx4param}. Each of the two chains ran 500 warmup
-#' iterations and 1200 post-warmup draws, with seed 10. Both equations pass
-#' \code{\link{screen_models}} at its defaults, with an effective sample size
-#' of at least 700. The draws are few, to keep the package small. See help files
-#' for function \code{\link{bnec}} and class \code{\link{bayesmanecfit}} for details.
+#' @format An object of class \code{\link{bayesmanecfit}}, used in examples
+#' and tests so that they need not fit a model. It was fitted by
+#' \code{\link{bnec}} to the logit-transformed response of
+#' \code{\link{nec_data}}, with the equations \code{nec4param} and
+#' \code{ecx4param}. Each of two chains ran 500 warmup iterations and 1200
+#' post-warmup iterations, with seed 10. The number of draws is kept small to
+#' limit the size of the package, and both equations pass
+#' \code{\link{screen_models}} at its defaults.
 #'
 #' @source Code used to generate these models can be downloaded from \url{https://github.com/open-AIMS/bayesnec/blob/master/data-raw/manec_example.R}
 #'
@@ -60,25 +59,26 @@ NULL
 #' not recorded.
 #'
 #' The control (seawater with the carrier and no herbicide) is stored as a
-#' concentration of 0.1 \eqn{\mu}{u}g/L, not 0, which is where the paper draws
+#' concentration of 0.1 \eqn{\mu}{u}g/L, not 0, which is where the paper plots
 #' the control on the logarithmic axis of its Figure 1. No fragment was exposed
 #' to 0.1 \eqn{\mu}{u}g/L. On a log scale this value places the control a
 #' factor of three below the lowest concentration of five of the herbicides, a
 #' factor of 10 below that of atrazine and a factor of 30 below that of
 #' simazine, so the distance between the control and the lowest concentration
 #' is set by the stored value and not by the design. For Irgarol 1051, ametryn
-#' and diuron, yield had already declined by 9–26 per cent at
-#' 0.3 \eqn{\mu}{u}g/L, so a no-effect concentration or a low ECx estimated on
-#' a log scale is between the control and 0.3 \eqn{\mu}{u}g/L and depends on
-#' the value stored for the control. The default priors on \code{nec} and
+#' and diuron, mean yield at 0.3 \eqn{\mu}{u}g/L was already 8.5–26 per cent
+#' below the control, so a no-effect concentration or a low ECx estimated on a
+#' log scale is between the control and 0.3 \eqn{\mu}{u}g/L and depends on the
+#' value stored for the control. The default priors on \code{nec} and
 #' \code{ec50} are also bounded below by the lowest value of the predictor. To
 #' treat the control differently, set \code{concentration} to 0 where it is 0.1
 #' before applying the chosen treatment.
 #'
 #' Twenty-three readings of \code{fvfm} are 0. Each is a yield below the
 #' recording step of 0.01 that was rounded down (see \emph{Zeros from rounding}
-#' in the article \emph{Hurdle and zero-inflated concentration–response
-#' models}, \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
+#' in the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example6.html#zeros-from-rounding}{\emph{Hurdle
+#' and zero-inflated concentration–response models}}).
 #'
 #' @name herbicide
 #' @docType data
@@ -106,48 +106,40 @@ NULL
 #' Chronic snail toxicity data with mortality
 #'
 #' Growth and survival of the tropical marine snail \emph{Nassarius dorsatus}
-#' in four chronic toxicity tests, reconstructed to one row per individual
-#' snail that entered the experiment. The test method follows Trenfield et al.
-#' (2016), although that publication does not describe the mortality scenario
-#' these data are used to illustrate. Unpublished data from the Australian
-#' Institute of Marine Science.
+#' in four chronic toxicity tests, with one row for each snail that entered
+#' the experiment. The tests followed the method of Trenfield et al. (2016),
+#' but the data are not from that publication. Unpublished data from the
+#' Australian Institute of Marine Science.
 #'
-#' This dataset exists to demonstrate the hurdle concentration–response models
-#' (see \code{\link{bnec_hurdle}} and the article
-#' \emph{Hurdle and zero-inflated concentration–response models}
-#' at \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
-#' Exposure both suppresses growth in the snails that live and kills others, so an
-#' analysis of the survivors alone silently conditions on survival.
+#' Exposure both reduced growth in the snails that survived and killed others.
+#' The data are used to demonstrate \code{\link{bnec_hurdle}} in the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+#' and zero-inflated concentration–response models}}.
 #'
-#' \bold{Mortality is recorded as a zero growth value}, with \code{alive}
-#' giving the same information as an explicit indicator. In the source records
-#' deaths were not coded that way: they appeared as one of four traces – a
-#' sentinel value far below the real data, a blank position in a row of the
-#' file, a row missing from a treatment that ran, or a treatment missing from
-#' the file entirely because nothing in it survived. Reconstructing them is
-#' part of the worked example.
+#' A snail that died has \code{alive = 0} and \code{growth = 0}. The source
+#' records did not code deaths in that way. Each death appeared there in one of
+#' four forms: a sentinel value far below the real data, a blank position in a
+#' row of the file, a row missing from a treatment that ran, or a treatment
+#' missing from the file because no snail in it survived. The column
+#' \code{record} gives the form of each death.
 #'
-#' \bold{Growth is reported exactly as measured}, including four slightly
-#' negative values among survivors. The assay is destructive, so growth is
-#' obtained by referencing each individual to a baseline mean rather than to
-#' its own starting size, and that referencing carries enough error to put a
-#' strongly suppressed individual below zero. They are retained rather than
-#' floored because flooring is the practice that the article
-#' \emph{Hurdle and zero-inflated concentration–response models}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
-#' against; a Gamma fit requires handling them explicitly.
+#' Growth is given as measured, including four slightly negative values among
+#' the survivors. The assay is destructive, so the growth of each snail is
+#' calculated from the mean size of a baseline sample, not from its own
+#' starting size, and the error in that baseline can make the growth of a
+#' strongly affected snail negative. The negative values are not set to zero,
+#' and a fit with a \code{Gamma} likelihood must handle them explicitly. The
+#' same article discusses setting such values to zero, under
+#' \emph{Zeros from flooring}.
 #'
-#' \bold{Contaminant B is the most severely affected test.} Only 63 of the 284
-#' snails exposed survived, and none at all above the third of its fourteen
-#' doses; the treatments above that are absent from the source records rather
-#' than recorded as total mortality, and are reinstated here on the dose ladder
-#' shared with contaminant C. Because a dose at which nothing survived
-#' contributes no rows, a survivors-only analysis of B would contain just four
-#' of its fourteen doses and would not register that the contaminant is lethal
-#' beyond them. It is the clearest case in these data for modelling the exposed
-#' cohort rather than the survivors.
+#' Contaminant B caused the highest mortality: 63 of its 284 snails survived,
+#' none of them at a dose above 0.1, the third of its 13 exposure
+#' concentrations. The treatments above 0.1 are absent from the source records,
+#' and are reinstated here at the doses tested for contaminant C. An analysis
+#' of the survivors alone would therefore include only four of the 14 doses of
+#' contaminant B, the control among them.
 #'
-#' The source file lists the snails of each treatment in rows of six or seven,
+#' The source file lists the snails of each treatment in rows of up to seven,
 #' labelled as tanks. The snails were mixed before they were recorded, so a row
 #' is not the tank a snail was held in. Summing the snails in each row gives
 #' valid binomial counts, but the data contain no information about variation
@@ -175,16 +167,11 @@ NULL
 #'   treatment) and were reinstated from the test design.}
 #' }
 #'
-#' Between 79% and 95% of the deaths in each test fall into the two
-#' \code{"absent_"} categories, so most of the mortality is reinstated rather
-#' than read off the source file. This is a recording convention rather than a
-#' defect: a treatment in which nothing survived was simply not written down,
-#' and reinstating it recovers information rather than inventing it. Omitting
-#' those rows biases survival thresholds low, because the last dose the records
-#' do contain is one where some animals were still alive.
-#'
-#' \code{record} is retained so that the distinction stays visible and a fit
-#' can be repeated without the reinstated rows.
+#' Between 79% and 95% of the deaths in each test are of the two
+#' \code{"absent_"} kinds, so most of the mortality was reinstated from the
+#' test design. \code{record} allows a fit to be repeated without the
+#' reinstated rows. The article named above describes the effect of omitting
+#' them, under \emph{Deaths recorded by omission}.
 #'
 #' @source Unpublished data from the Australian Institute of Marine Science,
 #' licensed under Creative Commons Attribution 4.0 International (CC BY 4.0,
@@ -211,67 +198,55 @@ NULL
 #' Marine microalgal growth inhibition data with censored cell counts
 #'
 #' Final cell density and average specific growth rate for two marine
-#' microalgae exposed to each of two contaminants, consolidated from four
-#' growth inhibition tests. The species are the symbiotic dinoflagellate
+#' microalgae, each exposed to two contaminants, from four growth inhibition
+#' tests. The species are the symbiotic dinoflagellate
 #' \emph{Cladocopium proliferum} (\code{"c_proliferum"}) and the cryptophyte
 #' \emph{Rhodomonas salina} (\code{"r_salina"}). Each test ran a dilution
-#' series against an unexposed control with five replicate cultures per
-#' exposure level, and twice that at the control. The tests followed the
-#' methods of Thomas et al. (2020) for \emph{R. salina} and Marzonie et al.
-#' (2021) for \emph{C. proliferum}. Those papers are cited for the methods
-#' only, and the data are not from either of them.
+#' series with five replicate cultures at each exposure concentration, and 20
+#' (contaminant A) or 10 (contaminant B) unexposed control cultures. The tests
+#' followed the methods of Thomas et al. (2020) for \emph{R. salina} and
+#' Marzonie et al. (2021) for \emph{C. proliferum}. Those papers are cited for
+#' the methods only, and the data are not from either of them.
 #'
-#' This dataset exists to demonstrate two data-preparation problems that arise
-#' before any model is fitted: what a response owes to the control mean it is
-#' referenced against, and what to do with counts that fell below the
-#' resolution the method could record.
+#' The four tests are the worked case studies of the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example7.html}{\emph{Modelling
+#' growth data and other potentially negative response values}}, which
+#' compares treatments of negative growth rates and of counts below the
+#' counting resolution.
 #'
-#' \bold{Cell density is counted to a resolution of 10.} A recorded density of
-#' \code{0} therefore means "fewer than 10 cells", not "no cells". The growth
-#' rate such a culture implies is bounded rather than undefined, and
-#' left-censoring at the growth rate implied by a density of 10 is the
-#' treatment the recording process actually justifies.
+#' Cell density is counted to a resolution of 10, so a recorded density of
+#' \code{0} means fewer than 10 cells, not no cells. The growth rate of such a
+#' culture is below the rate implied by a density of 10, and can be treated as
+#' left-censored at that rate.
 #'
-#' \bold{Growth rate is reported exactly as supplied,} including substituted
-#' values, with \code{sgr_source} marking them. Where density was recorded as
-#' \code{0} the source set the growth rate to \code{0}. That substitution
-#' repays a look: a growth rate of \code{0} means "no change", and it sits in
-#' the middle of the observed range – above every genuinely negative value in
-#' the same test – so a culture that was lost entirely is recorded as
-#' \emph{less} affected than one that was merely declining. Correcting it in
-#' the shipped data would remove the example, and substitution at a boundary is
-#' the practice that the article
-#' \emph{Hurdle and zero-inflated concentration–response models}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
-#' against.
+#' Where density was recorded as \code{0}, the source set the growth rate to
+#' \code{0}, and \code{sgr_source} marks these values as
+#' \code{"substituted"}. A growth rate of \code{0} means no change in density,
+#' and it is above every negative growth rate measured in the same test, so a
+#' culture that was lost entirely is recorded as less affected than one that
+#' declined. The values are given as supplied, and the article cited above
+#' replaces them with the growth rate implied by a density of 10.
 #'
-#' \bold{The two species grow on very different scales,} which is why they were
-#' run over different exposure durations – seven days for
-#' \emph{C. proliferum} against three for \emph{R. salina}. Symbiodiniaceae
-#' divide slowly, and control cultures multiplied only about 2–3 fold over the
-#' whole exposure, against about 17–73 fold for \emph{R. salina}; control
-#' growth rates differ by roughly an order of magnitude between them. Only
-#' \emph{R. salina} was driven below the counting resolution, in 16 of its 85
-#' cultures under contaminant A and 4 of its 70 under contaminant B;
-#' \emph{C. proliferum} never was.
-#'
-#' The contrast is useful in itself: a slow grower gives a small dynamic range
-#' between control and complete inhibition, so the same absolute error in a
-#' count is a much larger error in growth rate.
+#' \emph{C. proliferum} divides more slowly than \emph{R. salina}, and the two
+#' were exposed for 7 and 3 days respectively. Over the exposure, mean control
+#' density increased about 2–3-fold for \emph{C. proliferum} and about
+#' 17–73-fold for \emph{R. salina}, and mean control growth rates differ by
+#' roughly an order of magnitude between the species. Only \emph{R. salina}
+#' fell below the counting resolution, in 16 of its 85 cultures under
+#' contaminant A and 4 of its 70 under contaminant B.
 #'
 #' Wherever a density was measured, the growth rate satisfies
-#' \code{sgr = (log(density) - log(density_initial)) / days}. That holds
-#' exactly for contaminant A, and to the three decimals the source rounded to
-#' for contaminant B – itself a milder instance of the same recording
-#' problem. \code{density_initial} and \code{days} are supplied so that growth
-#' rates can be recomputed and the censoring bound derived.
+#' \code{sgr = (log(density) - log(density_initial)) / days}. The relation is
+#' exact for contaminant A. For contaminant B the source rounded growth rates
+#' to three decimal places, and the relation holds to within 0.001.
+#' \code{density_initial} and \code{days} are supplied so that growth rates
+#' can be recalculated and the censoring bound derived.
 #'
 #' The contaminants are anonymised and the exposure units are not stated. Dose
 #' values are the tested nominal concentrations on an undisclosed scale, so
 #' their relative spacing – and therefore every toxicity estimate derived
-#' from them – is preserved. \bold{The two contaminants are on different
-#' undisclosed scales and their dose values are not comparable with each
-#' other.}
+#' from them – is preserved. The two contaminants are on different undisclosed
+#' scales, so their dose values cannot be compared with each other.
 #'
 #' The columns are as follows:
 #'
@@ -287,7 +262,7 @@ NULL
 #'   (dbl).}
 #' \item{density}{Final cell density, counted to a resolution of 10. A
 #'   \code{0} means the count fell below that resolution (int).}
-#' \item{sgr}{Average specific growth rate per day, exactly as supplied. A
+#' \item{sgr}{Average specific growth rate per day, as supplied, with a
 #'   substituted \code{0} wherever \code{density} is \code{0} (dbl).}
 #' \item{sgr_source}{How \code{sgr} arose (fct), either \code{"measured"} or
 #'   \code{"substituted"}.}
@@ -324,66 +299,62 @@ NULL
 #'
 #' Raw luminescence of the marine bacterium Lum-31 exposed to dissolved copper
 #' or zinc, from the acute toxicity tests of Luter et al. (2025). The assay
-#' reads light output from a bacterial suspension in a microplate well; light
-#' falls as the cells are inhibited, so luminescence is the response and no
-#' separate endpoint is scored. The analysis code accompanying the paper is at
-#' \url{https://github.com/open-AIMS/Lum31-tox-assays}.
+#' measures the light emitted by a bacterial suspension in a microplate well.
+#' Light output falls as the cells are inhibited, so luminescence is the
+#' response and no separate endpoint is scored. The analysis code accompanying
+#' the paper is at \url{https://github.com/open-AIMS/Lum31-tox-assays}.
 #'
-#' This dataset exists to demonstrate group-level terms (see the article
-#' \emph{Grouping and factor covariates}
-#' at \url{https://open-aims.github.io/bayesnec/articles/example8.html}).
-#' Its design supplies replication at three
-#' nested scales – four wells within a concentration (\code{conc_group}), 33
-#' plates each spanning a whole dilution series (\code{plate}), and two
-#' toxicants read at two exposure times – so the same data support a
-#' within-concentration group term, an across-concentration one, and a factor
-#' covariate.
+#' The data are used to demonstrate group-level terms in the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}}.
+#' Replication is at three nested scales: four wells at each concentration on
+#' a plate (\code{conc_group}), 33 plates each with a complete dilution series
+#' (\code{plate}), and two toxicants each read at two exposure times. The data
+#' therefore support a group-level term within a concentration, one spanning
+#' concentrations, and a factor covariate.
 #'
-#' The tests were run in five dated batches. A batch holds two to five plates,
-#' each of which is a complete test: 11 measured concentrations, four replicate
-#' wells at each, read at 15 and 30 minutes. Each row of the dataset is one
-#' well at one exposure time, and \code{well} identifies the physical well, so
-#' the two rows sharing a \code{well} level are the same suspension read twice.
+#' The tests were run in five dated batches, each with two to five plates of
+#' each toxicant. Each plate is a complete test: 11 measured concentrations,
+#' with four replicate wells at each, read at 15 and 30 minutes. Each row of
+#' the dataset is one well at one exposure time, and \code{well} identifies the
+#' physical well, so the two rows with the same \code{well} level are two
+#' readings of the same suspension.
 #'
-#' Concentrations are measured dissolved metal rather than nominal, and each
-#' batch was dosed and assayed separately, so the concentration values differ
-#' between batches. There are 53 distinct copper concentrations and 54 zinc
-#' concentrations across the whole dataset but only 11 within any one plate,
-#' and plates cannot be compared point by point.
+#' Concentrations are measured dissolved metal, not nominal, and each batch was
+#' dosed and assayed separately, so the concentrations differ between batches.
+#' The dataset has 53 distinct copper concentrations and 54 zinc
+#' concentrations, but only 11 on any one plate, so plates cannot be compared
+#' at matching concentrations.
 #'
 #' Readings were blank-corrected against wells of artificial seawater, so a
-#' well emitting less light than the blank gives a negative value. Such a value
-#' was replaced by zero in the source records, and 386 of the 2904 readings are
-#' zero on that account; one further reading escaped the replacement and is
-#' recorded as \code{-123}. \code{rlu} reports every reading as it stands in
-#' the source, negative value included, because it is the direct evidence that
-#' a zero here is a floored negative rather than an absence of light. The
-#' generating process at the floor is measurement noise about a small positive
-#' value, which makes these readings left-censored rather than the product of a
-#' distinct zero-generating process.
+#' well emitting less light than the blank gave a negative value. The source
+#' records replaced such values by zero, and 386 of the 2904 readings are zero
+#' for that reason; one further reading was not replaced and is recorded as
+#' \code{-123}. \code{rlu} contains every reading as recorded, including that
+#' negative value. A zero is therefore a negative reading set to zero, not an
+#' absence of light, and \code{censoring} and \code{rlu_cens} treat such
+#' readings as left-censored.
 #'
-#' \code{censoring} and \code{rlu_cens} give that treatment in the form
-#' \code{\link[brms]{brm}} expects, as \code{rlu_cens | cens(censoring)}. A
-#' Gamma likelihood requires a strictly positive response and \code{brms}
-#' refuses the fit at data validation otherwise, so the censoring bound cannot
-#' be zero. The bound used is the smallest positive reading on the plate. It is
-#' a plate property because the plate reader applies auto-scale gain
-#' adjustment, and it is pooled over the two exposure times because the two
-#' reads of one plate share a gain setting. No detection limit is recorded for
-#' the instrument, so the bound is an inference from the readings rather than a
-#' stated resolution, and estimates are more sensitive to it in the arms where
-#' more readings reach the floor – 28 per cent for copper at 30 minutes,
-#' against 0.9 per cent for zinc at 15.
+#' These two columns give the censored response in the form
+#' \code{\link[brms]{brm}} expects, \code{rlu_cens | cens(censoring)}. A
+#' \code{Gamma} likelihood requires a strictly positive response, so the
+#' censoring bound cannot be zero. The bound is the smallest positive reading
+#' on the same plate, over both exposure times. It is set for each plate
+#' because the plate reader applies an auto-scale gain adjustment, and the two
+#' exposure times of one plate share a gain setting. No detection limit is
+#' recorded for the
+#' instrument, so the bound is inferred from the readings. Estimates depend
+#' more on it where more readings are at the floor: 28 per cent of the copper
+#' readings at 30 minutes are zero or negative, against 0.9 per cent of the
+#' zinc readings at 15 minutes.
 #'
-#' Auto-scale gain also means absolute luminescence is not comparable between
-#' plates. Median control-well luminescence differs by up to 2.8-fold between
-#' plates read on the same day, and the October batch sits 4.6-fold below the
-#' March batches. The published analysis removes this by dividing each plate by
-#' the median of its four control wells; a group-level term on the control
-#' parameter estimates the same per-plate factor and propagates its
-#' uncertainty, which is what the article
-#' \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}) compares.
+#' Because of the auto-scale gain, absolute luminescence is not comparable
+#' between plates: median control luminescence differs up to 2.8-fold between
+#' plates read on the same day. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}}
+#' compares the published analysis, which divides each plate by the median of
+#' its four control wells, with a group-level term on the control parameter.
 #'
 #' The columns are as follows:
 #'
@@ -394,21 +365,21 @@ NULL
 #'   plates and 17 zinc. Plate labels repeat between batches in the source
 #'   workbooks, so the level combines toxicant, batch and plate label.}
 #' \item{conc_group}{The four wells at one concentration on one plate (fct),
-#'   numbered in ascending concentration within the plate. This is the
-#'   within-concentration grouping factor: every level sits at a single
-#'   concentration, so it cannot have a concentration–response curve of its
-#'   own. The model weights of a set fitted with a term on it leave out each
-#'   level whole; see the \code{loo_controls} argument of \code{\link{bnec}}.}
+#'   numbered in ascending concentration within the plate. Each level is at a
+#'   single concentration, so it has no concentration–response curve of its
+#'   own. Under the default \code{loo_controls} of \code{\link{bnec}}, the
+#'   model weights of a set fitted with a term on \code{conc_group} are
+#'   calculated by leaving out one level at a time.}
 #' \item{well}{Replicate well identifier, unique within plate (fct). Each level
 #'   appears twice, once per exposure time. Within one toxicant-by-exposure-time
 #'   subset a level has a single observation, so a group-level term on
-#'   \code{well} there is an observation-level term rather than a grouping.}
+#'   \code{well} there is an observation-level term, not a grouping.}
 #' \item{minutes}{Exposure time in minutes at which the plate was read (int),
-#'   15 or 30. The source workbooks also hold a 5 minute read, which the
+#'   15 or 30. The source workbooks also include a 5 minute reading, which the
 #'   published analysis did not use and which is not included here.}
 #' \item{conc}{Measured dissolved metal concentration in mg/L (dbl).}
-#' \item{rlu}{Raw luminescence in relative light units, exactly as recorded
-#'   (dbl). Zero where a blank-corrected negative was replaced by zero, and
+#' \item{rlu}{Raw luminescence in relative light units, as recorded (dbl).
+#'   Zero where a blank-corrected negative was replaced by zero, and
 #'   \code{-123} in the one case where it was not.}
 #' \item{censoring}{Censoring indicator (chr), \code{"left"} where \code{rlu}
 #'   is zero or negative and \code{"none"} otherwise.}
@@ -459,42 +430,38 @@ NULL
 #' scenario and concentration, except at 9.6 \eqn{\mu}g/L, where 10 have one
 #' under 2050 and 5 under 2100. \code{\link{coral_pam}} has a sixth concentration, 29
 #' \eqn{\mu}g/L, at which the corals died before they could be photographed.
-#' A chamber sits at one concentration, so it spans no part of the
-#' concentration–response curve and admits only a displacement – the
-#' within-concentration structure that the article
-#' \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}) demonstrates. The article
-#' \emph{Comparisons and exceedance probabilities}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example4.html}) fits it
-#' with \code{ogl(chamber)}. The model weights of a set fitted with that term leave
-#' out each chamber whole; see the \code{loo_controls} argument of
-#' \code{\link{bnec}}.
 #'
-#' Five concentrations is at the conventional minimum for a
-#' concentration–response design, and this dataset exists partly to show what
-#' that limit does. Equations of four curve parameters do not sample reliably
-#' against five concentrations while equations of three do, and the failure
-#' appears as divergent transitions rather than as an error.
+#' Each chamber is at one concentration, so a group-level term on
+#' \code{chamber} describes variation within a concentration and not part of
+#' the concentration–response curve. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}} describes such terms, and the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#' and exceedance probabilities}} fits
+#' these data with \code{ogl(chamber)}. Under the default \code{loo_controls}
+#' of \code{\link{bnec}}, the model weights of a set fitted with that term are
+#' calculated by leaving out one chamber at a time. With five concentrations,
+#' equations with four curve parameters can produce divergent transitions
+#' where equations with three do not; the second article describes this.
 #'
 #' Colour was scored from image pixel intensity before and after the exposure,
-#' reported here as \code{t0_pixel} and \code{t14_pixel}. \code{intensity} is
+#' given here as \code{t0_pixel} and \code{t14_pixel}. \code{intensity} is
 #' \code{t14_pixel} rescaled to the unit interval by the smallest and largest
 #' values in the two pixel columns together, and \code{proportion} is exactly
-#' its complement. The fragment that sets the largest value therefore has an
-#' \code{intensity} of 1 and a \code{proportion} of 0, a boundary a
-#' \code{Beta} likelihood cannot represent. See the article
-#' \emph{Hurdle and zero-inflated concentration–response models}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) for what to
-#' do with a value on a boundary.
+#' its complement. The fragment with the largest value therefore has an
+#' \code{intensity} of 1 and a \code{proportion} of 0, a value on the boundary
+#' that a \code{Beta} likelihood cannot represent. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+#' and zero-inflated concentration–response models}}
+#' describes treatments of a value on a boundary.
 #'
-#' The control concentration is reported as \code{0}. The source file also
-#' holds a column substituting \code{0.1} for it so that a log predictor can be
-#' taken; that substitution is not shipped, because substituting at a boundary
-#' is the practice that the article
-#' \emph{Hurdle and zero-inflated concentration–response models}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
-#' against, and a user who
-#' wants it can make it and say so.
+#' The control concentration is recorded as \code{0}, so \code{\link{bnec}}
+#' refuses \code{crf(log(diuron))}. The source file also contains a column
+#' that substitutes \code{0.1} for the control so that a log predictor can be
+#' taken. That column is not included, and the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#' and exceedance probabilities}} makes
+#' the substitution before fitting on a log scale.
 #'
 #' The columns are as follows:
 #'
@@ -513,9 +480,9 @@ NULL
 #' \item{intensity}{Derived colour intensity on the unit interval (dbl).
 #'   Exactly one observation is 1.}
 #' \item{proportion}{\code{1 - intensity} (dbl), the response used in
-#'   the article \emph{Comparisons and exceedance probabilities}
-#'   (\url{https://open-aims.github.io/bayesnec/articles/example4.html}).
-#'   Exactly one observation is 0.}
+#'   the article
+#'   \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#'   and exceedance probabilities}}. Exactly one observation is 0.}
 #' }
 #'
 #' @source The experiment of Flores et al. (2021), \doi{10.1016/j.marpolbul.2021.112582}.
@@ -548,33 +515,32 @@ NULL
 #' Effective quantum yield of photosystem II in the reef-building coral
 #' \emph{Acropora millepora} exposed to the herbicide diuron, crossed with
 #' three climate scenarios, from the same experiment as
-#' \code{\link{coral_colour}}. Yield was read after 7 days of exposure.
+#' \code{\link{coral_colour}}. Yield was measured after 7 days of exposure.
 #'
 #' The design is three climate scenarios by six diuron concentrations by three
-#' chambers: 54 chambers. Yield was read repeatedly on the fragments in each
-#' chamber, so the chambers hold six to eight readings each and the rows are
-#' not balanced. As with \code{\link{coral_colour}} a chamber sits at one
-#' concentration and admits only a displacement, and 54 chambers of several
-#' readings is the better conditioned of the two for a
-#' \code{ogl(chamber)} term. The model weights leave out each chamber whole,
-#' as for \code{\link{coral_colour}}.
+#' chambers: 54 chambers. Yield was measured repeatedly on the fragments in
+#' each chamber, giving six to eight readings per chamber, so the rows are not
+#' balanced. As in \code{\link{coral_colour}}, each chamber is at one
+#' concentration; with more chambers, and more readings in each, these data
+#' give more information on an \code{ogl(chamber)} term than
+#' \code{\link{coral_colour}} does.
 #'
 #' Chamber was numbered 1 to 3 within each climate-by-concentration cell in the
-#' source records rather than across the experiment, so \code{chamber} here
-#' combines the three to give a unique identifier.
+#' source records, not across the experiment, so \code{chamber} here combines
+#' the three to give a unique identifier.
 #'
 #' Yield is a proportion and 63 of the 414 readings are exactly 0, all of them
 #' at 9.6 and 29 \eqn{\mu}g/L. They are readings at the floor of the
-#' fluorometer: no reading lies between 0 and the smallest positive value,
-#' 0.007, and a fragment read twice can give one 0 and one positive reading. A
-#' \code{Beta} likelihood cannot represent a 0, so the article
-#' \emph{Comparisons and exceedance probabilities}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example4.html}) treats
+#' fluorometer: no reading is between 0 and the smallest positive value,
+#' 0.007, and a fragment measured twice can give one 0 and one positive
+#' reading. A \code{Beta} likelihood cannot represent a 0, so the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+#' and exceedance probabilities}} treats
 #' these readings as left-censored at the smallest positive value.
 #'
-#' The control concentration is reported as \code{0}, and the substitution the
-#' source file holds for it is not shipped, for the reason given under
-#' \code{\link{coral_colour}}.
+#' The control concentration is recorded as \code{0}, and the substitute value
+#' that the source file gives for it is not included (see
+#' \code{\link{coral_colour}}).
 #'
 #' The columns are as follows:
 #'
@@ -633,7 +599,7 @@ NULL
 #' 0.1 \eqn{\mu}{u}g/L for the sea urchin (\code{urchin_fertilisation}) and as
 #' 1 \eqn{\mu}{u}g/L for the two microalgae (\code{cryptophyte_growth} and
 #' \code{symbiont_growth}). These datasets record every control
-#' concentration as 0, for the reason given under \code{\link{coral_colour}}.
+#' concentration as 0.
 #'
 #' The workbook has one sheet for each species. The adult coral sheet
 #' contains two tables of different lengths whose rows do not correspond, so

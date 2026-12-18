@@ -9,11 +9,14 @@
 \arguments{
 \item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Passed to the component method.}
+\item{...}{Passed to \code{\link{check_chains}} for each component.}
 }
 \value{
-Invisibly, a named \code{\link[base]{list}}.
+Invisibly, a \code{\link[base]{list}} with elements \code{growth}
+and \code{survival}, each what \code{\link{check_chains}} returns. Called
+for the plots.
 }
 \description{
-Chain plots for both components of a \code{\link{bayesnechurdlefit}}
+Calls \code{\link{check_chains}} on the growth and the survival component,
+with a message that the combined curve has no chains of its own.
 }

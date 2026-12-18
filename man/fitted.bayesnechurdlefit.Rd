@@ -2,7 +2,7 @@
 % Please edit documentation in R/bayesnechurdlefit-methods.R
 \name{fitted.bayesnechurdlefit}
 \alias{fitted.bayesnechurdlefit}
-\title{Generates mean posterior predictions for a \code{\link{bayesnechurdlefit}}}
+\title{Summarised expected response of a \code{\link{bayesnechurdlefit}}}
 \usage{
 \method{fitted}{bayesnechurdlefit}(
   object,
@@ -18,29 +18,37 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{which}{Which curve to return: \code{"combined"} (the default),
+\item{which}{The curve to return: \code{"combined"} (the default),
 \code{"growth"} or \code{"survival"}.}
 
-\item{resolution}{The number of unique predictor values to predict over.}
+\item{resolution}{The number of unique predictor values to predict over.
+Defaults to 1000.}
 
-\item{x_range}{A range of predictor values to predict over.}
+\item{x_range}{A range of predictor values to predict over. The default,
+\code{NA}, is the range of the concentrations tested.}
 
-\item{summary}{Should summary statistics be returned instead of the raw
-values? Default is \code{TRUE}.}
+\item{summary}{Should summary statistics be returned instead of the draws?
+Defaults to \code{TRUE}.}
 
-\item{robust}{If \code{FALSE} (the default) the mean is used as the measure
-of central tendency and the standard deviation as the measure of
+\item{robust}{If \code{FALSE} (the default), the mean is used as the
+measure of central tendency and the standard deviation as the measure of
 variability. If \code{TRUE}, the median and the median absolute deviation
-are applied instead.}
+are used instead.}
 
-\item{probs}{The percentiles to be computed.}
+\item{probs}{The probabilities of the quantiles to compute. Defaults to
+\code{c(0.025, 0.975)}.}
 
-\item{...}{Passed to each component posterior method, including
-\code{ndraws} and \code{draw_ids}.}
+\item{...}{Passed to \code{\link{posterior_epred.bayesnechurdlefit}}, for
+example \code{newdata}, \code{re_formula} or \code{ndraws}.}
 }
 \value{
-A \code{\link[base]{matrix}}.
+With \code{summary = TRUE}, a \code{\link[base]{matrix}} with one
+row per predictor value and columns \code{Estimate}, \code{Est.Error} and
+one per quantile, such as \code{Q2.5} and \code{Q97.5}. With
+\code{summary = FALSE}, the matrix of draws
+\code{\link{posterior_epred.bayesnechurdlefit}} returns.
 }
 \description{
-Generates mean posterior predictions for a \code{\link{bayesnechurdlefit}}
+Summarises the draws \code{\link{posterior_epred.bayesnechurdlefit}}
+returns at each predictor value.
 }

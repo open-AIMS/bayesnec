@@ -1,22 +1,32 @@
-#' Extracts a range of statistics from a \code{\link{prebayesnecfit}} object.
+#' Calculate the estimates and statistics of one fitted equation
+#'
+#' Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
+#' equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
+#' criteria, the parameter estimates, the predictions over the prediction
+#' grid, the no-effect estimate and its posterior, and the dispersion
+#' statistic. \code{\link{bnec}}, \code{\link{amend}} and
+#' \code{\link[=update.bnecfit]{update}} call it for each equation.
 #'
 #' @inheritParams bnec
 #'
 #' @param object An object of class \code{\link{prebayesnecfit}}.
+#' @param formula The \code{\link{bayesnecformula}} the equation was fitted
+#' with, stored in the \code{bayesnecformula} element of \code{object}.
 #' @param loo_controls A named \code{\link[base]{list}} whose "fitting"
-#' element holds arguments to be passed on to \code{\link[brms]{loo}}. A
-#' single model is not weighted, so a "weights" element is accepted and not
-#' read. See \code{\link{bnec}}.
-#' @param ... Further arguments to internal function.
+#' element contains arguments passed to \code{\link[brms]{loo}}. A single
+#' equation is not weighted, so a "weights" element is accepted and ignored.
+#' See \code{\link{bnec}}.
+#' @param ... \code{model}, the name of the equation, which must be supplied,
+#' as in the example.
 #'
-#' @return A \code{\link[base]{list}} of model statistical output derived from
-#' the input model object.
+#' @return A \code{\link[base]{list}} with the elements of a
+#' \code{\link{bayesnecfit}}, without its class.
 #'
 #' @examples
 #' \donttest{
 #' library(bayesnec)
 #' data(manec_example)
-#' # one equation of the packaged model set, before its statistics are added
+#' # Take the stored nec4param equation from manec_example
 #' fit <- manec_example$mod_fits[["nec4param"]]
 #' nec_fit <- expand_nec(fit, fit$bayesnecformula, model = "nec4param",
 #'                       resolution = 50)
@@ -24,7 +34,7 @@
 #' }
 #'
 #' @importFrom brms posterior_epred as_draws_df
-#' @importFrom stats quantile fitted residuals terms
+#' @importFrom stats quantile fitted terms
 #' @importFrom chk chk_numeric
 #'
 #' @export
@@ -255,16 +265,6 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
   if (length(od) == 0) {
     od <- c(Estimate = NA, Q2.5 = NA, Q97.5 = NA, `P(>1)` = NA)
   }
-  if (is_factorised_count_formula(formula, fit$family)) {
-    observed_epred <- factorised_count_epred(fit, formula, re_formula = NA)
-    predicted_y <- summarise_epred(observed_epred, robust = TRUE)
-    y_var <- hurdle_response_var(formula)
-    residuals <- fit$data[[y_var]] - colMeans(observed_epred)
-  } else {
-    predicted_y <- fitted(fit, robust = TRUE, re_formula = NA,
-                          scale = "response")
-    residuals <- residuals(fit, method = "pp_expect")[, "Estimate"]
-  }
   ne_type <- ifelse(mod_class == "nec", "NEC", "NSEC")
   if (!is.null(hurdle_parts)) {
     # A two-block fit reports the combined endpoint, whose type depends on both
@@ -273,8 +273,7 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
   }
   object$ne_type <- NULL
   out <- c(object, list(pred_vals = pred_vals), extracted_params,
-           list(dispersion = od, predicted_y = predicted_y,
-                residuals = residuals, ne_posterior = ne_posterior,
+           list(dispersion = od, ne_posterior = ne_posterior,
                 ne_type = ne_type))
   # Only hurdle fits get the extra element, so that names() of every other
   # bayesnecfit is unchanged.
@@ -472,27 +471,39 @@ check_weight_controls <- function(weights) {
   invisible(NULL)
 }
 
-#' Extracts a range of statistics from a list of \code{\link{prebayesnecfit}}
-#' objects.
+#' Calculate the model weights and model-averaged estimates of a set of
+#' fitted equations
+#'
+#' Calculates, from a named list of \code{\link{prebayesnecfit}} objects, the
+#' estimates of each equation, the model weights, and the model-averaged
+#' predictions and no-effect estimate. \code{\link{bnec}}, \code{\link{amend}},
+#' \code{\link[=update.bnecfit]{update}} and \code{\link[=c.bnecfit]{c}} call
+#' it.
 #'
 #' @inheritParams bnec
 #'
-#' @param object A \code{\link[base]{list}} of objects of class
+#' @param object A named \code{\link[base]{list}} of objects of class
 #' \code{\link{prebayesnecfit}}.
-#' @param formula Either a \code{\link[base]{character}} string defining an
-#' R formula or an actual \code{\link[stats]{formula}} object. See
-#' \code{\link{bayesnecformula}} and \code{\link{check_formula}}. It could also
-#' be a \code{\link[base]{list}} of formulas if multiple objects are passed to
-#' \code{object}.
+#' @param formula A \code{\link[base]{list}} of the
+#' \code{\link{bayesnecformula}} objects the equations were fitted with, with
+#' the names of \code{object}.
 #'
-#' @details When recovered input objects contain \code{retained_data}, the
-#' returned model set stores that data frame once if every available copy is
-#' identical. Different retained frames are reported and omitted because one
-#' frame cannot align observations for the whole set.
+#' @details Where only one element of \code{object} is a fitted equation, a
+#' message is printed and that element is returned without model averaging.
+#' Where none is, an error is raised. Equations fitted to different numbers of
+#' observations cannot be weighted, and are refused.
 #'
-#' @return A \code{\link[base]{list}} of model statistical output derived from
-#' the input model list. This includes \code{retained_data} when compatible
-#' retained columns were present on the input objects.
+#' Where the input objects contain \code{retained_data}, the columns of the
+#' supplied data that the formula does not use, the set stores that data frame
+#' once if every copy is identical. Copies that differ are reported and
+#' omitted, because one data frame cannot align the observations of the whole
+#' set.
+#'
+#' @return A \code{\link[base]{list}} with the elements of a
+#' \code{\link{bayesmanecfit}}, without its class, including
+#' \code{retained_data} where the input objects contain compatible copies. Where
+#' only one equation fitted, a one-element list containing its
+#' \code{\link{prebayesnecfit}}.
 #'
 #' @examples
 #' \donttest{
@@ -577,7 +588,6 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
     "N(S)EC"
   }
   mod_dat <- model.frame(formula[[1]], data = object[[1]]$fit$data)
-  y_var <- attr(mod_dat, "bnec_pop")[["y_var"]]
   disp <-  do_wrapper(object, extract_dispersion, fct = "rbind")
   colnames(disp) <- c("dispersion_Estimate", "dispersion_Q2.5",
                       "dispersion_Q97.5", "dispersion_P_over_1")
@@ -645,8 +655,6 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
     vapply(success_models, function(m) length(draw_index[[m]]), integer(1)),
     ne_posterior
   )
-  y_pred <- rowSums(do_wrapper(success_models, w_pred_calc,
-                               object, mod_stats))
   # Thin each model's grid posterior to the rows the weighting keeps as soon
   # as it is computed. Building them all first would hold every model's full
   # draws-by-grid matrix at once.
@@ -672,9 +680,7 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
   out <- list(mod_fits = mod_fits, success_models = success_models,
               mod_stats = mod_stats, sample_size = sample_size,
               w_draw_seed = draw_seed, w_draw_index = draw_index,
-              w_ne_posterior = ne_posterior, w_predicted_y = y_pred,
-              w_residuals = mod_dat[[y_var]] - y_pred,
-              w_pred_vals = w_pred_vals,
+              w_ne_posterior = ne_posterior, w_pred_vals = w_pred_vals,
               w_ne = nec, ne_type = ne_lab)
   retain_shared_data(out, retained_sources)
 }

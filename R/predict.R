@@ -1,48 +1,51 @@
-#' Generates mean posterior predictions for objects fitted by
-#' \code{\link{bnec}}
+#' Posterior summary of predicted new observations
 #'
-#' Generates mean posterior predictions for objects fitted by
-#' \code{\link{bnec}}. \code{object} should be of class
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' Summarises the posterior predictive draws of a \code{\link{bayesnecfit}}
+#' or \code{\link{bayesmanecfit}}. For a \code{bayesnecfit}, the call is
+#' passed to \code{\link[brms]{predict.brmsfit}}. For a \code{bayesmanecfit},
+#' the model-averaged draws of \code{\link{posterior_predict}} are summarised,
+#' or the predictions of selected equations are returned.
 #'
 #' @name predict
 #' @order 1
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}}.
-#' @param ... Additional arguments to \code{\link[brms]{predict.brmsfit}} if
-#' object is of class \code{\link{bayesnecfit}}, or to
-#' \code{\link[brms]{posterior_predict.brmsfit}} if object is of class
+#' @param ... Further arguments to \code{\link[brms]{predict.brmsfit}} for a
+#' \code{\link{bayesnecfit}}, or to
+#' \code{\link[brms]{posterior_predict.brmsfit}} for a
 #' \code{\link{bayesmanecfit}}.
 #'
-#' @details A \code{newdata} for a fit with a \code{disp(~z)} term, \code{z}
-#' a column other than the predictor, is treated as
-#' \code{\link{posterior_predict}} treats it. One without \code{z} is
-#' refused. In one from \code{\link{bnec_newdata}}, which holds \code{z} at
-#' a marked placeholder value, \code{z} is drawn for each posterior draw from
-#' a row of the fitted data, so the summaries describe a new reading from the
-#' design's mix of \code{z}. One that holds \code{z} unmarked, or changed
-#' from the placeholder, is used as given. Without \code{newdata},
-#' predictions are for the fitted rows, each with its own value.
+#' @details A \code{newdata} for a fit with a \code{disp(~z)} term, where
+#' \code{z} is a column other than the predictor, is treated as described in
+#' \code{\link{posterior_predict}}: one without \code{z} is refused, a
+#' placeholder \code{z} from \code{\link{bnec_newdata}} is replaced for each
+#' posterior draw by the value in a row of the fitted data, and a \code{z}
+#' that is not marked, or has been changed from the placeholder, is used as
+#' given. For a model set, an \code{all_models} argument is ignored with a
+#' warning; use \code{model} and \code{average}.
 #'
-#' @return See \code{?brms::predict.brmsfit}.
+#' @return A matrix with one row per prediction point and the columns
+#' \code{Estimate}, \code{Est.Error} and one column per value of \code{probs},
+#' or with \code{summary = FALSE} a matrix with one row per posterior draw, as
+#' \code{\link[brms]{predict.brmsfit}} returns.
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
-#' # Uses default `resolution` and `x_range` to generate `newdata` internally
+#' # Predictions for the fitted rows
 #' predict(manec_example)
 #' # Provide user-specified `newdata`
 #' nd_ <- data.frame(x = seq(0, 3, length.out = 200))
-#' predict(manec_example, ecx_val = 50, newdata = nd_, make_newdata = FALSE)
+#' predict(manec_example, newdata = nd_)
 #' # The model average followed by each equation, as a named list
 #' preds_list <- predict(manec_example, average = "add")
 #' names(preds_list)
-#' # The average of one selected equation
+#' # The predictions of nec4param alone
 #' predict(manec_example, model = "nec4param")
 #' # Predictions for raw input data
 #' nec4param <- pull_out(manec_example, model = "nec4param")
-#' preds <- predict(nec4param, make_newdata = FALSE)
+#' preds <- predict(nec4param)
 #' x <- pull_brmsfit(nec4param)$data$x
 #' plot(x, preds[, 1])
 #' }
@@ -56,8 +59,8 @@ NULL
 #' @inherit predict description return examples
 #'
 #' @param newdata An optional \code{\link[base]{data.frame}} to predict over.
-#'  Where it is \code{NULL}, the default, predictions are made for the data
-#'  the fit was made from. See Details.
+#'  Where it is \code{NULL}, the default, predictions are made for the fitted
+#'  rows. See Details.
 #'
 #' @importFrom stats predict
 #'
@@ -70,29 +73,30 @@ predict.bayesnecfit <- function(object, newdata = NULL, ...) {
 #' @rdname predict
 #' @order 3
 #'
-#' @param summary Should summary statistics be returned
-#'  instead of the raw values? Default is \code{TRUE}.
+#' @param summary Whether to return summaries instead of the draws.
+#'  Defaults to \code{TRUE}.
 #' @param robust If \code{FALSE} (the default) the mean is used as
 #'  the measure of central tendency and the standard deviation as
 #'  the measure of variability. If \code{TRUE}, the median and the
-#'  median absolute deviation (MAD) are applied instead.
+#'  median absolute deviation (MAD) are used instead.
 #'  Only used if \code{summary} is \code{TRUE}.
-#' @param probs  The percentiles to be computed by the \code{quantile}
-#'  function. Only used if \code{summary} is \code{TRUE}.
+#' @param probs The probabilities of the quantiles to compute. Only used if
+#'  \code{summary} is \code{TRUE}.
 #' @param model \code{NULL} (the default), or a \code{\link[base]{character}}
-#'  vector naming equations, groups or both. Group members absent from the
-#'  set are omitted; a directly named absent equation is reported. Selected
-#'  equations follow the fitted set's order.
+#'  vector naming equations, groups of equations (see \code{\link{models}}) or
+#'  both. Equations of a named group that are absent from the set are omitted;
+#'  a named equation that is absent from the set is reported. The selected
+#'  equations keep the order of the fitted set.
 #' @param average \code{TRUE} (the default) returns the model average of the
-#'  selection; \code{FALSE} returns a named list for each selected equation;
+#'  selected equations; \code{FALSE} returns a list named by equation;
 #'  \code{"add"} returns a named list with the average first, followed by
-#'  each equation. A one-equation selection is returned once.
+#'  each equation, also where one equation is selected.
 #'
 #' @return For a \code{\link{bayesmanecfit}}, \code{average = TRUE} returns
-#'  model-averaged predictions in the form \code{?brms::predict.brmsfit}
-#'  describes. \code{average = FALSE} returns a named list by equation.
-#'  \code{average = "add"} returns that list with an \code{average} element
-#'  first, also where one equation is selected.
+#'  the model-averaged predictions in the form above. \code{average = FALSE}
+#'  returns a list named by equation, and \code{average = "add"} returns that
+#'  list with an \code{average} element first, also where one equation is
+#'  selected.
 #'
 #' @method predict bayesmanecfit
 #'

@@ -3,21 +3,23 @@
 \name{+.bayesnecfit}
 \alias{+.bayesnecfit}
 \alias{+.bayesmanecfit}
-\title{Add an ordinary fit to another ordinary fit or model set}
+\title{Add a single fit or model set to another}
 \usage{
 \method{+}{bayesnecfit}(e1, e2)
 
 \method{+}{bayesmanecfit}(e1, e2)
 }
 \arguments{
-\item{e1}{A \code{bayesnecfit} or \code{bayesmanecfit}.}
-
-\item{e2}{A \code{bayesnecfit} or \code{bayesmanecfit}.}
+\item{e1, e2}{Objects of class \code{\link{bayesnecfit}} or
+\code{\link{bayesmanecfit}}.}
 }
 \value{
-A \code{bayesnecfit} for one equation, or a
-\code{bayesmanecfit} for a model set.
+A \code{\link{bayesnecfit}} where one distinct equation remains, or
+a \code{\link{bayesmanecfit}} otherwise.
 }
 \description{
-Add an ordinary fit to another ordinary fit or model set
+\code{e1 + e2} combines two single fits or model sets fitted to the same
+data, as \code{\link{c.bayesnecfit}} does. See \code{\link{+.bnecfit}} for
+examples. A grouped fit, hurdle fit or joint refit on either side is
+refused.
 }

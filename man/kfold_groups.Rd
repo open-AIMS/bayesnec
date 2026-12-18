@@ -54,9 +54,10 @@ or any fold has no score, a \code{kfold_groups_part} for
 \code{\link{kfold_combine}}.
 }
 \description{
-Refits each equation once without each fold of the levels of a grouping,
-and scores every held-out level from that refit with all of its own
-deviations integrated out.
+Computes exact K-fold cross-validation scores in which whole levels of a
+grouping are held out. Each equation is refitted once without each fold of
+levels, and each held-out level is scored from that refit with its own
+group-level deviations integrated out.
 }
 \details{
 Each level of the grouping must be observed at a single
@@ -82,17 +83,19 @@ each, pass the same \code{folds} (or \code{K} and \code{seed}), \code{iter}
 and \code{warmup}, and one \code{fold}, and save the returned part.
 \code{\link{kfold_combine}} joins the parts.
 
-The result records each refit's largest R-hat, number of divergent
-transitions, share of transitions at the maximum tree depth, elapsed
-seconds and any error. A fold whose refit fails, or which gives a held-out
-level no finite log predictive density, leaves its levels without a score
-and gives a warning.
+The criterion's attribute \code{refit_diagnostics} contains each refit's
+largest Rhat, number of divergent transitions, share of transitions at the
+maximum tree depth, elapsed seconds and any error. A fold whose refit
+fails, or which gives a held-out level no finite log predictive density,
+leaves its levels without a score and gives a warning.
 
 \code{loo::loo_compare()} compares the criteria of two fits to the same
 data and levels. The pointwise rows are named by level, so that the
 differences can be summed within a coarser grouping, such as plate, for
 its standard error. The \code{p_kfold} column is \code{NA}, because the log
-predictive density of the full fit is not computed.
+predictive density of the full fit is not computed. The article
+\href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+and factor covariates}} gives an example.
 }
 \seealso{
 \code{\link{kfold_combine}}, \code{\link{kfold_weights}}

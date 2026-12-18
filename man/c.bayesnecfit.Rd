@@ -3,7 +3,7 @@
 \name{c.bayesnecfit}
 \alias{c.bayesnecfit}
 \alias{c.bayesmanecfit}
-\title{Combine an ordinary fit or model set with other ordinary fits}
+\title{Combine single-equation fits and model sets}
 \usage{
 \method{c}{bayesnecfit}(x, ...)
 
@@ -12,12 +12,14 @@
 \arguments{
 \item{x}{A \code{bayesnecfit} or \code{bayesmanecfit}.}
 
-\item{...}{Further ordinary fits or model sets.}
+\item{...}{Further objects of either class, fitted to the same data.}
 }
 \value{
 A \code{bayesnecfit} for one equation, or a
 \code{bayesmanecfit} for a model set.
 }
 \description{
-Combine an ordinary fit or model set with other ordinary fits
+The \code{c()} methods for \code{\link{bayesnecfit}} and
+\code{\link{bayesmanecfit}} objects. See \code{\link{c.bnecfit}} for the
+conditions, the weighting of the combined set and the messages printed.
 }

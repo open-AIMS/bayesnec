@@ -3,22 +3,26 @@
 \name{ecnsec.bayesnecfit}
 \alias{ecnsec.bayesnecfit}
 \alias{ecnsec.bayesmanecfit}
-\title{ECNSEC for an ordinary fit}
+\title{Percent effect at the NSEC of a single fit or model set}
 \usage{
 \method{ecnsec}{bayesnecfit}(object, ...)
 
 \method{ecnsec}{bayesmanecfit}(object, ...)
 }
 \arguments{
-\item{object}{A \code{bayesnecfit}.}
+\item{object}{An object of class \code{\link{bayesnecfit}} or
+\code{\link{bayesmanecfit}}.}
 
-\item{...}{Estimator settings.}
+\item{...}{Arguments of \code{\link{ecnsec}}.}
 }
 \value{
-A numeric summary or posterior vector for this fit.
-
-A numeric model-averaged summary or posterior vector.
+A percentage summary or, with \code{posterior = TRUE}, one
+percentage per posterior draw. For a \code{\link{bayesmanecfit}}, the
+draws are taken from each equation in numbers proportional to its model
+weight.
 }
 \description{
-ECNSEC for an ordinary fit
+The methods of \code{\link{ecnsec}} for a \code{\link{bayesnecfit}} and a
+\code{\link{bayesmanecfit}}. See \code{\link{ecnsec}} for the arguments
+and the method.
 }

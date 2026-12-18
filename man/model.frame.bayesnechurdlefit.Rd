@@ -9,11 +9,12 @@
 \arguments{
 \item{formula}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Passed to the component method.}
+\item{...}{Passed to the \code{model.frame()} method of each component.}
 }
 \value{
-A named \code{\link[base]{list}} of two
-\code{\link[base]{data.frame}}s.
+A \code{\link[base]{list}} with elements \code{growth} and
+\code{survival}, each the model frame of that component. The growth frame
+contains the survivors only.
 }
 \description{
 Model frames of both components of a \code{\link{bayesnechurdlefit}}

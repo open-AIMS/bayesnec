@@ -1,8 +1,7 @@
-#' Prints a summary for objects fitted by \code{\link{bnec}}
+#' Print the summary of a fitted model
 #'
-#' Prints a summary for objects fitted by \code{\link{bnec}}.
-#' \code{x} should be of class \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}}.
+#' Prints \code{summary(x)} for a \code{\link{bayesnecfit}} or
+#' \code{\link{bayesmanecfit}}; see \code{\link{summary}}.
 #'
 #' @name print
 #' @order 1
@@ -11,8 +10,8 @@
 #' \code{\link{bayesmanecfit}}.
 #' @param ... Unused.
 #'
-#' @return A summary print of the fitted model as returned for a
-#' \code{\link[brms]{brmsfit}} object.
+#' @return The \code{\link{necsummary}} or \code{\link{manecsummary}},
+#' invisibly, after printing it.
 #'
 #' @examples
 #' \donttest{

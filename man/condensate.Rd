@@ -42,7 +42,7 @@ concentration of the controls as 0 for five of the species, but codes it as
 0.1 \eqn{\mu}{u}g/L for the sea urchin (\code{urchin_fertilisation}) and as
 1 \eqn{\mu}{u}g/L for the two microalgae (\code{cryptophyte_growth} and
 \code{symbiont_growth}). These datasets record every control
-concentration as 0, for the reason given under \code{\link{coral_colour}}.
+concentration as 0.
 
 The workbook has one sheet for each species. The adult coral sheet
 contains two tables of different lengths whose rows do not correspond, so

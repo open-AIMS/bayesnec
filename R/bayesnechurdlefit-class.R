@@ -1,14 +1,18 @@
 #' Class \code{bayesnechurdlefit} of models fitted with \code{\link{bnec_hurdle}}
 #'
-#' A pair of ordinary \pkg{bayesnec} fits describing the two components of a
-#' hurdle concentration–response model, held together so that the combined
-#' endpoint can be derived from them.
+#' Two ordinary \pkg{bayesnec} fits, one for each component of a hurdle
+#' concentration–response model, from which the combined curve is
+#' calculated.
 #'
 #' @name bayesnechurdlefit
 #' @docType class
 #'
-#' @details See \code{methods(class = "bayesnechurdlefit")} for an overview of
-#' available methods.
+#' @details Most methods take the argument \code{which}, set to
+#' \code{"combined"} (the default), \code{"growth"} or \code{"survival"} to
+#' select the curve. Methods that describe a fit, such as
+#' \code{\link{rhat}} and \code{\link{check_priors}}, return one result per
+#' component. See \code{methods(class = "bayesnechurdlefit")} for the methods
+#' available.
 #'
 #' @slot growth An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} for the response of survivors.
@@ -16,9 +20,9 @@
 #' \code{\link{bayesmanecfit}} for the probability of survival.
 #' @slot data The \code{\link[base]{data.frame}} of all exposed individuals.
 #' @slot formula The \code{\link{bayesnecformula}} supplied by the user.
-#' @slot y_var The response variable name.
-#' @slot n_exposed Number of individuals that entered the experiment.
-#' @slot n_dead Number recorded as dead, that is, response equal to zero.
+#' @slot y_var The name of the response variable.
+#' @slot n_exposed The number of individuals exposed.
+#' @slot n_dead The number recorded as dead, that is, with a response of zero.
 #'
 #' @seealso \code{\link{bnec_hurdle}}, \code{\link{bnec}}
 NULL
@@ -194,74 +198,56 @@ hurdle_check_which <- function(which) {
   which
 }
 
-#' Extracts the predicted NEC value from a \code{\link{bayesnechurdlefit}}
+#' No-effect estimate of a \code{\link{bayesnechurdlefit}}
+#'
+#' Returns the no-effect estimate of the combined curve, or of the growth or
+#' survival component. The arguments are those of \code{\link{nec}}; this
+#' page describes what differs for a hurdle fit.
 #'
 #' @inheritParams nec
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param which Which component to return: \code{"combined"} (the default),
-#' \code{"growth"} or \code{"survival"}.
+#' @param which The estimate to return: \code{"combined"} (the default),
+#' \code{"growth"} or \code{"survival"}. Only the component or components
+#' named are used, so \code{which = "growth"} uses nothing from the survival
+#' component.
 #'
-#' @details \code{extrapolate} is passed to each component and measured
-#' against that component's own prediction range. The growth component stops
-#' short of any concentration where nothing survived, so its range can end
-#' below the survival component's, and a limit between the two is an extension
-#' for one and inside the range for the other. Such a limit is refused, and
-#' the refusal names which component raised it.
+#' @details The combined no-effect estimate is the smaller of the growth and
+#' survival estimates at each posterior draw,
+#' \code{pmin(ne_growth, ne_survival)}. Where both components use threshold
+#' equations without hormesis, such as \code{nec3param}, the combined curve is
+#' flat below both thresholds and declines from the smaller, so the minimum is
+#' the NEC of the combined curve. The combined estimate therefore equals the
+#' growth estimate wherever growth is the more sensitive component. The
+#' combined and growth curves then differ in the size of the effect above that
+#' concentration, which \code{ecx(which = "combined")} estimates.
 #'
-#' The combined no-effect concentration is
-#' \code{pmin(ne_growth, ne_survival)} evaluated per posterior draw, on the
-#' scale the model was fitted on. If both components use monotone threshold
-#' equations, their product is flat below both thresholds and departs that
-#' plateau at the smaller one. With a smooth or hormesis threshold equation,
-#' the minimum is a componentwise no-effect estimate; the NSEC of the combined
-#' response curve can differ. The minimum, and the rule for censored draws
-#' below, apply on the fitted scale, and the result is then returned on the
-#' scale \code{xform} names. Under a decreasing transformation in
-#' \code{crf()}, such as \code{crf(I(-x))}, the smaller fitted-scale value is
-#' the larger of the two recorded values.
-#' An \code{xform} changes the scale the value is reported on, not which
-#' component estimate determines it.
+#' A component whose model set includes a smooth equation, such as
+#' \code{ecx4param}, or a hormesis threshold equation, such as
+#' \code{nechorme4}, contributes NSEC draws, as \code{\link{nec}} does for a
+#' model set. A component fitted to a single smooth equation contributes the
+#' NSEC draws stored when it was fitted, although \code{nec()} refuses that
+#' equation fitted on its own with \code{\link{bnec}}. The estimate is then
+#' labelled NSEC or N(S)EC, and \code{\link{summary.bayesnechurdlefit}}
+#' labels each component. With \code{which = "combined"}, a message says that
+#' the combined value is approximate, because the NSEC of the combined curve
+#' can differ from the minimum; \code{\link{nsec.bayesnechurdlefit}} with
+#' \code{which = "combined"} estimates it from the combined curve directly.
 #'
-#' A component draw beyond the top of its prediction range is known only to
-#' exceed that limit. Both components are predicted over the whole
-#' concentration series, so they share their limits, unless a fit made before
-#' that rule stores a growth range ending at the last concentration with
-#' survivors. Where the limits differ and one component is known only to
-#' exceed its limit while the other is estimated above that limit, the
-#' combined draw is not identified. It is reported as beyond the top of the
-#' range, at the smaller of the two components' upper limits, which is true
-#' of every such draw.
+#' The minimum is taken on the scale the model was fitted on, and the result
+#' is then returned on the scale \code{x_scale} and \code{xform} select.
+#' Under a decreasing transformation in \code{crf()}, such as
+#' \code{crf(I(-x))}, the smaller fitted-scale value is therefore the larger
+#' of the two recorded values. A combined draw is censored below the
+#' prediction range where either component draw is, and above it where both
+#' are or where the two ranges differ and the minimum cannot be identified.
+#' \code{extrapolate} is passed to each component and applies to
+#' that component's own prediction range; a refusal names the component that
+#' raised it.
 #'
-#' \bold{The combined estimate therefore reduces to the growth estimate
-#' whenever growth is the more sensitive endpoint} –
-#' which it usually is, since a contaminant that kills has generally slowed
-#' growth at a lower concentration first. This is not a defect of the
-#' combination: the minimum selects the more sensitive component's estimate.
-#' Where the two components differ is in the \emph{magnitude} of effect
-#' above that point, which is what \code{\link{ecx}} measures. Use
-#' \code{ecx(which = "combined")} rather than this function where the question
-#' is what the hurdle model adds over a survivors-only analysis.
-#'
-#' As for \code{\link{nec}} on any fit, what is returned is a sampled NEC only
-#' where the underlying equations are monotone threshold models. A component
-#' whose model set contains smooth or hormesis threshold equations contributes
-#' NSEC draws instead. A combination of NEC and NSEC draws is labelled N(S)EC;
-#' a message is emitted and \code{summary} labels each component. A component
-#' fitted to a single smooth equation, such as \code{ecx4param}, contributes
-#' the NSEC draws stored when it was fitted, although \code{nec()} refuses
-#' that equation fitted on its own with \code{\link{bnec}}. Only the component
-#' or components that \code{which} names are computed, so
-#' \code{which = "growth"} reads nothing from the survival component.
-#' \code{\link{nsec}} with \code{which = "combined"} is the alternative that
-#' reads a single value off the combined curve itself rather than taking the
-#' minimum of two component estimates, and it does not reduce to the growth
-#' value.
-#'
-#' @return A vector containing the estimated no-effect value, including upper
-#' and lower credible interval bounds, or one value per draw with
-#' \code{posterior = TRUE}. Censored draws are \code{Inf} above the
-#' search range and \code{-Inf} below it.
+#' @return A named vector of the no-effect estimate and its credible limits,
+#' or one value per draw with \code{posterior = TRUE}. A censored draw is
+#' \code{Inf} above the search range and \code{-Inf} below it.
 #'
 #' @importFrom stats quantile
 #' @importFrom chk chk_logical
@@ -401,38 +387,42 @@ hurdle_component_ne <- function(part, extrapolate, ...) {
       ...)
 }
 
-#' Extracts the predicted ECx value from a \code{\link{bayesnechurdlefit}}
+#' ECx of a \code{\link{bayesnechurdlefit}}
+#'
+#' Estimates the ECx of the combined, growth or survival curve of a hurdle
+#' fit. The arguments and the method are those of \code{\link{ecx}}; this
+#' page describes what differs for a hurdle fit.
 #'
 #' @inheritParams ecx
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param which Which component to return: \code{"combined"} (the default),
+#' @param which The curve to use: \code{"combined"} (the default),
 #' \code{"growth"} or \code{"survival"}.
 #'
-#' @details The combined curve is the product of the growth curve and the
-#' survival curve. Because both decline, the combined ECx is always reached at
-#' or below either component's own ECx.
-#' For a group term spanning concentrations, each observed level pairs its
-#' growth and survival predictions before the endpoint is read. A level
-#' observed at one concentration is excluded. \code{pool} and
-#' \code{x_control} use the same rules as for a single fit.
+#' @details The combined curve is the product of the growth and survival
+#' curves. Where both decline monotonically, its ECx under
+#' \code{type = "absolute"} is at or below the ECx of either component.
+#' \code{type = "relative"} is refused for every curve, because the combined
+#' curve has no single fitted asymptote; call \code{ecx()} on one component,
+#' such as \code{fit$growth}, for its relative ECx.
 #'
-#' Without \code{x_range}, every ECx is read over the whole concentration
-#' series, the range the survival component is fitted over. The growth
-#' component is fitted to survivors only, so it has no observations above the
-#' highest concentration at which anything survived. Those concentrations were
-#' tested, so a growth ECx that falls there is reported as a value, read off
-#' the growth curve, and its credible interval reflects that the curve there is
-#' constrained by the data at lower concentrations. A supplied \code{x_range}
-#' applies to all three curves alike. \code{\link{summary.bayesnechurdlefit}},
-#' \code{\link{nsec.bayesnechurdlefit}},
-#' \code{\link{ecnsec.bayesnechurdlefit}}, the plots and
-#' \code{\link{posterior_epred.bayesnechurdlefit}} use the same range.
+#' Without \code{x_range}, every ECx, the growth ECx included, is calculated
+#' over the whole concentration series, as are the other estimates and the
+#' plots of a hurdle fit. The growth component is fitted to the survivors
+#' only, so it has no observations above the highest concentration at which
+#' any individual survived. A growth ECx in that interval is returned as a
+#' value, not as censored, and the growth curve there is determined by the
+#' observations at lower concentrations. A supplied \code{x_range} applies to
+#' all three curves.
 #'
-#' @return A vector containing the estimated ECx value, including upper and
-#' lower credible interval bounds, or one value per draw with
-#' \code{posterior = TRUE}. Censored draws are \code{Inf} above the
-#' search range and \code{-Inf} below it.
+#' With a fitted group term whose levels span concentrations, the growth and
+#' survival predictions of each observed level are multiplied before the ECx
+#' is calculated. \code{pool} and \code{x_control} follow the rules given in
+#' \code{\link{ecx}}.
+#'
+#' @return A named vector of the ECx estimate and its credible limits, or one
+#' value per draw with \code{posterior = TRUE}. A censored draw is \code{Inf}
+#' above the search range and \code{-Inf} below it.
 #'
 #' @importFrom stats quantile
 #' @importFrom chk chk_logical chk_numeric
@@ -548,27 +538,31 @@ ecx.bayesnechurdlefit <- function(object, ecx_val = 10, resolution = 500,
 
 #' Crossed model weights for a \code{\link{bayesnechurdlefit}}
 #'
-#' Returns weights over every combination of the growth and survival model sets.
+#' Returns a model weight for every combination of a growth equation and a
+#' survival equation.
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #'
-#' @details Because the hurdle likelihood factorises, the expected log
-#' predictive density of a crossed model is the sum of its components'
-#' (\code{elpd(a, b) = elpd_growth(a) + elpd_survival(b)}). Under pseudo-BMA,
-#' \code{w_ab} is proportional to \code{exp(elpd_a + elpd_b)}, so the crossed
-#' weights are exactly the outer product of the two components' weights. All
-#' \code{n_growth * n_survival} combinations are therefore available from the
-#' two fits alone.
+#' @details The table is the outer product of the two components' model
+#' weights. The hurdle likelihood factorises, so the expected log predictive
+#' density (elpd) of a combination is the sum of its components' elpd,
+#' \code{elpd(a, b) = elpd_growth(a) + elpd_survival(b)}. A pseudo-BMA weight
+#' computed without the Bayesian bootstrap is proportional to
+#' \code{exp(elpd)}, so the product of a growth weight and a survival weight
+#' is then the weight of that combination. With the Bayesian bootstrap
+#' (\code{BB = TRUE}, the default of \code{\link[loo]{pseudobma_weights}}),
+#' the product approximates it. All \code{n_growth * n_survival}
+#' combinations are therefore available from the two fits.
 #'
-#' Note this identity is specific to pseudo-BMA. Stacking optimises a different
-#' objective whose solution is not generally an outer product; obtaining stacked
-#' crossed weights requires building the full pointwise matrix and is not done
-#' here. A fit whose two blocks are both model sets weighted by another method
-#' is therefore refused. Where one block is a single equation, the table is the
-#' other block's own weights, and is returned under any method.
+#' The product does not give the weights of the combinations under stacking,
+#' which optimises a different objective. A fit whose two components are both
+#' model sets weighted by any method other than pseudo-BMA is therefore
+#' refused, as is a fit whose components were weighted by different methods.
+#' Where one component is a single equation, the table is the other
+#' component's own weights, and is returned under any method.
 #'
-#' @return A \code{\link[base]{matrix}} of weights, growth models in rows and
-#' survival models in columns.
+#' @return A \code{\link[base]{matrix}} of weights, with growth equations in
+#' rows and survival equations in columns.
 #'
 #' @examples
 #' \dontrun{

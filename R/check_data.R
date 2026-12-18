@@ -593,8 +593,8 @@ check_response_flattened <- function(data, family, group = NULL,
         paste0(" the default nec and ec50 priors put a threshold above the",
                " tested range in their tail, where how much of the prior lies",
                " there depends on prior_type and on whether the predictor was",
-               " supplied as a concentration or already logged; ?bnec tabulates",
-               " the four under asymptote_observed.")
+               " supplied as a concentration or already logged; see",
+               " vignette(\"example3\") for examples.")
       }
       identification <- if (isTRUE(asymptote_observed)) {
         paste0("The lower asymptote may not be identified for ",

@@ -2,25 +2,29 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{check_priors.bayesnecgroupfit}
 \alias{check_priors.bayesnecgroupfit}
-\title{Prior and posterior plots for a grouped fit}
+\title{Prior and posterior plots at each level of a grouped fit}
 \usage{
 \method{check_priors}{bayesnecgroupfit}(object, filename = NA, ask = TRUE, ..., level = NULL)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{filename}{Optional PDF name for model-set levels.}
+\item{filename}{An optional name for the PDF file written for a level
+fitted with a model set. Where every level is plotted, \code{"-"} and the
+level's name are appended to it for each level.}
 
 \item{ask}{Whether to prompt between pages.}
 
-\item{...}{Unused.}
+\item{...}{Unused; any argument is refused.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A plot or named list of model plots for one level, or a named
-list of those results by level.
+For one level, a plot, or a named list of plots for a model set;
+for every level, a named list of those results.
 }
 \description{
-Prior and posterior plots for a grouped fit
+Calls \code{\link{check_priors}} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

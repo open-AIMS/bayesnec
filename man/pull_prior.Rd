@@ -8,7 +8,7 @@
 \alias{pull_prior.bayesnecgroupfit}
 \alias{pull_prior.bayesnecjointfit}
 \alias{pull_prior.default}
-\title{pull_prior}
+\title{The priors of a fitted model}
 \usage{
 pull_prior(object)
 
@@ -28,40 +28,27 @@ pull_prior(object)
 \item{object}{A fitted \code{bayesnec} object.}
 }
 \value{
-A one-element list of full \code{brmsprior} objects for a
-\code{bayesnecfit} or \code{bayesnecjointfit}; a named list by equation
-for a \code{bayesmanecfit}; or a named list by component or level for
-a \code{bayesnechurdlefit} or \code{bayesnecgroupfit}.
-
-A one-element list containing this fit's full prior object.
-
-A named list of full prior objects by equation.
-
-A named list with the growth and survival components' full
-prior lists.
-
-A named list of full prior lists by level.
-
-A one-element list containing the joint fit's full prior object.
-
-An error naming the supplied unsupported class.
+A one-element list containing the \code{brmsprior} for a
+\code{bayesnecfit} or \code{bayesnecjointfit}; a list named by equation
+for a \code{bayesmanecfit}; or a list named by component or level for a
+\code{bayesnechurdlefit} or \code{bayesnecgroupfit}. Any other class raises
+an error.
 }
 \description{
-Extracts the priors from an object of class
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+Returns the \code{\link[brms]{brmsprior}} of each fit: the full prior that
+\pkg{brms} used, including the \pkg{brms} defaults and the duplicated rows
+of vectorised priors.
 }
 \details{
-Returns the whole \code{\link[brms]{brmsprior}} each fit carries,
-\pkg{brms} defaults and duplicated vectorised rows included, which is what to
-use for looking at a fit. It is not accepted by \code{bnec(prior = )} –
-\code{\link{get_priors}} is the function for feeding priors back in.
+The result is for inspecting the priors of a fit.
+\code{bnec(prior = )} does not accept it; \code{\link{get_priors}} returns
+priors in the form that \code{\link{bnec}} takes.
 
 Before reusing these rows in a \pkg{brms} formula that adds population-level
-coefficients to a non-linear parameter, check whether the coefficients have
-the same meaning and support. A prior that names the parameter but no
+coefficients to a non-linear parameter, check that the coefficients have the
+same meaning and support. A prior that names the parameter but no
 coefficient applies to every added coefficient, including any contrasts.
-Rebuild the priors where necessary as described in
-\code{\link{get_priors}}.
+Rebuild the priors where necessary as described in \code{\link{get_priors}}.
 }
 \examples{
 library(bayesnec)

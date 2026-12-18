@@ -15,49 +15,41 @@ this package.
 }
 \description{
 Growth and survival of the tropical marine snail \emph{Nassarius dorsatus}
-in four chronic toxicity tests, reconstructed to one row per individual
-snail that entered the experiment. The test method follows Trenfield et al.
-(2016), although that publication does not describe the mortality scenario
-these data are used to illustrate. Unpublished data from the Australian
-Institute of Marine Science.
+in four chronic toxicity tests, with one row for each snail that entered
+the experiment. The tests followed the method of Trenfield et al. (2016),
+but the data are not from that publication. Unpublished data from the
+Australian Institute of Marine Science.
 }
 \details{
-This dataset exists to demonstrate the hurdle concentration–response models
-(see \code{\link{bnec_hurdle}} and the article
-\emph{Hurdle and zero-inflated concentration–response models}
-at \url{https://open-aims.github.io/bayesnec/articles/example6.html}).
-Exposure both suppresses growth in the snails that live and kills others, so an
-analysis of the survivors alone silently conditions on survival.
+Exposure both reduced growth in the snails that survived and killed others.
+The data are used to demonstrate \code{\link{bnec_hurdle}} in the article
+\href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
+and zero-inflated concentration–response models}}.
 
-\bold{Mortality is recorded as a zero growth value}, with \code{alive}
-giving the same information as an explicit indicator. In the source records
-deaths were not coded that way: they appeared as one of four traces – a
-sentinel value far below the real data, a blank position in a row of the
-file, a row missing from a treatment that ran, or a treatment missing from
-the file entirely because nothing in it survived. Reconstructing them is
-part of the worked example.
+A snail that died has \code{alive = 0} and \code{growth = 0}. The source
+records did not code deaths in that way. Each death appeared there in one of
+four forms: a sentinel value far below the real data, a blank position in a
+row of the file, a row missing from a treatment that ran, or a treatment
+missing from the file because no snail in it survived. The column
+\code{record} gives the form of each death.
 
-\bold{Growth is reported exactly as measured}, including four slightly
-negative values among survivors. The assay is destructive, so growth is
-obtained by referencing each individual to a baseline mean rather than to
-its own starting size, and that referencing carries enough error to put a
-strongly suppressed individual below zero. They are retained rather than
-floored because flooring is the practice that the article
-\emph{Hurdle and zero-inflated concentration–response models}
-(\url{https://open-aims.github.io/bayesnec/articles/example6.html}) argues
-against; a Gamma fit requires handling them explicitly.
+Growth is given as measured, including four slightly negative values among
+the survivors. The assay is destructive, so the growth of each snail is
+calculated from the mean size of a baseline sample, not from its own
+starting size, and the error in that baseline can make the growth of a
+strongly affected snail negative. The negative values are not set to zero,
+and a fit with a \code{Gamma} likelihood must handle them explicitly. The
+same article discusses setting such values to zero, under
+\emph{Zeros from flooring}.
 
-\bold{Contaminant B is the most severely affected test.} Only 63 of the 284
-snails exposed survived, and none at all above the third of its fourteen
-doses; the treatments above that are absent from the source records rather
-than recorded as total mortality, and are reinstated here on the dose ladder
-shared with contaminant C. Because a dose at which nothing survived
-contributes no rows, a survivors-only analysis of B would contain just four
-of its fourteen doses and would not register that the contaminant is lethal
-beyond them. It is the clearest case in these data for modelling the exposed
-cohort rather than the survivors.
+Contaminant B caused the highest mortality: 63 of its 284 snails survived,
+none of them at a dose above 0.1, the third of its 13 exposure
+concentrations. The treatments above 0.1 are absent from the source records,
+and are reinstated here at the doses tested for contaminant C. An analysis
+of the survivors alone would therefore include only four of the 14 doses of
+contaminant B, the control among them.
 
-The source file lists the snails of each treatment in rows of six or seven,
+The source file lists the snails of each treatment in rows of up to seven,
 labelled as tanks. The snails were mixed before they were recorded, so a row
 is not the tank a snail was held in. Summing the snails in each row gives
 valid binomial counts, but the data contain no information about variation
@@ -85,16 +77,11 @@ do not appear in the source records at all (a missing row, or a missing
 treatment) and were reinstated from the test design.}
 }
 
-Between 79\% and 95\% of the deaths in each test fall into the two
-\code{"absent_"} categories, so most of the mortality is reinstated rather
-than read off the source file. This is a recording convention rather than a
-defect: a treatment in which nothing survived was simply not written down,
-and reinstating it recovers information rather than inventing it. Omitting
-those rows biases survival thresholds low, because the last dose the records
-do contain is one where some animals were still alive.
-
-\code{record} is retained so that the distinction stays visible and a fit
-can be repeated without the reinstated rows.
+Between 79\% and 95\% of the deaths in each test are of the two
+\code{"absent_"} kinds, so most of the mortality was reinstated from the
+test design. \code{record} allows a fit to be repeated without the
+reinstated rows. The article named above describes the effect of omitting
+them, under \emph{Deaths recorded by omission}.
 }
 \examples{
 head(nassarius)

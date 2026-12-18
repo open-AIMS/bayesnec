@@ -9,7 +9,8 @@
 \arguments{
 \item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Further objects of the same class.}
+\item{...}{Further objects of class \code{\link{bayesnechurdlefit}}, with
+the same response variable.}
 }
 \value{
 An object of class \code{\link{bayesnechurdlefit}}.
@@ -18,6 +19,7 @@ An object of class \code{\link{bayesnechurdlefit}}.
 Combines the model sets of several \code{\link{bayesnechurdlefit}} objects
 }
 \details{
-Combines component-wise: the growth sets are merged with each
-other, and the survival sets with each other.
+The growth components are combined with each other, and the
+survival components with each other, as \code{\link{c.bayesnecfit}} combines
+single fits and model sets. An object of any other class is refused.
 }

@@ -128,7 +128,7 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
             " parameters, so no initial values could be set for the",
             " group-level terms either. On a bounded response the fit may",
             " fail to initialise; see ?bayesnecformula for the group-level",
-            " terms and ?bnec for supplying `init` directly.")
+            " terms and ?brms::brm for supplying `init` directly.")
   }
   if (!is.null(group_spec) && is.list(brm_args$init)) {
     g_init <- group_inits(brms_bf, data, family, brm_args$prior,

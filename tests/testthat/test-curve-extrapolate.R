@@ -215,11 +215,17 @@ test_that("a lower limit is reported once, naming where the search begins", {
   for (estimate in list(nsec, ecx)) {
     expect_length(notes(do.call(estimate, c(list(manec_example), args))), 1L)
   }
+  expect_length(notes(do.call(ecnsec, c(list(manec_example, type = "range"),
+                                        args))), 1L)
   fit <- suppressMessages(suppressWarnings(
     pull_out(manec_example, model = "ecx4param")
   ))
   low <- min(fit$fit$data$x)
   expect_match(notes(nsec(fit, resolution = 50, extrapolate = c(0.016, 5))),
+               paste0("below ", signif(low, 3),
+                      ", the lowest observed concentration"))
+  expect_match(notes(ecnsec(fit, type = "relative", resolution = 50,
+                            extrapolate = c(0.016, 5))),
                paste0("below ", signif(low, 3),
                       ", the lowest observed concentration"))
   recorded <- fit

@@ -661,9 +661,8 @@ predictor_is_logged <- function(predictor, predictor_scale) {
 #' With fewer than two distinct values on the selected log scale,
 #' \code{sigma} falls back to 1. The concentration branch refuses a predictor
 #' with no positive value; the logged branch accepts zero and negative values.
-#' The share of the untruncated prior above the highest dose, by branch and
-#' \code{prior_type}, is tabulated under \code{asymptote_observed} in
-#' \code{?\link{bnec}}.
+#' The Priors vignette, \code{vignette("example3")}, gives the share of the
+#' untruncated prior above the highest dose for examples of each branch.
 #'
 #' @param predictor A \code{\link[base]{numeric}} vector, the predictor as it
 #' was supplied.

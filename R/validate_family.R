@@ -314,7 +314,7 @@ validate_family <- function(family, link_source = "none") {
          " links, but you supplied \"", family$link, "\" for the ",
          family$family, " family. Pass family = \"", family$family,
          "\" to fit on the identity link, which is what bayesnec assigns and",
-         " what keeps top, bot and nec on the response scale.", call. = FALSE)
+         " what keeps top and bot on the response scale.", call. = FALSE)
   }
   if (!validated && identical(link_source, "symbol") &&
         !identical(family$link, "identity")) {

@@ -811,3 +811,22 @@ test_that("fitted plot annotations agree with fitted estimator values", {
   expect_equal(unique(g$ecx_vals[!is.na(g$ecx_vals)]),
                as.numeric(q(ecx(tf, type = "range", x_scale = "fitted"))))
 })
+
+test_that("the x_range message compares the grid top on the estimate's scale", {
+  # Half the draws at the middle of the grid and half at its top, so that the
+  # upper credible limit is the top of the grid and the median is not.
+  local_mocked_bindings(ecx_from_posterior = function(p_samples, x_vec, ...) {
+    n <- nrow(p_samples)
+    out <- rep(c(x_vec[length(x_vec) %/% 2], max(x_vec)), length.out = n)
+    attr(out, "below_range") <- rep(FALSE, n)
+    out
+  })
+  widen <- "upper bound of your x_range"
+  expect_message(ecx(ecx4param, resolution = 20), widen)
+  expect_message(suppressWarnings(ecx(ecx4param, resolution = 20,
+                                      xform = log)), widen)
+  tf <- logged_x_fit(ecx4param, "ecx4param")
+  expect_message(suppressWarnings(ecx(tf, resolution = 20)), widen)
+  expect_message(suppressWarnings(ecx(tf, resolution = 20,
+                                      x_scale = "fitted")), widen)
+})

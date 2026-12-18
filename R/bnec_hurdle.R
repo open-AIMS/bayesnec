@@ -1,163 +1,124 @@
 #' Fit a factorised hurdle (or zero-inflated) concentration–response model
 #'
 #' Fits a two-part concentration–response model as a pair of ordinary
-#' \code{\link{bnec}} fits: one for the response of the units that gave a
-#' non-zero value, and a \code{\link[brms]{bernoulli}} model for the probability
-#' of being non-zero. The two are returned together so that the combined
-#' endpoint – the expected response per unit *exposed* – can be derived from
-#' them.
+#' \code{\link{bnec}} fits: one to the non-zero responses, and a
+#' \code{\link[brms]{bernoulli}} model to the probability that a response is
+#' non-zero. The two are returned together, so that the combined curve, the
+#' expected response per unit exposed, can be calculated from them.
 #'
-#' \bold{This covers the zero-inflated case too.} \pkg{brms} names the
-#' equivalent joint families \code{hurdle_gamma} and
-#' \code{zero_inflated_beta}, but the distinction is nominal: zero-inflation
-#' differs from a hurdle only when the base distribution can itself produce
-#' zeros, which neither the Gamma nor the Beta can. The Stan density
-#' \pkg{brms} generates for \code{zero_inflated_beta} is the hurdle form, with
-#' no mixture at zero. One function therefore serves both, and the appropriate
-#' family is chosen from the data – \code{Gamma} for a positive continuous
-#' response, \code{Beta} for a proportion on (0, 1).
+#' The function also fits the zero-inflated case. \pkg{brms} names the
+#' corresponding joint families \code{hurdle_gamma} and
+#' \code{zero_inflated_beta}. A zero-inflated model differs from a hurdle model
+#' only where the distribution of the non-zero responses can itself produce a
+#' zero, which neither the Gamma nor the Beta distribution can. The Stan
+#' density \pkg{brms} generates for \code{zero_inflated_beta} is the hurdle
+#' form.
 #'
-#' Throughout the documentation the two parts are called "growth" and
-#' "survival", after the case they were written for – individuals that die
-#' contribute a zero and the survivors contribute a measurement. Nothing in the
-#' implementation is specific to that reading: any process producing exact
-#' zeros alongside a positive response fits the same structure. Algal growth
-#' rate expressed as a proportion of a ceiling, with replicates that failed
-#' entirely, is the same model.
+#' The help pages call the two parts "growth" and "survival", after the case
+#' the function was written for, in which an individual that dies contributes
+#' a zero and a survivor contributes a measurement. The same model applies to
+#' any response that has exact zeros alongside positive values, for example
+#' algal growth rate expressed as a proportion of a maximum, with replicates
+#' that failed entirely.
 #'
 #' @param formula Either a \code{\link[base]{character}} string defining an
 #' R formula or an actual \code{\link[stats]{formula}} object. See
-#' \code{\link{bayesnecformula}}. The response must be untransformed, and zero
-#' values in it are taken to mean the individual did not survive. A
-#' \code{cens()} aterm is allowed for continuous growth families. It is refused
-#' for count growth families because \pkg{brms} does not combine left censoring
-#' with zero truncation correctly. Other aterms are refused; see Details. A
-#' \code{disp()} term applies to the growth component only; see Details.
-#' @param data A \code{\link[base]{data.frame}} containing the data to use with
-#' the \code{formula}. Every unit that entered the experiment must be present,
-#' with \code{0} recorded for those that gave no response. Rows omitted rather
-#' than zeroed cannot be distinguished from ones never run, and would be read
-#' as a smaller experiment rather than as zeros.
-#' @param family_growth A \code{\link[stats]{family}} function for the response
-#' of the non-zero subset. Defaults to \code{NULL}, in which case it is chosen
-#' from that subset the same way \code{\link{bnec}} would: \code{Gamma} for a
-#' positive continuous response, \code{Beta} for one bounded on (0, 1), and
-#' \code{poisson} for counts. A
-#' two-block family (\code{hurdle_gamma}, \code{zero_inflated_beta}) is refused,
-#' because \code{bnec_hurdle} is itself the two-part model, and so are the
-#' zero-inflated count families, which are mixtures rather than hurdles – see
-#' \code{\link{bnec}}. \code{binomial} and \code{beta_binomial} are refused as
-#' well: each needs the number of trials in a \code{trials()} term, and
-#' \code{bnec_hurdle} takes none. For \code{poisson} and \code{negbinomial}, the positive
-#' subset is fitted with the corresponding zero-truncated likelihood. The
-#' truncation is added internally because every row in that subset is known to
-#' be positive; it is not a user-selectable response transformation. This path
-#' requires \pkg{brms} 2.23.2 or later, where the fitted model and log
-#' likelihood use the same inclusive lower bound. \pkg{bayesnec} computes the
-#' exact conditional-positive expected response from the fitted count
-#' parameters rather than using \pkg{brms}'s finite-grid approximation.
+#' \code{\link{bayesnecformula}}. The response must be untransformed, and a
+#' zero is taken to mean that the individual did not survive. The survival
+#' component fits the equations named in \code{crf()}, or those named by its
+#' \code{survival} argument, as in \code{crf(x, "nec3param", survival =
+#' "ecx4param")}. A \code{cens()} term is accepted for a continuous growth
+#' family, and every other aterm is refused. See Details for these and for a
+#' \code{disp()} term.
+#' @param data A \code{\link[base]{data.frame}} containing every unit that
+#' entered the experiment, with \code{0} recorded for those that gave no
+#' response. A unit that is omitted, not recorded as zero, cannot be
+#' distinguished from one that was never tested. The response must be
+#' numeric, with no missing or negative value, at least one zero and at least
+#' one value above zero; otherwise the call is refused before fitting.
+#' @param family_growth A \code{\link[stats]{family}} for the non-zero
+#' responses. The default, \code{NULL}, chooses it from those responses as
+#' \code{\link{bnec}} would: \code{Gamma} for a positive continuous response,
+#' \code{Beta} for one bounded on (0, 1), and \code{poisson} for counts stored
+#' as integers. Whole numbers stored as numeric are given \code{Gamma}. The
+#' two-block families, such as \code{hurdle_gamma} and
+#' \code{zero_inflated_beta}, are refused, because \code{bnec_hurdle()} is
+#' itself the two-part model. \code{zero_inflated_poisson} and
+#' \code{zero_inflated_negbinomial} are refused, because their zeros can come
+#' from either part, so the likelihood does not separate into the two fits;
+#' see \code{\link{bnec}}. \code{binomial} and \code{beta_binomial} are
+#' refused, because each needs a \code{trials()} term, which
+#' \code{bnec_hurdle()} does not take. With \code{poisson} or
+#' \code{negbinomial}, the non-zero responses are fitted with the
+#' zero-truncated likelihood, added internally because every row of that
+#' subset is known to be positive. This requires \pkg{brms} 2.23.2 or later.
+#' \pkg{bayesnec} calculates the expected value of the positive counts exactly
+#' from the fitted parameters, not with the finite-grid approximation of
+#' \pkg{brms}.
 #' @param predictor_scale The predictor-scale declaration passed to both
-#' \code{\link{bnec}} fits. It is checked against the complete predictor before
-#' either component is fitted. See \code{\link{bnec}}.
+#' \code{\link{bnec}} fits, and checked against the whole predictor before
+#' either component is fitted. Defaults to \code{"auto"}. See
+#' \code{\link{bnec}}.
 #' @param ... Further arguments passed to both \code{\link{bnec}} calls.
 #'
-#' @details
-#'
-#' \bold{Why two fits rather than one}
-#'
-#' The hurdle log-likelihood separates exactly into a Bernoulli term over all
-#' individuals and a zero-bounded term over the survivors only:
+#' @details The hurdle log-likelihood is the sum of a Bernoulli term over all
+#' individuals and a term for the non-zero response over the survivors only:
 #'
 #' \preformatted{
 #' log p(y_i) = log Bernoulli(alive_i | 1 - hu_i)
 #'            + 1[y_i > 0] * log Gamma(y_i | mu_i, shape)
 #' }
 #'
-#' The two blocks share no parameters, so with independent priors the posterior
-#' factorises and fitting them separately gives the same inference as fitting
-#' them jointly. Doing so also makes the full crossed model comparison
-#' tractable: \code{elpd(a, b) = elpd_growth(a) + elpd_survival(b)}, so all
-#' combinations of the two model sets can be compared from the two fits alone
-#' rather than by fitting every pair.
+#' The two terms share no parameters, so with independent priors the
+#' posterior factorises, and fitting the two components separately gives the
+#' same inference as fitting them jointly. The expected log predictive density
+#' of a combination of equations is then the sum of its components' values,
+#' so every combination of the two model sets can be compared from the two
+#' fits (see \code{\link{crossed_weights}}). The factorisation does not hold
+#' where the two components share a parameter, for example a group-level
+#' effect common to both. A group-level term in \code{formula} is fitted
+#' within each component separately, and in a joint refit by
+#' \code{\link{bnec_joint}} it applies to the response block only.
 #'
-#' The factorisation does \emph{not} hold if the two components are coupled, for
-#' example by a shared group-level effect. Group-level terms supplied here apply
-#' within each component independently.
+#' Without an \code{x_range} in \code{...}, both components are predicted over
+#' the whole concentration series, including the growth component above the
+#' highest concentration with survivors. An \code{x_control} in \code{...}
+#' applies to both components.
 #'
-#' \bold{Coding of deaths}
-#'
-#' A \code{0} response means the individual did not survive; it is a label, not
-#' a measurement. Where mortality is instead recorded by omitting rows, those
-#' rows must be reinstated as zeros before calling this function.
-#'
-#' \bold{Censoring, and which aterms are allowed}
-#'
-#' \code{cens()} is the one aterm accepted on a continuous response.
-#' \code{\link{bnec}}
-#' itself accepts three – \code{trials()}, \code{weights()} and
-#' \code{cens()} – and of those \code{cens()} is the only one whose meaning
-#' stays unambiguous once the response is split across two models. It is also
-#' the one with a use here that nothing else covers. A growth endpoint can be
-#' both
-#' zero-bounded with structural zeros and left-censored at the recording
-#' resolution, and only a two-part model with a censored response component can
-#' tell the two apart: a death is a structural zero belonging to the Bernoulli
-#' component, while a survivor measured below the limit is a real observation of
-#' the growth component whose value is known only to lie at or below a bound.
-#'
-#' The declaration is routed accordingly. It is passed through to the growth
-#' component, where the censoring indicator travels as an ordinary data column
-#' and is subset along with everything else, and it is dropped from the survival
-#' component, whose alive/dead response is observed exactly. A row that is both
-#' zero and censored is refused rather than assigned to one of them.
-#'
-#' Under a Gamma growth component the censoring bound cannot be \code{0} –
-#' \code{\link{bnec}} rejects that, correctly, because the censored likelihood
-#' contribution there is \code{F(0) = 0}. The bound has to be the resolution
-#' limit, so the encoding is "at most the smallest resolvable value" rather than
-#' "at most zero".
-#'
-#' The other two are refused by name, with the reason. \code{trials()} has no
-#' meaning for either component, and \code{weights()} is a modelling decision –
-#' whether a weight applies to the growth component, the survival component or
-#' both – that this function will not make on the user's behalf. Aterms beyond
-#' those three are refused here as well, though they would not reach \pkg{brms}
-#' in any case: \code{\link{model.frame}} drops them for an ordinary
-#' \code{\link{bnec}} fit too. Making the two \code{\link{bnec}} calls directly
-#' remains available for anything outside this set. Count growth is an
-#' exception: combining its required \code{trunc(lb = 1)} with left censoring
-#' makes \pkg{brms} subtract the truncation normaliser from an unconditioned
-#' cumulative probability, which can yield a likelihood contribution greater
-#' than one. \code{bnec_hurdle} therefore refuses \code{cens()} with a count
-#' growth family before fitting.
-#'
-#' \bold{Non-constant dispersion}
+#' \code{cens()} is the only aterm accepted on the response. It allows a
+#' survivor measured below a recording limit, which is a left-censored
+#' observation of the growth component, to be distinguished from a death,
+#' which is a zero of the survival component. The \code{cens()} term is
+#' passed to the growth component and dropped from the survival component,
+#' whose response is observed exactly. A row that is both zero and censored is
+#' refused. Under a \code{Gamma} growth family the censoring bound cannot be
+#' zero, because the censored likelihood there is \code{F(0) = 0}, so record
+#' the bound as the smallest resolvable value. \code{cens()} is refused with
+#' a count growth family, because \pkg{brms} does not condition its censored
+#' count likelihood on the zero truncation, which can give a likelihood
+#' contribution greater than one. \code{trials()}, \code{weights()},
+#' \code{rate()} and any other aterm are refused, each with the reason in the
+#' message; make the two \code{\link{bnec}} calls directly to use one.
 #'
 #' A \code{disp()} term in \code{formula} models the dispersion parameter of
-#' the growth component, as it does for \code{\link{bnec}}; see
-#' \code{\link{bayesnecformula}}. It is removed from the survival component,
-#' whose \code{\link[brms]{bernoulli}} likelihood has no dispersion parameter.
-#' The parameters of the dispersion sub-model belong to the growth component
-#' alone, so the factorisation described above still holds. The term is checked
-#' against \code{family_growth} before either component is fitted, so a
-#' specification that family cannot take is refused before anything is
-#' sampled: any \code{disp()} term on a \code{poisson} growth component, for
-#' example, or \code{disp("twosided")} on a \code{Gamma} one. A variance
-#' function such as \code{disp("power")} is written in the mean of the growth
-#' component as \pkg{brms} parameterises it. For a count growth family that is
-#' the mean of the untruncated distribution, not the mean of the positive
-#' counts that \pkg{bayesnec} reports.
-#'
-#' A \code{disp(~z)} term naming a column other than the predictor is refused
-#' for a \code{negbinomial} growth component, before either component is
-#' fitted. The curve of that component is the mean of the positive counts,
-#' \code{mu / (1 - (shape / (mu + shape))^shape)}, which depends on the shape
-#' parameter, so with the shape modelled on \code{z} the curve and every
-#' estimate read from it would depend on the value \code{z} is given when
-#' predicting. On a \code{Gamma} or \code{Beta} growth component the term is
-#' fitted, and \code{z} is treated on a prediction grid as
-#' \code{\link{bayesnecformula}} describes, with the values a predicted
-#' reading takes drawn from the survivors the growth component is fitted to.
+#' the growth component, as described in \code{\link{bayesnecformula}}, and
+#' is dropped from the survival component, whose Bernoulli likelihood has no
+#' dispersion parameter. The term is checked against \code{family_growth}
+#' before either component is fitted, so that a specification the family
+#' cannot take is refused before sampling: any \code{disp()} term with
+#' \code{poisson}, for example, or \code{disp("twosided")} with
+#' \code{Gamma}. For a count growth family, a variance function such as
+#' \code{disp("power")} is written in the mean of the untruncated
+#' distribution, as \pkg{brms} parameterises it, not in the mean of the
+#' positive counts that \pkg{bayesnec} returns. With a \code{negbinomial}
+#' growth family, a \code{disp(~z)} term naming a column other than the
+#' predictor is refused, because the mean of the positive counts,
+#' \code{mu / (1 - (shape / (mu + shape))^shape)}, depends on the shape
+#' parameter, so the curve and every estimate from it would depend on the
+#' value given to \code{z}. With a \code{Gamma} or \code{Beta} growth family
+#' the term is fitted, and \code{z} is set on a prediction grid as
+#' \code{\link{bayesnecformula}} describes, with its values taken from the
+#' survivors.
 #'
 #' @return An object of class \code{\link{bayesnechurdlefit}}.
 #'
@@ -449,7 +410,8 @@ check_hurdle_growth_family <- function(family) {
          " mixture. If every zero really is structural you want a hurdle on",
          " counts. Pass family_growth = ",
          sub("^zero_inflated_", "", fam_tag), "(); bnec_hurdle fits the",
-         " required zero-truncated likelihood for the positive subset. See ?bnec.",
+         " required zero-truncated likelihood for the positive subset. See",
+         " ?bnec_hurdle.",
          call. = FALSE)
   }
   if (is_hurdle_family(fam_tag)) {

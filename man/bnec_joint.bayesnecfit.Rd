@@ -4,7 +4,7 @@
 \alias{bnec_joint.bayesnecfit}
 \alias{bnec_joint.bayesmanecfit}
 \alias{bnec_joint.bayesnecjointfit}
-\title{Refuse a joint refit without separate level fits}
+\title{Joint refit of a fit that has no levels or components}
 \usage{
 \method{bnec_joint}{bayesnecfit}(object, ...)
 
@@ -13,19 +13,22 @@
 \method{bnec_joint}{bayesnecjointfit}(object, ...)
 }
 \arguments{
-\item{object}{A fitted ordinary or joint object.}
+\item{object}{An object of class \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}} or \code{\link{bayesnecjointfit}}.}
 
-\item{...}{Unused.}
+\item{...}{Not used.}
 }
 \value{
-An error naming the supplied fit class and the required
-grouped or hurdle input.
+None; each method stops with an error. For a
+\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, the message
+asks for a fit from \code{\link{bnec_group}} or
+\code{\link{bnec_hurdle}}.
 
-An error naming \code{bayesmanecfit}; use a grouped or hurdle fit.
-
-An error naming \code{bayesnecjointfit}; use
+For a \code{\link{bayesnecjointfit}}, the message asks for
 \code{update()} to refit it.
 }
 \description{
-Refuse a joint refit without separate level fits
+\code{\link{bnec_joint}} refits a \code{\link{bayesnecgroupfit}} or a
+\code{\link{bayesnechurdlefit}}. These methods stop with an error naming
+what to use instead.
 }

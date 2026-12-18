@@ -1,7 +1,8 @@
-#' Checking chain convergence
+#' Trace and autocorrelation plots of the chains
 #'
-#' Plots HMC chains for a \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}} model fit as returned by \code{\link{bnec}}.
+#' Plots, for each population-level parameter, the autocorrelation of each
+#' chain against lag and the trace of each chain against iteration, for a
+#' \code{\link{bayesnecfit}} or each equation of a \code{\link{bayesmanecfit}}.
 #'
 #' @name check_chains
 #' @order 1
@@ -10,7 +11,9 @@
 #' \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}.
 #' @param ... Unused.
 #'
-#' @return No return value, generates a plot or writes a pdf to file.
+#' @return Called for the plots it draws. For a \code{\link{bayesmanecfit}},
+#' one page is drawn per equation, on the current device or in the PDF file
+#' given by \code{filename}.
 #'
 #' @examples
 #' \dontrun{
@@ -102,15 +105,13 @@ plot_chains <- function(fit, pars, title) {
 #' @rdname check_chains
 #' @order 3
 #'
-#' @param filename An optional \code{\link[base]{character}} vector to be used
-#' as a pdf filename in the case of a \code{\link{bayesmanecfit}}. Any non
-#' empty character string will indicate the user wants to save the plots.
+#' @param filename An optional \code{\link[base]{character}} string. Where
+#' it is supplied, the pages are written to the PDF file
+#' \code{<filename>.pdf} instead of the current device.
 #'
 #' @method check_chains bayesmanecfit
 #'
 #' @inherit check_chains description return examples
-#' @return No value; draws one chain page per stored equation, or writes
-#' those pages to \code{filename}.
 #'
 #' @importFrom grDevices pdf dev.off
 #' @importFrom chk chk_character

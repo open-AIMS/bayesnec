@@ -2,22 +2,23 @@
 % Please edit documentation in R/bayesnechurdlefit-methods.R
 \name{formula.bayesnechurdlefit}
 \alias{formula.bayesnechurdlefit}
-\title{Formulas of both hurdle components}
+\title{Formulas of both components of a \code{\link{bayesnechurdlefit}}}
 \usage{
 \method{formula}{bayesnechurdlefit}(x, ..., model = NULL)
 }
 \arguments{
-\item{x}{A \code{bayesnechurdlefit}.}
+\item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Passed to each component's formula method.}
+\item{...}{Passed to the \code{formula()} method of each component.}
 
-\item{model}{One equation in each component, or \code{NULL} for all.}
+\item{model}{The name of one equation, to return its formula from each
+component, or \code{NULL} (the default) for every equation.}
 }
 \value{
-A named list with \code{growth} and \code{survival}. Each entry
-is a \code{bayesnecformula} for a single fit, or a named list of those
-formulas by equation for a model set.
+A \code{\link[base]{list}} with elements \code{growth} and
+\code{survival}. Each is a \code{\link{bayesnecformula}} for a single
+fit, or a list of those formulas named by equation for a model set.
 }
 \description{
-Formulas of both hurdle components
+Formulas of both components of a \code{\link{bayesnechurdlefit}}
 }

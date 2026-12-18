@@ -9,106 +9,89 @@ crossed_group_weights(object, pooled = NULL)
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecgroupfit}}.}
 
-\item{pooled}{Optionally, a fit of the same model set to the \emph{whole}
-data set, ignoring the factor, as returned by \code{\link{bnec}}. Used to
-answer whether the factor matters at all – see Details.}
+\item{pooled}{Optionally, a fit of the same model set to the whole data set,
+ignoring the factor, as returned by \code{\link{bnec}}. See Details.}
 }
 \value{
-A \code{\link[base]{list}} with the per-level weight vectors
-(\code{per_level}); the crossed weight of every combination
-(\code{crossed}), a matrix for two levels and otherwise an array with one
-dimension per level, its dimensions named by level; the unrestricted best
-combination and its weight; the diagonal weights over the models common to
-every level; and – if \code{pooled} was given – the
-grouped-versus-pooled comparison. Its \code{criterion} is \code{"waic"},
-with \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}, or
-\code{"looic"}, with \code{looic_grouped}, \code{looic_pooled},
-\code{n_groups} and \code{group}, the grouping left out.
+A \code{\link[base]{list}} with elements:
+\describe{
+\item{\code{per_level}}{The model weights of each level, a named list of
+named vectors.}
+\item{\code{crossed}}{The crossed weight of every combination: a matrix
+for two levels, and otherwise an array with one dimension per level, its
+dimensions named by level. \code{NULL} above one million cells.}
+\item{\code{best_combination}}{The highest-weighted equation at each
+level.}
+\item{\code{best_weight}}{The crossed weight of that combination.}
+\item{\code{common_models}}{The equations fitted at every level.}
+\item{\code{diagonal}}{The rescaled weights of those equations, in
+decreasing order.}
+\item{\code{pooled}}{Where \code{pooled} is given, a list with
+\code{grouped_models}, \code{pooled_model}, \code{criterion}, \code{diff}
+and \code{se_diff}. Where \code{criterion} is \code{"waic"} it also
+contains \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}; where
+it is \code{"looic"}, \code{looic_grouped}, \code{looic_pooled},
+\code{n_groups} and \code{group}, the group-level term whose levels were
+left out.}
+}
 }
 \description{
-The weight of every combination of per-level models, and the two readings of
-that table which answer different questions.
+Computes the model weight of every combination of per-level equations in a
+\code{\link{bnec_group}} fit, the highest-weighted combination, and the
+weights of the equations fitted at every level. Optionally compares the
+grouped fit with a fit that ignores the factor.
 }
 \details{
-Levels partition the data disjointly and share no parameters, so
-\code{elpd} is additive across them:
-\code{elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)}. For pseudo-BMA weights
+The levels partition the data and share no parameters, so the
+expected log predictive density (elpd) of a combination of per-level
+equations is the sum of their per-level values. For pseudo-BMA weights
 computed without the Bayesian bootstrap, the crossed weight of a combination
-is therefore exactly proportional to the product of its per-level weights,
-so the whole table follows from the per-level vectors. It is returned as
-\code{crossed} where it has at most one million cells. With the 24
-equations of the default set and \emph{G} levels it has \code{24^G} cells,
-so that is up to four levels; beyond the limit \code{crossed} is
-\code{NULL}, with a message, and the other elements are computed from the
-per-level vectors.
+is therefore the product of its per-level weights. The default pseudo-BMA
+weights use the Bayesian bootstrap, which each level applies to its own
+observations, so for them the product approximates the weight of a
+combination scored on all levels together.
 
-The default pseudo-BMA weights use the Bayesian bootstrap, which each level
-applies to its own observations. A combination scored on all levels together
-would resample them jointly, so for the default weights the product of the
-per-level weights that \code{crossed_group_weights()} returns approximates
-that combination's weight rather than equalling it.
+A fit weighted by stacking, or one whose levels were weighted by different
+methods, is refused. Stacking weights are optimised over the whole set at
+once and are not the product of per-level weights, so no crossed table can
+be computed from them. \code{\link{crossed_weights}} has the same
+restriction for hurdle fits.
 
-The identity is specific to pseudo-BMA, and
-\code{crossed_group_weights()} enforces it rather than assuming it: a fit
-built with any other weighting method is refused, because there is no
-correct crossed table to return for one.
-Stacking optimises a different objective whose solution is not generally an
-outer product; stacked crossed weights would require the full pointwise
-matrix and are not computed here. The same caveat applies to
-\code{\link{crossed_weights}} for hurdle fits, for the same reason.
+\code{crossed} is returned where it has at most one million cells. With the
+24 equations of \code{model = "all"} and \emph{G} levels it has \code{24^G}
+cells, so it is returned for up to four such levels. Above the limit,
+\code{crossed} is \code{NULL}, with a message, and the other elements are
+computed from the per-level weights.
 
-\bold{Two readings, both useful}
+\code{best_combination} is the equation with the highest weight at each
+level, chosen at each level separately, so it can name different equations
+at different levels. Different equations suggest that the shape of the
+response differs between levels, and \code{per_level} gives the weights
+behind each choice. \code{diagonal} contains the crossed weights of the
+combinations that fit the same equation at every level, rescaled to sum to
+one. Its highest-weighted equation is the single equation that best
+describes all levels. Only equations fitted at every level
+(\code{common_models}) are included.
 
-The \strong{unrestricted} maximum picks the best model for each level
-independently, and will typically assign different equations to different
-levels. That is the direct answer to the question this function exists for:
-whether the functional form of the response changes across levels.
+With \code{pooled}, the grouped and pooled fits are compared on the same
+observations. The grouped WAIC is the sum over levels of the WAIC of each
+level's highest-weighted equation, and \code{diff} is the pooled WAIC minus
+the grouped WAIC. A positive \code{diff} means the grouped fit has the lower
+WAIC, and a negative one that the pooled fit does. The comparison uses the
+highest-weighted equation of each fit, not the model-averaged predictions.
+\code{se_diff} requires the pointwise WAIC values, which are stored only on a
+single-equation fit. It is \code{NA} where any level or the pooled fit is a
+model set, or where the pointwise values do not align by observation, and
+\code{diff} is then a point estimate without a standard error.
 
-The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, takes
-the cells of \code{crossed} that name the same equation at every level,
-rescaled to sum to one (\code{diagonal}). It is a comparison of
-\emph{common-form} models: which single equation best describes every
-level. \code{bayesnec} could not answer that before, and it is often
-the question a reader of the analysis actually has.
-
-\bold{Does the factor matter at all?}
-
-Pass \code{pooled} – a \code{\link{bnec}} fit of the same model set to the
-whole data set, with the factor ignored – and the same additivity gives the
-third reading. A pooled fit is scored on exactly the same observations as the
-levels together are, so their information criteria are directly comparable:
-the grouped WAIC is the sum over levels of the best model's WAIC, and the
-difference against the pooled fit's is a like-for-like comparison. A negative
-\code{diff} favours the pooled fit, a positive one the grouped fit.
-
-The comparison is on WAIC because that is what \code{bayesnec} stores on
-every fit. A standard error for the difference needs the \emph{pointwise}
-values, and those are kept only on a single-model fit. A
-\code{\link{bayesmanecfit}} stores its component fits as they were before
-\code{expand_nec()} attached their criteria, so it carries each model's WAIC
-point estimate in \code{mod_stats} and none of the pointwise values.
-
-So \code{se_diff} is reported when every level, and the pooled fit, settled
-on a single model, and is \code{NA} whenever any of them is
-model-averaged – in which case the difference is a point estimate with no
-uncertainty attached, which is worth remembering before reading much into a
-small one. Where the values are present the observations are additionally
-checked to line up before anything is computed.
-
-WAIC is computed for each observation, and under a group-level term whose
-levels are each observed at a single concentration it barely depends on the
-shape of the curve
-(see the \code{loo_controls} argument of \code{\link{bnec}}). Where every
-level, and the pooled fit, is a model set weighted by leaving out each level
-of the same grouping, the comparison is made on that score instead, as
-LOOIC (\code{-2} times the elpd), with the groups paired by name for
-\code{se_diff}. Where only some of them are, the comparison stays on WAIC,
-with a warning.
-
-Note this compares the \emph{best} model per level against the \emph{best}
-pooled model, not the model-averaged predictions of either. Model averaging
-is within level by construction, and the averaged predictive density is not
-the weighted sum of the components'.
+WAIC is computed for each observation. Under a group-level term whose levels
+are each observed at a single concentration, it depends little on the shape
+of the curve (see the \code{loo_controls} argument of \code{\link{bnec}}).
+Where every level and the pooled fit is a model set weighted by leaving out
+each level of the same group-level term, the comparison uses that score
+instead, as LOOIC (\code{-2} times the elpd), and \code{se_diff} pairs the
+left-out levels by name. Where only some of the fits have that score, the
+comparison uses WAIC, with a warning.
 }
 \examples{
 \dontrun{

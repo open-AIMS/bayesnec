@@ -852,8 +852,8 @@ The coefficient of variation is between 0.045 and 0.15 at the nine lowest concen
 
 ``` r
 disp_const <- exp_4
-# Pass seed to brm() as well as calling set.seed(): set.seed() sets the initial
-# values bayesnec generates, but not the seed of Stan's sampler.
+# Pass seed to brm() as well as calling set.seed(): without it, the sampler's
+# seed is drawn from R's stream and changes with any code run before the call.
 disp_power <- bnec(rlu ~ crf(log(conc), model = "ecxwb1") + disp("power"),
                    data = zn_plate, family = "Gamma", seed = 333)
 ```

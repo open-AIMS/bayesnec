@@ -1,10 +1,10 @@
 #' Check a fit against the data it was fitted to
 #'
-#' Reports, per group of the predictor, the observed location and scale of the
-#' response against what the fitted model simulates, with a posterior predictive
-#' p-value for each. Sits alongside \code{\link{check_chains}}, which checks the
-#' sampler, and \code{\link{check_priors}}, which checks the priors: this checks
-#' the fit against the data.
+#' Compares, for each group of the predictor, the observed mean and residual
+#' standard deviation of the response with those of responses simulated from
+#' the fitted model, and gives a posterior predictive p-value for each.
+#' \code{\link{check_chains}} checks the sampler and \code{\link{check_priors}}
+#' the priors.
 #'
 #' @name check_fit
 #' @order 1
@@ -15,75 +15,58 @@
 #' a \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec_group}}.
 #' @param group A numeric, character or factor vector of the same length as the
 #' data giving the group each row belongs to, or a single whole number giving
-#' the number of bins to cut the predictor
-#' into. A vector with a missing value is refused. If \code{NULL} (the
-#' default) the distinct values of the predictor are
-#' used where they are replicated, and the predictor is binned otherwise, with a
+#' the number of bins to cut the predictor into. A vector with a missing value
+#' is refused. If \code{NULL} (the default), the distinct values of the
+#' predictor are the groups where every value is replicated; otherwise the
+#' predictor is cut into three to ten bins of about equal counts, with a
 #' warning.
 #' For a \code{bayesnecgroupfit}, an explicit vector has one value per row of
-#' the original data passed to \code{bnec_group()}, in its original order. It
-#' is split by fitted level before the checks. The fitted-level factor is not
-#' the predictor grouping used within each level.
+#' the data passed to \code{bnec_group()}, in its original order, and is split
+#' by level before the checks. It groups the rows within each level and does
+#' not replace the levels.
 #' For a \code{bayesnechurdlefit}, an explicit vector has one value per exposed
 #' row; the growth check uses the values for surviving rows.
 #' @param ndraws A \code{\link[base]{numeric}} vector of length 1, the number of
-#' posterior draws to simulate from. Reduced silently to the number the fit
-#' actually holds where that is smaller.
-#' @param seed A \code{\link[base]{numeric}} vector of length 1. Passed to
-#' \code{\link[base]{set.seed}} before simulating, so the result is
-#' reproducible. The caller's random number stream is restored before the
-#' check returns, so running it does not change what the next random operation
-#' in the session returns. \code{NULL} is refused rather than passed on,
-#' because \code{set.seed(NULL)} re-initialises the stream from the clock.
+#' posterior draws to simulate from. Reduced without a message to the number of
+#' draws in the fit where that is smaller.
+#' @param seed A \code{\link[base]{numeric}} vector of length 1, passed to
+#' \code{\link[base]{set.seed}} before simulating. The caller's random number
+#' stream is restored afterwards. \code{NULL} is refused, because
+#' \code{set.seed(NULL)} re-initialises the stream from the clock.
 #' @param ... Unused.
 #'
-#' @details \bold{Why this is not \code{\link{dispersion}}}
+#' @details \code{\link{dispersion}} computes one statistic over all
+#' observations. In a family with a free dispersion parameter, that parameter
+#' is estimated to match the overall variability, which is what the global
+#' statistic measures. \code{check_fit()} computes the statistics within each
+#' group, so it shows the groups in which the responses simulated from the fit
+#' vary more or less than the observations.
 #'
-#' \code{\link{dispersion}} reports one global statistic, and for any family
-#' with a free dispersion parameter that parameter absorbs exactly the
-#' discrepancy the global statistic measures. On the packaged
-#' \code{manec_example} the global Pearson ratio is 1.011, with a 95% interval
-#' of 0.71 to 1.44, which includes 1, so the global statistic detects no
-#' overdispersion. The same fit, however, simulates about 27% more
-#' variability than the data show in the control region. A global summary is
-#' structurally incapable of showing that, which is why this check is
-#' \emph{local}.
+#' The mean statistic is computed on the responses. The standard deviation
+#' statistic is computed on residuals about the posterior median of the fitted
+#' mean, so that the slope of the curve within a group is not counted as
+#' variability. A posterior predictive p-value is the proportion of simulated
+#' statistics above the observed one, plus half the proportion tied with it;
+#' ties are common for count families. A value near 0 or 1 indicates that the
+#' fit does not reproduce that group, and \code{print()} prints a note where
+#' the p-value of a mean or a standard deviation is below 0.05 or above 0.95.
+#' Where the observed and the median simulated statistic
+#' are both zero, their ratio is 1.
 #'
-#' \bold{Why the control row matters}
+#' The control group is marked in the column \code{control}. It is the group
+#' containing the control recorded at fitting, or the group containing the
+#' lowest predictor value where none was recorded. Where no observation is at
+#' the recorded control, no group is marked, and \code{print()} says so.
+#' \code{\link{nsec}} sets its reference from the \code{sig_val} quantile of
+#' the posterior of the control mean. Where the simulated responses vary more
+#' at the control than the observations, the reference is lower and the NSEC
+#' higher; where they vary less, the NSEC is lower. Where the fitted control
+#' mean differs from the observed one, the reference changes with it.
 #'
-#' \code{\link{nsec}} sets its reference from the \code{sig_val} quantile of the
-#' posterior of the control mean, so the width of that posterior sets the
-#' reference. Overstate control variability and the reference falls, the curve
-#' crosses it later, and \emph{NSEC} increases – a less protective number.
-#' Understate it and \emph{NSEC} decreases. A curve pulled away from the
-#' control data biases the same reference in location rather than spread. The
-#' control row is flagged for that reason.
-#'
-#' \bold{Residuals, not raw values}
-#'
-#' The scale statistic is computed on residuals. Within a group the raw standard
-#' deviation of the response mixes residual variability with the slope of the
-#' curve across the group, which would make every steep-region group look
-#' overdispersed.
-#'
-#' \bold{Model averaging does not protect you here}
-#'
-#' Model weights come from a global \code{elpd}, whether they are the
-#' pseudo-BMA weights \code{\link{bnec}} computes by default or stacking
-#' weights requested through \code{loo_controls}. The control is a handful of
-#' rows out of many, so a candidate model can hold high weight while fitting the
-#' control badly – its weight depends almost entirely on its fit to the rest
-#' of the curve. For a \code{\link{bayesmanecfit}} the per-model rows are
-#' therefore reported alongside the averaged rows, or the table could not say
-#' which model is doing the damage.
-#'
-#' Posterior predictive p-values give half weight to simulated statistics that
-#' tie the observed statistic. Ties are common for count families because their
-#' statistics take few distinct values.
-#' When both an observed statistic and the median simulated statistic are zero,
-#' their ratio is reported as 1 to denote agreement in the control check.
-#'
-#' \bold{Censored readings}
+#' For a \code{\link{bayesmanecfit}}, each equation of the set is checked. An
+#' equation can have a high model weight while fitting the control poorly,
+#' because the control is a few of many observations and the weight is
+#' computed from all of them.
 #'
 #' Where the formula includes a \code{cens()} term, a censored reading is
 #' recorded at its bound, whereas the responses simulated from the fit are not
@@ -92,60 +75,54 @@
 #' statistics are computed: values below the largest left-censoring bound in
 #' the group are raised to it, and values above the smallest right-censoring
 #' bound are lowered to it. An interval-censored reading is treated as
-#' left-censored at the upper end of its interval. A group whose lower holding
-#' bound exceeds its upper holding bound cannot be compared this way and is
-#' refused. The true value of every censored reading is known to be beyond the
-#' bound, so its held value is known exactly, and the observed and simulated
-#' statistics are computed from the same quantity. Where the observed statistic
-#' equals the median simulated one, as when every value is held, its ratio is 1. A
+#' left-censored at the upper end of its interval. A group whose lower bound
+#' exceeds its upper bound is refused. Where the observed statistic equals the
+#' median simulated one, as when every value is held, its ratio is 1. A
 #' structural zero of a hurdle or zero-inflated family stays at zero, unless a
 #' left-censored reading in the group could itself be a zero; the zeros are
-#' then held with the other values and the group's zero proportions are
-#' \code{NA}.
+#' then held with the other values, and the group's zero proportions are
+#' \code{NA}. Holding the values discards what the data show beyond the bound,
+#' so where \code{n_cens} approaches \code{n} the statistics of a group show
+#' little more than whether the fit predicts readings beyond the bound.
+#' \code{\link{pp_check}} instead leaves censored readings out.
 #'
-#' Holding the values discards what the data show beyond the bound. The column
-#' \code{n_cens} gives the number of censored readings in each group, and where
-#' it approaches \code{n} the statistics of that group show little more than
-#' whether the fitted model predicts readings beyond the bound.
-#' \code{\link{pp_check}} instead leaves censored readings out, which in a
-#' partly censored group compares the uncensored readings, all on the measured
-#' side of the bound, with simulations that fall on either side.
+#' @return A \code{\link[base]{data.frame}} of class \code{checkfit} with one
+#' row per group, and for a \code{\link{bayesmanecfit}} one block of rows per
+#' equation, preceded by the columns \code{model} and \code{wi}, the model
+#' weight. The columns are \code{group}; \code{n}, the number of observations;
+#' \code{obs_mean}, \code{sim_mean}, \code{mean_ratio} and \code{ppp_mean};
+#' \code{obs_sd}, \code{sim_sd}, \code{sd_ratio} and \code{ppp_sd}; the 95%
+#' intervals of the simulated statistics (\code{sim_mean_lo},
+#' \code{sim_mean_hi}, \code{sim_sd_lo} and \code{sim_sd_hi}), which
+#' \code{print()} omits; and \code{control}. Each simulated value is the median
+#' over draws. The families \code{hurdle_gamma}, \code{zero_inflated_beta},
+#' \code{hurdle_poisson} and \code{hurdle_negbinomial}, and the combined table
+#' of a hurdle fit, add \code{obs_zero}, \code{sim_zero} and \code{ppp_zero},
+#' for the proportion of zeros. A \code{cens()} term adds
+#' \code{n_cens}, the number of censored readings in each group. A group with
+#' one observation has \code{NA} standard deviation statistics.
 #'
-#' @return A \code{\link[base]{data.frame}} with one row per group (per model,
-#' for a \code{\link{bayesmanecfit}}), carrying the group, the number of
-#' observations, the observed and simulated mean and standard deviation, their
-#' ratios, a posterior predictive p-value for each, and a logical flag marking
-#' the control group. For the mixture families it also carries the observed and
-#' simulated proportion of zeros. A group with one observation has no standard
-#' deviation; its standard deviation statistics are \code{NA}, while its mean
-#' statistics remain available. Where the formula includes a \code{cens()}
-#' term, the column \code{n_cens} gives the number of censored readings in each
-#' group.
-#' A \code{bayesnecgroupfit} returns a \code{checkfit_group} object containing
-#' the original \code{checkfit} table for each fitted level in \code{$fits}.
-#' Each table retains its attributes, including any stored Pareto diagnostics.
-#' \code{print()} labels and prints each level; \code{plot()} returns a named
-#' list of plots with one plot per fitted level.
-#' A \code{bayesnechurdlefit} returns a plain \code{\link[base]{list}} of
-#' such tables, named \code{growth}, \code{survival} and, unless
+#' A \code{bayesnecgroupfit} returns a \code{checkfit_group} object, whose
+#' element \code{fits} contains the table for each level. \code{print()}
+#' prints each level's table; \code{plot()} returns a named list with one plot
+#' per level.
+#' A \code{bayesnechurdlefit} returns a \code{\link[base]{list}} of
+#' tables, named \code{growth}, \code{survival} and, unless
 #' \code{combined = FALSE}, \code{combined}. Plot each element separately, as
 #' in \code{plot(checks$growth)}.
 #'
-#' The separate \code{"pareto"} attribute is a
-#' data frame with one row per equation. It names the stored criterion used for
-#' model weights, its Pareto cutoff, the count and IDs of held-out units at or
-#' above that cutoff, the largest k, and any successful or failed group refits.
-#' \code{flagged_ids}, \code{refitted_ids}, and \code{refit_failed_ids} are list
-#' columns of character vectors. A missing criterion has \code{status =
-#' "unavailable"} and missing counts, not a clean result. Single-equation fits
-#' have no model-weight comparison. For hurdle fits the growth and survival
-#' tables have their own attributes; the combined predictive table has no
-#' leave-one-out criterion.
-#'
-#' Pareto k assesses the approximation to a leave-one-out score. It does not
-#' assess sampler convergence or the posterior predictive discrepancies in the
-#' concentration-level table. Grouped scores use the package's 0.7 cutoff;
-#' observation-wise scores use the applicable \pkg{loo} cutoff.
+#' The attribute \code{"pareto"} is a data frame with one row per equation. It
+#' names the stored leave-out criterion used for the model weights, its Pareto
+#' k cutoff, the number and IDs of held-out units at or above that cutoff, the
+#' largest k, and any successful or failed group refits. \code{flagged_ids},
+#' \code{refitted_ids} and \code{refit_failed_ids} are list columns of
+#' character vectors. A missing criterion has \code{status = "unavailable"}
+#' and missing counts. A single-equation fit has no model weight. For a hurdle
+#' fit the growth and survival tables have their own attributes, and the
+#' combined table has none. Pareto k assesses the approximation to a
+#' leave-one-out score, not sampler convergence or the statistics in the table.
+#' Scores computed by leaving out groups use a cutoff of 0.7, and scores
+#' computed by leaving out observations use the cutoff from \pkg{loo}.
 #'
 #' @seealso \code{\link{pp_check}}, \code{\link{pull_best}},
 #' \code{\link{dispersion}},
@@ -529,8 +506,6 @@ check_fit_stats <- function(y, yrep, mu, grp, is_mixture, cens = NULL) {
 #' @method check_fit bayesnecfit
 #'
 #' @inherit check_fit description return examples
-#' @return A \code{checkfit} table for this single fit, with model and
-#' Pareto diagnostic attributes.
 #'
 #' @importFrom stats model.frame
 #' @importFrom chk chk_number
@@ -575,8 +550,6 @@ check_fit_one_table <- function(part, group, ndraws, seed) {
 #' @method check_fit bayesmanecfit
 #'
 #' @inherit check_fit description return examples
-#' @return A \code{checkfit} table with one row block per model and
-#' columns for model weights, with Pareto diagnostics as an attribute.
 #'
 #' @export
 check_fit.bayesmanecfit <- function(x, group = NULL, ndraws = 1000, seed = 10,
@@ -756,23 +729,21 @@ print.checkfit <- function(x, ...) {
 #'
 #' @inherit check_fit description return examples
 #'
-#' @details For a \code{\link{bayesnechurdlefit}} one table is returned per
-#' component, following the precedent \code{\link{dispersion}} sets. The two
-#' use different response vectors – growth is fitted on survivors only,
-#' survival on every individual – so there is no single table that describes
-#' both.
+#' @details For a \code{\link{bayesnechurdlefit}} one table is returned for
+#' each component, as \code{\link{dispersion}} does, because growth is fitted
+#' to the survivors only and survival to every exposed individual.
 #'
 #' @param combined A \code{\link[base]{logical}} vector of length 1. If
-#' \code{TRUE} (the default) a third table is returned checking the two
-#' components against the response they jointly predict, which is what the user
-#' actually observed. The growth component is predicted onto the full exposed
-#' set rather than onto its own data, since it is fitted on survivors only.
-#' Where either component is a model set, the third table has one block of rows
-#' per pair of growth and survival equations, named \code{"growth / survival"}
-#' in the column \code{model}. When one component has one equation, \code{wi}
-#' is the other component's model weight. With model sets in both components,
-#' \code{wi} is available under pseudo-BMA through
-#' \code{\link{crossed_weights}}; it is omitted for other weighting methods.
+#' \code{TRUE} (the default), a third table compares the observed response,
+#' zeros included, with the response the two components predict together. The
+#' growth component is predicted for every exposed row, not only for its own
+#' data. Where either component is a model set, the third table has one block
+#' of rows per pair of growth and survival equations, named
+#' \code{"growth / survival"} in the column \code{model}. Where one component
+#' has one equation, \code{wi} is the other component's model weight. Where
+#' both are model sets, \code{wi} is the crossed weight from
+#' \code{\link{crossed_weights}} under pseudo-BMA weights, and is omitted
+#' under other weighting methods.
 #'
 #' @export
 check_fit.bayesnechurdlefit <- function(x, group = NULL, ndraws = 1000,
@@ -1035,22 +1006,16 @@ hurdle_observed_response <- function(x) {
 
 #' Plot a check_fit table
 #'
-#' The numeric table answers "is any group off?"; the plot answers "by how much,
-#' and in which direction?", which is the question that decides whether it
-#' matters. Each panel shows, per group of the predictor, the observed statistic
-#' against the 95% span of what the fitted model simulates. A point outside its
-#' interval is a group the model does not reproduce. A group with one
-#' observation appears in the location panel only, because its residual
-#' standard deviation is undefined.
-#'
-#' Location and scale are drawn in separate panels, because a model can
-#' reproduce the mean of every group while simulating far more spread than the
-#' data show.
-#'
-#' The control is drawn differently because it is not just another group:
-#' \code{\link{nsec}} reads its reference from the control, so a discrepancy
-#' there moves a reported no-effect concentration in a way that a discrepancy at
-#' the top of the curve does not.
+#' Plots, for each group of the predictor, the observed mean and residual
+#' standard deviation against the 95% interval of the same statistic simulated
+#' from the fit, in separate panels. A point outside its interval marks a group
+#' the fit does not reproduce, and its distance from the interval shows the
+#' size and direction of the discrepancy. A group with one observation appears
+#' in the mean panel only, because its residual standard deviation is
+#' undefined. The control group is drawn in red, because \code{\link{nsec}}
+#' sets its reference from the control mean (see \code{\link{check_fit}}). A
+#' table from a \code{\link{bayesmanecfit}} gives one pair of panels per
+#' equation.
 #'
 #' @param x An object of class \code{checkfit}, from \code{\link{check_fit}}.
 #' @param ... Unused.

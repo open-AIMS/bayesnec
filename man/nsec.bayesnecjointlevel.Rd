@@ -2,18 +2,22 @@
 % Please edit documentation in R/bayesnecjointfit-methods.R
 \name{nsec.bayesnecjointlevel}
 \alias{nsec.bayesnecjointlevel}
-\title{NSEC draws or summaries for one joint level}
+\title{NSEC for one level of a joint refit}
 \usage{
 \method{nsec}{bayesnecjointlevel}(object, ...)
 }
 \arguments{
-\item{object}{A \code{bayesnecjointlevel} adapter.}
+\item{object}{An internal object of class \code{bayesnecjointlevel},
+describing one level of a \code{\link{bayesnecjointfit}}.}
 
-\item{...}{Estimator settings.}
+\item{...}{Arguments of the estimator.}
 }
 \value{
-A numeric summary or posterior vector for this level.
+The estimate for this level, a summary or one value per posterior
+draw, as the estimator returns it for a \code{\link{bayesnecfit}}.
 }
 \description{
-NSEC draws or summaries for one joint level
+An internal method: \code{\link{nsec}} on a
+\code{\link{bayesnecjointfit}} calls it for each level. Call \code{nsec()}
+on the joint refit instead.
 }

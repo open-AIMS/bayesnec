@@ -2,7 +2,7 @@
 % Please edit documentation in R/pull_best.R
 \name{pull_best}
 \alias{pull_best}
-\title{The highest-weighted model of a fitted set}
+\title{The equation with the highest model weight}
 \usage{
 pull_best(object, ...)
 }
@@ -13,49 +13,46 @@ pull_best(object, ...)
 by \code{\link{bnec_joint}}, or of class
 \code{\link{bayesnecgroupfit}} as returned by \code{\link{bnec_group}}.}
 
-\item{...}{Refused except for \code{level} on a grouped fit.}
+\item{...}{Refused, except \code{level} for a grouped fit.}
 }
 \value{
 For a \code{\link{bayesmanecfit}}, an object of class
 \code{\link{bayesnecfit}}. For a \code{\link{bayesnecfit}}, \code{object}
-unchanged. For a \code{\link{bayesnechurdlefit}}, an object of the same class
-with each component reduced to its own highest-weighted model. For a
+unchanged. For a \code{\link{bayesnechurdlefit}}, an object of the same
+class with each component reduced to its highest-weighted equation. For a
 \code{\link{bayesnecjointfit}}, \code{object} unchanged, because each level
-already has a single equation, the one its own model weights favoured
-when \code{\link{bnec_joint}} chose it. For a
-\code{\link{bayesnecgroupfit}}, a named list of selected
-\code{\link{bayesnecfit}} objects by level, or one such fit when
-\code{level} names a level.
+already has one equation, chosen by \code{\link{bnec_joint}} from the model
+weights of that level. For a \code{\link{bayesnecgroupfit}}, a list named
+by level of the selected \code{\link{bayesnecfit}} objects, or one such fit
+when \code{level} names a level.
 }
 \description{
-Returns the candidate holding the most model weight in an object of class
-\code{\link{bayesmanecfit}}, as an object of class \code{\link{bayesnecfit}}.
-An object that is already a \code{\link{bayesnecfit}} is returned unchanged,
-so the caller does not have to test the class first.
+Returns the equation with the highest model weight in a
+\code{\link{bayesmanecfit}}, as a \code{\link{bayesnecfit}}. A
+\code{\link{bayesnecfit}} is returned unchanged, so the class need not be
+tested first.
 }
 \details{
-The highest-weighted candidate contributes most to the
-model-averaged estimate, so its fit is the one normally inspected with
+The equation with the highest model weight contributes most to the
+model-averaged estimates, so its fit is usually the one examined with
 \code{\link{pp_check}} and \code{\link{check_fit}}.
 
-The weight selected on is reported with the number of candidates it was
-selected from: the highest weight of a flat set of ten candidates is little
-more than the equal share of 0.1. No threshold is applied;
-\code{\link{summary}} prints the whole weights table. Where two or more
-candidates hold exactly the same highest weight, the first in the order of
-the set is returned and the tie is reported.
+A message gives the selected equation, its weight and the number of
+equations it was selected from, because the highest weight among ten
+equations of similar weight is little more than 0.1. No threshold is
+applied; \code{\link{summary}} prints all the weights. Where two or more
+equations have the same highest weight, the first in the order of the set
+is returned and a message names the tie. For a \code{\link{bayesnecfit}},
+a message names its equation; \code{suppressMessages()} silences it.
 
-On an ordinary, hurdle or joint fit, any other argument is refused. To rebuild a fit
-at a different \code{x_range}, \code{resolution}, \code{sig_val} or
-\code{loo_controls}, use \code{\link{pull_out}} with a model name, or
-\code{\link{amend}}. The selected equation is reported for a
-\code{\link{bayesnecfit}} as well; \code{suppressMessages} silences it.
+To recompute a fit with a different \code{x_range}, \code{resolution},
+\code{sig_val} or \code{loo_controls}, use \code{\link{pull_out}} with an
+equation name, or \code{\link{amend}}.
 
-A \code{\link{bayesnechurdlefit}} is handled one component at a time and
-rewrapped, as \code{\link{screen_models}} and \code{\link{amend}} already do
-for that class. The two components may select different equations: the
-survival component is 0–1 bounded and the growth component need not be, so
-they do not hold the same candidates, let alone weight them alike.
+For a \code{\link{bayesnechurdlefit}}, each component is reduced to its own
+highest-weighted equation. The two components may select different
+equations, because the survival component, bounded by 0 and 1, and the
+growth component are fitted with different sets of equations.
 }
 \examples{
 \dontrun{

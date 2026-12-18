@@ -319,6 +319,14 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `dispersion(summary = TRUE)` returns a fourth element, `P(>1)`, the
   posterior probability of over-dispersion (#262).
 
+- A model set no longer contains `w_predicted_y` or `w_residuals`, whose
+  values were about three times the fitted values, and the fit of a single
+  equation no longer contains `predicted_y` or `residuals`. `residuals()`,
+  which returned the stored `residuals` of a single equation, is refused for
+  every fitted model. Use `fitted(fit)` for the fitted values, and subtract
+  its `Estimate` column from the response for the residuals. Objects saved by
+  2.1.3.1 keep the elements (#681).
+
 ### Newly refused input
 
 - `bnec()` refuses a brms additional-response term other than `trials()`,

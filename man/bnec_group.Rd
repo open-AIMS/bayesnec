@@ -20,11 +20,11 @@ bnec_group(
 \item{data}{A \code{\link[base]{data.frame}} containing the data.}
 
 \item{group_var}{A \code{\link[base]{character}} string naming the column of
-\code{data} that carries the factor.}
+\code{data} that contains the factor, as a character vector or a factor.}
 
 \item{family}{A \code{\link[stats]{family}} function, string, or \code{NULL}.
-If \code{NULL} it is chosen once from the \emph{whole} response and passed
-down – see Details.}
+If \code{NULL}, the family is chosen once from the whole response, with a
+message, and used at every level.}
 
 \item{predictor_scale}{The predictor-scale declaration passed to
 \code{\link{bnec}} for every level. It is checked against the whole predictor
@@ -36,103 +36,64 @@ before any level is fitted.}
 An object of class \code{\link{bayesnecgroupfit}}.
 }
 \description{
-Fits the model set independently within each level of a grouping factor,
+Fits the model set separately within each level of a grouping factor,
 model-averaging within each level, and returns a
-\code{\link{bayesnecgroupfit}}. Crossed model weights across levels are then
-available from the per-level weights alone.
+\code{\link{bayesnecgroupfit}}. \code{\link{crossed_group_weights}} computes
+the model weights of every combination of per-level equations from the
+per-level weights.
 }
 \details{
-\bold{Reading and pooling levels}
+Each level is fitted by \code{\link{bnec}} as a separate model, so
+the levels share no parameters. Where the family has a dispersion parameter
+(\code{sigma}, \code{shape} or \code{phi}), each level has its own, and
+each level's model weights are computed from its own observations.
+\code{\link{bnec_joint}} fits the equation with the highest weight at each
+level as one model, in which the dispersion parameter can be shared across
+levels.
+
+The family is chosen once, from the whole response, because a family chosen
+at each level could differ between levels, and the levels' expected log
+predictive densities would then not be comparable.
+
+The data are checked as a whole before any level is fitted. A numeric
+grouping column, a grouping column with missing values or fewer than two
+levels, a level with fewer than four observations, and a level observed at a
+single concentration are refused. A level observed at only two concentrations gives a warning,
+because two mean responses cannot identify an equation with more than two
+curve parameters. A level whose response is at a bound of the family in
+every observation is fitted with \code{ecxflat} alone, with a message.
 
 \code{\link{ecx}}, \code{\link{nsec}}, \code{\link{nec}} and
-\code{\link{ecnsec}} return one row per fitted level by default. With
-\code{posterior = TRUE} and \code{pool = "none"}, they return a named list
-of per-level draws. \code{pool = "mixture"} combines levels in proportion
-to their observation counts; \code{"mean_estimate"} averages their
-estimates and \code{"mean_curve"} reads the estimate from their weighted
-mean curves. A NEC parameter has no curve to average, so \code{nec()} does
-not accept \code{"mean_curve"}. Each level uses the control recorded at
-fitting, or its own lowest observed concentration if none was stated.
-\code{x_control = "shared"} or a
-number reads all levels at one concentration and warns where this lies
-below a level's observations.
+\code{\link{ecnsec}} return one row per level by default; their \code{pool}
+and \code{x_control} arguments combine the levels or set a common control.
+\code{\link{bayesnecgroupfit}} describes the returned table.
 
-\bold{Why the levels can be fitted separately}
-
-Factor levels partition the data disjointly and share no parameters, so the
-log likelihood is a sum over levels and the expected log predictive density
-is additive. For pseudo-BMA weights computed without the Bayesian bootstrap,
-the crossed model weights are then exactly the outer product of the
-per-level weight vectors, the identity \code{\link{crossed_weights}} rests
-on for the two blocks of a hurdle fit. The default pseudo-BMA weights use
-the bootstrap, which each level applies to its own observations, so for them
-the outer product approximates the weight of a combination scored on all
-levels together. See \code{\link{crossed_group_weights}}.
-
-\bold{The family is chosen once}
-
-The family chosen from each subset separately could differ between
-levels, which would make the levels incomparable –
-their \code{elpd} contributions would not be on the same scale and the
-crossed weights would be meaningless. So it is chosen from the whole response
-and passed down.
-
-\bold{Dispersion is per level, deliberately}
-
-Separate fits give each level its own \code{sigma}/\code{shape}/\code{phi}.
-That is a feature, not an oversight: a shared dispersion parameter would
-break the factorisation the crossed weights depend on. A model with structure
-spanning levels – shared dispersion, a group-level effect crossing levels,
-an explicit contrast – is a different model, and is not what this function
-fits. The favoured combination is not refitted jointly here;
-\code{\link{bnec_joint}} composes the equation each level favours into one
-model and fits it.
-
-\bold{Fitting the levels in parallel}
-
-A grouped call has two loops that could use a \pkg{future} plan: the levels,
-and the models within a level. One plan drives one of them, because
+Under a parallel \pkg{future} plan, either the levels or the equations
+within each level are fitted in parallel, and a message states which.
 \pkg{future} evaluates a nested future sequentially unless the plan is a
-list, so \code{bnec_group()} decides which and says which.
+list, so a plan of one strategy runs only one of the two loops in parallel.
+With \emph{L} levels, \emph{M} equations requested and \emph{W} workers,
+fitting the levels in parallel takes \code{ceiling(L / W) * M} rounds of one
+fit, and fitting the equations in parallel takes \code{L * ceiling(M / W)}.
+The levels are fitted in parallel only where that takes fewer rounds. A
+plan that is a list, such as \code{plan(list(tweak(multisession, workers =
+2), tweak(multisession, workers = I(4))))}, fits the levels under its first
+strategy and the equations under its second, and
+\code{plan(list(sequential, ...))} fits the levels one at a time. No
+argument of \code{bnec_group()} changes this. The article
+\href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+and factor covariates}} gives an
+example under \emph{Fitting the levels in parallel}.
 
-The two arrangements are counted in rounds of one fit and the smaller is
-taken, a tie going to the models. Writing
-\emph{L} for the levels, \emph{M} for the equations the formula asks for and
-\emph{W} for the workers, the levels take \code{ceiling(L / W) * M} rounds
-and the models \code{L * ceiling(M / W)}. Seven levels of eleven equations
-over four workers is 22 against 21, so the levels stay in sequence; over
-eight workers it is 11 against 14, so they do not. A nested plan –
-\code{plan(list(tweak(multisession, workers = 2), tweak(multisession,
-workers = I(4))))} – drives both loops and is honoured without being
-counted, and \code{plan(list(sequential, ...))} asks for the levels in
-sequence explicitly.
-
-No argument turns this on or off: the plan already holds that state, as it
-does for \code{\link{bnec}}.
-
-A worked example, including the nested plan that drives both loops, is in
-the article \emph{Grouping and factor covariates}
-(\url{https://open-aims.github.io/bayesnec/articles/example8.html}) under
-\emph{Fitting the levels in parallel}.
-
-\bold{What a plan does and does not reproduce}
-
-Each level is given its own seed, realised in the calling session before the
-levels are dispatched and derived from \code{seed} where you passed one. The
-realised seed is passed to every equation fitted for that level and is
-reapplied when the model-averaging draw is realised. A grouped call therefore
-gives the same estimates whichever arrangement it took, and the worker count
-does not change an answer. With a \code{seed} it repeats with no
-\code{\link[base]{set.seed}} in the session; without one,
-\code{\link[base]{set.seed}} before the call fixes it.
-
-What was realised is kept: the returned object carries \code{level_seeds},
-one per level in the order of \code{levels}. A regenerated seed cannot be
-trusted to be the same one years later – \code{sample.int()}'s algorithm
-changed once already, in R 3.6.0 – and these objects are archived and
-reopened, so the realisation is stored rather than described.
-\code{\link{bnec}} describes the rest of what a plan does to a fit, and none
-of that changes here.
+Each level is fitted under its own seed, generated in the calling session
+before any level is fitted and derived from \code{seed} where one is passed.
+The level's seed is used for every equation fitted at that level and for
+the sampling of posterior draws that forms its model average, so the
+estimates do not depend on the plan or the number of workers. With
+\code{seed} the call is reproducible; without it, call
+\code{\link[base]{set.seed}} before the call. The seeds are stored in the
+\code{level_seeds} element of the returned object. \code{\link{bnec}}
+describes the other effects of a plan on a fit.
 }
 \examples{
 \dontrun{

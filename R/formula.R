@@ -1,8 +1,7 @@
-#' Retrieve formulas from models fitted by \code{\link{bnec}}
+#' The formula of a fitted model
 #'
-#' Retrieve formulas from models fitted by \code{\link{bnec}}.
-#' \code{x} should be of class \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}}.
+#' Returns the \code{\link{bayesnecformula}} of a \code{\link{bayesnecfit}},
+#' or of one equation of a \code{\link{bayesmanecfit}}.
 #'
 #' @name formula
 #' @order 1
@@ -37,13 +36,12 @@ formula.bayesnecfit <- function(x, ...) {
 #' @rdname formula
 #' @order 3
 #'
-#' @param model A valid model string.
+#' @param model A \code{\link[base]{character}} string naming one equation of
+#' the set. Required for a \code{bayesmanecfit}.
 #'
 #' @method formula bayesmanecfit
 #'
 #' @inherit formula description return examples
-#' @return For a \code{bayesmanecfit}, the \code{bayesnecformula} stored
-#' for the named equation.
 #' 
 #' @importFrom chk chk_character
 #'

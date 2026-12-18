@@ -44,33 +44,19 @@ named \code{\link[base]{list}} of two such tables, \code{growth} and
 \code{survival}. For a \code{\link{bayesnecjointfit}}, one table for the
 fit, with \code{wi} 1: a group-level term of a joint refit is shared by
 every level, which \code{\link{bnec_joint}} allows only where every level
-is fitted one equation.
-
-The diagnostic data frame for this single fit.
-
-The diagnostic data frame with model weights for this set.
-
-The diagnostic data frame for the joint fit.
-
-A named list of growth and survival diagnostic tables.
-
-A diagnostic data frame with a leading level column.
-
-An error naming the unsupported class.
+fits the same equation.
 }
 \description{
 Tabulates the group-level standard deviations of every equation of a fit,
 such as the single deviation of an \code{ogl(plate)} or \code{hgl(plate)}
 term or the one per parameter of a \code{pgl(plate)} term, beside that
-equation's model weight.
-\code{\link{summary}} does not report them.
+equation's model weight. \code{\link{summary}} does not print them.
 }
 \details{
 Each equation of a model set estimates its own group-level
-standard deviations. Read each one against the weight of the equation it
-was computed on: a deviation from an equation with almost no weight
-describes that equation's curve and says little about the model-averaged
-estimates.
+standard deviations. Interpret each one against the weight of its equation:
+a standard deviation from an equation with almost no weight describes that
+equation's curve and says little about the model-averaged estimates.
 
 \code{parameter} names the non-linear parameter the deviation applies to,
 as \pkg{brms} names it in \code{\link[brms]{VarCorr}}. \code{ogl} is the
@@ -85,7 +71,7 @@ deviations are added on the scale of the quantity they apply to. See
 
 \code{Estimate} is the posterior median, as in \code{\link{ecx}} and
 \code{\link{dispersion}}, and \code{Q2.5} and \code{Q97.5} bound the 95\%
-credible interval. \code{\link[brms]{VarCorr}} reports the posterior mean
+credible interval. \code{\link[brms]{VarCorr}} returns the posterior mean
 instead.
 }
 \examples{

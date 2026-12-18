@@ -15,3 +15,22 @@ test_that("returns pdf for bayesmanec objects with filename argument", {
     expect_message()
   on.exit(file.remove(paste(filename, ".pdf", sep = "")))
 })
+
+test_that("check_chains on a grouped fit writes one pdf per level", {
+  if (Sys.getenv("NOT_CRAN") == "") {
+    skip_on_cran()
+  }
+  group <- structure(list(fits = list(a = manec_example, b = manec_example),
+                          levels = c("a", "b"), group_var = "site"),
+                     class = c("bayesnecgroupfit", "bnecfit"))
+  filename <- file.path(tempdir(), random_filename(15))
+  files <- paste0(filename, c("-a", "-b", ""), ".pdf")
+  on.exit(unlink(files))
+  messages <- capture_messages(check_chains(group, filename = filename))
+  expect_length(grep("Chain plots saved", messages), 2)
+  expect_true(all(file.exists(files[1:2])))
+  expect_false(file.exists(files[3]))
+  expect_message(check_chains(group, filename = filename, level = "a"),
+                 "Chain plots saved")
+  expect_true(file.exists(files[3]))
+})

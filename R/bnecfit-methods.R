@@ -1,53 +1,55 @@
-#' Concatenate multiple \code{\link{bnecfit}} objects into one single
-#' \code{\link{bayesmanecfit}} object containing Bayesian model averaging
-#' statistics
+#' Combine fits and model sets into one model set
 #'
-#' @details The combined set is weighted by the method the objects being
-#' combined were weighted by, where every input that records one names the same
-#' method. Where none records a method – combining two
-#' \code{\link{bayesnecfit}} objects, for instance – the \pkg{bayesnec}
-#' default of "pseudobma" is used. Where two inputs name different methods the
-#' default is used and a message reports the disagreement.
-#' \code{\link[base]{c}} takes no \code{loo_controls} argument; use
-#' \code{\link{amend}} to set the weighting method explicitly.
+#' Combines \code{\link{bayesnecfit}} and \code{\link{bayesmanecfit}} objects
+#' fitted to the same data into one object, and computes the model weights and
+#' model-averaged estimates of the combined set of equations.
 #'
-#' The estimates of the combined set are computed with the \code{x_range},
-#' \code{resolution} and \code{sig_val} the objects were fitted with, and with
-#' the arguments of their \code{loo_controls} other than the method, where
-#' every object that records an argument records the same value. Where two objects record
-#' different values of an argument, the \code{\link{bnec}} default is used and a
-#' message names the argument. An object fitted by an earlier version of
-#' \pkg{bayesnec} records none of them.
+#' @details The objects must be fitted to the same data with the same control
+#' concentration, or the call is refused. Where an equation appears in more
+#' than one object, the first copy is kept. Grouped and hurdle fits are
+#' combined by their own \code{c()} methods, and a fit from
+#' \code{\link{bnec_joint}} cannot be combined.
 #'
-#' Component models may retain different numbers of posterior draws. The
-#' model average draws from each fit in proportion to its model weight, with
-#' its total draw count set by the fit with the fewest draws.
+#' The combined set is weighted by the method that the inputs were weighted by,
+#' where every input that records a method names the same one. Where no input
+#' records a method, as when two \code{bayesnecfit} objects are combined, the
+#' default pseudo-BMA method (\code{"pseudobma"}) is used. Where two inputs
+#' name different methods, the default is used and a message names the
+#' methods. \code{c()} takes no \code{loo_controls} argument; use
+#' \code{\link{amend}} to set the weighting method.
 #'
-#' Each equation keeps the record of the installation of \pkg{bayesnec} that
-#' fitted it, and a message reports a combined set whose equations were fitted
-#' by different installations. See \code{\link{bnec_version}}.
+#' The estimates are computed with the \code{x_range}, \code{resolution},
+#' \code{sig_val} and remaining \code{loo_controls} settings that the objects
+#' were fitted with. Where two objects record different values of a setting,
+#' or no object records one (as for an object fitted by an earlier version of
+#' \pkg{bayesnec}), the \code{\link{bnec}} default is used. A message names
+#' each setting on which the objects disagree.
 #'
-#' The records of what \code{\link{bnec}} did to each request, and of the
-#' equations that failed to fit, are joined; see \code{\link{bnec_record}} and
-#' \code{\link{failed_models}}.
+#' Where the equations retain different numbers of posterior draws, the model
+#' average takes draws from each equation in proportion to its model weight,
+#' and its total number of draws is that of the equation with the fewest.
+#'
+#' The records of the \pkg{bayesnec} installation used to fit each equation
+#' (\code{\link{bnec_version}}), of the equations requested and attempted
+#' (\code{\link{bnec_record}}) and of the equations that failed to fit
+#' (\code{\link{failed_models}}) are joined. A message is printed where the
+#' equations were fitted with different installations.
 #'
 #' @param x An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}}.
-#' @param ... Further ordinary fits or model sets fitted to the same data.
+#' @param ... Further objects of either class, fitted to the same data.
 #'
-#' @return On a \code{bayesnecfit} or \code{bayesmanecfit}, a
-#' \code{bayesnecfit} where one distinct equation remains, or a
-#' \code{bayesmanecfit} otherwise. The abstract \code{bnecfit} method
-#' raises an error naming any other class.
+#' @return A \code{bayesnecfit} where one distinct equation remains, otherwise
+#' a \code{bayesmanecfit}. Called on any other class that inherits from
+#' \code{bnecfit} and has no \code{c()} method of its own, the method raises an
+#' error.
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
 #' nec4param <- pull_out(manec_example, model = "nec4param")
 #' ecx4param <- pull_out(manec_example, model = "ecx4param")
-#' # Go from two bayesnecfit objects to a bayesmanecfit object.
-#' #   In this example case it is redundant because it recovers the original
-#' #   `manec_example`.
+#' # Combining the equations of manec_example recovers manec_example.
 #' c(nec4param, ecx4param)
 #' # Add a bayesnecfit object to an existing bayesmanecfit object
 #' nechorme4 <- nec_data |>
@@ -65,10 +67,14 @@ c.bnecfit <- function(x, ...) {
        " grouped and hurdle fits with their own methods.", call. = FALSE)
 }
 
-#' Combine an ordinary fit or model set with other ordinary fits
+#' Combine single-equation fits and model sets
+#'
+#' The \code{c()} methods for \code{\link{bayesnecfit}} and
+#' \code{\link{bayesmanecfit}} objects. See \code{\link{c.bnecfit}} for the
+#' conditions, the weighting of the combined set and the messages printed.
 #'
 #' @param x A \code{bayesnecfit} or \code{bayesmanecfit}.
-#' @param ... Further ordinary fits or model sets.
+#' @param ... Further objects of either class, fitted to the same data.
 #' @return A \code{bayesnecfit} for one equation, or a
 #' \code{bayesmanecfit} for a model set.
 #' @method c bayesnecfit
@@ -163,28 +169,27 @@ combine_bnec_fits <- function(x, ...) {
   out
 }
 
-#' "Add" multiple \code{\link{bnecfit}} objects into one single
-#' \code{\link{bayesmanecfit}} object containing Bayesian model averaging
-#' statistics.
+#' Combine two fits with the + operator
 #'
-#' @details Shares the implementation of \code{\link[base]{c}}, including how
-#' the weighting method of the combined set is decided.
+#' \code{e1 + e2} combines two \code{\link{bayesnecfit}} or
+#' \code{\link{bayesmanecfit}} objects as \code{c(e1, e2)} does, including the
+#' conditions and the weighting of the combined set described in
+#' \code{\link{c.bnecfit}}.
 #'
 #' @param e1 An object of class \code{\link{bnecfit}}.
 #' @param e2 An object of class \code{\link{bnecfit}}.
 #'
-#' @return On an ordinary fit or model set, a \code{bayesnecfit} where one
-#' equation remains, or a \code{bayesmanecfit} otherwise. The abstract
-#' \code{bnecfit} method raises an error naming any other class.
+#' @return A \code{bayesnecfit} where one distinct equation remains, otherwise
+#' a \code{bayesmanecfit}. Called on any other class that inherits from
+#' \code{bnecfit} and has no \code{+} method of its own, the method raises an
+#' error.
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
 #' nec4param <- pull_out(manec_example, model = "nec4param")
 #' ecx4param <- pull_out(manec_example, model = "ecx4param")
-#' # Go from two bayesnecfit objects to a bayesmanecfit object.
-#' #   In this example case it is redundant because it recovers the original
-#' #   `manec_example`.
+#' # Combining the equations of manec_example recovers manec_example.
 #' nec4param + ecx4param
 #' # Add a bayesnecfit object to an existing bayesmanecfit object
 #' nechorme4 <- nec_data |>
@@ -213,71 +218,82 @@ add_bnec_fits <- function(e1, e2) {
   combine_bnec_fits(e1, e2)
 }
 
-#' Update an object of class \code{\link{bnecfit}} as fitted by function
+#' Refit a model with new data, a new family or new sampler settings
+#'
+#' Refits each equation of a \code{\link{bayesnecfit}} or
+#' \code{\link{bayesmanecfit}} with \code{\link[brms]{update.brmsfit}},
+#' reusing the priors of the original fit, and recomputes the estimates and,
+#' for a model set, the model weights.
+#'
+#' @details Each equation is refitted with the family it was fitted with
+#' unless \code{family} is supplied through \code{...}. The family is never
+#' taken from \code{newdata}, so new data alone do not change the family or
+#' require \code{force_fit = TRUE}.
+#'
+#' A supplied \code{family} is validated as \code{\link{bnec}} validates it:
+#' \pkg{bayesnec} assigns the identity link unless the call names a link, and
+#' an unsupported link is refused. Families are compared by name and links, so
+#' \code{Gamma(link = "identity")} supplied for a \code{Gamma} fit is not a
+#' change of family. A change of family or link requires
+#' \code{force_fit = TRUE}, because the priors reused from the original fit
+#' were set for the original family, and a message then repeats this. A family
+#' that the stored formula cannot describe is refused whatever the value of
+#' \code{force_fit}. Such families include \code{poisson} for a fit with a
+#' \code{disp()} term, a family whose dispersion parameter has a different name
+#' (\code{gaussian}, with \code{sigma}, for a \code{Beta} fit, with
+#' \code{phi}), and a change that adds or removes the second block of a
+#' two-block family such as \code{hurdle_gamma}. Fit such a model with
 #' \code{\link{bnec}}.
 #'
-#' @details The models are refitted with the family they were fitted with
-#' unless \code{family} is supplied. No family is read off \code{newdata}, so
-#' new data alone never change the family and never require
-#' \code{force_fit = TRUE}. The new data are checked against the requirements
-#' of the family the refit uses, as \code{\link{bnec}} checks its data. A value
-#' at a boundary that family excludes, such as a zero for \code{Gamma} or a 1
-#' for \code{beta}, is shifted off it, and the shift is reported and stored in
-#' the fit's \code{\link{bnec_record}} where it has one. A value the family
-#' admits is passed on as recorded, so a \code{gaussian} fit keeps an exact 1
-#' and a joint \code{hurdle_gamma} fit keeps its zeros. A bounded response at
-#' one of its bounds in every observation is refused before any model is
-#' refitted, unless the fit is of the constant equation \code{ecxflat} alone.
+#' New data, and the stored data where only the family changes, are checked as
+#' \code{\link{bnec}} checks its data, against the family the refit uses and
+#' any variance function in \code{disp()}. Missing values are refused. A
+#' response at a boundary that the family excludes, such as a zero for
+#' \code{Gamma} or a 1 for \code{Beta}, is shifted off it, and the shift is
+#' reported and stored in the fit's \code{\link{bnec_record}} where it has one.
+#' A value that the family admits is kept, so a response of exactly 1 is kept
+#' for a \code{gaussian} fit. A bounded response at one of its bounds in every
+#' observation is refused, unless the fit is of the constant equation
+#' \code{ecxflat} alone. Where a control concentration was supplied
+#' (\code{x_control} in \code{\link{bnec}}), new data are checked against it.
 #'
-#' A \code{family} passed through \code{...} is read exactly as
-#' \code{\link{bnec}} reads it: the link is assigned by \pkg{bayesnec} unless
-#' the caller writes one, an unsupported link is refused before any model is
-#' refitted, and the validated family is the one \pkg{brms} receives. See the
-#' \emph{The link} section of \code{\link{bnec}}. Supplying a family that
-#' differs from the fitted one requires \code{force_fit = TRUE}, because the
-#' priors carried over from the original fit were built for the original family.
-#' Without it the call is refused before the data are checked, so nothing is
-#' reported as shifted.
-#' Families are compared by name and links, so \code{Gamma(link = "identity")}
-#' supplied for a Gamma fit is not a change of family.
-#'
-#' A family the stored formula cannot describe is refused before any model is
-#' refitted, whether or not \code{force_fit} is set. A \code{disp()} term is
-#' checked against it as \code{\link{bnec}} checks it, so \code{poisson} is
-#' refused for a fit with a \code{disp()} term. A family that names its
-#' dispersion parameter differently from the fitted one is refused as well,
-#' such as \code{gaussian}, whose parameter is \code{sigma}, for a \code{Beta}
-#' fit, whose parameter is \code{phi}. So is a change that adds or removes the
-#' second block of a two-block family such as \code{hurdle_gamma}. Fit such a
-#' model with \code{\link{bnec}}. New data are checked against a variance
-#' function in \code{disp()} as \code{\link{bnec}} checks its data.
+#' A request for fewer chains than the original fit used is refused. Every
+#' refusal is made before any equation is refitted. The
+#' \code{\link{bnec_version}} record of each refitted equation names the
+#' installation of \pkg{bayesnec} used to refit it.
 #'
 #' @inheritParams bnec
 #'
 #' @param object An object of class \code{\link{bnecfit}} as fitted by function
 #' \code{\link{bnec}}.
-#' @param newdata Optional \code{\link[base]{data.frame}} to update the model
-#' with new data. Data-dependent default priors will not be updated
-#' automatically.
-#' @param recompile A \code{\link[base]{logical}}, indicating whether the Stan
-#' model should be recompiled. If \code{NULL} (the default), \code{update}
-#' tries to figure out internally, if recompilation is necessary. Setting it to
-#' \code{FALSE} will cause all Stan code changing arguments to be ignored.
+#' @param newdata Optional \code{\link[base]{data.frame}} of new data to refit
+#' the model to. Priors that \code{\link{bnec}} set from the original data are
+#' not recalculated.
+#' @param recompile A \code{\link[base]{logical}}: whether to recompile the
+#' Stan model. If \code{NULL} (the default), \pkg{brms} decides whether
+#' recompilation is needed. If \code{FALSE}, arguments that would change the
+#' Stan code are ignored.
 #' @param force_fit Whether to refit where \code{family} names a family or
 #' link that differs from the one the model was fitted with. New data alone
 #' never require it.
 #' @param x_range,resolution,sig_val As for \code{\link{bnec}}. Each is taken
-#' from \code{object} unless supplied, and is the \code{\link{bnec}} default
-#' where \code{object} records none, as an object fitted by an earlier version
-#' of \pkg{bayesnec} does not. An \code{x_range} of \code{NA}, the default of
-#' \code{\link{bnec}}, follows the range of \code{newdata}.
+#' from \code{object} unless supplied, or is the \code{\link{bnec}} default
+#' where \code{object} records none, as for an object fitted by an earlier
+#' version of \pkg{bayesnec}. An \code{x_range} of \code{NA}, the
+#' \code{\link{bnec}} default, sets the range from the data the model is
+#' refitted to.
 #' @param loo_controls As for \code{\link{bnec}}. An element not named is
-#' taken from \code{object}, as \code{\link{amend}} describes.
+#' taken from \code{object}, as \code{\link{amend}} describes, so a model set
+#' keeps its weighting method unless another is named.
+#' \code{leave_out = "kfold"} is refused for a model set, because the refit
+#' replaces the fits the K-fold scores were computed from; use
+#' \code{leave_out = "group"}, then \code{\link{kfold_groups}} and
+#' \code{\link{kfold_weights}}.
 #'
-#' @return On a \code{bayesnecfit} or \code{bayesmanecfit}, a refitted
-#' \code{bayesnecfit} if one equation succeeds or a \code{bayesmanecfit}
-#' if several succeed. The abstract \code{bnecfit} method raises an error
-#' naming any other class.
+#' @return A refitted \code{bayesnecfit} if one equation refits successfully,
+#' or a \code{bayesmanecfit} if several do. Called on any other class that
+#' inherits from \code{bnecfit} and has no \code{update()} method of its own,
+#' the method raises an error.
 #'
 #' @importFrom stats update
 #'
@@ -285,13 +301,14 @@ add_bnec_fits <- function(e1, e2) {
 #' \dontrun{
 #' library(bayesnec)
 #' data(manec_example)
-#' # due to package size issues, `manec_example` does not contain original
-#' # stanfit DSO, so need to recompile here
+#' # manec_example is stored without its compiled Stan model, so the refit
+#' # must recompile it.
 #' smaller_manec <- update(manec_example, chains = 2, iter = 50,
 #'                         recompile = TRUE)
-#' # original `manec_example` is fit with a Gaussian. Refitting it to the
-#' # original `nec_data$y` with a Beta distribution changes the family, so it
-#' # requires `force_fit = TRUE`, and a message says the priors may not suit it.
+#' # manec_example was fitted with a gaussian family to logit-transformed
+#' # nec_data$y. Refitting to the untransformed nec_data$y with a Beta family
+#' # changes the family. This requires force_fit = TRUE. A message then says
+#' # that the priors may not suit the new family.
 #' beta_manec <- update(manec_example, newdata = nec_data, recompile = TRUE,
 #'                      chains = 2, iter = 50,
 #'                      family = Beta(link = "identity"), force_fit = TRUE)
@@ -306,7 +323,11 @@ update.bnecfit <- function(object, newdata = NULL, recompile = NULL,
        " bayesnechurdlefit or bayesnecjointfit.", call. = FALSE)
 }
 
-#' Refit a single \code{bayesnecfit}
+#' Refit a single-equation fit or a model set
+#'
+#' The \code{update()} methods for \code{\link{bayesnecfit}} and
+#' \code{\link{bayesmanecfit}} objects. See \code{\link{update.bnecfit}} for
+#' the checks made, the refusals and the records kept.
 #'
 #' @inheritParams update.bnecfit
 #' @return A \code{bayesnecfit} if the equation refits successfully.
@@ -323,8 +344,6 @@ update.bayesnecfit <- function(object, newdata = NULL, recompile = NULL,
                     loo_controls, force_fit = force_fit, ...)
 }
 
-#' Refit a \code{bayesmanecfit} model set
-#'
 #' @rdname update.bayesnecfit
 #' @inheritParams update.bnecfit
 #' @return A \code{bayesmanecfit} if several equations refit, or a
@@ -385,8 +404,8 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     if (dot_args$chains < simdat$chains) {
       stop(
         "The number of specified chains (", dot_args$chains, ")",
-        " cannot be less than what the original model object contains",
-        " (", simdat$chains, ") when the original model object has a seed."
+        " cannot be less than the number in the original model object",
+        " (", simdat$chains, ")."
       )
     }
   }

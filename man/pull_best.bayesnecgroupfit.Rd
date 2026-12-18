@@ -2,21 +2,23 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{pull_best.bayesnecgroupfit}
 \alias{pull_best.bayesnecgroupfit}
-\title{Highest-weighted fit at each grouped level}
+\title{The highest-weighted equation at each level of a grouped fit}
 \usage{
 \method{pull_best}{bayesnecgroupfit}(object, ..., level = NULL)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Unused.}
+\item{...}{Unused; any argument is refused.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A \code{bayesnecfit} for one level, or a named list of
-\code{bayesnecfit} objects by level.
+For one level, a \code{\link{bayesnecfit}}; for every level, a
+named list of them.
 }
 \description{
-Highest-weighted fit at each grouped level
+Calls \code{\link{pull_best}} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

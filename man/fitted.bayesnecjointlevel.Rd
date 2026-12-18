@@ -2,18 +2,21 @@
 % Please edit documentation in R/bayesnecjointfit-methods.R
 \name{fitted.bayesnecjointlevel}
 \alias{fitted.bayesnecjointlevel}
-\title{Refuse fitted values from an internal joint level}
+\title{Fitted values for one level of a joint refit}
 \usage{
 \method{fitted}{bayesnecjointlevel}(object, ...)
 }
 \arguments{
-\item{object}{An internal \code{bayesnecjointlevel} adapter.}
+\item{object}{An internal object of class \code{bayesnecjointlevel},
+describing one level of a \code{\link{bayesnecjointfit}}.}
 
-\item{...}{Unused.}
+\item{...}{Not used.}
 }
 \value{
-An error directing the caller to the joint refit.
+None; the method always stops with an error.
 }
 \description{
-Refuse fitted values from an internal joint level
+Stops with an error. Call \code{fitted()} on the
+\code{\link{bayesnecjointfit}}, with a \code{newdata} that names the
+level of each row.
 }

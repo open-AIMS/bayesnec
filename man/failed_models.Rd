@@ -2,7 +2,7 @@
 % Please edit documentation in R/failed_models.R
 \name{failed_models}
 \alias{failed_models}
-\title{Models that failed to fit}
+\title{Equations that failed to fit}
 \usage{
 failed_models(object, ...)
 }
@@ -16,46 +16,37 @@ failed_models(object, ...)
 }
 \value{
 An object of class \code{bnecfailures}: a named
-\code{\link[base]{list}}, empty if every model fitted. For a
+\code{\link[base]{list}}, empty if every equation fitted. For a
 \code{\link{bayesnechurdlefit}}, a \code{\link[base]{list}} of two such
 objects, one per component. For a \code{\link{bayesnecgroupfit}}, a
-\code{\link[base]{list}} of such objects named by level, since each level
-is fitted by its own call to \code{\link{bnec}}.
+\code{\link[base]{list}} of such objects named by level.
 }
 \description{
-Returns the models that \code{\link{bnec}} or \code{\link{amend}} attempted
-and could not fit, together with the priors and initial values that were
-used in the attempt.
+Returns the equations that \code{\link{bnec}} or \code{\link{amend}}
+attempted and could not fit, with the error message, priors and initial
+values of each attempt.
 }
 \details{
-In a model set fitted with many equations, one or two can fail to
-fit, and the error scrolls past in the middle of a long run. Diagnosing a failure needs
-the prior and the starting values the model was given, which
-\code{\link{bnec}} constructs rather than the user, so both are kept on the
-returned object.
-
-Each element is named for the model and holds \code{model}, the error
-\code{message}, the \code{prior} (an object of class
+\code{\link{bnec}} sets the priors and initial values of each
+equation, so both are kept with a failure to allow it to be diagnosed.
+Each element of the record is named for the equation and contains
+\code{model}, the error \code{message}, the \code{prior} (an object of class
 \code{\link[brms]{brmsprior}}) and the \code{init} used. \code{init} is a
 \code{\link[base]{list}} with one element per chain, or the string
-\code{"random"} where \code{bayesnec}'s search could not find starting values
-inside the range of the response and left initialisation to Stan.
+\code{"random"} where \pkg{bayesnec} found no initial values within the
+range of the response and left initialisation to Stan. \code{prior} and
+\code{init} are \code{NULL} where the equation failed before they were set,
+because of a problem with the formula or the data.
 
-\code{prior} and \code{init} are \code{NULL} where the model failed before
-they were built – a formula or data problem rather than a sampling one.
+\code{\link{pull_out}} keeps the record unchanged, because it refits
+nothing. \code{\link[=c.bnecfit]{c}} and \code{+} keep the failures of
+every object they combine, except for an equation that another of the
+objects fitted. \code{\link{amend}} records only the equations that its own
+call attempted, and \code{\link[=update.bnecfit]{update}} records no
+failures.
 
-\code{\link{pull_out}} carries the record across unchanged, since it subsets
-a set that has already been fitted rather than refitting it.
-\code{\link[base]{c}} and \code{+} keep the failures of every object they
-combine, except for an equation that another of those objects fitted and
-the combined set therefore holds.
-\code{\link{amend}} instead records only the models that call attempted:
-a model that failed before may have been dropped now, or is being retried
-there with different priors.
-
-A returned prior is directly usable, so the usual next step is to fit the
-failed model on its own with an adjusted version of it, naming the equation
-in \code{crf()}:
+The returned prior can be adjusted and used to fit the failed equation on
+its own, named in \code{crf()}:
 
 \preformatted{
 f <- failed_models(fit)$nechormepwr
