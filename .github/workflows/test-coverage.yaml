@@ -23,10 +23,12 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          # rstan needs the BH headers to compile the models the tests fit.
+          # rstan needs the BH and RcppEigen headers to compile the models the
+          # tests fit.
           extra-packages: |
             any::covr
             any::BH
+            any::RcppEigen
           needs: coverage
 
       - name: Test coverage
