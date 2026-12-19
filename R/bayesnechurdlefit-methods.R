@@ -725,6 +725,11 @@ rhat.bayesnechurdlefit <- function(x, ..., rhat_cutoff = 1.01) {
 #' with a message that the combined curve has no chains of its own.
 #'
 #' @param x An object of class \code{\link{bayesnechurdlefit}}.
+#' @param filename An optional file name for the chain plots. A component
+#' fitted with a model set writes \code{<filename>-growth.pdf} or
+#' \code{<filename>-survival.pdf}. A component fitted with one equation
+#' uses the current graphics device, as do both components when
+#' \code{filename = NA} (the default).
 #' @param ... Passed to \code{\link{check_chains}} for each component.
 #'
 #' @return Invisibly, a \code{\link[base]{list}} with elements \code{growth}
@@ -734,9 +739,12 @@ rhat.bayesnechurdlefit <- function(x, ..., rhat_cutoff = 1.01) {
 #' @method check_chains bayesnechurdlefit
 #'
 #' @export
-check_chains.bayesnechurdlefit <- function(x, ...) {
+check_chains.bayesnechurdlefit <- function(x, filename = NA, ...) {
   message(hurdle_no_combined("check_chains"))
-  invisible(hurdle_delegate(x, check_chains, ...))
+  invisible(list(
+    growth = check_chains(x$growth, plot_filename(filename, "growth"), ...),
+    survival = check_chains(x$survival, plot_filename(filename, "survival"), ...)
+  ))
 }
 
 #' Prior checks for both components of a \code{\link{bayesnechurdlefit}}
@@ -764,12 +772,12 @@ check_priors.bayesnechurdlefit <- function(object, filename = NA,
                                            ask = TRUE, ...) {
   check_unused_dots(list(...), "check_priors")
   message(hurdle_no_combined("check_priors"))
-  file <- function(part) if (is.na(filename)) filename else
-    paste0(filename, "-", part)
-  list(growth = check_priors(object$growth, filename = file("growth"),
-                             ask = ask),
-       survival = check_priors(object$survival, filename = file("survival"),
-                               ask = ask))
+  list(
+    growth = check_priors(object$growth, plot_filename(filename, "growth"),
+                          ask = ask),
+    survival = check_priors(object$survival, plot_filename(filename, "survival"),
+                            ask = ask)
+  )
 }
 
 

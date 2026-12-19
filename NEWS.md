@@ -626,7 +626,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   on the choice of limit.
 
 - `check_priors()` and `check_chains()` no longer print a message for each
-  equation of a model set (#444, #459).
+  equation of a model set. With `filename` supplied, each component of a
+  hurdle fit or level of a grouped fit that contains a model set has a
+  separate PDF (#444, #459).
 
 - `summary()` of a single fit or a model set reports the number of divergent
   transitions of each equation, and warns where they exceed

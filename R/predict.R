@@ -114,7 +114,7 @@ predict.bayesmanecfit <- function(object, summary = TRUE,
   # probs still reaches posterior_predict() as it did before they existed.
   shown <- resolve_model_average(
     object, model, average,
-    new_supplied = !missing(model) || !missing(average)
+    new_supplied = !missing(model) || !missing(average), expand_single = FALSE
   )
   # all_models is ignored, not mapped as plot() and autoplot() map it:
   # mapping it would turn the matrix such a call returns into a list.
@@ -125,32 +125,32 @@ predict.bayesmanecfit <- function(object, summary = TRUE,
             "whether the model averaged predictions are returned.",
             call. = FALSE)
   }
-  predict_average <- function() {
-    if (inherits(shown$fit, "bayesnecfit") &&
-        !inherits(shown$fit, "bayesmanecfit")) {
-      return(disp_predict(shown$fit$fit, shown$fit$bayesnecformula,
-                          summary = summary, robust = robust,
-                          probs = probs, ...))
-    }
-    predict_manec_average(shown$fit, summary = summary, robust = robust,
-                          probs = probs, ...)
-  }
-  if (isTRUE(average)) {
-    return(predict_average())
+  # Rebuilding a single fit can repeat exact leave-one-out refits.
+  predict_equation <- function(m) {
+    fit <- object$mod_fits[[m]]
+    disp_predict(fit$fit, fit$bayesnecformula, summary = summary,
+                 robust = robust, probs = probs, ...)
   }
   out <- list()
-  # Compute the model average before the equations, which also draw from the
-  # random number stream, so that it matches predict() with model = NULL.
   if (shown$average) {
-    out$average <- predict_average()
+    # Simulate the average first so its draws do not depend on whether the
+    # caller also requests the individual equations.
+    out$average <- if (length(shown$model) == 1L) {
+      predict_equation(shown$model)
+    } else {
+      predict_manec_average(shown$fit, summary = summary, robust = robust,
+                            probs = probs, ...)
+    }
+    if (isTRUE(average)) {
+      return(out$average)
+    }
+    if (length(shown$model) == 1L) {
+      out[[shown$model]] <- out$average
+      return(out)
+    }
   }
   for (m in shown$model) {
-    # Use the equation's brmsfit directly; pull_out() would rebuild the whole
-    # bayesnecfit to reach it.
-    out[[m]] <- disp_predict(object$mod_fits[[m]]$fit,
-                             object$mod_fits[[m]]$bayesnecformula,
-                             summary = summary, robust = robust,
-                             probs = probs, ...)
+    out[[m]] <- predict_equation(m)
   }
   out
 }

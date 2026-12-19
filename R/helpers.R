@@ -1088,15 +1088,17 @@ check_no_effect_arg <- function(dots, object) {
 #' @param all_models \code{NULL}, or the deprecated argument as supplied.
 #' @param new_supplied Whether the calling method was given \code{model} or
 #' \code{average} explicitly.
+#' @param expand_single Whether to build a fit for one selected equation.
+#' \code{predict()} uses the stored component directly.
 #'
 #' @return A list with selected equation names in set order, flags for the
-#' average and equations, and the selected fit when an average is requested.
+#' average and equations, and the selected fit when needed.
 #'
 #' @importFrom chk chk_flag
 #'
 #' @noRd
 resolve_model_average <- function(x, model, average, all_models = NULL,
-                                  new_supplied = FALSE) {
+                                  new_supplied = FALSE, expand_single = TRUE) {
   if (!is.null(all_models)) {
     # Refused rather than resolved in favour of one side: a call giving both
     # asks for two things, and neither argument can be read as overriding the
@@ -1158,7 +1160,7 @@ resolve_model_average <- function(x, model, average, all_models = NULL,
   # A single equation is its own average; drawing it twice adds no information.
   include_equations <- identical(average, FALSE) ||
     (identical(average, "add") && length(selected) > 1L)
-  selected_fit <- if (include_average) {
+  selected_fit <- if (include_average && (expand_single || length(selected) > 1L)) {
     if (identical(selected, x$success_models)) x else
       suppressMessages(pull_out(x, selected))
   } else {
@@ -3457,4 +3459,12 @@ with_fixed_notation <- function(expr) {
   op <- options(scipen = 999)
   on.exit(options(op), add = TRUE)
   expr
+}
+
+#' @noRd
+plot_filename <- function(filename, suffix) {
+  if (isTRUE(is.na(filename))) return(NA)
+  # Validate before paste0() can turn a logical or number into a path.
+  chk::chk_string(filename)
+  if (is.null(suffix)) filename else paste0(filename, "-", suffix)
 }

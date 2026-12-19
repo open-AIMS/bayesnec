@@ -304,8 +304,7 @@ rhat.bayesnecgroupfit <- function(x, ..., level = NULL) {
 #' @export
 check_chains.bayesnecgroupfit <- function(x, filename = NA, ..., level = NULL) {
   invisible(group_method(x, level, function(fit, lev) {
-    file <- if (is.na(filename) || !is.null(level)) filename else
-      paste0(filename, "-", lev)
+    file <- plot_filename(filename, if (is.null(level)) lev)
     check_chains(fit, filename = file, ...)
   }))
 }
@@ -334,8 +333,7 @@ check_priors.bayesnecgroupfit <- function(object, filename = NA, ask = TRUE,
          " level.", call. = FALSE)
   }
   group_method(object, level, function(fit, lev) {
-    file <- if (is.na(filename) || !is.null(level)) filename else
-      paste0(filename, "-", lev)
+    file <- plot_filename(filename, if (is.null(level)) lev)
     check_priors(fit, filename = file, ask = ask)
   })
 }

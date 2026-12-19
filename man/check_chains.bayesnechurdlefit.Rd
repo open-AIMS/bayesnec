@@ -4,10 +4,16 @@
 \alias{check_chains.bayesnechurdlefit}
 \title{Chain plots for both components of a \code{\link{bayesnechurdlefit}}}
 \usage{
-\method{check_chains}{bayesnechurdlefit}(x, ...)
+\method{check_chains}{bayesnechurdlefit}(x, filename = NA, ...)
 }
 \arguments{
 \item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
+
+\item{filename}{An optional file name for the chain plots. A component
+fitted with a model set writes \code{<filename>-growth.pdf} or
+\code{<filename>-survival.pdf}. A component fitted with one equation
+uses the current graphics device, as do both components when
+\code{filename = NA} (the default).}
 
 \item{...}{Passed to \code{\link{check_chains}} for each component.}
 }

@@ -72,6 +72,10 @@ test_that("predict() selects averages and equations by average", {
   expect_identical(colnames(q$average), c("Estimate", "Est.Error", "Q10", "Q90"))
   expect_identical(colnames(q$ecx4param),
                    c("Estimate", "Est.Error", "Q10", "Q90"))
+  local_mocked_bindings(
+    pull_out = function(...) stop("Unexpected rebuild of a single equation"),
+    .package = "bayesnec"
+  )
   set.seed(125)
   one <- predict(manec_example, newdata = nd, model = "nec4param")
   set.seed(125)
@@ -81,6 +85,11 @@ test_that("predict() selects averages and equations by average", {
                      model = "nec4param", average = "add")
   expect_named(one_add, c("average", "nec4param"))
   expect_identical(one_add$average, one)
+  expect_identical(one_add$nec4param, one_add$average)
+  set.seed(126)
+  one_draws <- predict(manec_example, newdata = nd, model = "nec",
+                       average = "add", summary = FALSE, ndraws = 20)
+  expect_identical(one_draws$nec4param, one_draws$average)
   expect_named(predict(manec_example, newdata = nd, average = FALSE),
                manec_example$success_models)
 })
