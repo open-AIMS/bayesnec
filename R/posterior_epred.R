@@ -1,33 +1,41 @@
-#' Generates posterior linear predictions for objects fitted by
-#' \code{\link{bnec}}
+#' Posterior draws of the expected response
 #'
-#' Generates posterior linear predictions for objects fitted by
-#' \code{\link{bnec}}. \code{object} should be of class
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+#' Returns posterior draws of the expected response of a
+#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, computed by
+#' \code{\link[brms]{posterior_epred}}. For a model set, the draws of each
+#' equation are combined in proportion to its model weight, using the draw
+#' index stored with the set (\code{w_draw_index} in
+#' \code{\link{bayesmanecfit}}), so that repeated calls return the same draws.
 #'
 #' @name posterior_epred
 #' @order 1
 #'
 #' @param object An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}}.
-#' @param ... Additional arguments to
-#' \code{\link[brms]{posterior_epred}}.
+#' @param newdata An optional \code{\link[base]{data.frame}} to predict over.
+#' Where it is \code{NULL}, the fitted rows are used. A fit with a
+#' \code{disp(~...)} term requires every column named by that term in a
+#' supplied \code{newdata}. \code{\link{bnec_newdata}} builds a grid of
+#' predictor values.
+#' @param ... Further arguments to \code{\link[brms]{posterior_epred}}, such
+#' as \code{re_formula}.
 #'
-#' @return See \code{?brms:posterior_epred}.
+#' @return A matrix with one row per posterior draw and one column per row of
+#' \code{newdata}, or of the fitted data. For a model set, the number of rows
+#' is the number of draws in the model average.
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
-#' # Uses default `resolution` and `x_range` to generate `newdata` internally
+#' # Draws for the fitted rows
 #' posterior_epred(manec_example)
 #' # Provide user-specified `newdata`
 #' nd_ <- data.frame(x = seq(0, 3, length.out = 200))
-#' ppreds <- posterior_epred(manec_example, ecx_val = 50, newdata = nd_,
-#'                             make_newdata = FALSE)
-#' ncol(ppreds) == 200 # cols are x, rows are iterations
+#' ppreds <- posterior_epred(manec_example, newdata = nd_)
+#' ncol(ppreds) == 200 # columns are rows of nd_, rows are posterior draws
 #' # Predictions for raw input data
 #' nec4param <- pull_out(manec_example, model = "nec4param")
-#' preds <- posterior_epred(nec4param, make_newdata = FALSE)
+#' preds <- posterior_epred(nec4param)
 #' x <- pull_brmsfit(nec4param)$data$x
 #' plot(sort(x), preds[1, order(x)], type = "l", col = alpha("black", 0.1),
 #'      ylim = c(-6, 3))
@@ -47,8 +55,13 @@ NULL
 #' @importFrom brms posterior_epred
 #'
 #' @export
-posterior_epred.bayesnecfit <- function(object, ...) {
-  posterior_epred(pull_brmsfit(object), ...)
+posterior_epred.bayesnecfit <- function(object, newdata = NULL, ...) {
+  # Refused here with the term named, rather than by brms; see
+  # check_newdata_disp().
+  check_newdata_disp(object$bayesnecformula, newdata)
+  factorised_count_epred(
+    pull_brmsfit(object), object$bayesnecformula, newdata = newdata, ...
+  )
 }
 
 #' @rdname posterior_epred
@@ -61,14 +74,18 @@ posterior_epred.bayesnecfit <- function(object, ...) {
 #' @importFrom brms posterior_epred
 #'
 #' @export
-posterior_epred.bayesmanecfit <- function(object, ...) {
+posterior_epred.bayesmanecfit <- function(object, newdata = NULL, ...) {
   mod_fits <- object$mod_fits
   model_set <- names(mod_fits)
-  mod_stats <- object$mod_stats
+  check_newdata_disp(mod_fits[[1]]$bayesnecformula, newdata)
   pred_list <- lapply(mod_fits, function(x, ...) {
-    posterior_epred(x$fit, ...)
+    factorised_count_epred(x$fit, x$bayesnecformula,
+                           newdata = newdata, ...)
   }, ...)
   sample_size <- min(sapply(pred_list, nrow))
-  do_wrapper(model_set, w_pred_list_calc, pred_list, sample_size,
-             mod_stats, fct = "rbind")
+  # Use the index stored when the object was built, so that repeated calls
+  # return identical draws.
+  draw_index <- pull_draw_index(object, model_set, sample_size,
+                                draw_counts = vapply(pred_list, nrow, integer(1)))
+  do_wrapper(model_set, w_pred_list_calc, pred_list, draw_index, fct = "rbind")
 }

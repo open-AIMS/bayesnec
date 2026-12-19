@@ -4,50 +4,134 @@
 \alias{summary}
 \alias{summary.bayesnecfit}
 \alias{summary.bayesmanecfit}
-\title{Generates a summary for objects fitted by \code{\link{bnec}}}
+\title{Summarise a fitted model or model set}
 \usage{
-\method{summary}{bayesnecfit}(object, ..., ecx = FALSE, ecx_vals = c(10, 50, 90))
+\method{summary}{bayesnecfit}(
+  object,
+  ...,
+  ecx = FALSE,
+  ecx_vals = c(10, 50, 90),
+  divergence_cutoff = 0.00125
+)
 
-\method{summary}{bayesmanecfit}(object, ..., ecx = FALSE, ecx_vals = c(10, 50, 90))
+\method{summary}{bayesmanecfit}(
+  object,
+  ...,
+  ecx = FALSE,
+  ecx_vals = c(10, 50, 90),
+  rhat_cutoff = 1.01,
+  divergence_cutoff = 0.00125,
+  fit_ratio_cutoff = 1.15,
+  check_fit = TRUE
+)
 }
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}}.}
 
-\item{...}{Unused.}
+\item{...}{With \code{ecx = TRUE}, passed to \code{\link{ecx}} for each
+ECx row, so that \code{x_range} and \code{resolution} apply to the ECx rows
+only. \code{xform} and \code{x_scale} also set the scale of the no-effect
+row, with or without \code{ecx = TRUE}. \code{xform = identity} gives the
+default scale. See Details.}
 
-\item{ecx}{Should summary ECx values be calculated? Defaults to FALSE.}
+\item{ecx}{Whether to calculate ECx estimates. Defaults to \code{FALSE}.}
 
-\item{ecx_vals}{ECx targets (between 1 and 99). Only relevant if ecx = TRUE.
-If no value is specified by the user, returns calculations for EC10, EC50,
-and EC90.}
+\item{ecx_vals}{ECx targets, as percentages greater than 0, as for
+\code{ecx_val} in \code{\link{ecx}}. Used only if \code{ecx = TRUE}.
+Defaults to EC10, EC50 and EC90.}
+
+\item{divergence_cutoff}{A \code{\link[base]{numeric}} vector of length 1.
+The proportion of retained draws above which the divergent transitions of
+an equation are reported in a warning. Defaults to 0.00125 (0.125\%, or 10 of
+8,000 draws), the cutoff used by \code{\link{check_sampling}} and
+\code{\link{screen_models}}. A value of 1 or more is refused, and
+\code{Inf} turns the warning off. For a model set, the warning gives the
+model weight of each flagged equation beside its count.}
+
+\item{rhat_cutoff}{A \code{\link[base]{numeric}} vector of length 1. The
+Rhat above which an equation is named in the printed warning. Defaults to
+1.01, the default of \code{\link{rhat}}.}
+
+\item{fit_ratio_cutoff}{A \code{\link[base]{numeric}} vector of length 1.
+The threshold of the control check: an equation is named in the printed
+warning where the observed mean or standard deviation of the control
+response differs from the simulated one by more than this ratio, in either
+direction. Defaults to 1.15. The check uses the ratio, not the posterior
+predictive p-value; see \code{\link{check_fit}}.}
+
+\item{check_fit}{A \code{\link[base]{logical}} vector of length 1. Whether
+to run the control check. Defaults to \code{TRUE}; \code{FALSE} skips the
+posterior simulation that the check requires.}
 }
 \value{
-A summary of the fitted model. In the case of a
-\code{\link{bayesnecfit}} object, the summary contains most of the original
-contents of a \code{\link[brms]{brmsfit}} object with the addition of
-an R2. In the case of a \code{\link{bayesmanecfit}} object, summary
-displays the family distribution information, model weights and averaging
-method, and Bayesian R2 estimates for each individual model.
-Warning messages are also printed to screen in case
-model fits are not satisfactory with regards to their Rhats.
+For a \code{bayesnecfit}, a \code{\link{necsummary}} containing the
+\code{\link[brms]{brmsfit}} summary of the fitted equation and its Bayesian
+R2. For a \code{bayesmanecfit}, a \code{\link{manecsummary}} containing the
+family, the model weights and weighting method, and the Bayesian R2 of each
+equation. Both contain the no-effect estimate, any ECx estimates, the number
+of divergent transitions after warmup for each equation, the equations that
+failed to fit (\code{\link{failed_models}}) and the installation of
+\pkg{bayesnec} used to fit each equation (\code{\link{bnec_version}}).
+
+Printing a summary gives a warning where the divergent transitions of an
+equation exceed \code{divergence_cutoff}. For a model set, the warning also
+names each equation that fails \code{rhat_cutoff} or the control check set
+by \code{fit_ratio_cutoff}. For a single fit, convergence is shown in the
+\pkg{brms} summary that the \code{necsummary} contains.
 }
 \description{
-Generates a summary for objects fitted by \code{\link{bnec}}.
-\code{object} should be of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}}.
+Summarises a \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}: the
+parameter estimates or model weights, the no-effect estimate, optional ECx
+estimates, the Bayesian R2, the divergent transitions and the equations that
+failed to fit.
 }
 \details{
-The summary method for both \code{\link{bayesnecfit}} and
-\code{\link{bayesmanecfit}} also returns a no-effect toxicity
-estimate. Where the fitted model(s) are NEC models (threshold models,
-containing a step function) the no-effect estimate is a true
-no-effect-concentration (NEC, see Fox 2010). Where the fitted model(s) are
-smooth ECx models with no step function, the no-effect estimate is a
-no-significant-effect-concentration (NSEC, see Fisher and Fox 2023). In the
-case of a \code{\link{bayesmanecfit}} that contains a mixture of both NEC and
-ECx models, the no-effect estimate is a model averaged combination of the NEC
-and NSEC estimates, and is reported as the N(S)EC (see Fisher et al. 2023).
+Both summaries include a no-effect estimate. For the monotone
+threshold equations \code{nec3param}, \code{nec4param}, \code{neclin} and
+\code{necsigm}, it is the sampled \code{nec} parameter, the
+no-effect concentration (NEC; Fox 2010). For an ECx equation, and for the
+hormesis threshold equations \code{nechorme}, \code{nechorme4},
+\code{neclinhorme}, \code{nechormepwr}, \code{nechorme4pwr} and
+\code{nechormepwr01}, it is the no-significant-effect concentration (NSEC;
+Fisher and Fox 2023) estimated from the fitted curve; \code{\link{nec}}
+gives the reason. For a model set
+containing both kinds of equation, the estimate is the model-averaged
+combination of the NEC and NSEC posteriors, labelled N(S)EC (Fisher et al.
+2023).
+
+With \code{ecx = TRUE}, each ECx row is computed by \code{\link{ecx}} over
+the prediction grid stored with the fit, which is the grid at which the
+no-effect estimate is censored. The arguments in \code{...} are passed to
+\code{\link{ecx}} as given, so an ECx row equals an \code{\link{ecx}} call
+with the same arguments, and an \code{x_range} supplied there replaces the
+stored grid. \code{x_range = NULL} is not passed on, and \code{\link{ecx}}
+then builds its grid from the data. \code{x_range} must be given by its
+full name, because an abbreviation such as \code{x_ran} is ignored without a
+message.
+
+The no-effect estimate is calculated from the posterior stored when the
+model was fitted, and is censored at the bounds of the prediction grid
+stored then, so an \code{x_range} supplied to \code{summary()} does not
+change it. Where \code{crf()} transforms the predictor inline, the
+no-effect row is returned on the recorded scale, as \code{\link{nec}}
+returns it, and \code{x_scale = "fitted"} returns it on the fitted scale. A
+function other than \code{identity} supplied as \code{xform} is applied to
+the draws and their censoring bounds on the scale that \code{x_scale}
+selects, as in \code{\link{nec}}. With an inline predictor transformation,
+such a function on the default recorded scale gives one warning for the
+summary. The no-effect and ECx rows are on the same scale.
+
+Where more than 7.5\% of the draws of a sampled NEC are within the outer 5\%
+of its prior range, the no-effect row has the \code{"prior_bound_summary"}
+attribute described in \code{\link{nec}}, on the scale of the row, and the
+printed summary includes the note described there. For a model set, the
+7.5\% applies to the model-weighted share of the draws. The quantiles are
+unchanged.
+
+\code{posterior = TRUE} is refused, because a summary returns each estimate
+as quantiles. \code{\link{nec}}, \code{\link{nsec}} and \code{\link{ecx}}
+with \code{posterior = TRUE} return the draws.
 }
 \examples{
 \donttest{
@@ -59,7 +143,7 @@ summary(nec4param)
 }
 \references{
 Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-(NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028.
+(NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 doi: 10.1002/etc.5610.
 
 Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for

@@ -2,29 +2,100 @@
 % Please edit documentation in R/autoplot.R
 \name{ggbnec_data}
 \alias{ggbnec_data}
-\title{Creates the data.frame for plotting with \code{\link{autoplot}}.}
+\title{The data that autoplot() draws}
 \usage{
-ggbnec_data(x, add_nec = TRUE, add_ecx = FALSE, xform = identity, ...)
+ggbnec_data(
+  x,
+  add_nec = TRUE,
+  add_ecx = FALSE,
+  xform = NULL,
+  ...,
+  group = NULL,
+  x_scale = c("recorded", "fitted"),
+  which = "combined",
+  add_nsec = FALSE
+)
 }
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}}, as returned by function \code{\link{bnec}}.}
+\code{\link{bayesmanecfit}}, as returned by function \code{\link{bnec}},
+a \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec_group}}, or
+a \code{\link{bayesnecjointfit}} returned by \code{\link{bnec_joint}}.}
 
-\item{add_nec}{Should NEC values be added to the plot? Defaults to TRUE.}
+\item{add_nec}{Whether to add the no-effect estimate that \code{\link{nec}}
+returns. Defaults to \code{TRUE}.}
 
-\item{add_ecx}{Should ECx values be added to the plot? Defaults to FALSE.}
+\item{add_ecx}{Whether to add an ECx, the EC10 unless \code{ecx_val} is
+supplied. Defaults to \code{FALSE}.}
 
-\item{xform}{A function to apply to the returned estimated concentration
-values.}
+\item{xform}{\code{NULL}, the default, or a function. Where \code{crf()}
+does not transform the predictor inline, a function is applied to the
+predictor and to the estimates. Where it does, the predictor and the
+estimates are on the recorded scale, as \code{\link{nec}},
+\code{\link{ecx}} and \code{\link{nsec}} return them by default, and a
+function other than \code{identity} is applied on that scale, with a
+warning naming the inverse already applied.}
 
-\item{...}{Additional arguments to be passed to \code{\link{ecx}}. By
-default, function \code{\link{ecx}} returns EC10.}
+\item{...}{Further arguments passed to \code{\link{ecx}} and
+\code{\link{nsec}} where their marks are requested. \code{ecx_val} and
+\code{type} apply only to the ECx, and \code{sig_val} only to the NSEC.
+\code{dpar} is refused: select a block with \code{which}.}
+
+\item{group}{An optional character string naming a categorical variable in
+the data supplied to \code{\link{bnec}}. Its values are returned in a
+column named \code{group}, with the variable name in the attribute
+\code{"group_var"}. The attribute \code{"group_fitted"} is \code{TRUE}
+where the grouping is fitted, either as a group-level term in the formula
+or as the levels of a \code{bayesnecgroupfit}. For a
+\code{bayesnecgroupfit}, the grouping variable of the fit is returned
+without \code{group}.}
+
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor in the
+supplied units. \code{"fitted"} returns it on the scale of the
+transformation inside \code{crf()} and attaches the attribute
+\code{"x_axis"}, a list of axis breaks on the fitted scale with labels in
+the supplied units. A non-identity \code{xform} is refused with
+\code{x_scale = "fitted"}.}
+
+\item{which}{For a \code{\link{bayesnecfit}} with a two-block family, the
+curve or curves to return: \code{"combined"} (the default),
+\code{"growth"}, \code{"survival"} or \code{"all"}, as described in
+\code{\link{autoplot}}. Every other class and family has one curve, and any
+value other than \code{"combined"} is refused.}
+
+\item{add_nsec}{Whether to add the NSEC that \code{\link{nsec}} returns.
+Defaults to \code{FALSE}.}
 }
 \value{
-A \code{\link[base]{data.frame}}.
+A \code{\link[base]{data.frame}} with rows of three kinds. The
+curve rows give the predictor in \code{x_e}, the median in \code{y_e} and
+the credible band in \code{y_ci}, as a polygon: the lower bound along
+\code{x_e}, then the upper bound in reverse. The observation rows give the
+predictor in \code{x_r} and the response in \code{y_r}. Each requested
+estimate adds three rows, with its median, lower and upper bound in
+\code{nec_vals}, \code{ecx_vals} or \code{nsec_vals}, and text labels in
+the matching \code{_labs}, \code{_labs_l} and \code{_labs_u} columns. A
+label has a prefix where the estimate is censored at an end of the
+prediction range, and \code{ecx_int} gives the ECx level.
+
+When \code{group} is supplied, or \code{x} is a \code{bayesnecgroupfit} or
+a \code{bayesnecjointfit}, the frame includes a \code{group} column and a
+\code{"group_var"} attribute. Those two classes also include a
+\code{panel} column containing the level drawn in each panel. For a
+\code{bayesnecfit} with a two-block family, the \code{panel} column
+contains the title of the curve each row belongs to, a factor whose levels
+follow \code{which}.
 }
 \description{
-Creates the data.frame for plotting with \code{\link{autoplot}}.
+Returns the fitted curve, its 95\% credible band, the observations and the
+requested estimate marks as one data frame, which \code{\link{autoplot}}
+draws and which can be used to build a custom \pkg{ggplot2} plot.
+}
+\details{
+The curve and credible band are those that \code{\link{autoplot}}
+draws. Where a group-level term spans the predictor, they are the
+population curve, with every group deviation set to zero; see the Details
+of \code{\link{autoplot}}.
 }
 \examples{
 \donttest{

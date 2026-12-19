@@ -2,25 +2,42 @@
 % Please edit documentation in R/sample_priors.R
 \name{sample_priors}
 \alias{sample_priors}
-\title{sample_priors}
+\title{Draws from a set of priors}
 \usage{
-sample_priors(priors, n_samples = 10000, plot = "ggplot")
+sample_priors(priors, n_samples = 10000, plot = "ggplot", seed = 10)
 }
 \arguments{
 \item{priors}{An object of class \code{\link[brms]{brmsprior}} from package
 \pkg{brms}.}
 
-\item{n_samples}{The number of prior samples to return.}
+\item{n_samples}{The number of draws per prior. Defaults to 10000.}
 
-\item{plot}{NA returns a \code{\link[base]{list}} of numeric vectors of
-sampled priors, "ggplot" (default) returns a \code{\link[ggplot2]{ggplot}}
-and "base" returns a histogram in base R.}
+\item{plot}{\code{NA} returns a \code{\link[base]{list}} of the draws,
+\code{"ggplot"} (the default) returns a \code{\link[ggplot2]{ggplot}}, and
+\code{"base"} draws a histogram of each prior with base graphics.}
+
+\item{seed}{A \code{\link[base]{numeric}} vector of length 1, passed to
+\code{\link[base]{set.seed}} before the priors are sampled, so that two
+calls on the same priors return the same draws. Defaults to 10. The
+random number state of the session is restored afterwards, so a
+\code{\link[base]{set.seed}} in the session does not change the result.
+\code{NULL} is refused. The draws use \code{sample.kind = "Rejection"} and
+are reproducible under the same random number generator. The cached normal
+variate of \code{normal.kind = "Box-Muller"} is not part of the restored
+state, so with Box-Muller the next normal draw of the session can change;
+R's default, \code{normal.kind = "Inversion"}, does not have this effect.}
 }
 \value{
-A \code{\link[base]{list}} containing the initialisation values.
+For \code{plot = NA}, a \code{\link[base]{list}} of numeric
+vectors of draws, one per parameter, named \code{b_<parameter>}. For
+\code{plot = "ggplot"}, a \code{\link[ggplot2]{ggplot}}. For
+\code{plot = "base"}, \code{NULL}, called for the histograms it draws.
 }
 \description{
-Creates list or generates a plot of prior samples
+Draws samples from the population-level priors (class \code{"b"}) in a
+\code{\link[brms]{brmsprior}}, and returns them or plots their histograms.
+A prior with bounds is sampled within its bounds, and a \code{constant()}
+prior returns its fixed value.
 }
 \examples{
 library(bayesnec)

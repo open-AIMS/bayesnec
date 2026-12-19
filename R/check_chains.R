@@ -1,7 +1,8 @@
-#' Checking chain convergence
+#' Trace and autocorrelation plots of the chains
 #'
-#' Plots HMC chains for a \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}} model fit as returned by \code{\link{bnec}}.
+#' Plots, for each population-level parameter, the autocorrelation of each
+#' chain against lag and the trace of each chain against iteration, for a
+#' \code{\link{bayesnecfit}} or each equation of a \code{\link{bayesmanecfit}}.
 #'
 #' @name check_chains
 #' @order 1
@@ -10,7 +11,9 @@
 #' \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}.
 #' @param ... Unused.
 #'
-#' @return No return value, generates a plot or writes a pdf to file.
+#' @return Called for the plots it draws. For a \code{\link{bayesmanecfit}},
+#' one page is drawn per equation, on the current device or in the PDF file
+#' given by \code{filename}.
 #'
 #' @examples
 #' \dontrun{
@@ -38,11 +41,29 @@ check_chains <- function(x, ...) {
 #'
 #' @export
 check_chains.bayesnecfit <- function(x, ...) {
+  plot_chains(x$fit, rownames(fixef(x$fit)), x$model)
+}
+
+#' Draw the autocorrelation and the chains of some parameters of a brmsfit
+#'
+#' @param fit A \code{\link[brms]{brmsfit}}.
+#' @param pars Population-level parameter names, as the row names of
+#' \code{\link[brms]{fixef}} give them.
+#' @param title The title written above the page.
+#'
+#' @return No return value; draws on the current device.
+#'
+#' @importFrom brms as_draws_array
+#' @importFrom stats acf
+#' @importFrom graphics axis lines mtext par plot
+#'
+#' @noRd
+plot_chains <- function(fit, pars, title) {
   oldpar <- par(no.readonly = TRUE)
   on.exit(par(oldpar))
-  params <- gsub("_Intercept", "", rownames(fixef(x$fit)))
-  a_params <- paste0("b_", rownames(fixef(x$fit)))
-  sims_array <- as_draws_array(x$fit, variable = a_params)
+  params <- gsub("_Intercept", "", pars)
+  a_params <- paste0("b_", pars)
+  sims_array <- as_draws_array(fit, variable = a_params)
   num_chains <- ncol(sims_array[, , 1])
   par(mfrow = c(length(params), 2), mar = c(0, 5, 0.5, 0.5),
       oma = c(4, 2, 2, 0))
@@ -78,15 +99,15 @@ check_chains.bayesnecfit <- function(x, ...) {
     
   }
   mtext("correlation", side = 2, outer = TRUE, line = -2)   
-  mtext(x$model, side = 3, outer = TRUE)
+  mtext(title, side = 3, outer = TRUE)
 }
 
 #' @rdname check_chains
 #' @order 3
 #'
-#' @param filename An optional \code{\link[base]{character}} vector to be used
-#' as a pdf filename in the case of a \code{\link{bayesmanecfit}}. Any non
-#' empty character string will indicate the user wants to save the plots.
+#' @param filename An optional \code{\link[base]{character}} string. Where
+#' it is supplied, the pages are written to the PDF file
+#' \code{<filename>.pdf} instead of the current device.
 #'
 #' @method check_chains bayesmanecfit
 #'
@@ -102,12 +123,16 @@ check_chains.bayesmanecfit <- function(x, filename = NA, ...) {
   }
   if (!is.na(filename)) {
     pdf(file = paste(filename, ".pdf", sep = ""), onefile = TRUE)
+    pdf_dev <- grDevices::dev.cur()
+    on.exit(if (pdf_dev %in% grDevices::dev.list())
+      grDevices::dev.off(pdf_dev), add = TRUE)
   }
   for (m in seq_len(length(x$mod_fits))) {
-    check_chains(x = pull_out(x, model = names(x$mod_fits)[m]))
+    fit <- x$mod_fits[[m]]$fit
+    plot_chains(fit, rownames(brms::fixef(fit)), names(x$mod_fits)[m])
   }
   if (!is.na(filename)) {
-    dev.off()
+    grDevices::dev.off(pdf_dev)
     message("Chain plots saved to file ", filename, ".pdf")
   }
 }

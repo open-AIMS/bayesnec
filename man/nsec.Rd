@@ -2,77 +2,254 @@
 % Please edit documentation in R/nsec.R
 \name{nsec}
 \alias{nsec}
-\title{Extracts the predicted NSEC value as desired from an
-object of class \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.}
+\title{Extract the predicted NSEC value}
 \usage{
 nsec(
   object,
-  sig_val = 0.01,
-  resolution = 1000,
+  sig_val = NULL,
+  resolution = 500,
   x_range = NA,
-  hormesis_def = "control",
-  xform = identity,
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
   prob_vals = c(0.5, 0.025, 0.975),
-  ...
+  extrapolate = FALSE,
+  ...,
+  posterior = FALSE,
+  dpar = NULL,
+  pool = NULL,
+  x_control = "own"
 )
 }
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values.}
+\item{sig_val}{The probability of the quantile of the control posterior
+used as the NSEC reference. Unless supplied, it is the value recorded in the
+fitted object, or 0.01 where the object records none. Under
+\code{pool = "mean_curve"} it must be supplied where the levels were fitted
+with different values.}
 
-\item{resolution}{The number of unique x values over which to find NSEC -
-large values will make the NSEC estimate more precise.}
+\item{resolution}{The number of predictor values in the grid on which the
+curve is evaluated, 500 by default. The crossing is located by linear
+interpolation between the two grid values either side of it, so the
+estimate is not restricted to grid values. A finer grid can change it
+slightly and takes longer to compute. With an inline predictor
+transformation the grid is evenly spaced on the fitted scale.}
 
-\item{x_range}{A range of x values over which to consider extracting NSEC.}
+\item{x_range}{A pair of predictor values, on the recorded scale, giving
+the range of the grid. \code{NA}, the default, uses the range from the
+control concentration to the highest concentration in the data.}
 
-\item{hormesis_def}{A \code{\link[base]{character}} vector, taking values
-of "max" or "control". See Details.}
+\item{xform}{\code{NULL} or \code{identity} leaves the estimate on
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details of
+\code{\link{nsec}}.}
 
-\item{xform}{A function to apply to the returned estimated concentration
-values.}
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor on
+its recorded scale. \code{"fitted"} returns it on the scale fitted by
+\code{crf()}. The scales differ only where \code{crf()} transforms the
+predictor inline.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated NSEC value. Defaults to 0.5 (median) and 0.025 and
 0.975 (95 percent credible intervals).}
 
-\item{...}{Further arguments to pass to class specific methods.}
+\item{extrapolate}{The bound beyond which the estimate is treated as
+censored. \code{FALSE}, the default, censors at the ends of the prediction
+grid. A single number is an upper limit, and a pair of numbers is a lower
+and an upper limit, in that order; points are added to the grid at its own
+spacing out to the limit. \code{TRUE} is refused. See the
+\emph{Extrapolation} section of \code{\link{nsec}}.}
+
+\item{...}{Further arguments to pass to class specific methods. A method
+refuses any argument it does not use.}
+
+\item{posterior}{A \code{\link[base]{logical}} value. \code{TRUE} returns
+the NSEC of every posterior draw, and \code{FALSE} (the default) the
+summary given by \code{prob_vals}.}
+
+\item{dpar}{For a joint two-block fit only (\code{family = "hurdle_gamma"},
+\code{"zero_inflated_beta"}, \code{"hurdle_poisson"} or
+\code{"hurdle_negbinomial"}), the parameter block to use: \code{"mu"} for
+the response block, or \code{"hu"} (\code{"zi"} for the zero-inflated
+families) for survival. \code{NULL}, the default, uses the expected
+positive response multiplied by \code{1 - hu} (or \code{1 - zi}). The
+positive response is
+\code{mu} for the continuous families and \code{E[Y | Y > 0]} for the
+count families, and \code{"mu"} is converted to \code{E[Y | Y > 0]} for
+the count families so that it matches the growth component of
+\code{\link{bnec_hurdle}}. The zero-probability block is converted to
+survival before the NSEC is calculated, so that its curve declines. A
+\code{\link{bayesnechurdlefit}} from \code{\link{bnec_hurdle}} takes
+\code{which} instead, and supplying \code{dpar} to it is an error, as is
+supplying \code{which} to any other class.}
+
+\item{pool}{How the estimates of observed group levels are combined.
+\code{"none"} returns an estimate for each level. \code{"mixture"} gives each
+posterior draw to one level, in proportion to the levels' numbers of
+observations, and keeps it at its position, so that draw \emph{i} of the
+mixture comes from posterior draw \emph{i}. Separate fits with different
+numbers of draws are instead each sampled over their full posterior.
+\code{"mean_estimate"} averages the levels' estimates at each draw, and
+\code{"mean_curve"} estimates from their weighted mean curve. A joint fit
+defaults to \code{"none"}, and other fits with a group term whose levels span
+more than one concentration default to \code{"mixture"}.}
+
+\item{x_control}{\code{"own"} uses each level's control concentration recorded
+at fitting, or its lowest observed concentration where none was recorded.
+\code{"shared"} uses the lowest control across levels, and a single finite
+number sets the control concentration directly. A control below a level's
+observations extrapolates its curve, and gives a warning unless it is the
+control recorded at fitting. The result's \code{x_control} attribute
+records the control of each level.}
 }
 \value{
-A vector containing the estimated NSEC value, including upper and
-lower 95\% credible interval bounds.
+A named vector of the NSEC quantiles given by \code{prob_vals}, or
+with \code{posterior = TRUE} the NSEC of every posterior draw, with
+\code{Inf} for a draw censored above the grid and \code{-Inf} for one
+censored below it. Attribute \code{"censored"} of the draws records the
+bounds and which draws are censored, and attribute
+\code{"censored_summary"} of the summary is described under
+\emph{Censored draws}. Attribute \code{ecnsec_relativeP} gives the
+percentage effect at the NSEC, summarised in the same way or for every
+draw, and attributes \code{sig_val}, \code{resolution} and
+\code{toxicity_estimate} (\code{"nsec"}) are also set. Where group levels
+are returned separately, the summary is a data frame with one row per
+level, in which a \code{bound_} column for each quantile contains the marks
+of \code{"censored_summary"}, and the draws are a list named by level.
 }
 \description{
-Extracts the predicted NSEC value as desired from an
-object of class \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+Estimates the no-significant-effect concentration (NSEC) of Fisher and Fox
+(2023): the concentration at which the fitted mean response falls below the
+\code{sig_val} quantile of the posterior of the mean response at the
+control.
 }
 \details{
-NSEC is no-effect toxicity metric that estimates the concentration
-at which the modeled mean response is statistically indistinguishable from
-the mean control response. See the detailed derivation in
-Fisher and Fox (2023).
+The control is the predicted mean response at the control
+concentration chosen by \code{x_control}: by default the \code{x_control}
+given to \code{\link{bnec}}, or otherwise the lowest concentration in the
+data. The reference is the
+\code{sig_val} quantile of the posterior of the control. The NSEC of a
+posterior draw is the first concentration at or above the control at which
+its curve falls below the reference, interpolated between grid values. The
+same reference applies to a hormetic curve, which falls below it on its
+declining limb. For a hormesis threshold equation, \code{\link{nec}}
+returns this NSEC as its no-effect estimate, and the equation's \code{nec}
+parameter, the concentration at which its decline term starts, is
+available from \code{\link{curve_params}}.
 
-For \code{hormesis_def}, if "max", then NSEC values are calculated
-as a decline from the maximum estimates (i.e. the peak at NEC);
-if "control", then NSEC values are calculated relative to the control, which
-is assumed to be the lowest observed concentration.
+Because the reference is a quantile of the control posterior, some draws
+start at or below it. Such a draw takes its first later crossing, if it has
+one. Otherwise its NSEC is the control concentration, unless its curve
+first rises and later exceeds the reference; that curve has no decline
+within the grid, and the draw is censored above it. Where this rule gives
+the control concentration, Fisher and Fox (2023) give zero, by
+extrapolating the curve below the data, so the two agree where the control
+concentration is 0 and the predictor is not transformed. The search starts
+at the control, so an \code{x_range}
+extending below the data does not give an estimate below the control.
+Where \code{x_range} begins above the control, a draw whose control is
+above the reference but whose curve is at or below it at the first grid
+value is censored below the grid. A draw whose control is at or below the
+reference and that has no later crossing takes the control concentration,
+below \code{x_range}, and is not censored.
 
-Calls to functions \code{\link{ecx}} and \code{\link{nsec}} and
-\code{\link{compare_fitted}} do not require the same level of flexibility
-in the context of allowing argument \code{newdata}
-(from a \code{\link[brms]{posterior_predict}} perspective) to
-be supplied manually, as this is and should be handled within the function
-itself. The argument \code{resolution} controls how precisely the
-\code{\link{ecx}} or \code{\link{nsec}} value is estimated, with
-argument \code{x_range} allowing estimation beyond the existing range of
-the observed data (otherwise the default range) which can be useful in a
-small number of cases. There is also no reasonable case where estimating
-these from the raw data would be of value, because both functions would
-simply return one of the treatment concentrations, making NOEC a better
-metric in that case.
+A draw whose curve does not fall below the reference within the grid is
+censored above it. A warning gives the number of draws censored at each
+end, and the \emph{Censored draws} section describes how they are returned
+and summarised. A wider \code{x_range}, or \code{extrapolate}, estimates a
+censored draw from the curve beyond the data.
+
+Attribute \code{ecnsec_relativeP} is the percentage effect at the NSEC: the
+decline from the control towards zero, as \code{\link{ecx}} measures it
+under \code{type = "absolute"}, and the quantity \code{\link{ecnsec}}
+returns under the same options. It is zero where the NSEC is the control
+concentration, and negative where a draw's control is below the reference
+and its NSEC is a later crossing, at which the response is above that
+draw's control.
+
+Where \code{crf()} transforms the predictor inline, as in
+\code{crf(log(concentration))}, the curve is evaluated on a grid evenly
+spaced on the fitted scale. The crossing is interpolated there and returned
+on the recorded scale through the inverse of the transformation, or on the
+fitted scale with \code{x_scale = "fitted"}. A supplied \code{xform} is
+applied after \code{x_scale} selects the scale; on the default recorded
+scale it gives a warning naming the inverse already applied. Where a
+transformed end of the range is infinite, as at \code{log(0)}, the grid is
+evenly spaced on the recorded scale instead.
+
+Where the fit has a group term whose levels span more than one
+concentration, the control and the curve are predicted for each observed
+level, including its group deviations. Group terms whose levels each occur
+at a single concentration are set to zero. A level of a spanning term
+observed at only one concentration is excluded from the estimate, with a
+message naming it. By default the remaining levels are combined as a
+mixture weighted by their numbers of observations, and
+\code{pool = "none"} returns them separately. A grouped or joint fit
+already separates its levels and defaults to \code{pool = "none"}.
+
+On a \code{\link{bayesnecjointfit}}, the estimate for each level of the
+refit is mixed over that level's own observed group levels. A group term
+whose values occur in the data of more than one level, such as a batch in
+which two levels were both tested, takes the same value for every level at
+each posterior draw, as often as their numbers of observations on that term
+allow. Terms they do not share are chosen for each level independently. The
+levels can therefore be compared draw by draw, as
+\code{\link{compare_posterior}} does.
 }
+\section{Censored draws}{
+
+A draw whose curve does not cross the reference within the grid has no
+NSEC there, and may have none at any concentration. It is not set to the
+end of the grid, which would treat that value as its estimate. It is
+censored instead: with \code{posterior = TRUE} it is \code{Inf} above the
+grid and \code{-Inf} below it, so that \code{sort()} and \code{quantile()}
+keep it in its rank order. In the summary it keeps its rank and is given
+no value, so an entry that falls among censored draws is given as the end
+of the grid. Attribute \code{"censored_summary"} marks such an entry
+with \code{">="} or \code{"<="}, and gives the number of draws beyond each
+end and the ends themselves.
+
+Without censored draws, the summary is \code{\link[stats]{quantile}} with
+its default type 7, which interpolates between two adjacent draws. Once any
+draw is censored, every entry is an order statistic (type 1), because an
+interpolation that uses a censored draw has no value. Every entry therefore
+changes slightly when the first draw is censored, including entries at the
+other end of the interval. \code{\link{ecx}} and \code{\link{nec}} summarise
+censored draws in the same way.
+}
+
+\section{Extrapolation}{
+
+\code{extrapolate} is on the recorded predictor scale, the scale of
+\code{x_range} and of the data, whatever \code{xform} or \code{x_scale} is
+given. It is not the scale \code{crf()} fits on.
+
+\code{TRUE} would remove the bound at both ends, and is refused here for
+every fit: an NSEC is found by evaluating a curve on a grid, and a grid
+cannot extend to infinity. A finite limit adds points to the grid at the
+grid's own spacing and censors at the limit. The points of the original
+grid are kept, so an estimate within the data is calculated from the same
+points as without \code{extrapolate}. Widening \code{x_range} to the same
+limit instead spreads \code{resolution} points over the wider range, so
+its grid is coarser and its estimates can differ slightly. A limit inside
+the current range is an error; use \code{x_range} to narrow the range.
+
+The current range is \code{x_range} where it is given, at both ends.
+Otherwise it is the wider of the observed range of the predictor and the
+prediction grid stored with the fit, and a limit must be beyond both;
+\code{\link{nec}}, which has no \code{x_range}, uses the stored grid
+alone. For each observed level of a group term the range is that level's
+own, from its control to its highest concentration.
+
+A lower limit below the control does not extend the search, which begins at
+the control: a draw already below the reference there has no crossing at a
+lower concentration. Such a limit is accepted, with a message that the
+search begins at the control.
+}
+
 \examples{
 \donttest{
 library(bayesnec)
@@ -84,9 +261,9 @@ nsec(manec_example)
 }
 \references{
 Fisher R, Fox DR (2023). Introducing the no significant effect concentration
-(NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028.
+(NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 doi: 10.1002/etc.5610.
 }
 \seealso{
-\code{\link{bnec}}
+\code{\link{epx}}, \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
 }

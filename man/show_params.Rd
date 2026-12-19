@@ -2,28 +2,31 @@
 % Please edit documentation in R/show_params.R
 \name{show_params}
 \alias{show_params}
-\title{show_params}
+\title{The formulas and parameter names of the model equations}
 \usage{
 show_params(model = "all")
 }
 \arguments{
-\item{model}{Removed in version 2.0. Use formula instead. Used to be a
-\code{\link[base]{character}} vector indicating the model(s)
-to fit. See Details for more information.}
+\item{model}{A \code{\link[base]{character}} vector naming equations,
+groups of equations, or both; see \code{\link{models}}. Defaults to
+\code{"all"}, every equation.}
 }
 \value{
-An \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}.
+A \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
+objects, one per equation. The list is named by equation where
+\code{model} includes a group.
 }
 \description{
-Displays non-linear equation and parameter names
+Returns the \pkg{brms} formula of each named equation, which shows the
+non-linear equation and the names of its parameters.
 }
 \examples{
 library(bayesnec)
-# default to all models (i.e. model = "all")
+# Every equation
 show_params()
-# single model
+# nec3param alone
 show_params(model = "nec3param")
-# group of models
+# nec3param and the equations of the ecx group
 show_params(model = c("nec3param", "ecx"))
 
 }

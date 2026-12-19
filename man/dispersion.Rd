@@ -2,40 +2,82 @@
 % Please edit documentation in R/dispersion.R
 \name{dispersion}
 \alias{dispersion}
-\title{Posterior dispersion}
+\title{Posterior dispersion statistic}
 \usage{
 dispersion(model, summary = FALSE, seed = 10)
 }
 \arguments{
-\item{model}{An object of class \code{\link{bayesnecfit}} whose distribution
-family is either \code{\link[stats]{poisson}} or
-\code{\link[stats]{binomial}}.}
+\item{model}{An object of class \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}}, \code{\link{bayesnechurdlefit}} or
+\code{\link{bayesnecjointfit}}. The statistic is calculated only for the
+\code{\link[stats]{poisson}} and \code{\link[stats]{binomial}} families. A
+\code{\link{bayesnecgroupfit}} is refused: call \code{dispersion()} on the
+fit of each level, as in \code{lapply(fit$fits, dispersion)}.}
 
-\item{summary}{Logical. Should summary stats be returned instead of full
-vector? Defaults to FALSE.}
+\item{summary}{Whether to return a summary of the draws instead of the
+draws. Defaults to \code{FALSE}.}
 
-\item{seed}{Change seed for reproducible purposes.}
+\item{seed}{A \code{\link[base]{numeric}} vector of length 1, passed to
+\code{\link[base]{set.seed}} before the posterior predictive draws are
+simulated, so that the result is reproducible. The caller's random number
+stream is restored afterwards. \code{NULL} is refused.}
 }
 \value{
-A \code{\link[base]{numeric}} vector. If \code{summary} is FALSE, an
-n-long vector containing the dispersion metric, where n is the number of post
-warm-up posterior draws from the \code{\link[brms]{brmsfit}} object. If
-TRUE, then a \code{\link[base]{data.frame}} containing the summary stats
-(mean, median, 95\% highest density intervals) of the dispersion metric.
+For a \code{\link{bayesnecfit}} with \code{summary = FALSE}, a
+\code{\link[base]{numeric}} vector of the statistic for each post-warmup
+posterior draw. An element is \code{Inf} for a draw in which an observation
+of zero fitted variance has a response other than the fitted value, and
+\code{NA} for a draw in which no observation contributes a residual. With
+\code{summary = TRUE}, a named vector of the median (\code{Estimate}), the
+95\% credible interval (\code{Q2.5}, \code{Q97.5}) and \code{P(>1)}. For a
+family other than \code{\link[stats]{poisson}} or
+\code{\link[stats]{binomial}}, or where no observation contributes a
+residual in any draw, an empty vector, \code{numeric()}.
+
+For a \code{\link{bayesmanecfit}}, \code{summary = FALSE} returns a named
+list of these vectors, one per equation, and \code{summary = TRUE} returns
+a data frame with one row per equation, with \code{NA} where the statistic
+is not calculated. For a \code{\link{bayesnechurdlefit}}, a
+\code{\link[base]{list}} with elements \code{growth} and \code{survival},
+each the result for that component. For a \code{\link{bayesnecjointfit}},
+the result for a \code{\link{bayesmanecfit}}, with one element or row per
+level, each calculated over that level's rows from one simulation of the
+whole fit.
 }
 \description{
-Calculates a posterior dispersion metric.
+Calculates, for each posterior draw, the ratio of the observed to the
+simulated Pearson residual sum of squares of a fit with a \code{poisson} or
+\code{binomial} family, to check for over- and under-dispersion.
 }
 \details{
-This function calculates a dispersion metric which takes the ratio
-between the observed relative to simulated Pearson residuals sums of
-squares.
+The ratio is 1 where the data vary as much as the model implies,
+above 1 where they vary more (over-dispersion) and below 1 where they vary
+less (under-dispersion). With \code{summary = TRUE}, \code{P(>1)} is the
+posterior probability that the ratio exceeds 1, and \code{1 - P(>1)} is the
+posterior probability of under-dispersion.
+
+The denominator of each Pearson residual is the fitted standard deviation,
+which is exactly zero where the fitted mean of a steeply declining curve
+underflows.
+In a draw where such an observation's response equals the fitted value, the
+observation contributes \code{0/0} to both sums and is excluded from both;
+a message gives the number of observations and draws affected. In a draw
+where the response differs from a fitted value of zero variance, the
+statistic is \code{Inf}, and a warning names the observations.
+
+Where \code{P(>1)} is near 0, the data vary less than the fitted model
+implies. A \code{beta_binomial} family adds variance to the binomial and
+cannot represent less, so refitting with it does not resolve this.
 }
 \examples{
 \dontrun{
 library(bayesnec)
 data(nec_data)
-nec_data$y <- as.integer(round(nec_data$y * 100))
+# Simulate Poisson counts whose mean follows a nec4param curve. Rounding a
+# scaled proportion instead would give a variance that does not change with
+# the mean, which no count distribution can represent.
+mu <- 5 + (85 - 5) * exp(-exp(0.3) * (nec_data$x - 1.5) * (nec_data$x > 1.5))
+nec_data$y <- as.integer(rpois(length(mu), mu))
 nec4param <- bnec(y ~ crf(x, "nec4param"), data = nec_data, chains = 2)
 dispersion(nec4param, summary = TRUE)
 }

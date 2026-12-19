@@ -1,8 +1,7 @@
-#' Retrieve formulas from models fitted by \code{\link{bnec}}
+#' The formula of a fitted model
 #'
-#' Retrieve formulas from models fitted by \code{\link{bnec}}.
-#' \code{x} should be of class \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}}.
+#' Returns the \code{\link{bayesnecformula}} of a \code{\link{bayesnecfit}},
+#' or of one equation of a \code{\link{bayesmanecfit}}.
 #'
 #' @name formula
 #' @order 1
@@ -37,7 +36,8 @@ formula.bayesnecfit <- function(x, ...) {
 #' @rdname formula
 #' @order 3
 #'
-#' @param model A valid model string.
+#' @param model A \code{\link[base]{character}} string naming one equation of
+#' the set. Required for a \code{bayesmanecfit}.
 #'
 #' @method formula bayesmanecfit
 #'
@@ -47,9 +47,20 @@ formula.bayesnecfit <- function(x, ...) {
 #'
 #' @export
 formula.bayesmanecfit <- function(x, model, ...) {
-  chk_character(model)
-  pull_out(x, model) |>
-    suppressMessages() |>
-    suppressWarnings() |>
-    (\(x)x$bayesnecformula)()
+  selected_model_component(x, model)$bayesnecformula
+}
+
+#' Select one stored equation of a model set
+#'
+#' @param x A \code{bayesmanecfit}.
+#' @param model One equation name.
+#' @return The stored component for that equation.
+#' @noRd
+selected_model_component <- function(x, model) {
+  if (!is.character(model) || length(model) != 1L || is.na(model) ||
+      !nzchar(model) || !model %in% names(x$mod_fits)) {
+    stop("model must name one fitted equation: ",
+         paste(names(x$mod_fits), collapse = ", "), ".", call. = FALSE)
+  }
+  x$mod_fits[[model]]
 }

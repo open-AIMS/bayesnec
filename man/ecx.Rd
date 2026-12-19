@@ -7,80 +7,187 @@
 ecx(
   object,
   ecx_val = 10,
-  resolution = 1000,
+  resolution = 500,
   posterior = FALSE,
   type = "absolute",
-  hormesis_def = "control",
   x_range = NA,
-  xform = identity,
-  prob_vals = c(0.5, 0.025, 0.975)
+  xform = NULL,
+  x_scale = c("recorded", "fitted"),
+  prob_vals = c(0.5, 0.025, 0.975),
+  ...,
+  dpar = NULL,
+  pool = NULL,
+  x_control = "own",
+  extrapolate = FALSE
 )
 }
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
 
-\item{ecx_val}{The desired percentage effect value. This must be a value
-between 1 and 99 (for type = "relative" and "absolute"), defaults to 10.}
+\item{ecx_val}{The effect as a percentage of the span chosen by
+\code{type}, 10 by default. Any value above 0 is accepted for the
+percentage types. Under \code{type = "absolute"}, whose span ends at 0, a
+value above 100 is meaningful for a response that can be negative. Under
+\code{type = "direct"}, \code{ecx_val} is a response value, not a
+percentage.}
 
-\item{resolution}{The number of unique x values over which to find ECx --
-large values will make the ECx estimate more precise.}
+\item{resolution}{The number of predictor values in the grid on which the
+curve is evaluated, 500 by default. The crossing is located by linear
+interpolation between the two grid values either side of it, so the
+estimate is not restricted to grid values. A finer grid can change it
+slightly and takes longer to compute. With an inline predictor
+transformation the grid is evenly spaced on the fitted scale.}
 
-\item{posterior}{A \code{\link[base]{logical}} value indicating if the full
-posterior sample of calculated ECx values should be returned instead of
-just the median and 95 credible intervals.}
+\item{posterior}{A \code{\link[base]{logical}} value. \code{TRUE} returns
+the ECx of every posterior draw, and \code{FALSE} (the default) the
+summary given by \code{prob_vals}.}
 
 \item{type}{A \code{\link[base]{character}} vector, taking values of
-"relative", "absolute" (the default) or "direct". See Details.}
+"absolute" (the default), "relative", "range" or "direct". See Details of
+\code{\link{ecx}}.}
 
-\item{hormesis_def}{A \code{\link[base]{character}} vector, taking values
-of "max" or "control". See Details.}
+\item{x_range}{A pair of predictor values, on the recorded scale, giving
+the range of the grid. \code{NA}, the default, uses the range from the
+control concentration to the highest concentration in the data.}
 
-\item{x_range}{A range of x values over which to consider extracting ECx.}
+\item{xform}{\code{NULL} or \code{identity} leaves the estimate on
+\code{x_scale}. Any other function is applied to the estimate on the
+selected scale. With an inline predictor transformation, a function on
+the default recorded scale gives a warning; see Details of
+\code{\link{nsec}}.}
 
-\item{xform}{A function to apply to the returned estimated concentration
-values.}
+\item{x_scale}{\code{"recorded"} (the default) returns the predictor on
+its recorded scale. \code{"fitted"} returns it on the scale fitted by
+\code{crf()}. The scales differ only where \code{crf()} transforms the
+predictor inline.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
 return the estimated ECx value. Defaults to 0.5 (median) and 0.025 and
 0.975 (95 percent credible intervals).}
+
+\item{...}{Additional arguments passed to methods. A method refuses any
+argument it does not use.}
+
+\item{dpar}{For a joint two-block fit only, the parameter block to use, as
+for \code{\link{nsec}}: \code{"mu"} for the response block, \code{"hu"}
+or \code{"zi"} for survival, or \code{NULL} (the default) for the
+combined curve. The zero-probability block is converted to survival before
+the ECx is calculated, so that the ECx is a percentage decline from the
+fitted control value. Under \code{type = "relative"}, \code{"mu"} is
+measured towards the response block's asymptote, and \code{"hu"} or
+\code{"zi"} towards the zero block's own \code{bot}, or 0 where its
+equation has none. \code{dpar = NULL} is refused under
+\code{type = "relative"}, because the asymptote of the combined curve is
+the product of the two blocks' asymptotes and not a fitted parameter. A
+\code{\link{bayesnechurdlefit}} takes \code{which} instead; see
+\code{\link{ecx.bayesnechurdlefit}}.}
+
+\item{pool}{How the estimates of observed group levels are combined, as
+for \code{\link{nsec}}: \code{"none"}, \code{"mixture"}, \code{"mean_estimate"} or
+\code{"mean_curve"}. A joint fit defaults to \code{"none"}, and other fits with a
+group term whose levels span more than one concentration default to
+\code{"mixture"}.}
+
+\item{x_control}{The control concentration of each level, as for
+\code{\link{nsec}}: \code{"own"} (the default), \code{"shared"}, or a single finite
+number.}
+
+\item{extrapolate}{\code{FALSE}, the default, uses the prediction range.
+A finite upper limit, or a pair of finite lower and upper limits, adds
+points to the grid at its own spacing and censors at the limit any draw
+whose curve has not fallen to the reference. Limits are on the recorded
+predictor scale, whatever \code{xform} or \code{x_scale} is given.
+\code{TRUE}, and limits that narrow the current range, are refused.
+The search begins at the control, so a lower limit extends it only where
+the prediction range begins above the control. For \code{type = "range"}
+the lowest response is taken over the prediction range before it is
+extended, so a limit beyond the data does not change the estimate where
+\code{ecx_val} is 100 or less. See the \emph{Extrapolation} section of
+\code{\link{nsec}}.}
 }
 \value{
-A vector containing the estimated ECx value, including upper and
-lower 95\% credible interval bounds.
+A named vector of the ECx quantiles given by \code{prob_vals}, or
+with \code{posterior = TRUE} the ECx of every posterior draw, with
+\code{Inf} for a draw censored above the grid and \code{-Inf} for one
+censored below it. Attribute \code{"censored"} of the draws records the
+bounds and which draws are censored, and attribute
+\code{"censored_summary"} of the summary is described in the
+\emph{Censored draws} section of \code{\link{nsec}}. Attributes
+\code{ecx_val}, \code{resolution} and \code{toxicity_estimate}
+(\code{"ecx"}) are also set. Where group levels are returned separately,
+the summary is a data frame with one row per level, in which a
+\code{bound_} column for each quantile contains the marks of
+\code{"censored_summary"}, and the draws are a list named by level.
 }
 \description{
-Extracts the predicted ECx value as desired from an object of class
-\code{\link{bayesnecfit}} or \code{\link{bayesnecfit}}.
+Estimates the ECx, the concentration at which the fitted response has
+declined by \code{ecx_val} per cent of a span chosen by \code{type}, from
+an object of class \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}},
+\code{\link{bayesnechurdlefit}}, \code{\link{bayesnecgroupfit}} or
+\code{\link{bayesnecjointfit}}.
 }
 \details{
-\code{type} "relative" is calculated as the percentage decrease
-from the maximum predicted value of the response (top) to the minimum
-predicted value of the response. Type "absolute" (the default) is
-calculated as the percentage decrease from the maximum value of the
-response (top) to 0. Type "direct"
-provides a direct estimate of the x value for a given y.
-Note that for the current version, ECx for an "nechorme" (NEC Hormesis)
-model is estimated at a percent decline from the control.
+The control is the predicted mean response at the control
+concentration chosen by \code{x_control}, for each posterior draw: by
+default the \code{x_control} given to \code{\link{bnec}}, or otherwise the
+lowest concentration in the data. The
+reference is the response the curve must fall to: the control minus
+\code{ecx_val} per cent of the span chosen by \code{type}. Under
+\code{type = "direct"}, \code{ecx_val} is itself the reference. The spans
+are:
 
-For \code{hormesis_def}, if "max", then ECx values are calculated as a
-decline from the maximum estimates (i.e. the peak at NEC);
-if "control", then ECx values are calculated relative to the control, which
-is assumed to be the lowest observed concentration.
+\itemize{
+\item \code{"absolute"} (the default) – from the control to 0. The span
+ends at 0 for every family, including those whose support is unbounded
+below, as in the percent inhibition of OECD TG 201. That guideline
+permits an inhibition above 100 per cent, so \code{ecx_val} is not
+capped at 100.
+\item \code{"relative"} – from the control to the limit of the expected
+response curve, on the response scale for each posterior draw. The
+limit includes any \code{ogl()} intercept or observed-level deviation
+and, for zero-inflated counts, the factor \code{1 - zi}. It is refused
+where the declining equation has no \code{bot} parameter and the family
+is unbounded below, because the curve then has no finite limit. For the
+positive counts of a negative binomial count hurdle, the limit is their
+zero-truncated mean at \code{mu = bot}, which requires the shape there,
+and the estimate is refused where the shape is modelled by
+\code{disp(~x)}; see \code{\link{bnec}}. Writing
+\code{type = "relative"} explicitly gives a warning that its definition
+has changed; \code{"range"} gives the span to the lowest predicted
+response.
+\item \code{"range"} – from the control to the lowest response the curve
+predicts over the prediction range.
+\item \code{"direct"} – no span: \code{ecx_val} is a response value, and
+the concentration at which the curve falls to it is returned.
+}
 
-Calls to functions \code{\link{ecx}} and \code{\link{nsec}} and
-\code{\link{compare_fitted}} do not require the same level of flexibility
-in the context of allowing argument \code{newdata}
-(from a \code{\link[brms]{posterior_predict}} perspective) to
-be supplied manually, as this is and should be handled within the function
-itself. The argument \code{resolution} controls how precisely the
-\code{\link{ecx}} or \code{\link{nsec}} value is estimated, with
-argument \code{x_range} allowing estimation beyond the existing range of
-the observed data (otherwise the default range) which can be useful in a
-small number of cases. There is also no reasonable case where estimating
-these from the raw data would be of value, because both functions would
-simply return one of the treatment concentrations, making NOEC a better
-metric in that case.
+Because the span is measured from the control and not from the maximum of
+the curve, the reference for a hormesis equation is below the control, and
+the curve crosses it once, on its declining limb.
+
+A draw whose curve has not fallen to the reference by the end of the grid
+is censored above it, and a draw whose curve has already passed a
+reference below its control where the grid begins is censored below it. A
+draw whose reference is at or above its control is censored above wherever
+its curve at the first grid value is at or below the reference, even if
+the curve falls to the reference later. This occurs under
+\code{type = "direct"} with a value at or above the control, which a
+hormetic curve can reach on its declining limb, and under
+\code{"absolute"} where the control is negative. Such a draw cannot be
+distinguished from one whose crossing is beyond the grid. A warning gives
+the number of draws censored at each end, and the \emph{Censored draws}
+section of \code{\link{nsec}} describes how they are returned and
+summarised. Where no draw is censored
+but, to three significant figures, the median equals the upper credible
+limit or a credible limit equals the upper end of the grid, a message
+suggests widening \code{x_range}; for a model set it refers to the estimate
+of each equation.
+
+The handling of an inline predictor transformation, of a group term whose
+levels span more than one concentration, and of the levels of a
+\code{\link{bayesnecjointfit}} is described in Details of
+\code{\link{nsec}}.
 }
 \examples{
 \donttest{
@@ -93,5 +200,5 @@ ecx(manec_example)
 
 }
 \seealso{
-\code{\link{bnec}}
+\code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}, \code{\link{epx}}
 }

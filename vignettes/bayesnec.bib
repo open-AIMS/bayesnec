@@ -15,8 +15,9 @@
   edition = {2nd},
   pages = {488},
   publisher = {Springer},
-  title = {{Model Selection and Multimodel Inference; A Practical Information-Theoretic Approach}},
-  year = {2002}
+  title = {{Model Selection and Multimodel Inference: A Practical Information-Theoretic Approach}},
+  year = {2002},
+  doi = {10.1007/b97636}
 }
 
 @inproceedings{Plummer2003,
@@ -46,9 +47,9 @@
 @manual{Su2015,
   author = {Su, Yu-Sung and Yajima, Masanao},
   title = {{R2jags: Using R to Run 'JAGS'}},
-  note = {R package version 0.5-6},
+  note = {R package version 0.8-9},
   url = {https://CRAN.R-project.org/package=R2jags},
-  year = {2015}
+  year = {2024}
 }
 
 @article{Ritz2016,
@@ -61,7 +62,7 @@
   title = {{Dose-Response Analysis Using R}},
   url = {http://dx.doi.org/10.1371%2Fjournal.pone.0146021},
   volume = {10},
-  year = {2016}
+  year = {2015}
 }
 
 @article{Fox2010,
@@ -96,18 +97,18 @@
 }
 
 @manual{Thorley2018,
-  author = {Thorley, Joe and Schwarz, Carl},
+  author = {Thorley, Joe and Fisher, Rebecca and Fox, David and Schwarz, Carl},
   title = {{ssdtools: Species Sensitivity Distributions}},
-  note = {R package version 0.0.3},
+  note = {R package version 2.7.0},
   url = {https://CRAN.R-project.org/package=ssdtools},
-  year = {2018}
+  year = {2026}
 }
 
 @manual{vehtari2020,
   title = {loo: Efficient leave-one-out cross-validation and WAIC for Bayesian models},
   author = {Aki Vehtari and Jonah Gabry and Mans Magnusson and Yuling Yao and Paul-Christian Bürkner and Topi Paananen and Andrew Gelman},
-  year = {2020},
-  note = {R package version 2.3.1},
+  year = {2026},
+  note = {R package version 2.10.1},
   url = {https://mc-stan.org/loo/},
 }
 
@@ -150,9 +151,9 @@
 @manual{stan2020,
   title = {{RStan}: the {R} interface to {Stan}},
   author = {{Stan Development Team}},
-  note = {R package version 2.21.2},
-  year = {2020},
-  url = {https://mc-stan.org/},
+  note = {R package version 2.32.7},
+  year = {2025},
+  url = {https://mc-stan.org/rstan/},
 }
 
 @article{Yao2018,
@@ -191,15 +192,639 @@
    type = {Journal Article}
 }
 
+@article{negri2021condensate,
+  author = {Negri, Andrew P. and Brinkman, Diane L. and Flores, Florita and van Dam, Joost and Luter, Heidi M. and Thomas, Marie C. and Fisher, Rebecca and Stapp, Laura S. and Kurtenbach, Paul and Severati, Andrea and Parkerton, Thomas F. and Jones, Ross},
+  title = {Derivation of toxicity thresholds for gas condensate oils protective of tropical species using experimental and modelling approaches},
+  journal = {Marine Pollution Bulletin},
+  volume = {172},
+  pages = {112899},
+  year = {2021},
+  doi = {10.1016/j.marpolbul.2021.112899}
+}
+
+@misc{aims2020condensatedata,
+  author = {{Australian Institute of Marine Science}},
+  title = {Condensate toxicity testing},
+  year = {2020},
+  url = {https://apps.aims.gov.au/metadata/view/615e208d-f6c7-4b2f-b99e-d4fc50614e48},
+  note = {Dataset catalogue, CC BY-NC 3.0 Australia; accessed 6 November 2026}
+}
+
+@article{braincousens1989,
+  author = {Brain, P. and Cousens, R.},
+  title = {An equation to describe dose responses where there is stimulation of growth at low doses},
+  journal = {Weed Research},
+  year = {1989},
+  volume = {29},
+  number = {2},
+  pages = {93--96},
+  doi = {10.1111/j.1365-3180.1989.tb00845.x}
+}
+
+@article{vanewijk1993,
+  author = {van Ewijk, P. H. and Hoekstra, J. A.},
+  title = {Calculation of the {EC50} and its confidence interval when subtoxic stimulus is present},
+  journal = {Ecotoxicology and Environmental Safety},
+  year = {1993},
+  volume = {25},
+  number = {1},
+  pages = {25--32},
+  doi = {10.1006/eesa.1993.1003}
+}
+
+@article{cedergreen2005,
+  author = {Cedergreen, Nina and Ritz, Christian and Streibig, Jens C.},
+  title = {Improved empirical models describing hormesis},
+  journal = {Environmental Toxicology and Chemistry},
+  year = {2005},
+  volume = {24},
+  number = {12},
+  pages = {3166--3172},
+  doi = {10.1897/05-014R.1}
+}
+
+@article{jager2013,
+  author = {Jager, Tjalling and Barsi, Alpar and Ducrot, Virginie},
+  title = {Hormesis on life-history traits: is there such thing as a free lunch?},
+  journal = {Ecotoxicology},
+  year = {2013},
+  volume = {22},
+  number = {2},
+  pages = {263--270},
+  doi = {10.1007/s10646-012-1022-0}
+}
+
+@techreport{canada2005stats,
+  author = {{Environment Canada}},
+  title = {Guidance Document on Statistical Methods for Environmental Toxicity Tests},
+  institution = {Environment Canada},
+  series = {Environmental Protection Series EPS 1/RM/46},
+  year = {2005},
+  note = {With June 2007 amendments},
+  url = {https://publications.gc.ca/collections/collection_2012/ec/En49-7-1-46-eng.pdf}
+}
+
+@techreport{canada2007alga,
+  author = {{Environment Canada}},
+  title = {Biological Test Method: Growth Inhibition Test Using a Freshwater Alga},
+  institution = {Environment Canada},
+  series = {Environmental Protection Series EPS 1/RM/25},
+  edition = {Second},
+  year = {2007},
+  url = {https://www.canada.ca/en/environment-climate-change/services/wildlife-research-landscape-science/biological-test-method-publications/growth-inhibition-test-freshwater-alga.html}
+}
+
+@techreport{echa2008metals,
+  author = {{European Chemicals Agency}},
+  title = {Guidance on Information Requirements and Chemical Safety Assessment, Appendix R.7.13-2: Environmental Risk Assessment for Metals and Metal Compounds},
+  institution = {European Chemicals Agency},
+  address = {Helsinki},
+  year = {2008}
+}
+
+@misc{eu2016alga,
+  author = {{European Commission}},
+  title = {Commission Regulation ({EU}) 2016/266},
+  year = {2016},
+  url = {https://eur-lex.europa.eu/eli/reg/2016/266/oj/eng}
+}
+
+@techreport{usepa2012plants,
+  author = {{US Environmental Protection Agency}},
+  title = {Ecological Effects Test Guidelines {OCSPP} 850.4000: Background and Special Considerations---Tests with Terrestrial and Aquatic Plants, Cyanobacteria, and Terrestrial Soil-Core Microcosms},
+  institution = {US Environmental Protection Agency},
+  number = {EPA 712-C-013},
+  year = {2012},
+  url = {https://downloads.regulations.gov/EPA-HQ-OPPT-2009-0154-0022/content.pdf}
+}
+
+@techreport{usepa2000wet,
+  author = {{US Environmental Protection Agency}},
+  title = {Method Guidance and Recommendations for Whole Effluent Toxicity ({WET}) Testing (40 {CFR} Part 136)},
+  institution = {US Environmental Protection Agency, Office of Water},
+  number = {EPA 821-B-00-004},
+  year = {2000},
+  url = {https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1008S23.TXT}
+}
+
 @article{fisher2023ieam,
   author = {Fisher, Rebecca and Fox, David R. and Negri, Andrew P. and van Dam, Joost and Flores, Florita and Koppel, Darren},
   title = {Methods for estimating no-effect toxicity concentrations in ecotoxicology},
   journal = {Integrated Environmental Assessment and Management},
-  year = {2023},
-  volume = {n/a},
-  number = {n/a},
-  pages = {},
+  year = {2024},
+  volume = {20},
+  number = {1},
+  pages = {279--293},
   keywords = {Concentration–response modeling, Ecosystem protection, No-effect-concentration, Statistical ecotoxicology, Toxicity estimate},
   doi = {https://doi.org/10.1002/ieam.4809}
 }
 
+
+@article{jones2003,
+  title = {Phytotoxicity of Photosystem II (PSII) herbicides to coral},
+  author = {Jones, Ross J. and Kerswell, Andrew P.},
+  journal = {Marine Ecology Progress Series},
+  volume = {261},
+  pages = {149--159},
+  year = {2003},
+  doi = {10.3354/meps261149}
+}
+
+@article{helsel2006,
+  title = {Fabricating data: how substituting values for nondetects can ruin results, and what can be done about it},
+  author = {Helsel, Dennis R.},
+  journal = {Chemosphere},
+  volume = {65},
+  number = {11},
+  pages = {2434--2439},
+  year = {2006},
+  doi = {10.1016/j.chemosphere.2006.04.051}
+}
+
+@article{blasco2019,
+  title = {What does a zero mean? Understanding false, random and structural zeros in ecology},
+  author = {Blasco-Moreno, Anabel and P{\'e}rez-Casany, Marta and Puig, Pedro and Morante, Maria and Castells, Eva},
+  journal = {Methods in Ecology and Evolution},
+  volume = {10},
+  number = {7},
+  pages = {949--959},
+  year = {2019},
+  doi = {10.1111/2041-210X.13185}
+}
+
+@article{martin2005,
+  title = {Zero tolerance ecology: improving ecological inference by modelling the source of zero observations},
+  author = {Martin, Tara G. and Wintle, Brendan A. and Rhodes, Jonathan R. and Kuhnert, Petra M. and Field, Scott A. and Low-Choy, Samantha J. and Tyre, Andrew J. and Possingham, Hugh P.},
+  journal = {Ecology Letters},
+  volume = {8},
+  number = {11},
+  pages = {1235--1246},
+  year = {2005},
+  doi = {10.1111/j.1461-0248.2005.00826.x}
+}
+
+@article{warton2005,
+  title = {Many zeros does not mean zero inflation: comparing the goodness-of-fit of parametric models to multivariate abundance data},
+  author = {Warton, David I.},
+  journal = {Environmetrics},
+  volume = {16},
+  number = {3},
+  pages = {275--289},
+  year = {2005},
+  doi = {10.1002/env.702}
+}
+
+@article{trenfield2016,
+  title = {A chronic toxicity test for the tropical marine snail {Nassarius dorsatus} to assess the toxicity of copper, aluminium, gallium, and molybdenum},
+  author = {Trenfield, Melanie A. and van Dam, Joost W. and Harford, Andrew J. and Parry, David and Streten, Claire and Gibb, Karen and van Dam, Rick A.},
+  journal = {Environmental Toxicology and Chemistry},
+  volume = {35},
+  number = {7},
+  pages = {1788--1795},
+  year = {2016},
+  doi = {10.1002/etc.3331}
+}
+
+@techreport{oecd2026tg201,
+  title = {Test No. 201: Freshwater Alga and Cyanobacteria, Growth Inhibition Test},
+  author = {{OECD}},
+  series = {OECD Guidelines for the Testing of Chemicals, Section 2},
+  institution = {OECD Publishing},
+  address = {Paris},
+  year = {2026},
+  doi = {10.1787/9789264069923-en}
+}
+
+@article{Ritz2026,
+  author = {Ritz, Christian and Gerhard, Daniel and Streibig, Jens C.},
+  doi = {10.1007/s10651-025-00698-y},
+  journal = {Environmental and Ecological Statistics},
+  number = {1},
+  pages = {35--55},
+  title = {{Better alternatives than normalizing to control: case studies with algae toxicity and dose-response analysis}},
+  volume = {33},
+  year = {2026}
+}
+
+@techreport{warne2025,
+  author = {Warne, M St J and Batley, G E and van Dam, R A and Chapman, J C
+            and Fox, D R and Hickey, C W and Stauber, J L and Fisher, R},
+  title = {Method for deriving {Australian} and {New Zealand} water quality
+           guideline values for protecting aquatic ecosystems from toxicants
+           --- update of 2018 version},
+  institution = {Australian and New Zealand Guidelines for Fresh and Marine
+                 Water Quality. Australian and New Zealand Governments and
+                 Australian State and Territory Governments},
+  address = {Canberra, Australia},
+  year = {2025},
+  url = {https://www.waterquality.gov.au/anz-guidelines/guideline-values/derive/warne-method-derive-2025}
+}
+
+@misc{negresponse2026,
+  author = {Fisher, Rebecca},
+  title = {{negative-response-conventions}: a simulation study of the
+           conventions applied to negative concentration-response data},
+  year = {2026},
+  howpublished = {Research compendium,
+                  \url{https://github.com/open-AIMS/negative-response-conventions},
+                  commit 1721e49eaa9084a6fc6a7752808d69f5e7501cd5}
+}
+
+@article{Weimer2012,
+  author = {Weimer, Marc and Jiang, Xiaoyu and Ponta, Oana and Stanzel, Sven and Freyberger, Alexius and Kopp-Schneider, Annette},
+  doi = {10.1016/j.toxlet.2012.07.012},
+  journal = {Toxicology Letters},
+  number = {2},
+  pages = {292--298},
+  title = {{The impact of data transformations on concentration-response modeling}},
+  volume = {213},
+  year = {2012}
+}
+
+@article{Vehtari2021,
+  author  = {Vehtari, Aki and Gelman, Andrew and Simpson, Daniel and Carpenter, Bob and B\"urkner, Paul-Christian},
+  title   = {Rank-normalization, folding, and localization: An improved {$\widehat{R}$} for assessing convergence of {MCMC} (with discussion)},
+  journal = {Bayesian Analysis},
+  year    = {2021},
+  volume  = {16},
+  number  = {2},
+  pages   = {667--718},
+  doi     = {10.1214/20-BA1221}
+}
+
+@article{brinkman2023,
+  title = {Sensitivity of the {Indo-Pacific} coral {\emph{Acropora millepora}} to aromatic hydrocarbons},
+  author = {Brinkman, Diane L. and Flores, Florita and Luter, Heidi M. and Nordborg, F. Mikaela and Brooks, Maxime and Parkerton, Thomas F. and Negri, Andrew P.},
+  journal = {Environmental Pollution},
+  volume = {332},
+  pages = {121963},
+  year = {2023},
+  doi = {10.1016/j.envpol.2023.121963}
+}
+
+
+@article{luter2025,
+  title = {A bioluminescent bacterial toxicity assay for tropical marine environments},
+  author = {Luter, Heidi M. and Damjanovic, Katarina and Thomas, Marie C. and Fisher, Rebecca and Hoj, Lone and Negri, Andrew P.},
+  journal = {Environmental Toxicology},
+  year = {2025},
+  doi = {10.1002/tox.70003}
+}
+
+@article{flores2021,
+  author  = {Flores, Florita and Marques, Joseane A. and Uthicke, Sven and
+             Fisher, Rebecca and Patel, Frances and Kaserzon, Sarit and
+             Negri, Andrew P.},
+  title   = {Combined effects of climate change and the herbicide diuron on the
+             coral {A}cropora millepora},
+  journal = {Marine Pollution Bulletin},
+  year    = {2021},
+  volume  = {169},
+  pages   = {112582},
+  doi     = {10.1016/j.marpolbul.2021.112582},
+}
+
+@article{fisher2024,
+  author  = {Fisher, Rebecca and Barneche, Diego R. and Ricardo, Gerard F. and
+             Fox, David R.},
+  title   = {{bayesnec}: An {R} Package for Concentration-Response Modeling and
+             Estimation of Toxicity Metrics},
+  journal = {Journal of Statistical Software},
+  year    = {2024},
+  volume  = {110},
+  number  = {5},
+  doi     = {10.18637/jss.v110.i05},
+}
+
+@article{calabrese1998,
+  author = {Calabrese, E. J. and Baldwin, L. A.},
+  title = {Hormesis as a biological hypothesis},
+  journal = {Environmental Health Perspectives},
+  year = {1998},
+  volume = {106},
+  number = {Suppl 1},
+  pages = {357--362},
+  doi = {10.1289/ehp.98106s1357}
+}
+@article{calabrese2008,
+  author = {Calabrese, E. J.},
+  title = {Hormesis: why it is important to toxicology and toxicologists},
+  journal = {Environmental Toxicology and Chemistry},
+  year = {2008},
+  volume = {27},
+  number = {7},
+  pages = {1451--1474},
+  doi = {10.1897/07-541.1}
+}
+@article{calabrese2019,
+  author = {Calabrese, E. J. and Agathokleous, E. and Kozumbo, W. J. and Stanek, III, E. J. and Leonard, D.},
+  title = {Estimating the range of the maximum hormetic stimulatory response},
+  journal = {Environmental Research},
+  year = {2019},
+  volume = {170},
+  pages = {337--343},
+  doi = {10.1016/j.envres.2018.12.020}
+}
+@article{cedergreen2007,
+  author = {Cedergreen, N. and Streibig, J. C. and Kudsk, P. and Mathiassen, S. K. and Duke, S. O.},
+  title = {The occurrence of hormesis in plants and algae},
+  journal = {Dose-Response},
+  year = {2007},
+  volume = {5},
+  number = {2},
+  pages = {150--162},
+  doi = {10.2203/dose-response.06-008.Cedergreen}
+}
+@article{cedergreen2008,
+  author = {Cedergreen, N.},
+  title = {Is the growth stimulation by low doses of glyphosate sustained over time?},
+  journal = {Environmental Pollution},
+  year = {2008},
+  volume = {156},
+  number = {3},
+  pages = {1099--1104},
+  doi = {10.1016/j.envpol.2008.04.016}
+}
+@article{crump2001,
+  author = {Crump, K.},
+  title = {Evaluating the evidence for hormesis: a statistical perspective},
+  journal = {Critical Reviews in Toxicology},
+  year = {2001},
+  volume = {31},
+  number = {4--5},
+  pages = {669--679},
+  doi = {10.1080/20014091111947}
+}
+@article{schabenberger1999,
+  author = {Schabenberger, O. and Tharp, B. E. and Kells, J. J. and Penner, D.},
+  title = {Statistical tests for hormesis and effective dosages in herbicide dose response},
+  journal = {Agronomy Journal},
+  year = {1999},
+  volume = {91},
+  number = {4},
+  pages = {713--721},
+  doi = {10.2134/agronj1999.914713x}
+}
+@article{belzpiepho2012,
+  author = {Belz, R. G. and Piepho, H.-P.},
+  title = {Modeling effective dosages in hormetic dose-response studies},
+  journal = {PLoS ONE},
+  year = {2012},
+  volume = {7},
+  number = {3},
+  pages = {e33432},
+  doi = {10.1371/journal.pone.0033432}
+}
+@article{kim2015,
+  author = {Kim, S. B. and Bartell, S. M. and Gillen, D. L.},
+  title = {Estimation of a benchmark dose in the presence or absence of hormesis using posterior averaging},
+  journal = {Risk Analysis},
+  year = {2015},
+  volume = {35},
+  number = {3},
+  pages = {396--408},
+  doi = {10.1111/risa.12294}
+}
+@article{efsa2022bmd,
+  author = {{EFSA Scientific Committee}},
+  title = {Guidance on the use of the benchmark dose approach in risk assessment},
+  journal = {EFSA Journal},
+  year = {2022},
+  volume = {20},
+  number = {10},
+  pages = {e07584},
+  doi = {10.2903/j.efsa.2022.7584}
+}
+@book{oecd2006stats,
+  author = {{OECD}},
+  title = {Current Approaches in the Statistical Analysis of Ecotoxicity Data: A Guidance to Application},
+  series = {OECD Series on Testing and Assessment, No. 54},
+  publisher = {OECD Publishing},
+  address = {Paris},
+  year = {2006},
+  doi = {10.1787/9789264085275-en}
+}
+@article{kefford2008,
+  author = {Kefford, B. J. and Zalizniak, L. and Warne, M. St. J. and Nugegoda, D.},
+  title = {Is the integration of hormesis and essentiality into ecotoxicology now opening {Pandora's} box?},
+  journal = {Environmental Pollution},
+  year = {2008},
+  volume = {151},
+  number = {3},
+  pages = {516--523},
+  doi = {10.1016/j.envpol.2007.04.019}
+}
+@article{chapman2002,
+  author = {Chapman, P. M.},
+  title = {Ecological risk assessment {(ERA)} and hormesis},
+  journal = {Science of the Total Environment},
+  year = {2002},
+  volume = {288},
+  number = {1--2},
+  pages = {131--140},
+  doi = {10.1016/S0048-9697(01)01120-2}
+}
+@article{forbes2000,
+  author = {Forbes, V. E.},
+  title = {Is hormesis an evolutionary expectation?},
+  journal = {Functional Ecology},
+  year = {2000},
+  volume = {14},
+  number = {1},
+  pages = {12--24},
+  doi = {10.1046/j.1365-2435.2000.00392.x}
+}
+@article{dette2011,
+  author = {Dette, H. and Pepelyshev, A. and Wong, W. K.},
+  title = {Optimal experimental design strategies for detecting hormesis},
+  journal = {Risk Analysis},
+  year = {2011},
+  volume = {31},
+  number = {12},
+  pages = {1949--1960},
+  doi = {10.1111/j.1539-6924.2011.01625.x}
+}
+@article{casero2018,
+  author = {Casero-Alonso, V. and Pepelyshev, A. and Wong, W. K.},
+  title = {A web-based tool for designing experimental studies to detect hormesis and estimate the threshold dose},
+  journal = {Statistical Papers},
+  year = {2018},
+  volume = {59},
+  number = {4},
+  pages = {1307--1324},
+  doi = {10.1007/s00362-018-1038-5}
+}
+
+@article{agathokleous2022algae,
+  author = {Agathokleous, Evgenios and Pe{\~n}uelas, Josep and Azevedo, Ricardo A. and Rillig, Matthias C. and Sun, Haoyu and Calabrese, Edward J.},
+  title = {Low levels of contaminants stimulate harmful algal organisms and enrich their toxins},
+  journal = {Environmental Science \& Technology},
+  volume = {56},
+  number = {17},
+  pages = {11991--12002},
+  year = {2022},
+  doi = {10.1021/acs.est.2c02763}
+}
+
+@manual{toxval2026,
+  author = {Fisher, Rebecca and Barneche, Diego R. and Koppel, Darren and Fox, David R. and Pearson, Ayla},
+  title = {{toxval}: Functions for Extracting {NSEC} and {ECx} Values from Fitted Frequentist and {Bayesian} Model Objects},
+  year = {2026},
+  note = {R package version 2.0.0},
+  url = {https://github.com/open-AIMS/toxval}
+}
+
+@article{rudemo1989random,
+  author  = {Rudemo, Mats and Ruppert, David and Streibig, Jens C.},
+  title   = {Random-effect models in nonlinear regression with applications to bioassay},
+  journal = {Biometrics},
+  year    = {1989},
+  volume  = {45},
+  number  = {2},
+  pages   = {349--362},
+  doi     = {10.2307/2531482}
+}
+
+@article{racinepoon1991estimation,
+  author  = {Racine-Poon, Amy and Weihs, Claus and Smith, Adrian F. M.},
+  title   = {Estimation of relative potency with sequential dilution errors in radioimmunoassay},
+  journal = {Biometrics},
+  year    = {1991},
+  volume  = {47},
+  number  = {4},
+  pages   = {1235--1246},
+  doi     = {10.2307/2532382}
+}
+
+@article{higgins1998serial,
+  author  = {Higgins, Karen M. and Davidian, Marie and Chew, Ginger and Burge, Harriet},
+  title   = {The effect of serial dilution error on calibration inference in immunoassay},
+  journal = {Biometrics},
+  year    = {1998},
+  volume  = {54},
+  number  = {1},
+  pages   = {19--32},
+  doi     = {10.2307/2533992}
+}
+
+@book{green2018statistical,
+  author    = {Green, John W. and Springer, Timothy A. and Holbech, Henrik},
+  title     = {Statistical Analysis of Ecotoxicity Studies},
+  publisher = {Wiley},
+  address   = {Hoboken},
+  year      = {2018},
+  doi       = {10.1002/9781119488798}
+}
+
+@article{wang2015difficulty,
+  author  = {Wang, Wei and Gelman, Andrew},
+  title   = {Difficulty of selecting among multilevel models using predictive accuracy},
+  journal = {Statistics and Its Interface},
+  year    = {2015},
+  volume  = {8},
+  number  = {2},
+  pages   = {153--160},
+  doi     = {10.4310/SII.2015.v8.n2.a3}
+}
+
+@article{manar2009,
+  author  = {Manar, Rachid and Bessi, Hlima and Vasseur, Paule},
+  title   = {Reproductive effects and bioaccumulation of chlordane in {Daphnia magna}},
+  journal = {Environmental Toxicology and Chemistry},
+  year    = {2009},
+  volume  = {28},
+  number  = {10},
+  pages   = {2150--2159},
+  doi     = {10.1897/08-564.1}
+}
+
+@article{delignettemuller2014,
+  author  = {Delignette-Muller, Marie Laure and Lopes, Christelle and Veber, Philippe and Charles, Sandrine},
+  title   = {Statistical handling of reproduction data for exposure-response modeling},
+  journal = {Environmental Science \& Technology},
+  year    = {2014},
+  volume  = {48},
+  number  = {13},
+  pages   = {7544--7551},
+  doi     = {10.1021/es502009r}
+}
+
+@article{baudrot2021,
+  author  = {Baudrot, Virgile and Charles, Sandrine},
+  title   = {morse: an {R}-package to analyse toxicity test data},
+  journal = {Journal of Open Source Software},
+  year    = {2021},
+  volume  = {6},
+  number  = {68},
+  pages   = {3200},
+  doi     = {10.21105/joss.03200}
+}
+
+@misc{betancourt2017,
+  author       = {Betancourt, Michael},
+  title        = {Diagnosing biased inference with divergences},
+  howpublished = {Stan case study},
+  year         = {2017},
+  month        = jan,
+  url          = {https://mc-stan.org/learn-stan/case-studies/divergences_and_bias.html}
+}
+
+@misc{gelman2023,
+  author       = {Gelman, Andrew},
+  title        = {Reply in the thread ``Divergent transitions and model averaging issues''},
+  howpublished = {Stan Forums},
+  year         = {2023},
+  month        = nov,
+  url          = {https://discourse.mc-stan.org/t/divergent-transitions-and-model-averaging-issues/33348}
+}
+
+@article{gutenkunst2007,
+  author  = {Gutenkunst, Ryan N. and Waterfall, Joshua J. and Casey, Fergal P. and Brown, Kevin S. and Myers, Christopher R. and Sethna, James P.},
+  title   = {Universally sloppy parameter sensitivities in systems biology models},
+  journal = {PLoS Computational Biology},
+  year    = {2007},
+  volume  = {3},
+  number  = {10},
+  pages   = {e189},
+  doi     = {10.1371/journal.pcbi.0030189}
+}
+
+@article{modrak2025,
+  author  = {Modr{\'a}k, Martin and Moon, Angie H. and Kim, Shinyoung and B{\"u}rkner, Paul and Huurre, Niko and Faltejskov{\'a}, Kate{\v{r}}ina and Gelman, Andrew and Vehtari, Aki},
+  title   = {Simulation-based calibration checking for {Bayesian} computation: the choice of test quantities shapes sensitivity},
+  journal = {Bayesian Analysis},
+  year    = {2025},
+  volume  = {20},
+  number  = {2},
+  pages   = {461--488},
+  doi     = {10.1214/23-BA1404}
+}
+
+@article{sailynoja2026,
+  author  = {S{\"a}ilynoja, Teemu and Schmitt, Marvin and B{\"u}rkner, Paul-Christian and Vehtari, Aki},
+  title   = {Posterior {SBC}: simulation-based calibration checking conditional on data},
+  journal = {Statistics and Computing},
+  year    = {2026},
+  volume  = {36},
+  number  = {2},
+  pages   = {78},
+  doi     = {10.1007/s11222-026-10825-9}
+}
+
+@misc{standiagnostics,
+  author       = {{Stan Development Team}},
+  title        = {Runtime warnings and convergence problems},
+  howpublished = {Stan documentation web page},
+  year         = {n.d.},
+  url          = {https://mc-stan.org/learn-stan/diagnostics-warnings.html}
+}
+
+@misc{talts2018,
+  author        = {Talts, Sean and Betancourt, Michael and Simpson, Daniel and Vehtari, Aki and Gelman, Andrew},
+  title         = {Validating {Bayesian} inference algorithms with simulation-based calibration},
+  year          = {2018},
+  eprint        = {1804.06788},
+  archiveprefix = {arXiv},
+  primaryclass  = {stat.ME},
+  doi           = {10.48550/arXiv.1804.06788}
+}

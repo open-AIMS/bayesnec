@@ -1,24 +1,40 @@
-#' sample_priors
+#' Draws from a set of priors
 #'
-#' Creates list or generates a plot of prior samples
+#' Draws samples from the population-level priors (class \code{"b"}) in a
+#' \code{\link[brms]{brmsprior}}, and returns them or plots their histograms.
+#' A prior with bounds is sampled within its bounds, and a \code{constant()}
+#' prior returns its fixed value.
 #'
 #' @param priors An object of class \code{\link[brms]{brmsprior}} from package
 #' \pkg{brms}.
-#' @param n_samples The number of prior samples to return.
-#' @param plot NA returns a \code{\link[base]{list}} of numeric vectors of
-#' sampled priors, "ggplot" (default) returns a \code{\link[ggplot2]{ggplot}}
-#'  and "base" returns a histogram in base R.
+#' @param n_samples The number of draws per prior. Defaults to 10000.
+#' @param plot \code{NA} returns a \code{\link[base]{list}} of the draws,
+#' \code{"ggplot"} (the default) returns a \code{\link[ggplot2]{ggplot}}, and
+#' \code{"base"} draws a histogram of each prior with base graphics.
+#' @param seed A \code{\link[base]{numeric}} vector of length 1, passed to
+#' \code{\link[base]{set.seed}} before the priors are sampled, so that two
+#' calls on the same priors return the same draws. Defaults to 10. The
+#' random number state of the session is restored afterwards, so a
+#' \code{\link[base]{set.seed}} in the session does not change the result.
+#' \code{NULL} is refused. The draws use \code{sample.kind = "Rejection"} and
+#' are reproducible under the same random number generator. The cached normal
+#' variate of \code{normal.kind = "Box-Muller"} is not part of the restored
+#' state, so with Box-Muller the next normal draw of the session can change;
+#' R's default, \code{normal.kind = "Inversion"}, does not have this effect.
 #'
-#' @importFrom stats rgamma rnorm rbeta runif
 #' @importFrom graphics hist
 #' @importFrom ggplot2 ggplot aes geom_histogram facet_wrap theme_bw labs
 #' @importFrom tidyr pivot_longer
 #' @importFrom tidyselect starts_with
 #' @importFrom dplyr filter mutate
+#' @importFrom chk chk_number
 #' @importFrom rlang .data
 #'
 #' @seealso \code{\link{bnec}}
-#' @return A \code{\link[base]{list}} containing the initialisation values.
+#' @return For \code{plot = NA}, a \code{\link[base]{list}} of numeric
+#' vectors of draws, one per parameter, named \code{b_<parameter>}. For
+#' \code{plot = "ggplot"}, a \code{\link[ggplot2]{ggplot}}. For
+#' \code{plot = "base"}, \code{NULL}, called for the histograms it draws.
 #'
 #' @examples
 #' library(bayesnec)
@@ -27,14 +43,21 @@
 #' sample_priors(exmp$prior)
 #'
 #' @export
-sample_priors <- function(priors, n_samples = 10000, plot = "ggplot") {
+sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
+                          seed = 10) {
   chk_numeric(n_samples)
-  if (!plot %in% c("ggplot", "base")) {
-    stop("plot must be a character string of either \"ggplot\" or \"base\"")
+  chk_number(seed)
+  # Test is.na() explicitly: NA is the documented "return the draws" value,
+  # and `NA %in% c(...)` is FALSE. Check the length first, so that NULL or a
+  # length-2 `plot` gets this message rather than an R internals one.
+  if (!(length(plot) == 1 &&
+          (is.na(plot) || plot %in% c("ggplot", "base")))) {
+    stop("plot must be NA, or a character string of either ",
+         "\"ggplot\" or \"base\"")
   }
-  fcts <- c(gamma = rgamma, normal = rnorm, beta = rbeta, uniform = runif)
   priors <- as.data.frame(priors) |>
     filter(class == "b")
+  priors <- blank_bounds_to_na(priors)
   priors <- priors[priors$prior != "", ]
   par_names <- character(length = nrow(priors))
   for (j in seq_along(par_names)) {
@@ -42,29 +65,31 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot") {
     par_names[j] <- paste(priors$class[j], priors$nlpar[j], sep = sep)
   }
   out <- vector(mode = "list", length = nrow(priors))
-  for (j in seq_len(nrow(priors))) {
-    bits <- gsub("\\(|\\)", ",", priors$prior[j])
-    bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
-    fct_i <- bits[1]
-    v1 <- as.numeric(bits[2])
-    v2 <- as.numeric(bits[3])
-    out[[j]] <- fcts[[fct_i]](n_samples, v1, v2)
-    if (any(!is.na(as.numeric(priors[j, c("lb", "ub")])))) {
-      n_bounds <- sum(!is.na(priors[j, c("lb", "ub")]))
-      if (n_bounds == 2) {
-        bounds <- as.numeric(priors[j, c("lb", "ub")])
-        out[[j]] <- sample(out[[j]][which(out[[j]] >= min(bounds) &
-                                          out[[j]] <= max(bounds))],
-                           n_samples, replace = TRUE)
-      } else if (n_bounds == 1) {
-        direction <- c("lb", "ub")[!is.na(priors[j, c("lb", "ub")])]
-        bound_fct <- ifelse(direction == "lb", `<=`, `>=`)
-        bounds <- as.numeric(priors[j, direction])
-        out[[j]] <- sample(out[[j]][!bound_fct(out[[j]], bounds)],
-                           n_samples, replace = TRUE)
+  # Prior inspection should repeat without affecting later simulation.
+  # Fix the sampling algorithm as well as the seed, and restore both on exit.
+  with_preserved_rng_state({
+    set.seed(seed, sample.kind = "Rejection")
+    for (j in seq_len(nrow(priors))) {
+      # A constant() prior is a point mass: every draw is the fixed value, and
+      # there is nothing for the bound filter below to reject.
+      if (is_constant_prior(priors$prior[j])) {
+        out[[j]] <- rep(constant_prior_value(priors$prior[j]), n_samples)
+        next
+      }
+      bits <- gsub("\\(|\\)", ",", priors$prior[j])
+      bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
+      fct_i <- prior_sampler(bits[1])
+      v1 <- as.numeric(bits[2])
+      v2 <- as.numeric(bits[3])
+      bounds <- as.numeric(priors[j, c("lb", "ub")])
+      if (all(is.na(bounds))) {
+        out[[j]] <- fct_i(n_samples, v1, v2)
+      } else {
+        out[[j]] <- draw_truncated(bits[1], n_samples, v1, v2, bounds,
+                                   priors[j, ])
       }
     }
-  }
+  })
   names(out) <- par_names
   if (is.na(plot)) {
     out
@@ -87,4 +112,52 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot") {
         facet_wrap(~.data$param, scales = "free_x") +
         theme_bw()
   }
+}
+
+#' Draw from a prior truncated to its bounds
+#'
+#' Inverts the distribution function over the part of the prior that lies
+#' inside the bounds, so every draw is new and inside them.
+#'
+#' @param dist A \code{\link[base]{character}} string naming the distribution.
+#' @param n_samples The number of draws to return.
+#' @param v1,v2 The two parameters of the distribution, in the order the
+#' matching generator in \code{prior_samplers()} takes them.
+#' @param bounds A \code{\link[base]{numeric}} vector of length 2, the lower
+#' and upper bound, \code{NA} where absent.
+#' @param prior_row The one-row \code{\link[base]{data.frame}} of the prior,
+#' read for the message.
+#'
+#' @details The prior is refused when its distribution function takes the same
+#' value at both bounds, as when the bounds lie more than about eight standard
+#' deviations into a tail. Every distribution \code{prior_samplers()} offers has
+#' a distribution and a quantile function, so no rejection step is needed.
+#'
+#' @return A \code{\link[base]{numeric}} vector of length \code{n_samples}.
+#'
+#' @importFrom stats pbeta pgamma plnorm punif qbeta qlnorm qunif
+#' @noRd
+draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row) {
+  prior_sampler(dist)
+  dist <- trimws(dist)
+  p_fun <- switch(dist, gamma = pgamma, normal = pnorm, beta = pbeta,
+                  uniform = punif, lognormal = plnorm)
+  q_fun <- switch(dist, gamma = qgamma, normal = qnorm, beta = qbeta,
+                  uniform = qunif, lognormal = qlnorm)
+  lower <- if (is.na(bounds[1])) -Inf else min(bounds, na.rm = TRUE)
+  upper <- if (is.na(bounds[2])) Inf else max(bounds, na.rm = TRUE)
+  p_lower <- p_fun(lower, v1, v2)
+  p_upper <- p_fun(upper, v1, v2)
+  if (!(p_upper > p_lower)) {
+    bound <- function(b) if (is.na(b)) "none" else b
+    stop("No draw from the prior on ", prior_row$nlpar, ", ",
+         prior_row$prior, ", fell inside its bounds",
+         " (lb = ", bound(prior_row$lb), ", ub = ", bound(prior_row$ub),
+         "). The bounds hold none of the prior's probability; check them",
+         " against the prior.", call. = FALSE)
+  }
+  draws <- q_fun(runif(n_samples, p_lower, p_upper), v1, v2)
+  # Rounding in the quantile function can place a draw on the wrong side of a
+  # bound by one unit in the last place.
+  pmin(pmax(draws, lower), upper)
 }

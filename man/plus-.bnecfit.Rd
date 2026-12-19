@@ -2,9 +2,7 @@
 % Please edit documentation in R/bnecfit-methods.R
 \name{+.bnecfit}
 \alias{+.bnecfit}
-\title{"Add" multiple \code{\link{bnecfit}} objects into one single
-\code{\link{bayesmanecfit}} object containing Bayesian model averaging
-statistics.}
+\title{Combine two fits with the + operator}
 \usage{
 \method{+}{bnecfit}(e1, e2)
 }
@@ -14,21 +12,23 @@ statistics.}
 \item{e2}{An object of class \code{\link{bnecfit}}.}
 }
 \value{
-An object of class \code{\link{bayesmanecfit}}.
+A \code{bayesnecfit} where one distinct equation remains, otherwise
+a \code{bayesmanecfit}. Called on any other class that inherits from
+\code{bnecfit} and has no \code{+} method of its own, the method raises an
+error.
 }
 \description{
-"Add" multiple \code{\link{bnecfit}} objects into one single
-\code{\link{bayesmanecfit}} object containing Bayesian model averaging
-statistics.
+\code{e1 + e2} combines two \code{\link{bayesnecfit}} or
+\code{\link{bayesmanecfit}} objects as \code{c(e1, e2)} does, including the
+conditions and the weighting of the combined set described in
+\code{\link{c.bnecfit}}.
 }
 \examples{
 \dontrun{
 library(bayesnec)
 nec4param <- pull_out(manec_example, model = "nec4param")
 ecx4param <- pull_out(manec_example, model = "ecx4param")
-# Go from two bayesnecfit objects to a bayesmanecfit object.
-#   In this example case it is redundant because it recovers the original
-#   `manec_example`.
+# Combining the equations of manec_example recovers manec_example.
 nec4param + ecx4param
 # Add a bayesnecfit object to an existing bayesmanecfit object
 nechorme4 <- nec_data |>

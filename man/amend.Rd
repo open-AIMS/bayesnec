@@ -2,67 +2,159 @@
 % Please edit documentation in R/amend.R
 \name{amend}
 \alias{amend}
-\title{Amends an existing \code{\link{bayesmanecfit}} object}
+\title{Add equations to, or drop equations from, a fitted model set}
 \usage{
 amend(
   object,
   drop,
   add,
   loo_controls,
-  x_range = NA,
-  resolution = 1000,
-  sig_val = 0.01,
-  priors
+  x_range = NULL,
+  resolution = NULL,
+  sig_val = NULL,
+  priors,
+  prior_type = NULL,
+  asymptote_observed = NULL,
+  timeout = Inf,
+  predictor_scale = NULL
 )
 }
 \arguments{
-\item{object}{An object of class \code{\link{bayesmanecfit}}, as returned
-by \code{\link{bnec}}.}
+\item{object}{An object of class \code{\link{bayesmanecfit}} or
+\code{\link{bayesnecfit}}, as returned by \code{\link{bnec}}, or of class
+\code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec_group}}.}
 
-\item{drop}{A \code{\link[base]{character}} vector containing the names of
-model types you which to exclude for the modified fit.}
+\item{drop}{A \code{\link[base]{character}} vector naming the equations to
+remove from the set. A \code{\link{bayesnecfit}} contains one equation, so
+\code{drop} is refused for it.}
 
-\item{add}{A \code{\link[base]{character}} vector containing the names of
-model types you which to include to the modified fit.}
+\item{add}{A \code{\link[base]{character}} vector naming the equations to
+fit and add to the set. Adding an equation to a \code{\link{bayesnecfit}}
+returns a \code{\link{bayesmanecfit}}. A name that is not an equation is
+refused. An added equation is excluded where \code{\link{bnec}} would
+exclude it for these data and this family, and the exclusion is recorded in
+\code{\link{bnec_record}}.}
 
-\item{loo_controls}{A named \code{\link[base]{list}} of two elements
-("fitting" and/or "weights"), each being a named \code{\link[base]{list}}
-containing the desired arguments to be passed on to \code{\link[brms]{loo}}
-(via "fitting") or to \code{\link[loo]{loo_model_weights}} (via "weights").
-If "weights" is
-not provided by the user, \code{\link{bnec}} will set the default
-\code{method} argument in \code{\link[loo]{loo_model_weights}} to
-"pseudobma". See ?\code{\link[loo]{loo_model_weights}} for further info.}
+\item{loo_controls}{A named \code{\link[base]{list}} as for
+\code{\link{bnec}}. An element not named is taken from \code{object}: its
+"fitting", "leave_out" and "refit" arguments, and its "weights" arguments
+where the weighting method is unchanged. A "weights" list that names no
+method keeps the method of \code{object}. The \code{report_k} element
+controls the diagnostic messages printed as the amended set is assembled,
+and does not change the scores or weights. An equation cannot be added
+while \code{leave_out} is \code{"kfold"}, whether supplied or taken from
+\code{object}, because the added equation has no K-fold score; use
+\code{leave_out = "group"}, then \code{\link{kfold_groups}} and
+\code{\link{kfold_weights}}.}
 
-\item{x_range}{A range of predictor values over which to consider extracting
-ECx.}
+\item{x_range, resolution, sig_val}{As for \code{\link{bnec}}. Each is taken
+from \code{object} unless supplied, or is the \code{\link{bnec}} default
+where \code{object} records none. The estimates of every equation in the
+amended set, including those already fitted, are computed again with them.
+Supplying these arguments alone recomputes the estimates without refitting
+any equation.}
 
-\item{resolution}{The length of the predictor vector used for posterior
-predictions, and over which to extract ECx values. Large values will be
-slower but more precise.}
+\item{priors}{The priors for the added equations: a
+\code{\link[brms]{brmsprior}} object, or a named \code{\link[base]{list}}
+with one element per equation, each name occurring once. Where
+\code{priors} is not supplied, the \code{prior} of the call that fitted
+\code{object} is used as described in Details, and default priors are set
+for each parameter it does not cover.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values against the lowest observed
-concentration (assumed to be the control), to estimate NEC as an
-interpolated NOEC value from smooth ECx curves.}
+\item{prior_type}{A \code{\link[base]{character}} string selecting the set of
+default priors for added equations, either \code{"uninformative"} or
+\code{"regularizing"}. See \code{\link{bnec}}. Taken from \code{object}
+unless supplied, and \code{"uninformative"} where \code{object} records
+none.}
 
-\item{priors}{An object of class \code{\link[brms]{brmsprior}} which
-specifies user-desired prior distributions of model parameters.
-If missing, \code{\link{amend}} will figure out a baseline prior for each
-parameter. It can also be specified as a named \code{\link[base]{list}}
-where each name needs to correspond to the same string as \code{model}. See
-Details.}
+\item{asymptote_observed}{A \code{\link[base]{logical}} declaring whether
+the response at the highest predictor level is at the lower asymptote of the
+curve. It applies to the default priors and the initial-value search of
+added equations. See \code{\link{bnec}}. Taken from \code{object} unless
+supplied, and \code{TRUE} where \code{object} records none.}
+
+\item{timeout}{The maximum number of seconds allowed for fitting any one
+equation, a positive number passed to \code{\link[R.utils]{withTimeout}}.
+An equation that exceeds it is recorded as a failed fit and left out of the
+returned set, and the remaining equations are still fitted. The default
+\code{Inf} sets no limit. A finite value requires the \pkg{R.utils}
+package.}
+
+\item{predictor_scale}{A \code{\link[base]{character}} string declaring
+whether the predictor is supplied as a \code{"concentration"}, is already
+\code{"log"} transformed, or is classified by the \code{"auto"} rule, for
+the priors of added equations. See \code{\link{bnec}}. Taken from
+\code{object} unless supplied, and \code{"auto"} where \code{object}
+records none.}
 }
 \value{
-All successfully fitted \code{\link{bayesmanecfit}} model fits.
+A \code{\link{bayesmanecfit}} if more than one equation remains
+after the amendment, otherwise a \code{\link{bayesnecfit}}. Equations that
+fail to fit are listed by \code{\link{failed_models}}. Where there is nothing
+to amend, a message is printed and \code{object} is returned unchanged. For
+a \code{\link{bayesnecgroupfit}}, an object of the same class containing the
+amended fit of each level.
 }
 \description{
-Amends an existing \code{\link{bayesmanecfit}} object, for example, by
-adding or removing fitted models.
+Fits and adds equations to a \code{\link{bayesmanecfit}} or
+\code{\link{bayesnecfit}}, drops equations from a \code{bayesmanecfit}, or
+recomputes the estimates and model weights with new settings. A
+\code{\link{bayesnecgroupfit}} is amended level by level.
+}
+\details{
+An added equation is fitted with the settings of the call that
+fitted \code{object}, as recorded on its first equation: \code{iter},
+\code{warmup}, \code{thin}, \code{chains}, \code{sample_prior}, the backend,
+\code{algorithm} and \code{save_pars}, and any \code{control} or
+\code{seed} that the call passed to \code{\link[brms]{brm}}. Its default
+priors use the recorded \code{prior_type}, \code{asymptote_observed} and
+\code{predictor_scale} unless those are supplied. Other
+\code{\link[brms]{brm}} arguments, such as \code{cores}, are not passed to
+the added equation. The \code{timeout} of the original call is not used;
+the \code{timeout} given to \code{amend()} applies. After
+\code{\link{update.bnecfit}} with a different backend or algorithm, only the
+\code{control} and \code{seed} supplied to that update are passed on.
+
+Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
+of priors, an added equation named in the list is given its element. A
+single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
+applied to an added equation, because a parameter of the same name can have
+a different role in another equation, as \code{beta} does. The added
+equation is then given its default priors, and a message says so.
+
+Where \code{object} has a two-block family, such as \code{hurdle_gamma}, the
+survival block of an added equation uses the equation the set was fitted
+with: the one named by \code{crf(..., survival = )}, or, where the formula
+names none, the one recorded with the call. Otherwise the added equation uses its
+own equation in both blocks.
+
+Where \code{object} does not record its call, as for an object fitted by an
+earlier version of \pkg{bayesnec}, no \code{control}, \code{seed} or
+\code{prior} is passed to an added equation. The \code{\link{bnec}}
+defaults are then used for \code{prior_type}, \code{asymptote_observed},
+\code{predictor_scale}, \code{x_range}, \code{resolution}, \code{sig_val}
+and \code{loo_controls}, and the survival-block equation is taken from the
+stored formula or the fitted survival block.
+
+For a hormesis threshold equation such as \code{nechorme4}, the no-effect
+estimate is the NSEC. A fit saved by an earlier version of \pkg{bayesnec}
+stores the \code{nec} parameter instead, and \code{\link{nec}},
+\code{\link{summary}} and the plots warn about it. \code{amend(object)},
+with no other argument, recomputes the estimate from the stored fits without
+refitting any equation. The same call rebuilds the stored predictions and
+no-effect summary of a fit saved by an earlier version whose group-level
+term spans the predictor; \code{\link{summary}} and the plots warn about
+such a fit.
+
+A \code{\link{bayesnecgroupfit}} is amended level by level, with the same
+arguments applied to the fit of each level. Each message, warning and error
+raised for a level names that level, and an error stops the call.
 }
 \examples{
+\donttest{
 library(bayesnec)
 data(manec_example)
 exmp <- amend(manec_example, drop = "nec4param")
+}
 
 }

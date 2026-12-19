@@ -1,18 +1,47 @@
+# Only `master` and `dev` publish: `master` to the root, which always shows the
+# CRAN release, and `dev` to /dev/. `predev` is listed for pull requests only,
+# so that a pull request into it builds the site; a push to it publishes nothing.
+#
+# The ignored paths match R-CMD-check.yaml; pkgdown reads none of them.
 on:
   push:
-    branches: master
+    branches: [master, dev]
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'hpc/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
   pull_request:
-    branches: master
+    branches: [master, dev, predev]
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'hpc/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
+  workflow_dispatch:
 
 name: pkgdown
+
+# github-pages-deploy-action pushes to gh-pages, which needs write access to
+# repository contents. Relying on the repository's default workflow permissions
+# leaves the deploy dependent on a setting that is read-only by default on
+# newer repositories. See #230.
+permissions:
+  contents: write
 
 jobs:
   pkgdown:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # The branch, not the version number, decides where the site is written.
+      PKGDOWN_DEV_MODE: ${{ github.ref_name == 'master' && 'release' || 'devel' }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -25,13 +54,20 @@ jobs:
           extra-packages: any::pkgdown, local::.
           needs: website
 
+      # pkgdown makes a page of every Markdown file at the package root and does
+      # not read .Rbuildignore, so delete the agent instructions before building.
+      - name: Remove agent instruction files
+        run: rm -f CLAUDE.md AGENTS.md
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
+      # `clean: false` lets the two sites coexist: a build from `master` writes
+      # the root and leaves dev/ alone, and a build from `dev` writes only dev/.
+      # With cleaning on, whichever branch published last deletes the other site.
       - name: Deploy to GitHub pages 🚀
-        if: github.event_name != 'pull_request'
-        uses: JamesIves/github-pages-deploy-action@4.1.4
+        if: github.event_name != 'pull_request' && (github.ref_name == 'master' || github.ref_name == 'dev')
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
           clean: false
           branch: gh-pages

@@ -25,11 +25,29 @@ Love](https://badges.frapsoft.com/os/v2/open-source.svg?v=103)
 Overview
 --------
 
-`bayesnec` is a toxicity estimate and No-Effect-Concentration estimation
-package that uses [`brms`](https://github.com/paul-buerkner/brms) to fit
-concentration(dose)-response data using Bayesian methods for the purpose
-of estimating both ECX values, but more particularly NEC. Please see
-`?bnec` for a more detailed help file.
+`bayesnec` fits concentration–response (dose–response) models by Bayesian
+methods through [`brms`](https://github.com/paul-buerkner/brms), and estimates
+effect concentrations (ECx), the no-effect concentration (NEC, see
+[Fox 2010](https://doi.org/10.1016/j.ecoenv.2009.09.012)), the
+no-significant-effect concentration (NSEC, see
+[Fisher and Fox 2023](https://doi.org/10.1002/etc.5610)) and their
+model-averaged combination (N(S)EC, see
+[Fisher et al. 2023](https://doi.org/10.1002/ieam.4809)). Please see `?bnec`
+for a more detailed help file.
+
+Major updates
+-------------
+
+Version 3.0.0 is a major release with breaking changes. It adds grouped,
+hurdle and joint fits (`bnec_group()`, `bnec_hurdle()` and `bnec_joint()`).
+Where `crf()` transforms the concentration, as in `crf(log(x))`, estimates are
+now returned on the scale the concentration was recorded on. A family object
+written in the call, such as `Beta()` or `Gamma()`, is now fitted on the
+identity link unless a link is given. Code written for 2.1.3.1 can therefore
+give different estimates, or be refused. The article
+[bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics](https://open-aims.github.io/bayesnec/articles/bayesnec-v3.html)
+describes the changes with examples, and
+[NEWS](https://open-aims.github.io/bayesnec/news/index.html) lists each one.
 
 Installation
 ------------
@@ -53,18 +71,38 @@ prerequisites section on this
 [link](https://github.com/stan-dev/rstan/wiki/RStan-Getting-Started) for
 further instructions on how to get the compilers running.
 
+The [Installation and
+setup](https://open-aims.github.io/bayesnec/articles/example5.html)
+article works through this in detail: the two `brms` back ends, the
+`cmdstanr` installation the vignettes are built with, and the failures
+most often met on Windows.
+
 Usage
 -----
 
 Usage and further information about `bayesnec` can be seen on the
 [project page](https://open-aims.github.io/bayesnec/) and the
-[vignettes](https://open-aims.github.io/bayesnec/articles/). Help files
-for the individual functions can be found on the [reference
+[vignettes and articles](https://open-aims.github.io/bayesnec/articles/).
+Help files for the individual functions can be found on the [reference
 page](https://open-aims.github.io/bayesnec/reference/).
+
+Use of generative AI
+--------------------
+
+During the preparation of version 3.0.0, the maintainer used the generative AI
+coding assistants Claude Code (Anthropic; models Claude Opus 4.8, Claude Fable
+5, Claude Opus 5, Claude Opus 5.5 and Claude Sonnet 5.5) and Codex (OpenAI;
+models GPT-5.6 Sol, GPT-6 Astra, GPT-6 Sol and GPT-6.1 Sol) in order to write
+and revise the R code, tests and help pages, to draft and revise the vignettes,
+articles and NEWS, to prepare the example datasets, and to review proposed
+changes. After using these tools, the maintainer reviewed and edited the content
+as needed and takes full responsibility for the content of the package.
 
 Further Information
 -------------------
 
 `bayesnec` is provided by the [Australian Institute of Marine
 Science](https://www.aims.gov.au/) under the GPL-2 License
-([GPL-2](https://opensource.org/license/gpl-2-0)).
+([GPL-2](https://opensource.org/license/gpl-2-0)). Its record in the AIMS
+Data Repository is
+[bayesnec: An R Package for Concentration-Response Modeling and Estimation of Toxicity Metrics](https://apps.aims.gov.au/metadata/view/769f824f-70ab-4530-a131-4b5e03c097cf).

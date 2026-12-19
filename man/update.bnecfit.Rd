@@ -2,16 +2,15 @@
 % Please edit documentation in R/bnecfit-methods.R
 \name{update.bnecfit}
 \alias{update.bnecfit}
-\title{Update an object of class \code{\link{bnecfit}} as fitted by function
-\code{\link{bnec}}.}
+\title{Refit a model with new data, a new family or new sampler settings}
 \usage{
 \method{update}{bnecfit}(
   object,
   newdata = NULL,
   recompile = NULL,
-  x_range = NA,
-  resolution = 1000,
-  sig_val = 0.01,
+  x_range = NULL,
+  resolution = NULL,
+  sig_val = NULL,
   loo_controls,
   force_fit = FALSE,
   ...
@@ -21,62 +20,99 @@
 \item{object}{An object of class \code{\link{bnecfit}} as fitted by function
 \code{\link{bnec}}.}
 
-\item{newdata}{Optional \code{\link[base]{data.frame}} to update the model
-with new data. Data-dependent default priors will not be updated
-automatically.}
+\item{newdata}{Optional \code{\link[base]{data.frame}} of new data to refit
+the model to. Priors that \code{\link{bnec}} set from the original data are
+not recalculated.}
 
-\item{recompile}{A \code{\link[base]{logical}}, indicating whether the Stan
-model should be recompiled. If \code{NULL} (the default), \code{update}
-tries to figure out internally, if recompilation is necessary. Setting it to
-\code{FALSE} will cause all Stan code changing arguments to be ignored.}
+\item{recompile}{A \code{\link[base]{logical}}: whether to recompile the
+Stan model. If \code{NULL} (the default), \pkg{brms} decides whether
+recompilation is needed. If \code{FALSE}, arguments that would change the
+Stan code are ignored.}
 
-\item{x_range}{A range of predictor values over which to consider extracting
-ECx.}
+\item{x_range, resolution, sig_val}{As for \code{\link{bnec}}. Each is taken
+from \code{object} unless supplied, or is the \code{\link{bnec}} default
+where \code{object} records none, as for an object fitted by an earlier
+version of \pkg{bayesnec}. An \code{x_range} of \code{NA}, the
+\code{\link{bnec}} default, sets the range from the data the model is
+refitted to.}
 
-\item{resolution}{The length of the predictor vector used for posterior
-predictions, and over which to extract ECx values. Large values will be
-slower but more precise.}
+\item{loo_controls}{As for \code{\link{bnec}}. An element not named is
+taken from \code{object}, as \code{\link{amend}} describes, so a model set
+keeps its weighting method unless another is named.
+\code{leave_out = "kfold"} is refused for a model set, because the refit
+replaces the fits the K-fold scores were computed from; use
+\code{leave_out = "group"}, then \code{\link{kfold_groups}} and
+\code{\link{kfold_weights}}.}
 
-\item{sig_val}{Probability value to use as the lower quantile to test
-significance of the predicted posterior values against the lowest observed
-concentration (assumed to be the control), to estimate NEC as an
-interpolated NOEC value from smooth ECx curves.}
+\item{force_fit}{Whether to refit where \code{family} names a family or
+link that differs from the one the model was fitted with. New data alone
+never require it.}
 
-\item{loo_controls}{A named \code{\link[base]{list}} of two elements
-("fitting" and/or "weights"), each being a named \code{\link[base]{list}}
-containing the desired arguments to be passed on to \code{\link[brms]{loo}}
-(via "fitting") or to \code{\link[loo]{loo_model_weights}} (via "weights").
-If "weights" is
-not provided by the user, \code{\link{bnec}} will set the default
-\code{method} argument in \code{\link[loo]{loo_model_weights}} to
-"pseudobma". See ?\code{\link[loo]{loo_model_weights}} for further info.}
-
-\item{force_fit}{Should model truly be updated in case either
-\code{newdata} of a new family is provided?}
-
-\item{...}{Further arguments to \code{\link[brms]{brm}}.}
+\item{...}{Further arguments to \code{\link[brms]{brm}}, such as
+\code{family}, \code{iter} and \code{seed}.}
 }
 \value{
-An object of class \code{\link{bnecfit}}. If one single model is
-returned, then also an object of class \code{\link{bayesnecfit}}; otherwise,
-if multiple models are returned, also an object of class
-\code{\link{bayesmanecfit}}.
+A refitted \code{bayesnecfit} if one equation refits successfully,
+or a \code{bayesmanecfit} if several do. Called on any other class that
+inherits from \code{bnecfit} and has no \code{update()} method of its own,
+the method raises an error.
 }
 \description{
-Update an object of class \code{\link{bnecfit}} as fitted by function
+Refits each equation of a \code{\link{bayesnecfit}} or
+\code{\link{bayesmanecfit}} with \code{\link[brms]{update.brmsfit}},
+reusing the priors of the original fit, and recomputes the estimates and,
+for a model set, the model weights.
+}
+\details{
+Each equation is refitted with the family it was fitted with
+unless \code{family} is supplied through \code{...}. The family is never
+taken from \code{newdata}, so new data alone do not change the family or
+require \code{force_fit = TRUE}.
+
+A supplied \code{family} is validated as \code{\link{bnec}} validates it:
+\pkg{bayesnec} assigns the identity link unless the call names a link, and
+an unsupported link is refused. Families are compared by name and links, so
+\code{Gamma(link = "identity")} supplied for a \code{Gamma} fit is not a
+change of family. A change of family or link requires
+\code{force_fit = TRUE}, because the priors reused from the original fit
+were set for the original family, and a message then repeats this. A family
+that the stored formula cannot describe is refused whatever the value of
+\code{force_fit}. Such families include \code{poisson} for a fit with a
+\code{disp()} term, a family whose dispersion parameter has a different name
+(\code{gaussian}, with \code{sigma}, for a \code{Beta} fit, with
+\code{phi}), and a change that adds or removes the second block of a
+two-block family such as \code{hurdle_gamma}. Fit such a model with
 \code{\link{bnec}}.
+
+New data, and the stored data where only the family changes, are checked as
+\code{\link{bnec}} checks its data, against the family the refit uses and
+any variance function in \code{disp()}. Missing values are refused. A
+response at a boundary that the family excludes, such as a zero for
+\code{Gamma} or a 1 for \code{Beta}, is shifted off it, and the shift is
+reported and stored in the fit's \code{\link{bnec_record}} where it has one.
+A value that the family admits is kept, so a response of exactly 1 is kept
+for a \code{gaussian} fit. A bounded response at one of its bounds in every
+observation is refused, unless the fit is of the constant equation
+\code{ecxflat} alone. Where a control concentration was supplied
+(\code{x_control} in \code{\link{bnec}}), new data are checked against it.
+
+A request for fewer chains than the original fit used is refused. Every
+refusal is made before any equation is refitted. The
+\code{\link{bnec_version}} record of each refitted equation names the
+installation of \pkg{bayesnec} used to refit it.
 }
 \examples{
 \dontrun{
 library(bayesnec)
 data(manec_example)
-# due to package size issues, `manec_example` does not contain original
-# stanfit DSO, so need to recompile here
+# manec_example is stored without its compiled Stan model, so the refit
+# must recompile it.
 smaller_manec <- update(manec_example, chains = 2, iter = 50,
                         recompile = TRUE)
-# original `manec_example` is fit with a Gaussian
-# change to Beta distribution by adding newdata with original `nec_data$y`
-# function will throw informative message.
+# manec_example was fitted with a gaussian family to logit-transformed
+# nec_data$y. Refitting to the untransformed nec_data$y with a Beta family
+# changes the family. This requires force_fit = TRUE. A message then says
+# that the priors may not suit the new family.
 beta_manec <- update(manec_example, newdata = nec_data, recompile = TRUE,
                      chains = 2, iter = 50,
                      family = Beta(link = "identity"), force_fit = TRUE)

@@ -45,6 +45,14 @@ pred_ecxlin <- function(b_top, b_slope, x) {
 }
 
 #' @noRd
+pred_ecxflat <- function(b_top, x) {
+  # rep_len() rather than b_top alone, so that the initial-value search, which
+  # reads the curve over the predictor, is given one value per concentration.
+  # A draw arrives with a dim attribute of 1, which as.numeric() drops.
+  rep_len(as.numeric(b_top), length(x))
+}
+
+#' @noRd
 pred_ecxexp <- function(b_top, b_beta, x) {
   b_top * exp(-exp(b_beta) * x)
 }
@@ -86,7 +94,8 @@ pred_ecxwb2p3 <- function(b_top, b_beta, b_ec50, x) {
 
 #' @noRd
 pred_ecxll5 <- function(b_bot, b_top, b_beta, b_ec50, b_f, x) {
-  b_bot + (b_top - b_bot) / (1 + exp(exp(b_beta) * (x - b_ec50))) ^ exp(b_f)
+  b_bot + (b_top - b_bot) *
+    exp(-exp(b_f) * log1p(exp(exp(b_beta) * (x - b_ec50))))
 }
 
 #' @noRd
