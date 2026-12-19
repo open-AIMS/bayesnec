@@ -8,13 +8,13 @@ The source tarball is 4.2 MB, against 4.5 MB for 2.1.3.1. The vignettes are prec
 
 - Local: Debian forky/sid under WSL2, R 4.6.1, `R CMD check --as-cran` with `_R_CHECK_CRAN_INCOMING_=true` on the source tarball built from commit a6811c5b on 19 December 2026, with the PDF manual built by TinyTeX.
 - GitHub Actions, on the push of commit a6811c5b to the development branch on 19 December 2026: ubuntu-latest (R-devel and R release), windows-latest (R release) and macOS-latest (R release), each `R CMD check --as-cran --no-manual`, each with Status: OK.
-- win-builder (R-devel), through `devtools::check_win_devel()` on the same sources on 19 December 2026: [Maintainer: the result from the win-builder email.]
+- win-builder, R-devel (2026-12-18 r91115 ucrt) on Windows Server 2022, through `devtools::check_win_devel()` on the same sources on 19 December 2026: 1 NOTE, the URL note described below.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 2 notes
 
-- `checking CRAN incoming feasibility`: eight URLs of website articles returned HTTP 404. The help pages, vignettes, `README.md` and `NEWS.md` link to these articles, which are new in 3.0.0. The root of the package website shows the version on CRAN, so the articles were not yet published there; each was present on the development site. Merging 3.0.0 into the release branch publishes them at the root, and the submission follows that deployment. [Maintainer: check the URLs again after the deployment and state the result here.]
+- `checking CRAN incoming feasibility`: eight URLs of website articles returned HTTP 404. The help pages, vignettes, `README.md` and `NEWS.md` link to these articles, which are new in 3.0.0. The root of the package website shows the version on CRAN, so the articles were not yet published there; each was present on the development site. Merging 3.0.0 into the release branch publishes them at the root, and the submission follows that deployment. [Maintainer: check the URLs again after the deployment and state the result here.] On win-builder the same note also listed `https://www.aims.gov.au/` in `README.md`, with an HTTP/2 stream error rather than an HTTP status. The same link is in the `README.md` of 2.1.3.1, and R's URL check returned no problem with it from the local machine on 19 December 2026.
 - `checking HTML version of manual`: HTML Tidy was not installed on the local machine, so HTML validation was skipped. This is a property of the check machine, not of the package.
 
 The installed size is 6.4 MB, reported as INFO.
