@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hurdle and zero-inflated concentration-response models • bayesnec</title>
+<title>Hurdle and zero-inflated concentration–response models • bayesnec</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <script src="../bootstrap-toc.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
 <!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- pkgdown --><link href="../pkgdown.css" rel="stylesheet">
-<script src="../pkgdown.js"></script><meta property="og:title" content="Hurdle and zero-inflated concentration-response models">
+<script src="../pkgdown.js"></script><meta property="og:title" content="Hurdle and zero-inflated concentration–response models">
 <meta name="robots" content="noindex">
 <!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
 <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
@@ -54,7 +54,7 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -81,7 +81,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -96,6 +96,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -123,7 +126,7 @@
       </header><div class="row">
   <div class="col-md-9 contents">
     <div class="page-header toc-ignore">
-      <h1 data-toc-skip>Hurdle and zero-inflated concentration-response
+      <h1 data-toc-skip>Hurdle and zero-inflated concentration–response
 models</h1>
             
       
@@ -638,7 +641,7 @@ its growth estimate.</p>
 one model with two parameter blocks. <code>brms</code> names the second
 block <code>hu</code> (or <code>zi</code> for the zero-inflated
 families), and <code>bayesnec</code> gives that block its own
-concentration-response curve, with the block name as a prefix on each of
+concentration–response curve, with the block name as a prefix on each of
 its non-linear parameters (e.g. <code>top</code> belongs to the response
 block and <code>hutop</code> to the survival block). Because the
 likelihood factorises, the factorised and joint routes give equivalent
@@ -674,7 +677,7 @@ hurdle model compared.</caption>
 </tr>
 <tr class="odd">
 <td>coupling the blocks (e.g. shared group-level effect)</td>
-<td>no — breaks the factorisation</td>
+<td>no – breaks the factorisation</td>
 <td>yes</td>
 </tr>
 <tr class="even">
@@ -880,7 +883,7 @@ is unknown. An observed zero can then arise from either the count
 distribution or the added zero-probability component. The likelihood
 contains both possibilities in one mixture term and cannot be fitted as
 two independent models. <code>bayesnec</code> fits the
-concentration-response curve to the count mean and holds the
+concentration–response curve to the count mean and holds the
 zero-inflation probability constant for these families.</p>
 <p>For count hurdles, the response of survivors is
 <code>E[Y | Y &gt; 0]</code>. <code>bayesnec</code> computes that
@@ -1125,8 +1128,8 @@ the scale of the fit.
 <div class="section level2">
 <h2 id="the-origin-of-the-zeros">The origin of the zeros<a class="anchor" aria-label="anchor" href="#the-origin-of-the-zeros"></a>
 </h2>
-<p>A hurdle model assumes that each zero is structural, i.e. that it
-marks a unit that died or failed. A zero in concentration-response data
+<p>A hurdle model assumes that each zero is structural, that is, that it
+marks a unit that died or failed. A zero in concentration–response data
 can instead be a value rounded down at the recording resolution, a
 negative value replaced by zero, or a genuine measurement near zero.
 Conversely, a death can be recorded by leaving the unit out of the data,
@@ -1136,7 +1139,7 @@ describe how to recognise each case.</p>
 <h3 id="zeros-from-rounding">Zeros from rounding<a class="anchor" aria-label="anchor" href="#zeros-from-rounding"></a>
 </h3>
 <p><code>bayesnec</code> ships the <code>herbicide</code> dataset <span class="citation">(Jones and Kerswell 2003)</span>, which contains 23
-zero values in <code>fvfm</code> (maximum quantum yield). These zeros
+zero values in <code>fvfm</code> (effective quantum yield). These zeros
 appear to make the data candidates for zero-inflation. However, they are
 not, and fitting <code>zero_inflated_beta</code> to them would be
 misleading.</p>
@@ -1172,8 +1175,9 @@ was rounded down.</p>
 <p>Second, the zeros appear only where the curve falls below the
 rounding floor (0.005). Diuron has no zeros, and its means decline
 smoothly and level off above the floor (0.043 at the highest
-concentration, 30), whereas zeros appear only for the more potent
-compounds (ametryn, hexazinone and irgarol), whose curves go lower.
+concentration, 30), whereas zeros appear only for ametryn and irgarol,
+whose yield falls lowest within the concentrations tested, and once for
+hexazinone at 100 µg/L, a concentration at which diuron was not tested.
 Diuron was tested with the organisms and the instrument used for the
 other herbicides, and yet its data contain no zeros.</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
@@ -1197,9 +1201,9 @@ addition, the <code>mu</code> block would be biased upward at high
 concentrations, because conditioning on <code>y &gt; 0</code> truncates
 precisely the smallest values.</p>
 <p>Each of these zeros is instead a value known only to lie in
-<code>[0, 0.005)</code>, i.e. a censored observation (see the Censoring
-section of <a href="example1.html">Single model usage</a>). The default
-<code>bayesnec</code> behaviour of nudging zeros to
+<code>[0, 0.005)</code>, that is, a censored observation (see the
+Censoring section of <a href="example1.html">Single model usage</a>).
+The default <code>bayesnec</code> behaviour of nudging zeros to
 <code>min(y[y &gt; 0]) / 10</code> is crude, but defensible in this
 case, because 0.001 falls inside the true interval. The herbicide fits
 of <a href="example4.html">Comparisons and exceedance probabilities</a>
@@ -1260,7 +1264,7 @@ true value, and the kind of zero it produces.</caption>
 <td>individual shrank / population declined</td>
 <td>negative</td>
 <td>
-<strong>floored</strong> — a substituted value</td>
+<strong>floored</strong> – a substituted value</td>
 </tr>
 <tr class="odd">
 <td>no measurable change</td>
@@ -1344,12 +1348,12 @@ value is kept and when it is floored to zero.</caption>
 <tr class="odd">
 <td>keep <code>y</code>, on a real-line scale</td>
 <td><code>f(y; µ(x), σ)</code></td>
-<td>the true value <strong>is</strong> <code>y</code> — true</td>
+<td>the true value <strong>is</strong> <code>y</code> – true</td>
 </tr>
 <tr class="even">
 <td>floor to zero</td>
 <td><code>f(0; µ(x), σ)</code></td>
-<td>the true value <strong>is</strong> 0 — false</td>
+<td>the true value <strong>is</strong> 0 – false</td>
 </tr>
 </tbody>
 </table>

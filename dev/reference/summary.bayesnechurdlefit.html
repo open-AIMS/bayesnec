@@ -32,7 +32,7 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -59,7 +59,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -74,6 +74,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -117,10 +120,11 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="nec.html">nec</a></code> and <code><a href="ecx.html">ecx</a></code> for each
-component, so that <code>xform</code> in particular applies to every estimate in
-the table. <code>x_range</code> is the exception: it is passed to
-<code><a href="ecx.html">ecx</a></code> only, and must be given by its full name. See Details.</p></dd>
+<dd><p>Passed to <code><a href="nec.html">nec</a></code> and, with <code>ecx = TRUE</code>, to
+<code><a href="ecx.html">ecx</a></code> for each curve, so that an argument such as <code>xform</code>
+applies to every estimate in the table. <code>x_range</code> is passed to
+<code><a href="ecx.html">ecx</a></code> only, and must be given by its full name; an
+abbreviation is refused.</p></dd>
 
 
 <dt id="arg-ecx">ecx<a class="anchor" aria-label="anchor" href="#arg-ecx"></a></dt>
@@ -128,39 +132,39 @@ the table. <code>x_range</code> is the exception: it is passed to
 
 
 <dt id="arg-ecx-vals">ecx_vals<a class="anchor" aria-label="anchor" href="#arg-ecx-vals"></a></dt>
-<dd><p>The ECx levels to report.</p></dd>
+<dd><p>The ECx levels, as percentages. Defaults to 10, 50 and 90.</p></dd>
 
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>An object of class <code>hurdlesummary</code>.</p>
+    <p>An object of class <code>hurdlesummary</code>, a
+<code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> that <code><a href="print.html">print()</a></code> displays. Its elements include
+the number of individuals exposed (<code>n_exposed</code>) and recorded as zero
+(<code>n_dead</code>), the growth family, the equations of each component, the
+no-effect estimates (<code>ne</code>) and their types (<code>ne_types</code>), the ECx
+estimates (<code>ecs</code>) where requested, and any models that failed to fit
+(<code>failed_models</code>).</p>
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>The no-effect estimate is reported for all three endpoints and
-labelled by type: NEC where the component's model set is entirely threshold
-models, NSEC where it is entirely smooth ones, and N(S)EC where it is a
-mixture (Fisher et al. 2023). The combined estimate is the smaller of the
-two component estimates per posterior draw, so it is a pure NEC only where
-both components are; see <code><a href="nec.bayesnechurdlefit.html">nec.bayesnechurdlefit</a></code>.</p>
-<p>With <code>ecx = TRUE</code>, every ECx row is read over the prediction grid
-stored with the survival component, which covers the whole concentration
-series. This is the range <code><a href="ecx.bayesnechurdlefit.html">ecx.bayesnechurdlefit</a></code> reads every
-curve over by default, so each row agrees with a bare <code><a href="ecx.html">ecx</a></code>
-call for the same curve. A growth ECx above the highest concentration at
-which anything survived is reported as a value, as it is by
-<code><a href="ecx.html">ecx</a></code>. Where the survival component stores no grid, the rows
-are read over the grid <code><a href="ecx.html">ecx</a></code> builds by default. An <code>x_range</code>
-supplied in <code>...</code> replaces those grids for all three curves, and sets
-the grid of the ECx rows only. <code>x_range = NULL</code> leaves
-<code><a href="ecx.html">ecx</a></code> to build its own grid, as it does where a component
-stores none. The argument must be given by its full name, because an
-abbreviation can be ignored without a message.</p>
-<p><code>x_range</code> is not passed to <code><a href="nec.html">nec</a></code>, because each no-effect
-estimate is read from the posterior stored when its component was fitted,
-and is censored at the bound of the prediction grid stored then. To report a
-no-effect estimate beyond that bound, supply <code>extrapolate</code>, which is
-passed to <code><a href="nec.html">nec</a></code>.</p>
+    <p>The no-effect estimate is given for the combined, growth and
+survival curves, labelled by type (Fisher et al. 2023). A component is
+labelled NEC where every equation in its model set is a threshold equation
+without hormesis, such as <code>nec3param</code>; NSEC where every equation is a
+smooth equation, such as <code>ecx4param</code>, or a hormesis threshold
+equation, such as <code>nechorme4</code>; and N(S)EC otherwise. The combined estimate is
+the smaller of the two component estimates at each posterior draw (see
+<code><a href="nec.bayesnechurdlefit.html">nec.bayesnechurdlefit</a></code>), so it is labelled NEC only where both
+components are.</p>
+<p>The no-effect estimates are calculated from the posterior stored when each
+component was fitted, and are censored at the end of the prediction range
+stored then; <code>extrapolate</code>, passed to <code><a href="nec.html">nec</a></code>, extends that
+range. With <code>ecx = TRUE</code>, the ECx rows are calculated over the
+prediction range stored with the survival component, which is the whole
+concentration series, so each row equals <code><a href="ecx.html">ecx</a></code> on the same
+curve with its default range. An <code>x_range</code> in <code>...</code> replaces that
+range for the ECx rows only, and <code>x_range = NULL</code> uses the range
+<code><a href="ecx.html">ecx</a></code> builds by default.</p>
     </div>
     <div id="references">
     <h2>References</h2>

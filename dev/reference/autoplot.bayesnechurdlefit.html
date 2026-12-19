@@ -32,7 +32,7 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -59,7 +59,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -74,6 +74,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -132,67 +135,69 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Not used. <code>dpar</code> is refused, so select a curve with
-<code>which</code>, and any other argument is refused as well.</p></dd>
+<dd><p>Not used. <code>dpar</code> is refused, because <code>which</code> selects
+the curve, and any other argument is refused as well.</p></dd>
 
 
 <dt id="arg-which">which<a class="anchor" aria-label="anchor" href="#arg-which"></a></dt>
-<dd><p>Which curve(s) to return. See <code><a href="plot.html">plot</a></code>.</p></dd>
+<dd><p>The curve to draw: <code>"combined"</code> (the default),
+<code>"growth"</code>, <code>"survival"</code>, or <code>"all"</code> for all three in
+separate panels.</p></dd>
 
 
 <dt id="arg-ci">CI<a class="anchor" aria-label="anchor" href="#arg-ci"></a></dt>
-<dd><p>Should credible intervals be drawn? Defaults to <code>TRUE</code>.</p></dd>
+<dd><p>Should the 95% credible band be drawn? Defaults to <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-resolution">resolution<a class="anchor" aria-label="anchor" href="#arg-resolution"></a></dt>
-<dd><p>The number of unique predictor values.</p></dd>
+<dd><p>The number of unique predictor values. Defaults to 1000.</p></dd>
 
 
 <dt id="arg-x-range">x_range<a class="anchor" aria-label="anchor" href="#arg-x-range"></a></dt>
-<dd><p>A range of predictor values.</p></dd>
+<dd><p>A range of predictor values. The default, <code>NA</code>, is the
+range of the concentrations tested.</p></dd>
 
 
 <dt id="arg-xform">xform<a class="anchor" aria-label="anchor" href="#arg-xform"></a></dt>
 <dd><p><code>NULL</code>, the default, or a function to apply to the
-predictor on the scale <code>x_scale</code> selects. With an inline predictor
-transformation, a function on the default recorded scale gives a warning.</p></dd>
+predictor on the scale <code>x_scale</code> selects. Where <code><a href="bayesnecformula.html">crf()</a></code>
+transforms the predictor, a function applied on the default recorded scale
+gives a warning.</p></dd>
 
 
 <dt id="arg-xlab">xlab<a class="anchor" aria-label="anchor" href="#arg-xlab"></a></dt>
-<dd><p>X axis label.</p></dd>
+<dd><p>X axis label. Defaults to <code>"Predictor"</code>.</p></dd>
 
 
 <dt id="arg-ylab">ylab<a class="anchor" aria-label="anchor" href="#arg-ylab"></a></dt>
 <dd><p>Y axis label. Defaults to <code>NULL</code>, which labels each panel
-by what it shows.</p></dd>
+with the curve it shows.</p></dd>
 
 
 <dt id="arg-point-alpha">point_alpha<a class="anchor" aria-label="anchor" href="#arg-point-alpha"></a></dt>
-<dd><p>The opacity factor for the observation points, a single
-number from 0 to 1. It multiplies the existing opacity of the first colour of
-the current R palette. Defaults to 0.25.</p></dd>
+<dd><p>The opacity of the observation points, a single number
+from 0 to 1 that multiplies the opacity of the first colour of the current
+R palette. Defaults to 0.25.</p></dd>
 
 
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
 <dd><p><code>"recorded"</code> (the default) or <code>"fitted"</code>.
-The fitted option returns the predictor on the scale transformed inside
-<code><a href="bayesnecformula.html">crf()</a></code>, with breaks in attribute <code>"x_axis"</code> labelled in
-recorded units.</p></dd>
+<code>"fitted"</code> draws the predictor on the scale transformed inside
+<code><a href="bayesnecformula.html">crf()</a></code>, with the axis labelled in recorded units.</p></dd>
 
 
 <dt id="arg-nec">nec<a class="anchor" aria-label="anchor" href="#arg-nec"></a></dt>
-<dd><p>Should the no-effect estimate and its credible limits be drawn
-on each panel? A bound is marked at the plotted range. Defaults to
-<code>TRUE</code>.</p></dd>
+<dd><p>Should the no-effect estimate from <code><a href="nec.html">nec</a></code> and its
+credible limits be drawn on each panel? Defaults to <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-ecx">ecx<a class="anchor" aria-label="anchor" href="#arg-ecx"></a></dt>
-<dd><p>Should an ECx estimate and its credible limits be drawn on each
-panel? A bound is marked at the plotted range. Defaults to <code>FALSE</code>.</p></dd>
+<dd><p>Should the ECx estimate from <code><a href="ecx.html">ecx</a></code> and its credible
+limits be drawn on each panel? Defaults to <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-ecx-val">ecx_val<a class="anchor" aria-label="anchor" href="#arg-ecx-val"></a></dt>
-<dd><p>The percentage effect for <code>ecx</code>; defaults to 10.</p></dd>
+<dd><p>The percentage effect for <code>ecx</code>. Defaults to 10.</p></dd>
 
 </dl></div>
     <div id="value">
@@ -201,10 +206,13 @@ panel? A bound is marked at the plotted range. Defaults to <code>FALSE</code>.</
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>As for <code><a href="plot.html">plot</a></code>, the default is the combined endpoint
-alone and <code>which = "all"</code> facets rather than overlays, because the
-three curves are not on a common scale. Each panel carries a single series,
-so no colour encoding or legend is needed.</p>
+    <p>The panels and the observations shown on each are those of
+<code><a href="plot.bayesnechurdlefit.html">plot.bayesnechurdlefit</a></code>. With <code>which = "all"</code>, each panel
+has its own y axis, because the growth curve is in response units and the
+survival curve is a probability. An estimate is drawn as a solid vertical
+line and its credible limits as broken lines. A value censored at the end
+of the prediction range is drawn at that end and labelled <code>"&gt;="</code> or
+<code>"&lt;="</code>.</p>
     </div>
 
   </div>

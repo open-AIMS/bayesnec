@@ -33,7 +33,7 @@ bayesnechurdlefit"><meta property="og:image" content="https://open-aims.github.i
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -60,7 +60,7 @@ bayesnechurdlefit"><meta property="og:image" content="https://open-aims.github.i
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -75,6 +75,9 @@ bayesnechurdlefit"><meta property="og:image" content="https://open-aims.github.i
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -132,80 +135,82 @@ bayesnechurdlefit"><meta property="og:image" content="https://open-aims.github.i
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
-<dd><p>A <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> vector containing the names of
-model types you which to exclude for the modified fit. A
-<code><a href="bayesnecfit-class.html">bayesnecfit</a></code> contains a single model, so there is nothing that
-can be dropped from it and <code>drop</code> is an error in that case.</p></dd>
+<dd><p>A <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> vector naming the equations to
+remove from the set. A <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> contains one equation, so
+<code>drop</code> is refused for it.</p></dd>
 
 
 <dt id="arg-add">add<a class="anchor" aria-label="anchor" href="#arg-add"></a></dt>
-<dd><p>A <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> vector containing the names of
-model types you which to include to the modified fit. Adding models to a
-<code><a href="bayesnecfit-class.html">bayesnecfit</a></code> promotes it to a <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>.</p></dd>
+<dd><p>A <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> vector naming the equations to
+fit and add to the set. Adding an equation to a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>
+returns a <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>. A name that is not an equation is
+refused. An added equation is excluded where <code><a href="bnec.html">bnec</a></code> would
+exclude it for these data and this family, and the exclusion is recorded in
+<code><a href="bnec_record.html">bnec_record</a></code>.</p></dd>
 
 
 <dt id="arg-loo-controls">loo_controls<a class="anchor" aria-label="anchor" href="#arg-loo-controls"></a></dt>
 <dd><p>A named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> as for
-<code><a href="bnec.html">bnec</a></code>. An element not named
-is taken from <code>object</code>: "fitting" holds the arguments <code>object</code>
-was built with, and "weights" holds them where they name the method its
-model weights were computed by. A "weights" list that names no method keeps
-that method. The <code>report_k</code> element controls diagnostic messages when
-the amended set is assembled; it does not change the scores or weights.</p></dd>
+<code><a href="bnec.html">bnec</a></code>. An element not named is taken from <code>object</code>: its
+"fitting", "leave_out" and "refit" arguments, and its "weights" arguments
+where the weighting method is unchanged. A "weights" list that names no
+method keeps the method of <code>object</code>. The <code>report_k</code> element
+controls the diagnostic messages printed as the amended set is assembled,
+and does not change the scores or weights. An equation cannot be added
+while <code>leave_out</code> is <code>"kfold"</code>, whether supplied or taken from
+<code>object</code>, because the added equation has no K-fold score; use
+<code>leave_out = "group"</code>, then <code><a href="kfold_groups.html">kfold_groups</a></code> and
+<code><a href="kfold_weights.html">kfold_weights</a></code>.</p></dd>
 
 
 <dt id="arg-x-range-resolution-sig-val">x_range, resolution, sig_val<a class="anchor" aria-label="anchor" href="#arg-x-range-resolution-sig-val"></a></dt>
 <dd><p>As for <code><a href="bnec.html">bnec</a></code>. Each is taken
-from <code>object</code> unless supplied, and is the <code><a href="bnec.html">bnec</a></code> default
-where <code>object</code> records none. The estimates of every model in the
-amended set are computed again with them, including the models already
-fitted. Supplying these arguments alone recomputes the estimates without
-refitting any model.</p></dd>
+from <code>object</code> unless supplied, or is the <code><a href="bnec.html">bnec</a></code> default
+where <code>object</code> records none. The estimates of every equation in the
+amended set, including those already fitted, are computed again with them.
+Supplying these arguments alone recomputes the estimates without refitting
+any equation.</p></dd>
 
 
 <dt id="arg-priors">priors<a class="anchor" aria-label="anchor" href="#arg-priors"></a></dt>
-<dd><p>An object of class <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code> which
-specifies user-desired prior distributions of model parameters. It can also
-be specified as a named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> where each name identifies
-a model and occurs only once. Where it is not supplied, the
-<code>prior</code> of the call that fitted <code>object</code> is used as described in
-Details, and the default priors are built for each parameter it does not
-cover.</p></dd>
+<dd><p>The priors for the added equations: a
+<code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code> object, or a named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code>
+with one element per equation, each name occurring once. Where
+<code>priors</code> is not supplied, the <code>prior</code> of the call that fitted
+<code>object</code> is used as described in Details, and default priors are set
+for each parameter it does not cover.</p></dd>
 
 
 <dt id="arg-prior-type">prior_type<a class="anchor" aria-label="anchor" href="#arg-prior-type"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string selecting the set of
-default priors to build for any newly added models, either
-<code>"uninformative"</code> or <code>"regularizing"</code>. See <code><a href="bnec.html">bnec</a></code>.
-Taken from <code>object</code> unless supplied, and <code>"uninformative"</code> where
-<code>object</code> records none.</p></dd>
+default priors for added equations, either <code>"uninformative"</code> or
+<code>"regularizing"</code>. See <code><a href="bnec.html">bnec</a></code>. Taken from <code>object</code>
+unless supplied, and <code>"uninformative"</code> where <code>object</code> records
+none.</p></dd>
 
 
 <dt id="arg-asymptote-observed">asymptote_observed<a class="anchor" aria-label="anchor" href="#arg-asymptote-observed"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></code> declaring whether
-the highest predictor level reached the lower asymptote, applied to the
-default priors and the initial-value search of any newly added models. See
-<code><a href="bnec.html">bnec</a></code>. Taken from <code>object</code> unless supplied, and
-<code>TRUE</code> where <code>object</code> records none.</p></dd>
+the response at the highest predictor level is at the lower asymptote of the
+curve. It applies to the default priors and the initial-value search of
+added equations. See <code><a href="bnec.html">bnec</a></code>. Taken from <code>object</code> unless
+supplied, and <code>TRUE</code> where <code>object</code> records none.</p></dd>
 
 
 <dt id="arg-timeout">timeout<a class="anchor" aria-label="anchor" href="#arg-timeout"></a></dt>
-<dd><p>A positive <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></code> giving the maximum
-number of seconds allowed for fitting any single model, passed to
-<code><a href="https://henrikbengtsson.github.io/R.utils/reference/withTimeout.html" class="external-link">withTimeout</a></code>. This is useful when fitting multiple
-models, as it allows a model that is taking excessively long (for example
-because of highly divergent chains) to be abandoned so that the remaining
-models can still be fitted. A model that exceeds <code>timeout</code> is treated
-as a failed fit and dropped from the returned set. The default <code>Inf</code>
-imposes no limit. Requires the <span class="pkg">R.utils</span> package to be installed when a
-finite value is supplied.</p></dd>
+<dd><p>The maximum number of seconds allowed for fitting any one
+equation, a positive number passed to <code><a href="https://henrikbengtsson.github.io/R.utils/reference/withTimeout.html" class="external-link">withTimeout</a></code>.
+An equation that exceeds it is recorded as a failed fit and left out of the
+returned set, and the remaining equations are still fitted. The default
+<code>Inf</code> sets no limit. A finite value requires the <span class="pkg">R.utils</span>
+package.</p></dd>
 
 
 <dt id="arg-predictor-scale">predictor_scale<a class="anchor" aria-label="anchor" href="#arg-predictor-scale"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></code> string declaring
-whether the predictor is supplied as <code>"concentration"</code>, already
-<code>"log"</code> transformed, or should use the <code>"auto"</code> rule, for the
-priors of any newly added models. See <code><a href="bnec.html">bnec</a></code>. Taken from
+whether the predictor is supplied as a <code>"concentration"</code>, is already
+<code>"log"</code> transformed, or is classified by the <code>"auto"</code> rule, for
+the priors of added equations. See <code><a href="bnec.html">bnec</a></code>. Taken from
 <code>object</code> unless supplied, and <code>"auto"</code> where <code>object</code>
 records none.</p></dd>
 
@@ -216,15 +221,15 @@ records none.</p></dd>
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>Applied to both components, so that the two model sets stay in
-step. Where a model is valid for one component but not the other – the
-survival component is 0-1 bounded and the growth component may not be –
-<code><a href="bnec.html">bnec</a></code> will drop it from that component only, and the sets will
-legitimately differ.</p>
+    <p>The same change is applied to the growth and the survival
+component. An equation that is not valid for the family of one component
+is dropped from that component only, so the two model sets can differ; for
+example, the survival component is bounded between 0 and 1 and the growth
+component may not be. If either component cannot be amended, the call
+stops with an error naming that component.</p>
 <p>An argument that is not supplied is taken by each component from its own
-fit, as <code><a href="amend.html">amend</a></code> describes. The growth component therefore keeps
-the whole concentration series as its <code>x_range</code>, which
-<code><a href="bnec_hurdle.html">bnec_hurdle</a></code> gave it.</p>
+fit, as <code><a href="amend.html">amend</a></code> describes, so the growth component keeps the
+whole concentration series as its <code>x_range</code>.</p>
     </div>
 
   </div>

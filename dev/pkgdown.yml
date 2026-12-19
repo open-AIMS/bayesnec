@@ -5,6 +5,7 @@ articles:
   articles/bayesnec-v3: bayesnec-v3.html
   example1: example1.html
   articles/example10: example10.html
+  articles/example11: example11.html
   example2: example2.html
   example2b: example2b.html
   example3: example3.html
@@ -14,7 +15,7 @@ articles:
   articles/example7: example7.html
   articles/example8: example8.html
   articles/example9: example9.html
-last_built: 2026-12-10T07:15Z
+last_built: 2026-12-19T04:52Z
 urls:
   reference: https://open-aims.github.io/bayesnec/reference
   article: https://open-aims.github.io/bayesnec/articles

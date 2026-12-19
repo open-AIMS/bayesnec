@@ -54,7 +54,7 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -81,7 +81,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -96,6 +96,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -155,7 +158,7 @@ with additional models, or to drop models using the function
 plausible models that could be used <span class="citation">(Burnham and
 Anderson 2002)</span> and has been recently adopted in ecotoxicology for
 Species Sensitivity Distribution (SSD) model inference <span class="citation">(Thorley et al. 2026)</span>. The approach may have
-considerable value in concentration-response modelling because there is
+considerable value in concentration–response modelling because there is
 often no <em>a priori</em> knowledge of the functional form that the
 response relationship should take. In this case model averaging can be a
 useful way of allowing the data to drive the model selection process,
@@ -170,7 +173,7 @@ that model uncertainty. It is possible to specify the
 2018)</span> for model weights if desired (through the argument
 <code>loo_controls</code>) which aims to minimise prediction error. We
 do not currently recommend using stacking weights given the typical
-sample sizes associated with most concentration—response experiments,
+sample sizes associated with most concentration–response experiments,
 and because the main motivation for model averaging within the
 <code>bayesnec</code> package is to properly capture model uncertainty
 rather than reduce prediction error.</p>
@@ -224,16 +227,19 @@ package:</p>
 <span>              cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"mc.cores"</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Here we run <code>bnec</code> using <code>model =  "decline"</code>
 using a simulated data example for a Gaussian-distributed response
-variable. We raise <code>adapt_delta</code> from its default of 0.8 to
-0.99, which makes the sampler take smaller steps and so reduces the
-number of divergent transitions, and we pass <code>seed</code> so that
-the sampler, and therefore the diagnostics below, are the same each time
-the example is run. We are using the <code>"decline"</code> set here
-because we are not going to consider hormesis (these allow an initial
-increase in the response), largely to save time in fitting this example.
+variable. The <a href="https://open-aims.github.io/bayesnec/articles/example4.html">Comparisons
+and exceedance probabilities</a> and <a href="https://open-aims.github.io/bayesnec/articles/example9.html">A
+complete analysis workflow</a> articles fit model sets to real data. We
+raise <code>adapt_delta</code> from its default of 0.8 to 0.99, which
+makes the sampler take smaller steps and so reduces the number of
+divergent transitions, and we pass <code>seed</code> so that the
+sampler, and therefore the diagnostics below, are the same each time the
+example is run. We are using the <code>"decline"</code> set here because
+we are not going to consider hormesis (these allow an initial increase
+in the response), largely to save time in fitting this example.
 Moreover, you might want to consider saving the output as an
-<code>.RData</code> file—doing so can be a useful way of fitting large
-model sets (ie <code>model = "all"</code>, or
+<code>.RData</code> file – doing so can be a useful way of fitting large
+model sets (i.e. <code>model = "all"</code>, or
 <code>model = "decline"</code>) at a convenient time (this can be very
 slow, and may be run overnight for example) so you can reload them later
 to explore, plot, extract values, and amend the model set as
@@ -427,7 +433,7 @@ be plotted together by naming them in the argument <code>model</code>
 and setting <code>average = FALSE</code> omits the panel of model
 averaged predictions.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_5</span>, model <span class="op">=</span> <span class="va">exp_5</span><span class="op">$</span><span class="va">success_models</span>, average <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">exp_5</span>, average <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp2-allmods-1.png" alt="A grid of panels, one for each equation of the decline set that fitted, each with the data, the fitted curve, its credible band and the NEC or NSEC." width="60%"><p class="caption">
 <strong>Figure 3.</strong> Each equation of the <code>"decline"</code>
@@ -561,7 +567,7 @@ while <code>exp_5</code> still contains all of them.</p>
 <p>The models prefixed with <strong>ecx</strong> are all models that do
 not have the <em>NEC</em> as a parameter in the model. That is, they are
 smooth curves as a function of concentration and have no breakpoint (no
-true No-Effect-Concentration, NEC). Thus the reported no-effect toxicity
+true no-effect concentration, NEC). Thus the reported no-effect toxicity
 estimate is the NSEC <span class="citation">(Fisher and Fox 2023)</span>
 (see the <a href="example2b.html">Model details</a> vignette for more
 details). The no-effect estimate of the hormesis threshold equations,
@@ -588,9 +594,9 @@ from the existing set.</p>
 <code class="sourceCode R"><span><span class="va">exp_5_nec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pull_out.html">pull_out</a></span><span class="op">(</span><span class="va">exp_5</span>, model <span class="op">=</span> <span class="st">"nec"</span><span class="op">)</span></span></code></pre></div>
 <p>In this case, because we have already fitted <code>"decline"</code>
 models, we can ignore the message regarding the missing <em>NEC</em>
-models—these are all models that are not appropriate for the family and
-link <code>bnec</code> selected for these data, or allow hormesis, which
-we did not consider in this example.</p>
+models – these are all models that are not appropriate for the family
+and link <code>bnec</code> selected for these data, or allow hormesis,
+which we did not consider in this example.</p>
 <p>Now we have two model sets, an <em>NEC</em> set, and a mixed
 <em>NEC</em> and <em>ECx</em> set. Of course, before we use this model
 set for any inference, we would need to check the chain mixing and
@@ -830,7 +836,7 @@ is relative to the fit with no plan.</caption>
 <td>4, one per chain</td>
 <td>2</td>
 <td>299.5</td>
-<td>293.7-305.3</td>
+<td>293.7–305.3</td>
 <td>–</td>
 </tr>
 <tr class="even">
@@ -838,24 +844,24 @@ is relative to the fit with no plan.</caption>
 <td>2, one per model</td>
 <td>3</td>
 <td>226.4</td>
-<td>216.3-240.5</td>
-<td>-24%</td>
+<td>216.3–240.5</td>
+<td>−24%</td>
 </tr>
 <tr class="odd">
 <td><code>workers = 4</code></td>
 <td>4, one per model</td>
 <td>2</td>
 <td>174.2</td>
-<td>167.8-180.6</td>
-<td>-42%</td>
+<td>167.8–180.6</td>
+<td>−42%</td>
 </tr>
 <tr class="even">
 <td><code>workers = 8</code></td>
 <td>8, one per model</td>
 <td>2</td>
 <td>149.9</td>
-<td>146.7-153.2</td>
-<td>-50%</td>
+<td>146.7–153.2</td>
+<td>−50%</td>
 </tr>
 <tr class="odd">
 <td>
@@ -864,8 +870,8 @@ is relative to the fit with no plan.</caption>
 <td>20, four per model</td>
 <td>2</td>
 <td>153.5</td>
-<td>149.7-157.3</td>
-<td>-49%</td>
+<td>149.7–157.3</td>
+<td>−49%</td>
 </tr>
 </tbody>
 </table>
@@ -1000,8 +1006,8 @@ are still fitted, and the failures can be examined with
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-Burnham2002" class="csl-entry">
 Burnham, K P, and D R Anderson. 2002. <em><span class="nocase">Model
-Selection and Multimodel Inference; A Practical Information-Theoretic
-Approach</span></em>. 2nd ed. Springer.
+Selection and Multimodel Inference: A Practical Information-Theoretic
+Approach</span></em>. 2nd ed. Springer. <a href="https://doi.org/10.1007/b97636" class="external-link">https://doi.org/10.1007/b97636</a>.
 </div>
 <div id="ref-fisherfox2023" class="csl-entry">
 Fisher, Rebecca, and David R Fox. 2023. <span>“Introducing the No

@@ -33,7 +33,7 @@ into one criterion per equation."><meta property="og:image" content="https://ope
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -60,7 +60,7 @@ into one criterion per equation."><meta property="og:image" content="https://ope
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -75,6 +75,9 @@ into one criterion per equation."><meta property="og:image" content="https://ope
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -124,8 +127,8 @@ by an earlier call with folds still unscored may be among them.</p></dd>
     <p>Where every level of every equation has a score, one criterion of
 class <code>c("kfold", "loo")</code> per equation, or a named list of them for a
 model set, as <code><a href="kfold_groups.html">kfold_groups</a></code> returns. Otherwise a warning names
-the folds without a score, and a <code>kfold_groups_part</code> holds the scores
-and diagnostics so far. Pass it to <code>kfold_combine()</code> again with the
+the folds without a score, and a <code>kfold_groups_part</code> contains the
+scores and diagnostics so far. Pass it to <code>kfold_combine()</code> again with the
 parts that recompute those folds.</p>
     </div>
     <div id="details">

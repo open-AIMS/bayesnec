@@ -34,7 +34,7 @@ control to the floor selected by type."><meta property="og:image" content="https
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -61,7 +61,7 @@ control to the floor selected by type."><meta property="og:image" content="https
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -76,6 +76,9 @@ control to the floor selected by type."><meta property="og:image" content="https
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -141,7 +144,7 @@ default.</p></dd>
 
 
 <dt id="arg-resolution">resolution<a class="anchor" aria-label="anchor" href="#arg-resolution"></a></dt>
-<dd><p>Number of grid points used to find the floor for
+<dd><p>The number of grid points used to find the floor for
 <code>type = "range"</code> and to interpolate the response of a hurdle pair
 at <code>x</code>. The default is 500.</p></dd>
 
@@ -159,13 +162,14 @@ unavailable because it names a response rather than a percentage.</p></dd>
 
 
 <dt id="arg-x-scale">x_scale<a class="anchor" aria-label="anchor" href="#arg-x-scale"></a></dt>
-<dd><p><code>"recorded"</code> (the default) reads <code>x</code> on the recorded scale;
-<code>"fitted"</code> reads it on the scale fitted by <code><a href="bayesnecformula.html">crf()</a></code> and converts it to the
+<dd><p><code>"recorded"</code> (the default) takes <code>x</code> on the recorded scale;
+<code>"fitted"</code> takes it on the scale fitted by <code><a href="bayesnecformula.html">crf()</a></code> and converts it to the
 recorded scale before prediction.</p></dd>
 
 
 <dt id="arg-prob-vals">prob_vals<a class="anchor" aria-label="anchor" href="#arg-prob-vals"></a></dt>
-<dd><p>Summary probabilities, in central, lower, upper order.</p></dd>
+<dd><p>The probabilities of the returned quantiles, in central,
+lower, upper order. Defaults to 0.5, 0.025 and 0.975.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -173,23 +177,25 @@ recorded scale before prediction.</p></dd>
 
 
 <dt id="arg-posterior">posterior<a class="anchor" aria-label="anchor" href="#arg-posterior"></a></dt>
-<dd><p>Return one value per posterior draw instead of quantiles.</p></dd>
+<dd><p>If <code>TRUE</code>, return one value per posterior draw instead of
+quantiles. Defaults to <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-pool">pool<a class="anchor" aria-label="anchor" href="#arg-pool"></a></dt>
 <dd><p>How observed group levels are combined: <code>"none"</code>, <code>"mixture"</code>,
-<code>"mean_estimate"</code> or <code>"mean_curve"</code>. See <code><a href="ecx.html">ecx()</a></code>.</p></dd>
+<code>"mean_estimate"</code> or <code>"mean_curve"</code>. See <code><a href="nsec.html">nsec()</a></code>.</p></dd>
 
 
 <dt id="arg-x-control">x_control<a class="anchor" aria-label="anchor" href="#arg-x-control"></a></dt>
 <dd><p>The control concentration: <code>"own"</code>, <code>"shared"</code> or a
-single finite number. See <code><a href="ecx.html">ecx()</a></code>.</p></dd>
+single finite number. See <code><a href="nsec.html">nsec()</a></code>.</p></dd>
 
 
 <dt id="arg-extrapolate">extrapolate<a class="anchor" aria-label="anchor" href="#arg-extrapolate"></a></dt>
 <dd><p><code>FALSE</code> uses the prediction range. One finite upper
-limit or two finite limits may extend it on the recorded scale. The floor
-for <code>type = "range"</code> is still read over the original range.</p></dd>
+limit or two finite limits extend it on the recorded scale, whatever
+<code>x_scale</code> is given. The floor for <code>type = "range"</code> is still computed
+over the original range.</p></dd>
 
 
 <dt id="arg-dpar">dpar<a class="anchor" aria-label="anchor" href="#arg-dpar"></a></dt>
@@ -199,12 +205,13 @@ block; <code>NULL</code> uses the combined curve. See <code><a href="ecx.html">e
 
 <dt id="arg-which">which<a class="anchor" aria-label="anchor" href="#arg-which"></a></dt>
 <dd><p>On a <code>bayesnechurdlefit</code>, <code>"combined"</code>, <code>"growth"</code> or
-<code>"survival"</code>. See <code><a href="ecx.html">ecx()</a></code>.</p></dd>
+<code>"survival"</code>. See <code><a href="ecx.bayesnechurdlefit.html">ecx.bayesnechurdlefit()</a></code>.</p></dd>
 
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>Named quantiles or, with <code>posterior = TRUE</code>, one percentage per draw.
+    <p>A named vector of quantiles of the percentage effect or, with
+<code>posterior = TRUE</code>, one percentage per draw.
 Grouped and joint fits return the same per-level structure as <code><a href="ecx.html">ecx()</a></code>.</p>
     </div>
     <div id="details">
@@ -212,9 +219,10 @@ Grouped and joint fits return the same per-level structure as <code><a href="ecx
     <p>The draw-level calculation is
 <code>(control - response_at_x) / (control - floor) * 100</code>. <code>"relative"</code> is
 refused for the combined curve of a joint two-block fit and for a hurdle
-pair, as in <code><a href="ecx.html">ecx()</a></code>. Values are not truncated: a response below zero can
-give more than 100 percent under <code>"absolute"</code>, and a response above the
-control, such as the rising limb of <code>nechorme</code>, gives a negative value.
+pair, as in <code><a href="ecx.html">ecx()</a></code> and <code><a href="ecx.bayesnechurdlefit.html">ecx.bayesnechurdlefit()</a></code>. Values are not
+truncated: a response below zero can give more than 100 percent under
+<code>"absolute"</code>, and a response above the control, such as the rising limb
+of <code>nechorme</code>, gives a negative value.
 At the control concentration every draw is exactly zero. A concentration
 outside the prediction range is refused unless <code>x_range</code> or
 <code>extrapolate</code> includes it.</p>

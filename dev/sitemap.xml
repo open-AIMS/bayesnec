@@ -1,11 +1,10 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
-<url><loc>https://open-aims.github.io/bayesnec/AGENTS.html</loc></url>
-<url><loc>https://open-aims.github.io/bayesnec/CLAUDE.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/LICENSE-text.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/LICENSE.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/bayesnec-v3.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example1.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example10.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/articles/example11.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example2.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example2b.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example3.html</loc></url>
@@ -61,11 +60,13 @@
 <url><loc>https://open-aims.github.io/bayesnec/reference/compare_estimates.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/compare_fitted.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/compare_posterior.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/condensate.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/coral_colour.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/coral_pam.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/crossed_group_weights.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/crossed_weights.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/curve_params.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/daphnia_reproduction.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/dispersion.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/ecnsec.bayesnecfit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/ecnsec.bayesnechurdlefit.html</loc></url>
@@ -146,6 +147,7 @@
 <url><loc>https://open-aims.github.io/bayesnec/reference/pull_brmsfit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/pull_out.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/pull_prior.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/residuals.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/rhat.bayesnecgroupfit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/rhat.bayesnechurdlefit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/rhat.html</loc></url>

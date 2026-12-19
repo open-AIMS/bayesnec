@@ -36,7 +36,7 @@ and 2100."><meta property="og:image" content="https://open-aims.github.io/bayesn
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -63,7 +63,7 @@ and 2100."><meta property="og:image" content="https://open-aims.github.io/bayesn
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -78,6 +78,9 @@ and 2100."><meta property="og:image" content="https://open-aims.github.io/bayesn
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -114,7 +117,7 @@ and 2100.</p>
 
     <div id="format">
     <h2>Format</h2>
-    <p>An object of class <code>data.frame</code> with 171 rows and 8 columns.</p>
+    <p>An object of class <code>data.frame</code> with 171 rows and eight columns.</p>
     </div>
     <div id="source">
     <h2>Source</h2>
@@ -122,7 +125,11 @@ and 2100.</p>
 .
 The colour scores have no public data record, unlike the photosynthetic
 yield data of <code><a href="coral_pam.html">coral_pam</a></code>. Where the source files and the
-paper differ, the paper is followed.</p>
+paper differ, the paper is followed. The colour scores are data of the
+Australian Institute of Marine Science, licensed under Creative Commons
+Attribution 4.0 International (CC BY 4.0,
+<a href="https://creativecommons.org/licenses/by/4.0/" class="external-link">https://creativecommons.org/licenses/by/4.0/</a>) for distribution with
+this package.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
@@ -131,40 +138,36 @@ chambers, with four coral fragments in each chamber: 45 chambers and 180
 fragments. 171 fragments have a colour score: all 12 at each combination of
 scenario and concentration, except at 9.6 \(\mu\)g/L, where 10 have one
 under 2050 and 5 under 2100. <code><a href="coral_pam.html">coral_pam</a></code> has a sixth concentration, 29
-\(\mu\)g/L, at which the corals died before they could be photographed.
-A chamber sits at one concentration, so it spans no part of the
-concentration-response curve and admits only a displacement — the
-within-concentration structure that the article
-<em>Grouping and factor covariates</em>
-(<a href="https://open-aims.github.io/bayesnec/articles/example8.html">https://open-aims.github.io/bayesnec/articles/example8.html</a>) demonstrates. The article
-<em>Comparisons and exceedance probabilities</em>
-(<a href="https://open-aims.github.io/bayesnec/articles/example4.html">https://open-aims.github.io/bayesnec/articles/example4.html</a>) fits it
-with <code>ogl(chamber)</code>. The model weights of a set fitted with that term leave
-out each chamber whole; see the <code>loo_controls</code> argument of
-<code><a href="bnec.html">bnec</a></code>.</p>
-<p>Five concentrations is at the conventional minimum for a
-concentration-response design, and this dataset exists partly to show what
-that limit does. Equations of four curve parameters do not sample reliably
-against five concentrations while equations of three do, and the failure
-appears as divergent transitions rather than as an error.</p>
+\(\mu\)g/L, at which the corals died before they could be photographed.</p>
+<p>Each chamber is at one concentration, so a group-level term on
+<code>chamber</code> describes variation within a concentration and not part of
+the concentration–response curve. The article
+<a href="https://open-aims.github.io/bayesnec/articles/example8.html"><em>Grouping
+and factor covariates</em></a> describes such terms, and the article
+<a href="https://open-aims.github.io/bayesnec/articles/example4.html"><em>Comparisons
+and exceedance probabilities</em></a> fits
+these data with <code>ogl(chamber)</code>. Under the default <code>loo_controls</code>
+of <code><a href="bnec.html">bnec</a></code>, the model weights of a set fitted with that term are
+calculated by leaving out one chamber at a time. With five concentrations,
+equations with four curve parameters can produce divergent transitions
+where equations with three do not; the second article describes this.</p>
 <p>Colour was scored from image pixel intensity before and after the exposure,
-reported here as <code>t0_pixel</code> and <code>t14_pixel</code>. <code>intensity</code> is
+given here as <code>t0_pixel</code> and <code>t14_pixel</code>. <code>intensity</code> is
 <code>t14_pixel</code> rescaled to the unit interval by the smallest and largest
 values in the two pixel columns together, and <code>proportion</code> is exactly
-its complement. The fragment that sets the largest value therefore has an
-<code>intensity</code> of 1 and a <code>proportion</code> of 0, a boundary a
-<code>Beta</code> likelihood cannot represent. See the article
-<em>Hurdle and zero-inflated concentration-response models</em>
-(<a href="https://open-aims.github.io/bayesnec/articles/example6.html">https://open-aims.github.io/bayesnec/articles/example6.html</a>) for what to
-do with a value on a boundary.</p>
-<p>The control concentration is reported as <code>0</code>. The source file also
-holds a column substituting <code>0.1</code> for it so that a log predictor can be
-taken; that substitution is not shipped, because substituting at a boundary
-is the practice that the article
-<em>Hurdle and zero-inflated concentration-response models</em>
-(<a href="https://open-aims.github.io/bayesnec/articles/example6.html">https://open-aims.github.io/bayesnec/articles/example6.html</a>) argues
-against, and a user who
-wants it can make it and say so.</p>
+its complement. The fragment with the largest value therefore has an
+<code>intensity</code> of 1 and a <code>proportion</code> of 0, a value on the boundary
+that a <code>Beta</code> likelihood cannot represent. The article
+<a href="https://open-aims.github.io/bayesnec/articles/example6.html"><em>Hurdle
+and zero-inflated concentration–response models</em></a>
+describes treatments of a value on a boundary.</p>
+<p>The control concentration is recorded as <code>0</code>, so <code><a href="bnec.html">bnec</a></code>
+refuses <code>crf(log(diuron))</code>. The source file also contains a column
+that substitutes <code>0.1</code> for the control so that a log predictor can be
+taken. That column is not included, and the article
+<a href="https://open-aims.github.io/bayesnec/articles/example4.html"><em>Comparisons
+and exceedance probabilities</em></a> makes
+the substitution before fitting on a log scale.</p>
 <p>The columns are as follows:</p>
 <dl><dt>climate</dt>
 <dd><p>Climate scenario (fct), <code>"2018"</code>, <code>"2050"</code> or
@@ -195,9 +198,9 @@ Exactly one observation is 1.</p></dd>
 
 <dt>proportion</dt>
 <dd><p><code>1 - intensity</code> (dbl), the response used in
-the article <em>Comparisons and exceedance probabilities</em>
-(<a href="https://open-aims.github.io/bayesnec/articles/example4.html">https://open-aims.github.io/bayesnec/articles/example4.html</a>).
-Exactly one observation is 0.</p></dd>
+the article
+<a href="https://open-aims.github.io/bayesnec/articles/example4.html"><em>Comparisons
+and exceedance probabilities</em></a>. Exactly one observation is 0.</p></dd>
 
 
 </dl></div>

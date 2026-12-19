@@ -32,7 +32,7 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -59,7 +59,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -74,6 +74,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -108,7 +111,7 @@
       </tr><tr><td>
           <p><code><a href="amend.html">amend()</a></code> </p>
         </td>
-        <td><p>Amends an existing <code>bayesmanecfit</code> or <code>bayesnecfit</code> object</p></td>
+        <td><p>Add equations to, or drop equations from, a fitted model set</p></td>
       </tr><tr><td>
           <p><code><a href="amend.bayesnechurdlefit.html">amend(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -116,7 +119,7 @@
       </tr><tr><td>
           <p><code><a href="autoplot.html">autoplot(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="autoplot.html">autoplot(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="autoplot.html">autoplot(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> <code><a href="autoplot.html">autoplot(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>bayesnec standard ggplot2 plotting method</p></td>
+        <td><p>Plot a fitted model with ggplot2</p></td>
       </tr><tr><td>
           <p><code><a href="autoplot.bayesnechurdlefit.html">autoplot(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -124,15 +127,15 @@
       </tr><tr><td>
           <p><code><a href="bayesmanecfit-class.html">bayesmanecfit-class</a></code> <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> </p>
         </td>
-        <td><p>Class <code>bayesmanecfit</code> of models fitted with the <span class="pkg">brms</span> package</p></td>
+        <td><p>Class <code>bayesmanecfit</code> of model sets fitted by <code><a href="../reference/bnec.html">bnec()</a></code></p></td>
       </tr><tr><td>
           <p><code><a href="bayesnec-package.html">bayesnec-package</a></code> <code><a href="bayesnec-package.html">bayesnec</a></code> </p>
         </td>
-        <td><p>The 'bayesnec' package.</p></td>
+        <td><p>The 'bayesnec' package</p></td>
       </tr><tr><td>
           <p><code><a href="bayesnecfit-class.html">bayesnecfit-class</a></code> <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> </p>
         </td>
-        <td><p>Class <code>bayesnecfit</code> of models fitted with the <span class="pkg">brms</span> package</p></td>
+        <td><p>Class <code>bayesnecfit</code> of single equations fitted by <code><a href="../reference/bnec.html">bnec()</a></code></p></td>
       </tr><tr><td>
           <p><code><a href="bayesnecformula.html">bayesnecformula()</a></code> </p>
         </td>
@@ -156,15 +159,15 @@
       </tr><tr><td>
           <p><code><a href="bnec.html">bnec()</a></code> </p>
         </td>
-        <td><p>bnec</p></td>
+        <td><p>Fit concentration–response models</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_group.html">bnec_group()</a></code> </p>
         </td>
-        <td><p>Fit a concentration-response model separately at each level of a factor</p></td>
+        <td><p>Fit a concentration–response model separately at each level of a factor</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_hurdle.html">bnec_hurdle()</a></code> </p>
         </td>
-        <td><p>Fit a factorised hurdle (or zero-inflated) concentration-response model</p></td>
+        <td><p>Fit a factorised hurdle (or zero-inflated) concentration–response model</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_joint.html">bnec_joint()</a></code> </p>
         </td>
@@ -172,15 +175,15 @@
       </tr><tr><td>
           <p><code><a href="bnec_joint.bayesnecfit.html">bnec_joint(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="bnec_joint.bayesnecfit.html">bnec_joint(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="bnec_joint.bayesnecfit.html">bnec_joint(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Refuse a joint refit without separate level fits</p></td>
+        <td><p>Joint refit of a fit that has no levels or components</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_newdata.html">bnec_newdata()</a></code> </p>
         </td>
-        <td><p>bnec_newdata</p></td>
+        <td><p>A grid of predictor values for predictions</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_newdata.bayesnecgroupfit.html">bnec_newdata(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Predictor grids for a grouped fit</p></td>
+        <td><p>Prediction grids for a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_newdata.bayesnechurdlefit.html">bnec_newdata(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -188,19 +191,19 @@
       </tr><tr><td>
           <p><code><a href="bnec_record.html">bnec_record()</a></code> </p>
         </td>
-        <td><p>What <code><a href="../reference/bnec.html">bnec()</a></code> did to your request before fitting</p></td>
+        <td><p>The equations requested, attempted and excluded by bnec()</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_version.html">bnec_version()</a></code> </p>
         </td>
-        <td><p>The installation of bayesnec that fitted an object</p></td>
+        <td><p>The installation of bayesnec used to fit an object</p></td>
       </tr><tr><td>
           <p><code><a href="bnecfit-class.html">bnecfit-class</a></code> <code><a href="bnecfit-class.html">bnecfit</a></code> </p>
         </td>
-        <td><p>Class <code>bnecfit</code> of models fitted with function <code>bnec</code></p></td>
+        <td><p>Class <code>bnecfit</code> shared by all fitted objects</p></td>
       </tr><tr><td>
           <p><code><a href="c.bayesnecfit.html">c(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="c.bayesnecfit.html">c(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Combine an ordinary fit or model set with other ordinary fits</p></td>
+        <td><p>Combine single-equation fits and model sets</p></td>
       </tr><tr><td>
           <p><code><a href="c.bayesnecgroupfit.html">c(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
@@ -212,19 +215,19 @@
       </tr><tr><td>
           <p><code><a href="c.bayesnecjointfit.html">c(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> <code><a href="c.bayesnecjointfit.html">`+`(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Refuse combination of joint refits</p></td>
+        <td><p>Combining a joint refit with other fits</p></td>
       </tr><tr><td>
           <p><code><a href="c.bnecfit.html">c(<i>&lt;bnecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Concatenate multiple <code>bnecfit</code> objects into one single <code>bayesmanecfit</code> object containing Bayesian model averaging statistics.</p></td>
+        <td><p>Combine fits and model sets into one model set</p></td>
       </tr><tr><td>
           <p><code><a href="check_chains.html">check_chains()</a></code> </p>
         </td>
-        <td><p>Checking chain convergence</p></td>
+        <td><p>Trace and autocorrelation plots of the chains</p></td>
       </tr><tr><td>
           <p><code><a href="check_chains.bayesnecgroupfit.html">check_chains(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Chain plots for a grouped fit</p></td>
+        <td><p>Chain plots at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="check_chains.bayesnechurdlefit.html">check_chains(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -236,19 +239,19 @@
       </tr><tr><td>
           <p><code><a href="check_formula.html">check_formula()</a></code> </p>
         </td>
-        <td><p>Check if input model formula is appropriate to use with <code><a href="https://open-aims.github.io/bayesnec/reference/bayesnec-package.html">bayesnec</a></code></p></td>
+        <td><p>Check a model formula against the data</p></td>
       </tr><tr><td>
           <p><code><a href="check_formula.bayesnecfit.html">check_formula(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="check_formula.bayesnecfit.html">check_formula(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="check_formula.bayesnecfit.html">check_formula(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> <code><a href="check_formula.bayesnecfit.html">check_formula(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> <code><a href="check_formula.bayesnecfit.html">check_formula(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Check formulas stored in fitted objects</p></td>
+        <td><p>Check the formulas stored in a fitted object</p></td>
       </tr><tr><td>
           <p><code><a href="check_priors.html">check_priors()</a></code> </p>
         </td>
-        <td><p>Plots the prior and posterior parameter probability densities from an object of class <code>bayesnecfit</code> or <code>bayesmanecfit</code>.</p></td>
+        <td><p>Prior and posterior densities of the parameters</p></td>
       </tr><tr><td>
           <p><code><a href="check_priors.bayesnecgroupfit.html">check_priors(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Prior and posterior plots for a grouped fit</p></td>
+        <td><p>Prior and posterior plots at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="check_priors.bayesnechurdlefit.html">check_priors(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -260,15 +263,19 @@
       </tr><tr><td>
           <p><code><a href="compare_estimates.html">compare_estimates()</a></code> </p>
         </td>
-        <td><p>compare_estimates</p></td>
+        <td><p>Compare toxicity estimates between fits</p></td>
       </tr><tr><td>
           <p><code><a href="compare_fitted.html">compare_fitted()</a></code> </p>
         </td>
-        <td><p>compare_fitted</p></td>
+        <td><p>Compare fitted curves between fits</p></td>
       </tr><tr><td>
           <p><code><a href="compare_posterior.html">compare_posterior()</a></code> </p>
         </td>
-        <td><p>compare_posterior</p></td>
+        <td><p>Compare posterior estimates between fits, components or levels</p></td>
+      </tr><tr><td>
+          <p><code><a href="condensate.html">condensate</a></code> <code><a href="condensate.html">millepora_metamorphosis</a></code> <code><a href="condensate.html">muricata_mortality</a></code> <code><a href="condensate.html">muricata_colour</a></code> <code><a href="condensate.html">sponge_metamorphosis</a></code> <code><a href="condensate.html">urchin_fertilisation</a></code> <code><a href="condensate.html">cryptophyte_growth</a></code> <code><a href="condensate.html">symbiont_growth</a></code> <code><a href="condensate.html">snail_growth</a></code> <code><a href="condensate.html">barnacle_metamorphosis</a></code> </p>
+        </td>
+        <td><p>Gas condensate toxicity data for eight tropical marine species</p></td>
       </tr><tr><td>
           <p><code><a href="coral_colour.html">coral_colour</a></code> </p>
         </td>
@@ -290,25 +297,29 @@
         </td>
         <td><p>Curve parameter estimates from a fitted model</p></td>
       </tr><tr><td>
+          <p><code><a href="daphnia_reproduction.html">daphnia_reproduction</a></code> </p>
+        </td>
+        <td><p>Reproduction and survival of Daphnia magna exposed to chlordane</p></td>
+      </tr><tr><td>
           <p><code><a href="dispersion.html">dispersion()</a></code> </p>
         </td>
-        <td><p>Posterior dispersion</p></td>
+        <td><p>Posterior dispersion statistic</p></td>
       </tr><tr><td>
           <p><code><a href="ecnsec.html">ecnsec()</a></code> </p>
         </td>
-        <td><p>Extracts the percent effect associated with a predicted NSEC value from an object of class <code>bayesnecfit</code> or <code>bayesmanecfit</code>.</p></td>
+        <td><p>Extracts the percent effect at the NSEC</p></td>
       </tr><tr><td>
           <p><code><a href="ecnsec.bayesnecfit.html">ecnsec(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="ecnsec.bayesnecfit.html">ecnsec(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>ECNSEC for an ordinary fit</p></td>
+        <td><p>Percent effect at the NSEC of a single fit or model set</p></td>
       </tr><tr><td>
           <p><code><a href="ecnsec.bayesnechurdlefit.html">ecnsec(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Extracts the percent effect at each draw's own NSEC from a <code>bayesnechurdlefit</code></p></td>
+        <td><p>Percent effect at the NSEC of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="ecnsec.bayesnecjointlevel.html">ecnsec(<i>&lt;bayesnecjointlevel&gt;</i>)</a></code> </p>
         </td>
-        <td><p>ECNSEC draws or summaries for one joint level</p></td>
+        <td><p>Percent effect at the NSEC for one level of a joint refit</p></td>
       </tr><tr><td>
           <p><code><a href="ecx.html">ecx()</a></code> </p>
         </td>
@@ -316,11 +327,11 @@
       </tr><tr><td>
           <p><code><a href="ecx.bayesnechurdlefit.html">ecx(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Extracts the predicted ECx value from a <code>bayesnechurdlefit</code></p></td>
+        <td><p>ECx of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="ecx.bayesnecjointlevel.html">ecx(<i>&lt;bayesnecjointlevel&gt;</i>)</a></code> </p>
         </td>
-        <td><p>ECx draws or summaries for one joint level</p></td>
+        <td><p>ECx for one level of a joint refit</p></td>
       </tr><tr><td>
           <p><code><a href="epx.html">epx()</a></code> </p>
         </td>
@@ -332,67 +343,67 @@
       </tr><tr><td>
           <p><code><a href="exceedance.bayesnecfit.html">exceedance(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="exceedance.bayesnecfit.html">exceedance(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="exceedance.bayesnecfit.html">exceedance(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Exceedance probabilities for an ordinary fit</p></td>
+        <td><p>Exceedance probabilities of a single fit, model set or hurdle fit</p></td>
       </tr><tr><td>
           <p><code><a href="expand_manec.html">expand_manec()</a></code> </p>
         </td>
-        <td><p>Extracts a range of statistics from a list of <code>prebayesnecfit</code> objects.</p></td>
+        <td><p>Calculate the model weights and model-averaged estimates of a set of fitted equations</p></td>
       </tr><tr><td>
           <p><code><a href="expand_nec.html">expand_nec()</a></code> </p>
         </td>
-        <td><p>Extracts a range of statistics from a <code>prebayesnecfit</code> object.</p></td>
+        <td><p>Calculate the estimates and statistics of one fitted equation</p></td>
       </tr><tr><td>
           <p><code><a href="failed_models.html">failed_models()</a></code> </p>
         </td>
-        <td><p>Models that failed to fit</p></td>
+        <td><p>Equations that failed to fit</p></td>
       </tr><tr><td>
           <p><code><a href="failed_models.bayesnecfit.html">failed_models(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="failed_models.bayesnecfit.html">failed_models(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="failed_models.bayesnecfit.html">failed_models(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Failed candidate models of a fit</p></td>
+        <td><p>Failed models of a single fit, model set or joint refit</p></td>
       </tr><tr><td>
           <p><code><a href="fitted.html">fitted(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="fitted.html">fitted(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates mean posterior linear predictions for objects fitted by <code>bnec</code></p></td>
+        <td><p>Posterior summary of the expected response</p></td>
       </tr><tr><td>
           <p><code><a href="fitted.bayesnecgroupfit.html">fitted(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Fitted summaries or draws for each grouped level</p></td>
+        <td><p>Fitted values at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="fitted.bayesnechurdlefit.html">fitted(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates mean posterior predictions for a <code>bayesnechurdlefit</code></p></td>
+        <td><p>Summarised expected response of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="fitted.bayesnecjointlevel.html">fitted(<i>&lt;bayesnecjointlevel&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Refuse fitted values from an internal joint level</p></td>
+        <td><p>Fitted values for one level of a joint refit</p></td>
       </tr><tr><td>
           <p><code><a href="formula.html">formula(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="formula.html">formula(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Retrieve formulas from models fitted by <code>bnec</code></p></td>
+        <td><p>The formula of a fitted model</p></td>
       </tr><tr><td>
           <p><code><a href="formula.bayesnecgroupfit.html">formula(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Formulas fitted at each grouped level</p></td>
+        <td><p>Formulas fitted at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="formula.bayesnechurdlefit.html">formula(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Formulas of both hurdle components</p></td>
+        <td><p>Formulas of both components of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="get_priors.html">get_priors()</a></code> </p>
         </td>
-        <td><p>Priors for a <span class="pkg">bayesnec</span> model</p></td>
+        <td><p>Priors of a bayesnec model</p></td>
       </tr><tr><td>
           <p><code><a href="get_priors.bayesnecgroupfit.html">get_priors(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Priors used at each grouped level</p></td>
+        <td><p>Priors used at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="ggbnec_data.html">ggbnec_data()</a></code> </p>
         </td>
-        <td><p>Creates the data.frame for plotting with <code>autoplot</code>.</p></td>
+        <td><p>The data that autoplot() draws</p></td>
       </tr><tr><td>
           <p><code><a href="ggbnec_data.bayesnecgroupfit.html">ggbnec_data(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Creates the data.frame for plotting a grouped set of fits</p></td>
+        <td><p>The data that autoplot() draws for a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="ggbnec_data.bayesnechurdlefit.html">ggbnec_data(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -412,11 +423,11 @@
       </tr><tr><td>
           <p><code><a href="is_manecsummary.html">is_manecsummary()</a></code> </p>
         </td>
-        <td><p>Checks if argument is a <code>manecsummary</code> object</p></td>
+        <td><p>Test whether an object is a <code>manecsummary</code></p></td>
       </tr><tr><td>
           <p><code><a href="is_necsummary.html">is_necsummary()</a></code> </p>
         </td>
-        <td><p>Checks if argument is a <code>necsummary</code> object</p></td>
+        <td><p>Test whether an object is a <code>necsummary</code></p></td>
       </tr><tr><td>
           <p><code><a href="kfold_combine.html">kfold_combine()</a></code> </p>
         </td>
@@ -444,15 +455,15 @@
       </tr><tr><td>
           <p><code><a href="manecsummary-class.html">manecsummary-class</a></code> <code><a href="manecsummary-class.html">manecsummary</a></code> </p>
         </td>
-        <td><p>Class <code>manecsummary</code> of models fitted with the <span class="pkg">brms</span> package</p></td>
+        <td><p>Class <code>manecsummary</code> of model set summaries</p></td>
       </tr><tr><td>
           <p><code><a href="model.frame.html">model.frame(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="model.frame.html">model.frame(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="model.frame.html">model.frame(<i>&lt;bayesnecformula&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Model.frame methods in bayesnec.</p></td>
+        <td><p>The model frame of a fit or a formula</p></td>
       </tr><tr><td>
           <p><code><a href="model.frame.bayesnecgroupfit.html">model.frame(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Model frames fitted at each grouped level</p></td>
+        <td><p>Model frames at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="model.frame.bayesnechurdlefit.html">model.frame(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -460,7 +471,7 @@
       </tr><tr><td>
           <p><code><a href="models.html">models()</a></code> </p>
         </td>
-        <td><p>models</p></td>
+        <td><p>List the available or fitted equations</p></td>
       </tr><tr><td>
           <p><code><a href="nassarius.html">nassarius</a></code> </p>
         </td>
@@ -468,15 +479,15 @@
       </tr><tr><td>
           <p><code><a href="nec.html">nec()</a></code> </p>
         </td>
-        <td><p>Extracts the predicted NEC value as desired from an object of class <code>bayesnecfit</code> or <code>bayesmanecfit</code>.</p></td>
+        <td><p>Extract the predicted NEC value</p></td>
       </tr><tr><td>
           <p><code><a href="nec.bayesnechurdlefit.html">nec(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Extracts the predicted NEC value from a <code>bayesnechurdlefit</code></p></td>
+        <td><p>No-effect estimate of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="nec.bayesnecjointlevel.html">nec(<i>&lt;bayesnecjointlevel&gt;</i>)</a></code> </p>
         </td>
-        <td><p>NEC draws or summaries for one joint level</p></td>
+        <td><p>No-effect estimate for one level of a joint refit</p></td>
       </tr><tr><td>
           <p><code><a href="nec_data.html">nec_data</a></code> </p>
         </td>
@@ -484,23 +495,23 @@
       </tr><tr><td>
           <p><code><a href="necsummary-class.html">necsummary-class</a></code> <code><a href="necsummary-class.html">necsummary</a></code> </p>
         </td>
-        <td><p>Class <code>necsummary</code> of models fitted with the <span class="pkg">brms</span> package</p></td>
+        <td><p>Class <code>necsummary</code> of single-equation summaries</p></td>
       </tr><tr><td>
           <p><code><a href="nsec.html">nsec()</a></code> </p>
         </td>
-        <td><p>Extracts the predicted NSEC value as desired from an object of class <code>bayesnecfit</code> or <code>bayesmanecfit</code>.</p></td>
+        <td><p>Extract the predicted NSEC value</p></td>
       </tr><tr><td>
           <p><code><a href="nsec.bayesnechurdlefit.html">nsec(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Extracts the predicted NSEC value from a <code>bayesnechurdlefit</code></p></td>
+        <td><p>NSEC of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="nsec.bayesnecjointlevel.html">nsec(<i>&lt;bayesnecjointlevel&gt;</i>)</a></code> </p>
         </td>
-        <td><p>NSEC draws or summaries for one joint level</p></td>
+        <td><p>NSEC for one level of a joint refit</p></td>
       </tr><tr><td>
           <p><code><a href="plot.html">plot(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="plot.html">plot(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates a plot for objects fitted by <code>bnec</code></p></td>
+        <td><p>Plot a fitted model with base graphics</p></td>
       </tr><tr><td>
           <p><code><a href="plot.bayesnechurdlefit.html">plot(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -512,7 +523,7 @@
       </tr><tr><td>
           <p><code><a href="plus-.bayesnecfit.html">`+`(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="plus-.bayesnecfit.html">`+`(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Add an ordinary fit to another ordinary fit or model set</p></td>
+        <td><p>Add a single fit or model set to another</p></td>
       </tr><tr><td>
           <p><code><a href="plus-.bayesnecgroupfit.html">`+`(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
@@ -524,95 +535,99 @@
       </tr><tr><td>
           <p><code><a href="plus-.bnecfit.html">`+`(<i>&lt;bnecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>"Add" multiple <code>bnecfit</code> objects into one single <code>bayesmanecfit</code> object containing Bayesian model averaging statistics.</p></td>
+        <td><p>Combine two fits with the + operator</p></td>
       </tr><tr><td>
           <p><code><a href="posterior_epred.html">posterior_epred(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="posterior_epred.html">posterior_epred(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates posterior linear predictions for objects fitted by <code>bnec</code></p></td>
+        <td><p>Posterior draws of the expected response</p></td>
       </tr><tr><td>
           <p><code><a href="posterior_epred.bayesnecgroupfit.html">posterior_epred(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Expected posterior draws for each grouped level</p></td>
+        <td><p>Posterior draws of the expected response at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="posterior_epred.bayesnechurdlefit.html">posterior_epred(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates posterior predictions for a <code>bayesnechurdlefit</code></p></td>
+        <td><p>Posterior draws of the expected response of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="posterior_predict.html">posterior_predict(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="posterior_predict.html">posterior_predict(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates posterior predictions for objects fitted by <code>bnec</code></p></td>
+        <td><p>Posterior predictive draws of new observations</p></td>
       </tr><tr><td>
           <p><code><a href="posterior_predict.bayesnecgroupfit.html">posterior_predict(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Posterior predictive draws for each grouped level</p></td>
+        <td><p>Posterior predictive draws at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="posterior_predict.bayesnechurdlefit.html">posterior_predict(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates posterior draws of the response for a <code>bayesnechurdlefit</code></p></td>
+        <td><p>Posterior predictive draws of the response of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="pp_check.html">pp_check(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="pp_check.html">pp_check(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="pp_check.html">pp_check(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Posterior predictive checks for bayesnec fits</p></td>
+        <td><p>Posterior predictive checks</p></td>
       </tr><tr><td>
           <p><code><a href="pp_check.bayesnecgroupfit.html">pp_check(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Posterior predictive checks for a grouped fit</p></td>
+        <td><p>Posterior predictive checks at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="prebayesnecfit-class.html">prebayesnecfit-class</a></code> <code><a href="prebayesnecfit-class.html">prebayesnecfit</a></code> </p>
         </td>
-        <td><p>Class <code>prebayesnecfit</code> of models fitted with the <span class="pkg">brms</span> package</p></td>
+        <td><p>Class <code>prebayesnecfit</code> for a fitted equation before its estimates are calculated</p></td>
       </tr><tr><td>
           <p><code><a href="predict.html">predict(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="predict.html">predict(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates mean posterior predictions for objects fitted by <code>bnec</code></p></td>
+        <td><p>Posterior summary of predicted new observations</p></td>
       </tr><tr><td>
           <p><code><a href="predict.bayesnecgroupfit.html">predict(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Predictions for each grouped level</p></td>
+        <td><p>Predictions at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="predict.bayesnechurdlefit.html">predict(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates posterior predictions for a <code>bayesnechurdlefit</code></p></td>
+        <td><p>Summarised posterior predictions of the response of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="print.html">print(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="print.html">print(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Prints a summary for objects fitted by <code>bnec</code></p></td>
+        <td><p>Print the summary of a fitted model</p></td>
       </tr><tr><td>
           <p><code><a href="pull_best.html">pull_best()</a></code> </p>
         </td>
-        <td><p>The highest-weighted model of a fitted set</p></td>
+        <td><p>The equation with the highest model weight</p></td>
       </tr><tr><td>
           <p><code><a href="pull_best.bayesnecgroupfit.html">pull_best(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Highest-weighted fit at each grouped level</p></td>
+        <td><p>The highest-weighted equation at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="pull_brmsfit.html">pull_brmsfit()</a></code> </p>
         </td>
-        <td><p>Extract and object of class <code><a href="https://paulbuerkner.com/brms/reference/brmsfit-class.html" class="external-link">brmsfit</a></code> from <code>bayesnecfit</code> or <code>bayesmanecfit</code>.</p></td>
+        <td><p>The brmsfit of a fitted equation</p></td>
       </tr><tr><td>
           <p><code><a href="pull_brmsfit.bayesnecgroupfit.html">pull_brmsfit(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Brms fits for a grouped fit</p></td>
+        <td><p>The brmsfit objects of each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="pull_brmsfit.bayesnechurdlefit.html">pull_brmsfit(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Component brmsfit objects of a <code>bayesnechurdlefit</code></p></td>
+        <td><p>The brmsfit objects of both components of a <code>bayesnechurdlefit</code></p></td>
       </tr><tr><td>
           <p><code><a href="pull_out.html">pull_out()</a></code> </p>
         </td>
-        <td><p>pull_out</p></td>
+        <td><p>Select equations from a model set</p></td>
       </tr><tr><td>
           <p><code><a href="pull_prior.html">pull_prior()</a></code> </p>
         </td>
-        <td><p>pull_prior</p></td>
+        <td><p>The priors of a fitted model</p></td>
+      </tr><tr><td>
+          <p><code><a href="residuals.html">residuals(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
+        </td>
+        <td><p>Residuals of a fitted model</p></td>
       </tr><tr><td>
           <p><code><a href="rhat.html">rhat(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="rhat.html">rhat(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Extract Diagnostic Quantities of 'brms' Models</p></td>
+        <td><p>Rhat convergence diagnostic</p></td>
       </tr><tr><td>
           <p><code><a href="rhat.bayesnecgroupfit.html">rhat(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Rhat diagnostics for a grouped fit</p></td>
+        <td><p>Rhat diagnostics at each level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="rhat.bayesnechurdlefit.html">rhat(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -620,7 +635,7 @@
       </tr><tr><td>
           <p><code><a href="sample_priors.html">sample_priors()</a></code> </p>
         </td>
-        <td><p>sample_priors</p></td>
+        <td><p>Draws from a set of priors</p></td>
       </tr><tr><td>
           <p><code><a href="screen_models.html">screen_models()</a></code> </p>
         </td>
@@ -628,15 +643,15 @@
       </tr><tr><td>
           <p><code><a href="show_params.html">show_params()</a></code> </p>
         </td>
-        <td><p>show_params</p></td>
+        <td><p>The formulas and parameter names of the model equations</p></td>
       </tr><tr><td>
           <p><code><a href="step.html">step()</a></code> </p>
         </td>
-        <td><p>step</p></td>
+        <td><p>Step function</p></td>
       </tr><tr><td>
           <p><code><a href="summary.html">summary(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="summary.html">summary(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Generates a summary for objects fitted by <code>bnec</code></p></td>
+        <td><p>Summarise a fitted model or model set</p></td>
       </tr><tr><td>
           <p><code><a href="summary.bayesnechurdlefit.html">summary(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -644,11 +659,11 @@
       </tr><tr><td>
           <p><code><a href="update.bayesnecfit.html">update(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="update.bayesnecfit.html">update(<i>&lt;bayesmanecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Refit a single <code>bayesnecfit</code></p></td>
+        <td><p>Refit a single-equation fit or a model set</p></td>
       </tr><tr><td>
           <p><code><a href="update.bayesnecgroupfit.html">update(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Refit every grouped level</p></td>
+        <td><p>Refit every level of a grouped fit</p></td>
       </tr><tr><td>
           <p><code><a href="update.bayesnechurdlefit.html">update(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> </p>
         </td>
@@ -656,7 +671,7 @@
       </tr><tr><td>
           <p><code><a href="update.bnecfit.html">update(<i>&lt;bnecfit&gt;</i>)</a></code> </p>
         </td>
-        <td><p>Update an object of class <code>bnecfit</code> as fitted by function <code>bnec</code>.</p></td>
+        <td><p>Refit a model with new data, a new family or new sampler settings</p></td>
       </tr></tbody></table></div>
 
   <div class="col-md-3 hidden-xs hidden-sm" id="pkgdown-sidebar">

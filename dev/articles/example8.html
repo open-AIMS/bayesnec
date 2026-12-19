@@ -54,7 +54,7 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -81,7 +81,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -96,6 +96,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -136,7 +139,7 @@
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p>Concentration-response experiments are rarely a single series with
+<p>Concentration–response experiments are rarely a single series with
 completely independent replicates. Replicates are often held in shared
 vessels (e.g. tanks, vials or chambers), and a test may be repeated on
 several plates, in several batches, or for several chemicals. Ignoring
@@ -681,7 +684,7 @@ screened sets.</p>
 <span><span class="co">#&gt; Dropping 1 of 15 candidate models that failed the sampler screen:</span></span>
 <span><span class="co">#&gt;   -  nec3param: Rhat 1.531, ESS 7.1</span></span>
 <span><span class="co">#&gt; Fitted models are: nec4param nechorme nechorme4 ecxexp ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxhormebc4 ecxflat</span></span>
-<span><span class="co">#&gt; The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.</span></span>
+<span><span class="co">#&gt; The ecxflat NSEC is censored above 2.75, the upper bound of the prediction range: 7920 of 8000 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.</span></span>
 <span><span class="co">#&gt; The leave-one-observation-out score has Pareto k at or above 0.7 for 1 of 44 observations in ecxwb1 (weight 0.77); 1 of 44 observations in ecxll5 (weight 0.21). The affected scores are approximate.</span></span>
 <span><span class="va">fit_ogl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_ogl</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Dropping 3 of 15 candidate models that failed the sampler screen:</span></span>
@@ -689,7 +692,7 @@ screened sets.</p>
 <span><span class="co">#&gt;   -  ecxexp: 83 divergent transitions (1% of 8000 draws)</span></span>
 <span><span class="co">#&gt;   -  ecxll5: ESS 224.6, 191 divergent transitions (2.4% of 8000 draws)</span></span>
 <span><span class="co">#&gt; Fitted models are: nec3param nechorme nechorme4 ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxhormebc4 ecxflat</span></span>
-<span><span class="co">#&gt; The fitted ecxflat curve does not fall to the control's 0.01 quantile within the predictor range for 7920 of 8000 draws. The NSEC summary is censored at 2.75: those draws keep their rank in it and are given no value.</span></span>
+<span><span class="co">#&gt; The ecxflat NSEC is censored above 2.75, the upper bound of the prediction range: 7920 of 8000 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.</span></span>
 <span><span class="co">#&gt; The leave-one-group-out score has Pareto k at or above 0.7 for 2 of 11 levels of conc_group in ecxwb1 (weight 0.94); 4 of 11 levels of conc_group in ecxhormebc4 (weight 0.03); 4 of 11 levels of conc_group in ecxll3 (weight 0.027). The affected scores are approximate; loo_controls = list(refit = TRUE) replaces them by refitting the equation without each level.</span></span>
 <span><span class="va">fit_hgl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">fit_hgl</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Dropping 1 of 13 candidate models that failed the sampler screen:</span></span>
@@ -1658,39 +1661,7 @@ zinc’s EC10 to copper’s from those draws:</p>
 <span><span class="co">#&gt;   comparison prob prob_lower prob_upper censored_first censored_second</span></span>
 <span><span class="co">#&gt; 1      Cu-Zn    0          0          0              0               0</span></span>
 <span><span class="va">ec10_joint</span> <span class="op">&lt;-</span> <span class="va">cmp_joint</span><span class="op">$</span><span class="va">posterior_list</span></span>
-<span><span class="co"># Each censored EC10 keeps its rank at the appropriate infinite end.</span></span>
-<span><span class="va">ec10_limits</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">value</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
-<span>  <span class="va">lo</span> <span class="op">&lt;-</span> <span class="va">hi</span> <span class="op">&lt;-</span> <span class="va">value</span></span>
-<span>  <span class="va">cens</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">"censored"</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">cens</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">value</span><span class="op">[</span><span class="va">cens</span><span class="op">$</span><span class="va">above</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
-<span>    <span class="va">value</span><span class="op">[</span><span class="va">cens</span><span class="op">$</span><span class="va">below</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="cn">Inf</span></span>
-<span>    <span class="va">lo</span><span class="op">[</span><span class="va">cens</span><span class="op">$</span><span class="va">above</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">cens</span><span class="op">$</span><span class="va">upper</span></span>
-<span>    <span class="va">hi</span><span class="op">[</span><span class="va">cens</span><span class="op">$</span><span class="va">above</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
-<span>    <span class="va">lo</span><span class="op">[</span><span class="va">cens</span><span class="op">$</span><span class="va">below</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
-<span>    <span class="va">hi</span><span class="op">[</span><span class="va">cens</span><span class="op">$</span><span class="va">below</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">cens</span><span class="op">$</span><span class="va">lower</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>value <span class="op">=</span> <span class="va">value</span>, lo <span class="op">=</span> <span class="va">lo</span>, hi <span class="op">=</span> <span class="va">hi</span>, cens <span class="op">=</span> <span class="va">cens</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">ec10_limits_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">ec10_joint</span>, <span class="va">ec10_limits</span><span class="op">)</span></span>
-<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="va">ec10_limits_joint</span><span class="op">[[</span><span class="st">"Zn"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">c</span> <span class="op">&lt;-</span> <span class="va">ec10_limits_joint</span><span class="op">[[</span><span class="st">"Cu"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">zn_cu_ratio</span> <span class="op">&lt;-</span> <span class="va">z</span><span class="op">$</span><span class="va">value</span> <span class="op">/</span> <span class="va">c</span><span class="op">$</span><span class="va">value</span></span>
-<span><span class="va">ratio_indeterminate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.nan</a></span><span class="op">(</span><span class="va">zn_cu_ratio</span><span class="op">)</span></span>
-<span><span class="co"># An Inf/Inf ratio is unknown; its possible range is zero to infinity.</span></span>
-<span><span class="va">ratio_low</span> <span class="op">&lt;-</span> <span class="va">z</span><span class="op">$</span><span class="va">lo</span> <span class="op">/</span> <span class="va">c</span><span class="op">$</span><span class="va">hi</span></span>
-<span><span class="va">ratio_high</span> <span class="op">&lt;-</span> <span class="va">z</span><span class="op">$</span><span class="va">hi</span> <span class="op">/</span> <span class="va">c</span><span class="op">$</span><span class="va">lo</span></span>
-<span><span class="va">ratio_low</span><span class="op">[</span><span class="va">ratio_indeterminate</span> <span class="op">|</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.nan</a></span><span class="op">(</span><span class="va">ratio_low</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
-<span><span class="va">ratio_high</span><span class="op">[</span><span class="va">ratio_indeterminate</span> <span class="op">|</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.nan</a></span><span class="op">(</span><span class="va">ratio_high</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
-<span><span class="va">ratio_type</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">z</span><span class="op">$</span><span class="va">value</span>, <span class="va">c</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fl">1</span> <span class="kw">else</span> <span class="fl">7</span></span>
-<span><span class="va">ratio_probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.025</span>, <span class="fl">0.975</span><span class="op">)</span></span>
-<span><span class="va">ratio_q</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">ratio_low</span>, <span class="va">ratio_probs</span>, type <span class="op">=</span> <span class="va">ratio_type</span><span class="op">)</span>,</span>
-<span>                 upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">ratio_high</span>, <span class="va">ratio_probs</span>, type <span class="op">=</span> <span class="va">ratio_type</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">ratio_q</span></span>
-<span><span class="co">#&gt;            50%     2.5%    97.5%</span></span>
-<span><span class="co">#&gt; lower 13.33639 8.482435 20.42329</span></span>
-<span><span class="co">#&gt; upper 13.33639 8.482435 20.42329</span></span></code></pre></div>
+<span><span class="va">zn_cu_ratio</span> <span class="op">&lt;-</span> <span class="va">ec10_joint</span><span class="op">[[</span><span class="st">"Zn"</span><span class="op">]</span><span class="op">]</span> <span class="op">/</span> <span class="va">ec10_joint</span><span class="op">[[</span><span class="st">"Cu"</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ratio_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>ratio <span class="op">=</span> <span class="va">zn_cu_ratio</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">zn_cu_ratio</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>                                               <span class="va">zn_cu_ratio</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span><span class="op">)</span></span>
@@ -1708,19 +1679,19 @@ axis.
 </div>
 <p>Zinc’s EC10 is 13 (8.5–20) times copper’s (Figure 9), from all 8000
 paired draws. Where an EC10 draw is beyond its prediction range,
-<code><a href="../reference/ecx.html">ecx()</a></code> marks it as censored, and the code above gives the
-ratio at that draw a lower and an upper bound in place of a value. No
-draw of either metal is censored here, so each ratio is finite and the
-density shows all of them. The probability that zinc’s EC10 exceeds
-copper’s, one minus the <code>prob</code> of <code>prob_diff</code>, is
-more than 99.9 per cent. Both metals’ EC10s are estimated in the same
-batch at 95 per cent of the draws. Across all paired draws, their EC10s
-have a Spearman rank correlation of 0.60. The ratio interval spans a
-factor of 2.4 between its bounds, narrower than the EC10 interval of
-copper and as wide as that of zinc, which span a factor of 3.2 for
-copper and 2.4 for zinc. The separate fits of <code>fits_tox</code>
-share no parameter, so a ratio formed from their draws could include no
-dependence between the metals.</p>
+<code><a href="../reference/ecx.html">ecx()</a></code> marks it as censored, and the ratio at that draw is
+known only to lie between a lower and an upper bound. No draw of either
+metal is censored here, so each ratio is finite and the density shows
+all of them. The probability that zinc’s EC10 exceeds copper’s, one
+minus the <code>prob</code> of <code>prob_diff</code>, is more than 99.9
+per cent. Both metals’ EC10s are estimated in the same batch at 95 per
+cent of the draws. Across all paired draws, their EC10s have a Spearman
+rank correlation of 0.60. The ratio interval spans a factor of 2.4
+between its bounds, narrower than the EC10 interval of copper and as
+wide as that of zinc, which span a factor of 3.2 for copper and 2.4 for
+zinc. The separate fits of <code>fits_tox</code> share no parameter, so
+a ratio formed from their draws could include no dependence between the
+metals.</p>
 </div>
 <div class="section level2">
 <h2 id="fitting-the-levels-in-parallel">Fitting the levels in parallel<a class="anchor" aria-label="anchor" href="#fitting-the-levels-in-parallel"></a>

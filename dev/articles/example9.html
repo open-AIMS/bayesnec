@@ -54,7 +54,7 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -81,7 +81,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -96,6 +96,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -137,7 +140,7 @@
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
 <p>The other vignettes and articles each explain one part of
-<code>bayesnec</code> (e.g., what the model set is, what a
+<code>bayesnec</code> (e.g. what the model set is, what a
 <code>bayesmanecfit</code> is, how priors are built, and how to handle a
 two-block response). Here we run one analysis, on one plate of a
 bioluminescence toxicity test, from the data through to a reportable
@@ -183,17 +186,18 @@ non-constant dispersion, in <a href="example1.html"><em>Single model
 usage</em></a>). The ECx depends on this assumption less. Although it is
 also measured from the control mean, it is measured at a fixed fraction
 of that mean and not at a quantile of its posterior, so an error in the
-variance widens or narrows the ECx interval without relocating the
-reference it is measured from.</p>
+variance widens or narrows the ECx interval without changing the control
+it is measured from.</p>
 <p>A single ratio statistic for the whole fit does not detect this kind
-of error. Each family with a free dispersion parameter (i.e.,
-<code>gaussian</code>, <code>Gamma</code>, <code>negbinomial</code>,
-<code>Beta</code> and <code>beta_binomial</code>) estimates that
-parameter from the residuals that such a statistic summarises. The
-parameter therefore absorbs the discrepancy, so that the ratio is near 1
-while the fit simulates the wrong spread at the concentrations that
-determine the estimate. For this reason the check is made within
-concentration groups, which is what <code><a href="../reference/check_fit.html">check_fit()</a></code> does.</p>
+of error. Each family with a free dispersion parameter
+(i.e. <code>gaussian</code>, <code>Gamma</code>,
+<code>negbinomial</code>, <code>Beta</code> and
+<code>beta_binomial</code>) estimates that parameter from the residuals
+that such a statistic summarises. The parameter therefore absorbs the
+discrepancy, so that the ratio is near 1 while the fit simulates the
+wrong spread at the concentrations that determine the estimate. For this
+reason the check is made within concentration groups, which is what
+<code><a href="../reference/check_fit.html">check_fit()</a></code> does.</p>
 </div>
 <div class="section level3">
 <h3 id="the-effect-of-exclusion">The effect of exclusion<a class="anchor" aria-label="anchor" href="#the-effect-of-exclusion"></a>
@@ -242,7 +246,7 @@ marine bacteria is dosed in a microplate well and its light output is
 read after a fixed exposure, so the response is luminescence in relative
 light units (<code><a href="../reference/lum31.html">?lum31</a></code> documents the columns).</p>
 <p>We use one plate of the zinc series read at 15 minutes (plate
-<code>Zn 23Apr24 Rep6B</code>). A plate is a complete test (i.e., eleven
+<code>Zn 23Apr24 Rep6B</code>). A plate is a complete test (i.e. eleven
 concentrations by four replicate wells). Because the plate reader sets
 its gain for each read, plates are not on a common vertical scale, and
 taking a single plate avoids that difference instead of modelling it.
@@ -311,11 +315,10 @@ that bound (<code><a href="../reference/lum31.html">?lum31</a></code>, and <em>C
 this plate is at the floor, so the censoring term changes nothing here,
 and we keep it so that the same call fits any plate.</p>
 <p>A <code>Gamma</code> family with one <code>shape</code> parameter
-assumes a constant coefficient of variation (i.e., the standard
-deviation of a well is a fixed multiple of the fitted mean at each
-concentration). The coefficient of variation computed from the four
-wells at one concentration involves no curve, so it can be read before
-any fit:</p>
+assumes a constant coefficient of variation (i.e. the standard deviation
+of a well is a fixed multiple of the fitted mean at each concentration).
+The coefficient of variation computed from the four wells at one
+concentration involves no curve, so it can be read before any fit:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cv_obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">zn</span><span class="op">$</span><span class="va">rlu_cens</span>, <span class="va">zn</span><span class="op">$</span><span class="va">conc</span>, <span class="kw">function</span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cv_obs</span>, <span class="fl">3</span><span class="op">)</span></span>
@@ -364,7 +367,8 @@ model groups).</p>
 <span>  <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">conc_group</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span></span>
 <span><span class="va">prior_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_priors.html">get_priors</a></span><span class="op">(</span><span class="va">zinc_formula</span>, data <span class="op">=</span> <span class="va">zn</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
 <span>                            prior_type <span class="op">=</span> <span class="st">"uninformative"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">prior_default</span><span class="op">)</span></span>
+<span><span class="va">valid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">prior_default</span><span class="op">)</span></span>
+<span><span class="va">valid</span></span>
 <span><span class="co">#&gt;  [1] "nec3param"   "nec4param"   "nechorme"    "nechorme4"   "ecxexp"      "ecx4param"  </span></span>
 <span><span class="co">#&gt;  [7] "ecxwb1"      "ecxwb2"      "ecxwb1p3"    "ecxwb2p3"    "ecxll5"      "ecxll4"     </span></span>
 <span><span class="co">#&gt; [13] "ecxll3"      "ecxhormebc4" "ecxflat"</span></span></code></pre></div>
@@ -405,13 +409,13 @@ constructed and how to compare them with the posterior.</p>
 by default. Under its warmup rule the first 8,000 iterations of each
 chain are discarded, so 8,000 post-warmup draws remain across the four
 chains. We use these defaults here and for the refits in steps 4 and 5,
-with identical data and seed. The <code>seed</code> argument controls
-Stan’s sampler, whereas <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> controls the initial
-values <code>bayesnec</code> generates in R, so both are set. The
-precompiled article uses the <code>cmdstanr</code> backend (through
-<code>options(brms.backend = "cmdstanr")</code>); without that option
-<code>brms</code> uses <code>rstan</code>, and the diagnostic counts
-below may differ.</p>
+with identical data and seed. The <code>seed</code> argument fixes both
+the seed of Stan’s sampler and the initial values <code>bayesnec</code>
+generates in R, and we also call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before each fit
+and refit. The precompiled article uses the <code>cmdstanr</code>
+backend (through <code>options(brms.backend = "cmdstanr")</code>);
+without that option <code>brms</code> uses <code>rstan</code>, and the
+diagnostic counts below may differ.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">17</span><span class="op">)</span></span>
 <span><span class="va">fit_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">zinc_formula</span>, data <span class="op">=</span> <span class="va">zn</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
@@ -609,10 +613,11 @@ divergent transitions in at most 0.125% of the retained draws (10 of
 allowance is a <code>bayesnec</code> convention (Stan regards any
 divergence as evidence that some part of the posterior was not
 explored). A screen result is specific to the data, priors, sampler
-settings and seed. The table gives the curve parameters of each valid
-equation, its maximum Rhat, minimum ESS and number of divergent
-transitions under the default priors, and whether it failed the
-screen.</p>
+settings and seed. <code><a href="../reference/check_sampling.html">check_sampling()</a></code> gives, for each fitted
+equation under the default priors, its maximum Rhat, its minimum ESS
+(also as a ratio to the number of draws), its number of divergent
+transitions (also as a proportion of the retained draws), and whether it
+failed the screen.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">round_cols</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">digits</span> <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">num</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">is.numeric</span>, <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
@@ -620,45 +625,37 @@ screen.</p>
 <span>  <span class="va">x</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">sampling_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">fit_default</span><span class="op">)</span></span>
-<span><span class="va">valid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">prior_default</span><span class="op">)</span></span>
-<span><span class="va">curve_parameters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">valid</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="../reference/show_params.html">show_params</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">pforms</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">first_run</span> <span class="op">&lt;-</span> <span class="va">sampling_default</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">valid</span>, <span class="va">sampling_default</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  model <span class="op">=</span> <span class="va">valid</span>,</span>
-<span>  parameters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">curve_parameters</span>, <span class="va">paste</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span>,</span>
-<span>  max_rhat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">first_run</span><span class="op">$</span><span class="va">max_rhat</span>, <span class="fl">3</span><span class="op">)</span>,</span>
-<span>  min_ess <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">first_run</span><span class="op">$</span><span class="va">min_ess</span><span class="op">)</span>,</span>
-<span>  n_divergent <span class="op">=</span> <span class="va">first_run</span><span class="op">$</span><span class="va">n_divergent</span>,</span>
-<span>  failed <span class="op">=</span> <span class="va">first_run</span><span class="op">$</span><span class="va">failed</span>,</span>
-<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;          model                 parameters max_rhat min_ess n_divergent failed</span></span>
-<span><span class="co">#&gt; 1    nec3param             top, beta, nec    1.002    1271           0  FALSE</span></span>
-<span><span class="co">#&gt; 2    nec4param        bot, top, beta, nec    1.029      32         197   TRUE</span></span>
-<span><span class="co">#&gt; 3     nechorme      top, beta, nec, slope    1.003    1304           0  FALSE</span></span>
-<span><span class="co">#&gt; 4    nechorme4 bot, top, beta, nec, slope    1.006     713           5  FALSE</span></span>
-<span><span class="co">#&gt; 5       ecxexp                  top, beta    1.005    1640         106   TRUE</span></span>
-<span><span class="co">#&gt; 6    ecx4param       bot, ec50, top, beta    1.004    1506           0  FALSE</span></span>
-<span><span class="co">#&gt; 7       ecxwb1       bot, ec50, top, beta    1.002    1702           0  FALSE</span></span>
-<span><span class="co">#&gt; 8       ecxwb2       bot, ec50, top, beta    1.003    1880           0  FALSE</span></span>
-<span><span class="co">#&gt; 9     ecxwb1p3            ec50, top, beta    1.004     899           0  FALSE</span></span>
-<span><span class="co">#&gt; 10    ecxwb2p3            ec50, top, beta    1.002    1785           0  FALSE</span></span>
-<span><span class="co">#&gt; 11      ecxll5    bot, top, beta, ec50, f    1.008     136         314   TRUE</span></span>
-<span><span class="co">#&gt; 12      ecxll4       bot, top, beta, ec50    1.002    1974           0  FALSE</span></span>
-<span><span class="co">#&gt; 13      ecxll3            top, beta, ec50    1.002    1846           0  FALSE</span></span>
-<span><span class="co">#&gt; 14 ecxhormebc4     top, beta, ec50, slope    1.002    1956           0  FALSE</span></span>
-<span><span class="co">#&gt; 15     ecxflat                        top    1.005     982           0  FALSE</span></span></code></pre></div>
-<p>A row of <code>NA</code> marks an attempted equation with no draws,
-which is distinct from a fitted equation that missed a cutoff. Under the
-default priors 12 of the 15 fitted equations passed
-(<code>nec3param</code>, <code>nechorme</code>, <code>nechorme4</code>,
-<code>ecx4param</code>, <code>ecxwb1</code>, <code>ecxwb2</code>,
-<code>ecxwb1p3</code>, <code>ecxwb2p3</code>, <code>ecxll4</code>,
-<code>ecxll3</code>, <code>ecxhormebc4</code> and <code>ecxflat</code>),
-and all three equations that failed had more than 0.125% divergent
-draws. Of the 7 equations with a <code>bot</code> parameter, 5 passed,
-against 7 of the 8 equations without one. The diagnostics do not show
-which parameter is responsible for a failure.</p>
+<span><span class="fu">round_cols</span><span class="op">(</span><span class="va">sampling_default</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          model max_rhat  min_ess min_ess_ratio n_divergent divergent_ratio failed</span></span>
+<span><span class="co">#&gt; 1    nec3param    1.002 1271.256         0.159           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 2    nec4param    1.029   31.659         0.004         197           0.025   TRUE</span></span>
+<span><span class="co">#&gt; 3     nechorme    1.003 1303.981         0.163           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 4    nechorme4    1.006  713.269         0.089           5           0.001  FALSE</span></span>
+<span><span class="co">#&gt; 5       ecxexp    1.005 1639.553         0.205         106           0.013   TRUE</span></span>
+<span><span class="co">#&gt; 6    ecx4param    1.004 1505.701         0.188           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 7       ecxwb1    1.002 1701.936         0.213           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 8       ecxwb2    1.003 1880.451         0.235           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 9     ecxwb1p3    1.004  899.489         0.112           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 10    ecxwb2p3    1.002 1785.147         0.223           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 11      ecxll5    1.008  135.946         0.017         314           0.039   TRUE</span></span>
+<span><span class="co">#&gt; 12      ecxll4    1.002 1973.747         0.247           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 13      ecxll3    1.002 1845.804         0.231           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 14 ecxhormebc4    1.002 1955.521         0.244           0           0.000  FALSE</span></span>
+<span><span class="co">#&gt; 15     ecxflat    1.005  981.823         0.123           0           0.000  FALSE</span></span></code></pre></div>
+<p>An attempted equation with no draws has no row in this table
+(<code><a href="../reference/failed_models.html">failed_models()</a></code> lists it), which distinguishes it from a
+fitted equation that missed a cutoff. Under the default priors 12 of the
+15 fitted equations passed (<code>nec3param</code>,
+<code>nechorme</code>, <code>nechorme4</code>, <code>ecx4param</code>,
+<code>ecxwb1</code>, <code>ecxwb2</code>, <code>ecxwb1p3</code>,
+<code>ecxwb2p3</code>, <code>ecxll4</code>, <code>ecxll3</code>,
+<code>ecxhormebc4</code> and <code>ecxflat</code>), and all three
+equations that failed had more than 0.125% divergent draws. Of the 7
+equations with a <code>bot</code> parameter (<code>nec4param</code>,
+<code>nechorme4</code>, <code>ecx4param</code>, <code>ecxwb1</code>,
+<code>ecxwb2</code>, <code>ecxll5</code> and <code>ecxll4</code>), 5
+passed, against 7 of the 8 equations without one. The diagnostics do not
+show which parameter is responsible for a failure.</p>
 <div class="section level3">
 <h3 id="kinds-of-failure">Kinds of failure<a class="anchor" aria-label="anchor" href="#kinds-of-failure"></a>
 </h3>
@@ -831,7 +828,7 @@ weights below are approximate.</p>
 <p>The weights are the share of the model-averaged prediction assigned
 to each equation, and sum to one. <code>ecxwb1</code> has the highest
 weight (0.74). A small weight does not validate an equation that sampled
-poorly (e.g., an equation with many divergent transitions can still be
+poorly (e.g. an equation with many divergent transitions can still be
 given a large weight), which is why the weights are read only after
 screening.</p>
 </div>
@@ -912,28 +909,16 @@ regularising priors.</p>
 <div class="section level3">
 <h3 id="sampler-diagnostics-under-both-prior-sets">Sampler diagnostics under both prior sets<a class="anchor" aria-label="anchor" href="#sampler-diagnostics-under-both-prior-sets"></a>
 </h3>
-<p>The table compares the first run under each prior set, before any
-refit. Each entry gives the maximum Rhat, the minimum ESS and the number
-of divergent transitions, followed by the screen result, and “did not
-fit” marks an attempted equation with no draws.</p>
+<p><code><a href="../reference/check_sampling.html">check_sampling()</a></code> gives the diagnostics of the first run
+under the regularising priors, before any refit.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sampling_regular</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">fit_regular</span><span class="op">)</span></span>
-<span><span class="va">diagnostic_label</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tab</span>, <span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">i</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">tab</span><span class="op">$</span><span class="va">model</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">i</span><span class="op">)</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="st">"did not fit"</span><span class="op">)</span></span>
-<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">tab</span><span class="op">[</span><span class="va">i</span>, <span class="op">]</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.3f / %.0f / %d %s"</span>, <span class="va">x</span><span class="op">$</span><span class="va">max_rhat</span>, <span class="va">x</span><span class="op">$</span><span class="va">min_ess</span>, <span class="va">x</span><span class="op">$</span><span class="va">n_divergent</span>,</span>
-<span>          <span class="kw">if</span> <span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">failed</span><span class="op">)</span> <span class="st">"fail"</span> <span class="kw">else</span> <span class="st">"pass"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  model <span class="op">=</span> <span class="va">valid</span>,</span>
-<span>  uninformative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">valid</span>, <span class="va">diagnostic_label</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>,</span>
-<span>                         tab <span class="op">=</span> <span class="va">sampling_default</span><span class="op">)</span>,</span>
-<span>  regularizing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">valid</span>, <span class="va">diagnostic_label</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>,</span>
-<span>                        tab <span class="op">=</span> <span class="va">sampling_regular</span><span class="op">)</span>,</span>
-<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;          model           uninformative            regularizing</span></span>
+<code class="sourceCode R"><span><span class="va">sampling_regular</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">fit_regular</span><span class="op">)</span></span></code></pre></div>
+<p>The table sets these diagnostics beside those of the first run under
+the default priors (step 3). Each entry gives the maximum Rhat, the
+minimum ESS and the number of divergent transitions, followed by the
+screen result, and “did not fit” marks an attempted equation with no
+draws.</p>
+<pre><code><span><span class="co">#&gt;          model           uninformative            regularizing</span></span>
 <span><span class="co">#&gt; 1    nec3param   1.002 / 1271 / 0 pass   1.002 / 1902 / 0 pass</span></span>
 <span><span class="co">#&gt; 2    nec4param   1.029 / 32 / 197 fail   1.004 / 1031 / 0 pass</span></span>
 <span><span class="co">#&gt; 3     nechorme   1.003 / 1304 / 0 pass   1.002 / 1674 / 3 pass</span></span>
@@ -948,7 +933,7 @@ fit” marks an attempted equation with no draws.</p>
 <span><span class="co">#&gt; 12      ecxll4   1.002 / 1974 / 0 pass   1.003 / 1709 / 0 pass</span></span>
 <span><span class="co">#&gt; 13      ecxll3   1.002 / 1846 / 0 pass   1.002 / 1996 / 0 pass</span></span>
 <span><span class="co">#&gt; 14 ecxhormebc4   1.002 / 1956 / 0 pass   1.002 / 2177 / 2 pass</span></span>
-<span><span class="co">#&gt; 15     ecxflat    1.005 / 982 / 0 pass   1.003 / 1016 / 0 pass</span></span></code></pre></div>
+<span><span class="co">#&gt; 15     ecxflat    1.005 / 982 / 0 pass   1.003 / 1016 / 0 pass</span></span></code></pre>
 <p>On the first run 14 of the 15 fitted equations passed under the
 regularising priors, against 12 of 15 under the default priors, and
 <code>nec4param</code> and <code>ecxll5</code> passed only under the
@@ -963,7 +948,7 @@ run. These times exclude compiling each Stan program and searching for
 initial values, and they depend on the machine and on what else it was
 running, so they are given for comparison between equations and prior
 sets only.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sampling_seconds</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">valid</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">m</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">fit</span><span class="op">$</span><span class="va">success_models</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NA_real_</span><span class="op">)</span></span>
@@ -975,23 +960,23 @@ sets only.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">valid</span>, uninformative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">seconds_default</span><span class="op">)</span>,</span>
 <span>           regularizing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">seconds_regular</span><span class="op">)</span>, row.names <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          model uninformative regularizing</span></span>
-<span><span class="co">#&gt; 1    nec3param           112           58</span></span>
-<span><span class="co">#&gt; 2    nec4param           144           75</span></span>
-<span><span class="co">#&gt; 3     nechorme           340          178</span></span>
-<span><span class="co">#&gt; 4    nechorme4           536          267</span></span>
-<span><span class="co">#&gt; 5       ecxexp           283          235</span></span>
-<span><span class="co">#&gt; 6    ecx4param           111           54</span></span>
-<span><span class="co">#&gt; 7       ecxwb1            97           43</span></span>
-<span><span class="co">#&gt; 8       ecxwb2           125           66</span></span>
-<span><span class="co">#&gt; 9     ecxwb1p3           106           51</span></span>
-<span><span class="co">#&gt; 10    ecxwb2p3           110           56</span></span>
-<span><span class="co">#&gt; 11      ecxll5           214          197</span></span>
-<span><span class="co">#&gt; 12      ecxll4           110           53</span></span>
-<span><span class="co">#&gt; 13      ecxll3            98           47</span></span>
-<span><span class="co">#&gt; 14 ecxhormebc4           309          152</span></span>
-<span><span class="co">#&gt; 15     ecxflat            56           50</span></span></code></pre></div>
-<p>Warmup and sampling took 46 min in total under the default priors and
-26 min under the regularising priors, and 23% and 15% of those totals
+<span><span class="co">#&gt; 1    nec3param            93           55</span></span>
+<span><span class="co">#&gt; 2    nec4param           123           71</span></span>
+<span><span class="co">#&gt; 3     nechorme           288          164</span></span>
+<span><span class="co">#&gt; 4    nechorme4           448          249</span></span>
+<span><span class="co">#&gt; 5       ecxexp           236          219</span></span>
+<span><span class="co">#&gt; 6    ecx4param            92           50</span></span>
+<span><span class="co">#&gt; 7       ecxwb1            80           40</span></span>
+<span><span class="co">#&gt; 8       ecxwb2           103           62</span></span>
+<span><span class="co">#&gt; 9     ecxwb1p3            91           48</span></span>
+<span><span class="co">#&gt; 10    ecxwb2p3            94           53</span></span>
+<span><span class="co">#&gt; 11      ecxll5           179          184</span></span>
+<span><span class="co">#&gt; 12      ecxll4            93           50</span></span>
+<span><span class="co">#&gt; 13      ecxll3            82           44</span></span>
+<span><span class="co">#&gt; 14 ecxhormebc4           261          143</span></span>
+<span><span class="co">#&gt; 15     ecxflat            49           47</span></span></code></pre></div>
+<p>Warmup and sampling took 39 min in total under the default priors and
+25 min under the regularising priors, and 23% and 15% of those totals
 were spent on the equations that failed the screen.</p>
 </div>
 <div class="section level3">
@@ -1000,16 +985,16 @@ were spent on the equations that failed the screen.</p>
 <p>The equations that failed under the regularising priors are refitted
 by the rules of step 3, and the set is then screened, and its cell-level
 weights checked, in the same way.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">retry_regular</span> <span class="op">&lt;-</span> <span class="fu">retry_models</span><span class="op">(</span><span class="va">sampling_regular</span><span class="op">)</span></span>
 <span><span class="va">tune_regular</span> <span class="op">&lt;-</span> <span class="fu">tune_models</span><span class="op">(</span><span class="va">sampling_regular</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">17</span><span class="op">)</span></span>
 <span><span class="va">refit_regular</span> <span class="op">&lt;-</span> <span class="fu">refit_failed</span><span class="op">(</span><span class="va">fit_regular</span>, <span class="va">retry_regular</span>, <span class="va">tune_regular</span><span class="op">)</span></span>
 <span><span class="va">sampling_regular_refit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">refit_regular</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">screened_regular</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">refit_regular</span><span class="op">)</span></span>
 <span><span class="co">#&gt; All 15 candidate models passed the sampler screen (Rhat &lt;= 1.01, ESS &gt;= 400, divergent draws &lt;= 0.125%).</span></span></code></pre></div>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pareto_regular</span> <span class="op">&lt;-</span> <span class="fu">pareto_rows</span><span class="op">(</span><span class="va">screened_regular</span><span class="op">)</span></span>
 <span><span class="fu">round_cols</span><span class="op">(</span><span class="va">pareto_regular</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          model weight n_high_k max_k</span></span>
@@ -1028,7 +1013,7 @@ weights checked, in the same way.</p>
 <span><span class="co">#&gt; 13      ecxll3  0.021        3 1.006</span></span>
 <span><span class="co">#&gt; 14 ecxhormebc4  0.016        4 0.935</span></span>
 <span><span class="co">#&gt; 15     ecxflat  0.000        1 1.527</span></span></code></pre></div>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">zinc_weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">weights_default</span>,</span>
 <span>                        <span class="fu">weights_of</span><span class="op">(</span><span class="va">screened_regular</span>, <span class="st">"regularizing"</span><span class="op">)</span>,</span>
 <span>                        all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -1074,53 +1059,25 @@ that needed fewer refits is used, and where those are also equal, the
 set on which the sampler spent less time, first run and refits together.
 The rule depends on the screens and the sampler alone, so the choice of
 prior set does not depend on the estimates.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">refit_seconds</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">refit</span>, <span class="va">models</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu">sampling_seconds</span><span class="op">(</span><span class="va">refit</span><span class="op">)</span><span class="op">[</span><span class="va">models</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">refitted_regular</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">retry_regular</span>, <span class="va">tune_regular</span><span class="op">)</span></span>
-<span><span class="va">prior_rule</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  prior_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uninformative"</span>, <span class="st">"regularizing"</span><span class="op">)</span>,</span>
-<span>  retained <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">screened_default</span><span class="op">$</span><span class="va">success_models</span><span class="op">)</span>,</span>
-<span>               <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">screened_regular</span><span class="op">$</span><span class="va">success_models</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  refits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">refitted_default</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">refitted_regular</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  minutes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">seconds_default</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
-<span>                <span class="fu">refit_seconds</span><span class="op">(</span><span class="va">refit_default</span>, <span class="va">refitted_default</span><span class="op">)</span>,</span>
-<span>              <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">seconds_regular</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
-<span>                <span class="fu">refit_seconds</span><span class="op">(</span><span class="va">refit_regular</span>, <span class="va">refitted_regular</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fl">60</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">prior_rule</span><span class="op">$</span><span class="va">minutes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">prior_rule</span><span class="op">$</span><span class="va">minutes</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">prior_rule</span></span>
-<span><span class="co">#&gt;      prior_type retained refits minutes</span></span>
-<span><span class="co">#&gt; 1 uninformative       15      3    74.2</span></span>
-<span><span class="co">#&gt; 2  regularizing       15      1    37.0</span></span>
-<span><span class="va">use_regular</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">prior_rule</span>, <span class="op">{</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">retained</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">!=</span> <span class="va">retained</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">retained</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&gt;</span> <span class="va">retained</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
-<span>  <span class="op">}</span> <span class="kw">else</span> <span class="kw">if</span> <span class="op">(</span><span class="va">refits</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">!=</span> <span class="va">refits</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">refits</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&lt;</span> <span class="va">refits</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
-<span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>    <span class="va">minutes</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&lt;</span> <span class="va">minutes</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
-<span>  <span class="op">}</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="va">screened_final</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">use_regular</span><span class="op">)</span> <span class="va">screened_regular</span> <span class="kw">else</span> <span class="va">screened_default</span></span>
-<span><span class="va">final_prior</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">use_regular</span><span class="op">)</span> <span class="st">"regularizing"</span> <span class="kw">else</span> <span class="st">"uninformative"</span></span></code></pre></div>
+<pre><code><span><span class="co">#&gt;      prior_type retained refits minutes</span></span>
+<span><span class="co">#&gt; 1 uninformative       15      3    64.0</span></span>
+<span><span class="co">#&gt; 2  regularizing       15      1    34.5</span></span></code></pre>
 <p>Both screens retained 15 equations, and the default priors needed 3
 refits against 1 for the regularising priors, so the analysis continues
-with the regularising priors. The sampler took 74 min under the default
-priors and 37 min under the regularising priors, first run and refits
+with the regularising priors. The sampler took 64 min under the default
+priors and 34 min under the regularising priors, first run and refits
 together. The times depend on the machine, as noted above.</p>
 <p>The weights of the chosen set are used for the reported estimates, so
 the cells with Pareto <em>k</em> at or above 0.7 are now refitted
 exactly, which takes one refit of an equation for each such cell.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">refit_high_k</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">p</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">n_high_k</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="../reference/amend.html">amend</a></span><span class="op">(</span><span class="va">x</span>, loo_controls <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>refit <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="kw">else</span> <span class="va">x</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">17</span><span class="op">)</span></span>
 <span><span class="va">screened_final</span> <span class="op">&lt;-</span> <span class="fu">refit_high_k</span><span class="op">(</span><span class="va">screened_final</span>,</span>
 <span>                               <span class="kw">if</span> <span class="op">(</span><span class="va">use_regular</span><span class="op">)</span> <span class="va">pareto_regular</span> <span class="kw">else</span> <span class="va">pareto_default</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">weights_final</span> <span class="op">&lt;-</span> <span class="fu">weights_of</span><span class="op">(</span><span class="va">screened_final</span>, <span class="va">final_prior</span><span class="op">)</span></span>
 <span><span class="fu">round_cols</span><span class="op">(</span><span class="va">weights_final</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          model regularizing</span></span>
@@ -1162,7 +1119,7 @@ checks unchanged.</p>
 <p><code><a href="../reference/check_fit.html">check_fit()</a></code> compares the observed spread within each
 concentration with the spread of replicate responses simulated from the
 highest-weighted equation, fitted with <code>disp("power")</code>.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_power</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_fit.html">check_fit</a></span><span class="op">(</span><span class="va">best_final</span><span class="op">)</span></span>
 <span><span class="va">cf_power</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"n"</span>, <span class="st">"obs_sd"</span>, <span class="st">"sim_sd"</span>, <span class="st">"sd_ratio"</span>, <span class="st">"ppp_sd"</span>, <span class="st">"control"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                 group n    obs_sd    sim_sd sd_ratio ppp_sd control</span></span>
@@ -1199,7 +1156,7 @@ becomes a function of the fitted mean instead of a constant. The
 variance functions available, the families to which each applies, and
 what the estimated exponent implies for a given family are described in
 <a href="example1.html"><em>Single model usage</em></a>.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">best_final</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"c0_Intercept"</span>, <span class="st">"c1_Intercept"</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;               Estimate Est.Error      Q2.5     Q97.5</span></span>
 <span><span class="co">#&gt; c0_Intercept 5.0799150 0.3055918 4.4345752 5.6339461</span></span>
@@ -1212,7 +1169,7 @@ coefficients of variation computed in step 1 provide an estimate of this
 exponent that involves no fit, because a power law makes
 <code>log(cv)</code> linear in <code>log(mu)</code>, with slope
 <code>-c1/2</code>.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conc_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">zn</span><span class="op">$</span><span class="va">rlu_cens</span>, <span class="va">zn</span><span class="op">$</span><span class="va">conc</span>, <span class="va">mean</span><span class="op">)</span></span>
 <span><span class="va">obs_slope</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">cv_obs</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc_mean</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># Multiplying by -2 reverses the order of the bounds, so the names confint()</span></span>
@@ -1238,7 +1195,7 @@ an R-squared of 0.672 on 9 degrees of freedom.</p>
 <p>To show what the sub-model changes, we refit the same equation with a
 constant <code>shape</code>, under the same priors, and repeat the
 check.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">const_formula</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">as.formula</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span></span>
 <span>  <span class="st">"rlu_cens | cens(censoring) ~ crf(log(conc), model = \""</span>, <span class="va">best_final</span><span class="op">$</span><span class="va">model</span>,</span>
 <span>  <span class="st">"\") + ogl(conc_group)"</span></span>
@@ -1246,7 +1203,7 @@ check.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">17</span><span class="op">)</span></span>
 <span><span class="va">fit_const</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">const_formula</span>, data <span class="op">=</span> <span class="va">zn</span>, family <span class="op">=</span> <span class="va">gfam</span>,</span>
 <span>                  prior_type <span class="op">=</span> <span class="va">final_prior</span>, seed <span class="op">=</span> <span class="fl">17</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_const</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_fit.html">check_fit</a></span><span class="op">(</span><span class="va">fit_const</span><span class="op">)</span></span>
 <span><span class="va">cf_const</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"n"</span>, <span class="st">"obs_sd"</span>, <span class="st">"sim_sd"</span>, <span class="st">"sd_ratio"</span>, <span class="st">"ppp_sd"</span>, <span class="st">"control"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                 group n    obs_sd    sim_sd sd_ratio ppp_sd control</span></span>
@@ -1268,18 +1225,9 @@ against none with <code>disp("power")</code>. The control ratio is 0.24
 with a constant <code>shape</code> and 0.73 with the sub-model. Because
 the estimates use model averages, we also check each equation retained
 in the set used for inference:</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cf_power_set</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_fit.html">check_fit</a></span><span class="op">(</span><span class="va">screened_final</span><span class="op">)</span></span>
-<span><span class="va">scale_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">cf_power_set</span><span class="op">)</span>, <span class="va">cf_power_set</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>,</span>
-<span>  <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">model</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, wi <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">wi</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
-<span>               ctrl_ratio <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">sd_ratio</span><span class="op">[</span><span class="va">d</span><span class="op">$</span><span class="va">control</span><span class="op">]</span>, n_flag <span class="op">=</span> <span class="fu">flagged_sd</span><span class="op">(</span><span class="va">d</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">scale_summary</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span><span class="fu">round_cols</span><span class="op">(</span><span class="va">scale_summary</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          model    wi ctrl_ratio n_flag</span></span>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cf_power_set</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_fit.html">check_fit</a></span><span class="op">(</span><span class="va">screened_final</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">#&gt;          model    wi ctrl_ratio n_flag</span></span>
 <span><span class="co">#&gt; 1    ecx4param 0.001      0.733      1</span></span>
 <span><span class="co">#&gt; 2       ecxexp 0.000      1.307      1</span></span>
 <span><span class="co">#&gt; 3      ecxflat 0.000      0.258      5</span></span>
@@ -1294,14 +1242,15 @@ in the set used for inference:</p>
 <span><span class="co">#&gt; 12   nec3param 0.002      0.710      1</span></span>
 <span><span class="co">#&gt; 13   nec4param 0.000      0.716      1</span></span>
 <span><span class="co">#&gt; 14    nechorme 0.001      0.723      1</span></span>
-<span><span class="co">#&gt; 15   nechorme4 0.000      0.714      0</span></span></code></pre></div>
-<p>The table gives, for each retained equation, its weight
-(<code>wi</code>), the ratio of observed to simulated standard deviation
-at the control (<code>ctrl_ratio</code>) and the number of
-concentrations flagged for spread (<code>n_flag</code>). The control
-ratio is 0.26 to 1.31 across the 15 equations, and it is outside the 15%
-tolerance for each of them. Only <code>ecxflat</code> has more than one
-flagged concentration, and its model weight is below 0.001.</p>
+<span><span class="co">#&gt; 15   nechorme4 0.000      0.714      0</span></span></code></pre>
+<p>The table summarises <code>cf_power_set</code> for each retained
+equation: its weight (<code>wi</code>), the ratio of observed to
+simulated standard deviation at the control (<code>ctrl_ratio</code>)
+and the number of concentrations flagged for spread
+(<code>n_flag</code>). The control ratio is 0.26 to 1.31 across the 15
+equations, and it is outside the 15% tolerance for each of them. Only
+<code>ecxflat</code> has more than one flagged concentration, and its
+model weight is below 0.001.</p>
 <p><code><a href="../reference/plot.html">plot()</a></code> draws each statistic against its spread across
 datasets simulated from the fit (Figure 3), and takes both fits at once
 where a <code>model</code> column distinguishes the panels. Because the
@@ -1309,7 +1258,7 @@ response falls from about 469,000 relative light units at the control to
 about 1,360 at its lowest, we put the display on a logarithmic scale, as
 on a linear scale the lower half of the series would be a row of points
 on the axis.</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cf_power</span>, model <span class="op">=</span> <span class="st">"disp(\"power\")"</span><span class="op">)</span>,</span>
 <span>              <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cf_const</span>, model <span class="op">=</span> <span class="st">"constant"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">both</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">cf_power</span><span class="op">)</span></span>
@@ -1358,7 +1307,7 @@ equations that passed under both prior sets, excluding
 for inference with that of the other set. The weights of the common
 sets, and of the default set, are computed without exact refits, so they
 may be approximate (step 3).</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shared_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="../reference/models.html">models</a></span><span class="op">(</span><span class="va">screened_default</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                           <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="../reference/models.html">models</a></span><span class="op">(</span><span class="va">screened_regular</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">shared_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">shared_models</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^ecx"</span>, <span class="va">shared_models</span><span class="op">)</span><span class="op">]</span>, <span class="st">"ecxflat"</span><span class="op">)</span></span>
@@ -1371,7 +1320,7 @@ may be approximate (step 3).</p>
 <span><span class="op">}</span></span>
 <span><span class="va">common_default</span> <span class="op">&lt;-</span> <span class="fu">make_common</span><span class="op">(</span><span class="va">screened_default</span>, <span class="va">shared_models</span><span class="op">)</span></span>
 <span><span class="va">common_regular</span> <span class="op">&lt;-</span> <span class="fu">make_common</span><span class="op">(</span><span class="va">screened_regular</span>, <span class="va">shared_models</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">estimate_rows</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">label</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>EC10 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">x</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>, EC50 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">x</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span>,</span>
 <span>               NSEC <span class="op">=</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Q50"</span>, <span class="st">"Q2.5"</span>, <span class="st">"Q97.5"</span><span class="op">)</span><span class="op">]</span></span>
@@ -1411,7 +1360,7 @@ supplied solely by the experiment.</p>
 <p>We report the estimates of the screened set fitted under the
 regularising priors (step 4), shown in Figure 4 with its credible
 band.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">screened_final</span><span class="op">)</span> <span class="op">+</span> <span class="va">zinc_axis</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp9-autoplot-1.png" alt="Relative light units against zinc concentration on a log axis, with the model-averaged curve, its credible band and the N(S)EC with its interval." width="80%"><p class="caption">
@@ -1433,9 +1382,9 @@ any monotone threshold equation retained (<code>nec3param</code> or
 smooth equation and for any hormesis threshold equation retained
 (<code>nechorme</code> or <code>nechorme4</code>). The table gives the
 median and equal-tailed 95% credible interval of the EC10, EC50 and NSEC
-(mg/L) from this set, for which <code><a href="../reference/nsec.html">nsec()</a></code> applies one
-control-reference definition to every retained equation.</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+(mg/L) from this set. For each retained equation, <code><a href="../reference/nsec.html">nsec()</a></code>
+derives the reference from that equation’s control posterior.</p>
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">zinc_estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  EC10 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">screened_final</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  EC50 <span class="op">=</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">screened_final</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span>,</span>
@@ -1466,7 +1415,7 @@ as well as the priors.</p>
 <p>The fits of <code>ecxwb1</code> with and without the sub-model
 describe a common mean, and differ in how wide each makes the posterior
 at the control.</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dispersion_estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  power_NSEC <span class="op">=</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">best_final</span><span class="op">)</span>,</span>
 <span>  constant_NSEC <span class="op">=</span> <span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_const</span><span class="op">)</span>,</span>
@@ -1479,7 +1428,7 @@ at the control.</p>
 <span><span class="co">#&gt; constant_NSEC 0.3034 0.0826 0.4766</span></span>
 <span><span class="co">#&gt; power_EC10    0.2677 0.1732 0.3940</span></span>
 <span><span class="co">#&gt; constant_EC10 0.2672 0.1724 0.3990</span></span></code></pre></div>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">control_reference</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">nd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>conc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">zn</span><span class="op">$</span><span class="va">conc</span><span class="op">)</span>, censoring <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span>  <span class="va">post</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/posterior_epred.html">posterior_epred</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, newdata <span class="op">=</span> <span class="va">nd</span>, re_formula <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span></span>
@@ -1523,8 +1472,8 @@ one plate. A methods section should state each of these.</p>
 </h2>
 <p>Here we give a draft of how the analysis above might be described in
 a paper. It refers to steps 1 to 6 of this article as Supplementary
-Material S1 to S6 (e.g., the sampler diagnostics table of step 3 would
-be Table S3). The values are those computed above, and would update with
+Material S1 to S6 (e.g. the sampler diagnostics table of step 3 would be
+Table S3). The values are those computed above, and would update with
 any change to the analysis.</p>
 <div class="section level3">
 <h3 id="statistical-analysis">Statistical analysis<a class="anchor" aria-label="anchor" href="#statistical-analysis"></a>
@@ -1534,7 +1483,7 @@ assay by 10% and 50% (EC10 and EC50), and the no-significant-effect
 concentration (NSEC; <span class="citation">Fisher and Fox
 (2023)</span>), were estimated for one plate read at 15 minutes using
 the R package <code>bayesnec</code> <span class="citation">(Fisher et
-al. 2024)</span>, which fits concentration-response models in Stan
+al. 2024)</span>, which fits concentration–response models in Stan
 through <code>brms</code> <span class="citation">(Bürkner 2017)</span>.
 Luminescence (relative light units) was modelled as a function of log
 measured zinc concentration, using a gamma distribution with an identity
@@ -1588,7 +1537,7 @@ concentration was 0.048 at the control and reached 0.603 at 15.7 mg/L
 (S1). Under the default priors 12 of the 15 candidate equations passed
 the sampler screen on the first run and 15 after 3 refits (S3); under
 the regularising priors 14 passed on the first run and 15 after 1 refit
-(S4). The sampler took 74 min under the default priors and 37 min under
+(S4). The sampler took 64 min under the default priors and 34 min under
 the regularising priors, first run and refits together. The analysis
 therefore used the regularising priors, under which <code>ecxwb1</code>
 had the highest weight (0.75; S4).</p>
@@ -1630,7 +1579,7 @@ posterior geometry, priors and parameterisation. An equation that does
 not fit has no diagnostics, so none of the refits of step 3 applies to
 it, and a change of priors is the remedy available. On this plate the
 regularising priors needed 1 refit against 3 under the default priors,
-and 37 min of sampler time against 74, and the rule of step 4 selected
+and 34 min of sampler time against 64, and the rule of step 4 selected
 the regularising priors. Excluding an equation at the stated cutoff is
 an analysis decision that should be reported.</p>
 <p>The variance assumption is the one that no sampler diagnostic

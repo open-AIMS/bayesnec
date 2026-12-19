@@ -32,7 +32,7 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -59,7 +59,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -74,6 +74,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -117,7 +120,8 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Further objects of the same class.</p></dd>
+<dd><p>Further objects of class <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, with
+the same response variable.</p></dd>
 
 </dl></div>
     <div id="value">
@@ -126,8 +130,9 @@
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>Combines component-wise: the growth sets are merged with each
-other, and the survival sets with each other.</p>
+    <p>The growth components are combined with each other, and the
+survival components with each other, as <code><a href="c.bayesnecfit.html">c.bayesnecfit</a></code> combines
+single fits and model sets. An object of any other class is refused.</p>
     </div>
 
   </div>

@@ -54,7 +54,7 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -81,7 +81,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -96,6 +96,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -165,11 +168,11 @@ a specific
 step parameter will be fit; <code>"bot_free"</code> meaning only models
 without a <code>"bot"</code> parameter (without a bottom plateau) will
 be fit; <code>"zero_bounded"</code> are models that are bounded to be
-zero; or <code>"decline"</code> excludes all hormesis models, i.e., only
-allows a strict decline in response across the whole predictor range, or
-no change, for the constant equation <strong>ecxflat</strong> (see below
-<strong>Parameter definitions</strong>). There are a range of other
-pre-defined model groups available. The full list of currently
+zero; or <code>"decline"</code> excludes all hormesis models, that is,
+only allows a strict decline in response across the whole predictor
+range, or no change, for the constant equation <strong>ecxflat</strong>
+(see below <strong>Parameter definitions</strong>). There are a range of
+other pre-defined model groups available. The full list of currently
 implemented model groups can be seen using:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://open-aims.github.io/bayesnec/">bayesnec</a></span><span class="op">)</span></span>
@@ -227,7 +230,7 @@ usually interpretable as either the y-intercept or the upper plateau
 representing the mean concentration of the response at zero
 concentration;</p>
 <p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mtext mathvariant="normal">NEC</mtext></mrow><annotation encoding="application/x-tex">\eta = \text{NEC}</annotation></semantics></math>,
-the No-Effect-Concentration value (the x concentration value where the
+the no-effect concentration value (the x concentration value where the
 breakpoint in the regression is estimated at, see <strong>Model types
 for <em>NEC</em> and <em>EC<sub>x</sub></em> estimation</strong> and
 <span class="citation">(Fox 2010)</span> for more details on parameter
@@ -287,12 +290,12 @@ the concentration up to which the response stays at its control level,
 as per <span class="citation">Fox (2010)</span>. Model strings with
 <strong>ecx</strong> as a prefix are continuous curve models with no
 threshold, typically used for extracting ECx values from
-concentration-response data. In this instance, the NEC reported is the
-No-Significant-Effect-Concentration <span class="citation">(NSEC, see
+concentration–response data. In this instance, the NEC reported is the
+no-significant-effect concentration <span class="citation">(NSEC, see
 details in Fisher and Fox 2023)</span>, defined as the concentration at
 which the predicted response falls below a lower quantile of the
 posterior distribution of the control response, which is the predicted
-mean at the lowest concentration in the supplied predictor (i.e., the
+mean at the lowest concentration in the supplied predictor (i.e. the
 response value is significantly lower than that expected in the case of
 no exposure). The quantile is set by the <code>sig_val</code> argument.
 Its default value of 0.01 corresponds to an alpha value (Type-I error
@@ -314,9 +317,13 @@ starts. Where stimulation is fitted, the response at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
 is above the control, and where the slope of the stimulation term
 exceeds the initial rate of decline the curve continues to rise beyond
-it. For these equations <code><a href="../reference/nec.html">nec()</a></code> returns the NSEC instead: the
-concentration at which the fitted curve, after any rise, falls below the
-lower <code>sig_val</code> quantile of the fitted control. The
+it. The <a href="https://open-aims.github.io/bayesnec/articles/example10.html">Hormesis
+and the no-significant-effect concentration</a> article fits these
+equations to two datasets with low-dose stimulation, and sets out the
+quantities that can be reported from a hormetic curve. For these
+equations <code><a href="../reference/nec.html">nec()</a></code> returns the NSEC instead: the concentration
+at which the fitted curve, after any rise, falls below the lower
+<code>sig_val</code> quantile of the fitted control. The
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
 parameter remains available through <code><a href="../reference/curve_params.html">curve_params()</a></code>, where
 it describes the shape of the response. This use of the NSEC extends the
@@ -339,29 +346,32 @@ approach will place the greatest weight for the outcome that best fits
 the supplied data. This approach will yield <em>EC<sub>x</sub></em>
 estimates that are the most representative of the underlying
 relationship in the dataset.</p>
-<p>Every <em>EC<sub>x</sub></em> is measured from the control—the
+<p>Every <em>EC<sub>x</sub></em> is measured from the control, the
 predicted mean at the lowest concentration in the supplied predictor,
-taken per posterior draw—and the <code>type</code> argument names what
-the percentage is measured <em>towards</em>. For
-<code>type = "absolute"</code> (the default) the target is 0. For
-<code>type = "relative"</code> it is the value the fitted curve tends to
-as the concentration increases, on the response scale. That value is the
-<code>bot</code> parameter where the equation has one and 0 otherwise,
-combined with the population intercept of any <code>ogl()</code> term,
-and multiplied by 1 − <code>zi</code> for a zero-inflated count family.
-It is refused where the equation has no <code>bot</code> and the family
-is unbounded below, because there is then no finite denominator. For
-<code>type = "range"</code> it is the lowest response the curve predicts
-over the predictor range. For <code>type = "direct"</code>,
-<code>ecx_val</code> is a response value rather than a percentage and
-the concentration at which the curve reaches it is returned.</p>
+taken per posterior draw. The <code>type</code> argument chooses the
+span of which <code>ecx_val</code> is a percentage. For
+<code>type = "absolute"</code> (the default) the span extends from the
+control to 0. For <code>type = "relative"</code> it extends from the
+control to the value the fitted curve tends to as the concentration
+increases, on the response scale. That value is the <code>bot</code>
+parameter where the equation has one and 0 otherwise, combined with the
+population intercept of any <code>ogl()</code> term, and multiplied by 1
+− <code>zi</code> for a zero-inflated count family. The estimate is
+refused where the equation has no <code>bot</code> and the family is
+unbounded below, because there is then no finite span. For
+<code>type = "range"</code> the span extends from the control to the
+lowest response the curve predicts over the predictor range. The
+reference is the control minus <code>ecx_val</code> per cent of the
+span. For <code>type = "direct"</code>, <code>ecx_val</code> is itself
+the reference, and the concentration at which the curve reaches it is
+returned.</p>
 <p>Measuring from the control is what makes an <em>EC<sub>x</sub></em>
-well defined for a hormesis model—these allow an initial increase in the
-response <span class="citation">(see Mattson 2008)</span> and include
-models with the character string <code>horme</code> in their name. The
-target lies below the control and the rising limb lies above it, so the
-curve crosses the target exactly once. The same control reference
-defines the NSEC of a hormesis equation.</p>
+well defined for a hormesis model – these allow an initial increase in
+the response <span class="citation">(see Mattson 2008)</span> and
+include models with the character string <code>horme</code> in their
+name. The reference is below the control and the rising limb is above
+it, so the curve crosses the reference exactly once. The NSEC reference
+is also derived from the control, as a quantile of its posterior.</p>
 </div>
 <div class="section level2">
 <h2 id="model-suitability-for-response-types">Model suitability for response types<a class="anchor" aria-label="anchor" href="#model-suitability-for-response-types"></a>
@@ -394,10 +404,10 @@ growth data and other potentially negative response values</a> article
 sets out the reasoning, and compares fitting the measurements as
 recorded with altering them first, for example by replacing negative
 values with zero.</p>
-<p>An exclusion also applies to the 0, 1-bounded families (Binomial,
-Beta and Beta-Binomial) on an <code>"identity"</code> link, and two of
-the hormesis equations are excluded by it. <strong>nechormepwr</strong>
-and <strong>nechorme4pwr</strong> include the hormesis term
+<p>An exclusion also applies to the 0–1-bounded families (Binomial, Beta
+and Beta-Binomial) on an <code>"identity"</code> link, and two of the
+hormesis equations are excluded by it. <strong>nechormepwr</strong> and
+<strong>nechorme4pwr</strong> include the hormesis term
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>x</mi><mi>i</mi><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mi>α</mi></msup><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><annotation encoding="application/x-tex">x_i^{1/(1+e^{\alpha})}</annotation></semantics></math>,
 which has no coefficient to shrink it. The term approaches 1 as
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
@@ -405,11 +415,11 @@ grows, at every concentration above zero, so for any
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
 above zero there is an
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-at which the mean exceeds 1. That holds whatever the predictor range,
-which is why the exclusion does not depend on the data supplied. The
-other hormesis equations — <strong>nechorme</strong>,
+at which the mean exceeds 1. The result is independent of the predictor
+range, which is why the exclusion does not depend on the data supplied.
+The other hormesis equations – <strong>nechorme</strong>,
 <strong>nechorme4</strong>, <strong>nechormepwr01</strong>,
-<strong>ecxhormebc4</strong> and <strong>ecxhormebc5</strong> — are
+<strong>ecxhormebc4</strong> and <strong>ecxhormebc5</strong> – are
 fitted on these families, because their increase prior to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
 is scaled by a parameter. The initial-value search starts them inside
@@ -451,10 +461,10 @@ with the respective <code>brmsformula</code> being</p>
 <span><span class="co">#&gt; top ~ 1</span></span>
 <span><span class="co">#&gt; slope ~ 1</span></span></code></pre>
 <p>Because the model contains linear predictors it is not suitable for
-0, 1-bounded data (i.e. Binomial and Beta families with an
+0–1-bounded data (i.e. Binomial and Beta families with an
 <code>"identity"</code> link function). As the model includes a linear
-decline with concentration, it is also not suitable for 0,
-<code>Inf</code> bounded data (Gamma, Poisson, Negative Binomial with an
+decline with concentration, it is also not suitable for data bounded
+below by zero (Gamma, Poisson, Negative Binomial with an
 <code>"identity"</code> link).</p>
 </div>
 <div class="section level5">
@@ -487,8 +497,8 @@ with the respective <code>brmsformula</code> being</p>
 <div class="section level5">
 <h5 id="ecx4param">ecx4param<a class="anchor" aria-label="anchor" href="#ecx4param"></a>
 </h5>
-<p>The <strong>ecx4param</strong> model is a 4-parameter sigmoidal decay
-model, given by the equation:
+<p>The <strong>ecx4param</strong> model is a four-parameter sigmoidal
+decay model, given by the equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>τ</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>δ</mi><mo>−</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><msup><mi>e</mi><mi>β</mi></msup><mo stretchy="false" form="prefix">(</mo><mi>ω</mi><mo>−</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y_i = \tau + (\delta - \tau)/(1 + e^{e^{\beta} (\omega - x_i)})</annotation></semantics></math>
 with the respective <code>brmsformula</code> being</p>
 <pre><code><span><span class="co">#&gt; y ~ top + (bot - top)/(1 + exp((ec50 - x) * exp(beta))) </span></span>
@@ -500,7 +510,7 @@ with the respective <code>brmsformula</code> being</p>
 <div class="section level5">
 <h5 id="ecxwb1">ecxwb1<a class="anchor" aria-label="anchor" href="#ecxwb1"></a>
 </h5>
-<p>The <strong>ecxwb1</strong> model is a 4-parameter sigmoidal decay
+<p>The <strong>ecxwb1</strong> model is a four-parameter sigmoidal decay
 model which is a slight reformulation of the Weibull1 model of <span class="citation">Ritz et al. (2015)</span>, given by the equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>δ</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>e</mi><mrow><msup><mi>e</mi><mi>β</mi></msup><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>ω</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow></msup></mrow><annotation encoding="application/x-tex">y_i = \delta + (\tau - \delta) e^{-e^{e^{\beta} (x_i - \omega)}}</annotation></semantics></math>
 with the respective <code>brmsformula</code> being</p>
@@ -513,8 +523,9 @@ with the respective <code>brmsformula</code> being</p>
 <div class="section level5">
 <h5 id="ecxwb1p3">ecxwb1p3<a class="anchor" aria-label="anchor" href="#ecxwb1p3"></a>
 </h5>
-<p>The <strong>ecxwb1p3</strong> model is a 3-parameter sigmoidal decay
-model which is a slight reformulation of the Weibull1 model of <span class="citation">Ritz et al. (2015)</span>, given by the equation:
+<p>The <strong>ecxwb1p3</strong> model is a three-parameter sigmoidal
+decay model which is a slight reformulation of the Weibull1 model of
+<span class="citation">Ritz et al. (2015)</span>, given by the equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>e</mi><mrow><msup><mi>e</mi><mi>β</mi></msup><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>ω</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow></msup></mrow><annotation encoding="application/x-tex">y_i = {0} + (\tau - {0}) e^{-e^{e^{\beta} (x_i - \omega)}}</annotation></semantics></math>
 with the respective <code>brmsformula</code> being</p>
 <pre><code><span><span class="co">#&gt; y ~ 0 + (top - 0) * exp(-exp(exp(beta) * (x - ec50))) </span></span>
@@ -527,7 +538,7 @@ with the respective <code>brmsformula</code> being</p>
 <div class="section level5">
 <h5 id="ecxwb2">ecxwb2<a class="anchor" aria-label="anchor" href="#ecxwb2"></a>
 </h5>
-<p>The <strong>ecxwb2</strong> model is a 4-parameter sigmoidal decay
+<p>The <strong>ecxwb2</strong> model is a four-parameter sigmoidal decay
 model which is a slight reformulation of the Weibull2 model of <span class="citation">Ritz et al. (2015)</span>, given by the equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>δ</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>e</mi><mi>β</mi></msup><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>ω</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y_i = \delta + (\tau - \delta) (1 - e^{-e^{-e^{\beta} (x_i - \omega)}})</annotation></semantics></math>
 with the respective <code>brmsformula</code> being</p>
@@ -543,8 +554,9 @@ slightly.</p>
 <div class="section level5">
 <h5 id="ecxwb2p3">ecxwb2p3<a class="anchor" aria-label="anchor" href="#ecxwb2p3"></a>
 </h5>
-<p>The <strong>ecxwb2p3</strong> model is a 3-parameter sigmoidal decay
-model, which is a slight reformulation of the Weibull2 model of <span class="citation">Ritz et al. (2015)</span>, given by the equation:
+<p>The <strong>ecxwb2p3</strong> model is a three-parameter sigmoidal
+decay model, which is a slight reformulation of the Weibull2 model of
+<span class="citation">Ritz et al. (2015)</span>, given by the equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>e</mi><mi>β</mi></msup><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>ω</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y_i = {0} + (\tau -{0}) (1 - e^{-e^{-e^{\beta} (x_i - \omega)}})</annotation></semantics></math>
 with the respective <code>brmsformula</code> being</p>
 <pre><code><span><span class="co">#&gt; y ~ 0 + (top - 0) * (1 - exp(-exp(-exp(beta) * (x - ec50)))) </span></span>
@@ -559,7 +571,7 @@ of a <code>"logit"</code> or <code>"log"</code> link function.</p>
 <div class="section level5">
 <h5 id="ecxll5">ecxll5<a class="anchor" aria-label="anchor" href="#ecxll5"></a>
 </h5>
-<p>The <strong>ecxll5</strong> model is a 5-parameter sigmoidal
+<p>The <strong>ecxll5</strong> model is a five-parameter sigmoidal
 log-logistic decay model, which is a slight reformulation of the LL.5
 model of <span class="citation">Ritz et al. (2015)</span>, given by the
 equation:
@@ -575,7 +587,7 @@ with the respective <code>brmsformula</code> being</p>
 <div class="section level5">
 <h5 id="ecxll4">ecxll4<a class="anchor" aria-label="anchor" href="#ecxll4"></a>
 </h5>
-<p>The <strong>ecxll4</strong> model is a 4-parameter sigmoidal
+<p>The <strong>ecxll4</strong> model is a four-parameter sigmoidal
 log-logistic decay model which is a slight reformulation of the LL.4
 model of <span class="citation">Ritz et al. (2015)</span>, given by the
 equation:
@@ -590,7 +602,7 @@ with the respective <code>brmsformula</code> being</p>
 <div class="section level5">
 <h5 id="ecxll3">ecxll3<a class="anchor" aria-label="anchor" href="#ecxll3"></a>
 </h5>
-<p>The <strong>ecxll3</strong> model is a 3-parameter sigmoidal
+<p>The <strong>ecxll3</strong> model is a three-parameter sigmoidal
 log-logistic decay model, which is a slight reformulation of the LL.3
 model of <span class="citation">Ritz et al. (2015)</span>, given by the
 equation:
@@ -618,15 +630,15 @@ keeps the predictor in the fitted object. A fit of
 the range tested. It has no step and no
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mtext mathvariant="normal">NEC</mtext></mrow><annotation encoding="application/x-tex">\eta = \text{NEC}</annotation></semantics></math>
 parameter, so its no-effect estimate is an NSEC, and its curve reaches
-no <em>EC<sub>x</sub></em> target, so every <em>EC<sub>x</sub></em> it
-gives is reported as censored above the upper end of the prediction
+no <em>EC<sub>x</sub></em> reference, so every <em>EC<sub>x</sub></em>
+it gives is reported as censored above the upper end of the prediction
 range. It is suitable for every family.</p>
 </div>
 <div class="section level5">
 <h5 id="ecxhormebc5">ecxhormebc5<a class="anchor" aria-label="anchor" href="#ecxhormebc5"></a>
 </h5>
-<p>The <strong>ecxhormebc5</strong> model is a 5 parameter log-logistic
-model modified to accommodate a non-linear hormesis at low
+<p>The <strong>ecxhormebc5</strong> model is a five-parameter
+log-logistic model modified to accommodate a non-linear hormesis at low
 concentrations. It has been modified from the “Brain-Cousens” (BC.5)
 model of <span class="citation">Ritz et al. (2015)</span>, given by the
 equation:
@@ -642,9 +654,9 @@ with the respective <code>brmsformula</code> being</p>
 <div class="section level5">
 <h5 id="ecxhormebc4">ecxhormebc4<a class="anchor" aria-label="anchor" href="#ecxhormebc4"></a>
 </h5>
-<p>The <strong>ecxhormebc4</strong> model is a 4 parameter log-logistic
-model similar to the <strong>ecxhormebc5</strong> model but with a lower
-bound of 0, given by the equation:
+<p>The <strong>ecxhormebc4</strong> model is a four-parameter
+log-logistic model similar to the <strong>ecxhormebc5</strong> model but
+with a lower bound of 0, given by the equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mn>0</mn><mo>+</mo><msup><mi>e</mi><mi>α</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><msup><mi>e</mi><mi>β</mi></msup><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>ω</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y_i = 0 + (\tau - 0 + e^{\alpha} x_i)/ (1 + e^{e^{\beta} (x_i - \omega)})</annotation></semantics></math>
 with the respective <code>brmsformula</code> being</p>
 <pre><code><span><span class="co">#&gt; y ~ 0 + (top - 0 + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50))) </span></span>
@@ -683,11 +695,11 @@ with the respective <code>brmsformula</code> being</p>
 <span><span class="co">#&gt; slope ~ 1</span></span>
 <span><span class="co">#&gt; nec ~ 1</span></span></code></pre>
 <p>Because the model contains linear predictors it is not suitable for
-0, 1-bounded data (Binomial and Beta distributions with
+0–1-bounded data (Binomial and Beta distributions with
 <code>"identity"</code> link). As the model includes a linear decline
-with concentration, it is also not suitable for 0, <code>Inf</code>
-bounded data (Gamma, Poisson, Negative Binomial with
-<code>"identity"</code> link).</p>
+with concentration, it is also not suitable for data bounded below by
+zero (Gamma, Poisson, Negative Binomial with <code>"identity"</code>
+link).</p>
 </div>
 <div class="section level5">
 <h5 id="nec3param">nec3param<a class="anchor" aria-label="anchor" href="#nec3param"></a>
@@ -709,7 +721,7 @@ link function.</p>
 <div class="section level5">
 <h5 id="nec4param">nec4param<a class="anchor" aria-label="anchor" href="#nec4param"></a>
 </h5>
-<p>The <strong>nec4param</strong> model is a 3-parameter decay model
+<p>The <strong>nec4param</strong> model is a three-parameter decay model
 with the addition of the <em>NEC</em> step function, given by the
 equation:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>δ</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>e</mi><mi>β</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>η</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><mi>η</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">y_i = \delta + (\tau - \delta) e^{-e^{\beta} \left(x_i - \eta \right) f(x_i, \eta)}</annotation></semantics></math>
@@ -790,17 +802,17 @@ with the respective <code>brmsformula</code> being</p>
 <span class="citation">(Mattson 2008)</span>, allowing an initial
 increase in the response variable at concentrations below
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>.
-This model contains linear predictors and is not suitable for 0,
-1-bounded data (Binomial and Beta distributions with
+This model contains linear predictors and is not suitable for
+0–1-bounded data (Binomial and Beta distributions with
 <code>"identity"</code> link). As the model includes a linear decline
-with concentration, it is also not suitable for 0, <code>Inf</code>
-bounded data (Gamma, Poisson, Negative Binomial with
-<code>"identity"</code> link).</p>
+with concentration, it is also not suitable for data bounded below by
+zero (Gamma, Poisson, Negative Binomial with <code>"identity"</code>
+link).</p>
 </div>
 <div class="section level5">
 <h5 id="nechorme4">nechorme4<a class="anchor" aria-label="anchor" href="#nechorme4"></a>
 </h5>
-<p>The <strong>nechorme4</strong> model is a 4-parameter decay model
+<p>The <strong>nechorme4</strong> model is a four-parameter decay model
 with an <em>NEC</em> step function equivalent to
 <strong>nec4param</strong> with the addition of a linear increase prior
 to
@@ -822,8 +834,8 @@ increase in the response variable at concentrations below
 <div class="section level5">
 <h5 id="nechorme4pwr">nechorme4pwr<a class="anchor" aria-label="anchor" href="#nechorme4pwr"></a>
 </h5>
-<p>The <strong>nechorme4pwr</strong> model is a 4-parameter decay model
-with an <em>NEC</em> step function equivalent to
+<p>The <strong>nechorme4pwr</strong> model is a four-parameter decay
+model with an <em>NEC</em> step function equivalent to
 <strong>nec4param</strong> with the addition of a power increase prior
 to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>,
@@ -872,9 +884,9 @@ The model is 0-bounded, thus not suitable for the use of a
 <code>"logit"</code> or <code>"log"</code> link function. In this case
 the linear version (<strong>neclinhorme</strong>) should be used. The
 increase of <strong>nechormepwr01</strong> is bounded above at 1 by
-construction, which is what keeps it available on the 0, 1-bounded
-families. The same bound excludes it from the 0, <code>Inf</code>
-bounded families (Gamma, Poisson, Negative Binomial with an
+construction, which is what keeps it available on the 0–1-bounded
+families. The same bound excludes it from the families with a response
+bounded below by zero (Gamma, Poisson, Negative Binomial with an
 <code>"identity"</code> link), whose response may exceed 1.</p>
 </div>
 <div class="section level5">
@@ -896,7 +908,7 @@ there may be theoretical issues with combining a sigmoidal decay model
 with an <em>NEC</em> step function because where there is an upper
 plateau in the data the location of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
-may become ambiguous. Estimation of No-Effect-Concentrations using this
+may become ambiguous. Estimation of no-effect concentrations using this
 model are not currently recommended without further testing.</p>
 </div>
 </div>
@@ -950,7 +962,7 @@ in <code>bayesnec</code>.</caption>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">c = 0</annotation></semantics></math>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo></mrow><annotation encoding="application/x-tex">d =</annotation></semantics></math><code>upper</code>
 </td>
-<td>none, by choice — see below</td>
+<td>none, by choice – see below</td>
 </tr>
 </tbody>
 </table>

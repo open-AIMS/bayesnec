@@ -54,7 +54,7 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
-      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration-Response Modelling and Estimation of Toxicity Metrics</a>
+      <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
     <li class="dropdown-header">Getting started</li>
@@ -81,7 +81,7 @@
     <li class="divider"></li>
     <li class="dropdown-header">Designs and response types</li>
     <li>
-      <a href="../articles/example6.html">Hurdle and zero-inflated concentration-response models</a>
+      <a href="../articles/example6.html">Hurdle and zero-inflated concentration–response models</a>
     </li>
     <li>
       <a href="../articles/example7.html">Modelling growth data and other potentially negative response values</a>
@@ -96,6 +96,9 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
+    </li>
+    <li>
+      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -410,15 +413,16 @@ therefore recommend recording a control as <code>0</code>.</p>
 <p>Both entries are bounded to the tested range of the predictor (from
 its lowest value to its highest, on the scale on which the predictor is
 supplied). This bound reflects the assumption on which both default
-prior sets are built, i.e. that the concentrations tested reached the
-lower asymptote of the response, so that the decline begins, and passes
-its midpoint, within that range. Where this assumption fails, the upper
-bound is not conservative. A threshold above the highest concentration
-tested is then outside the support of the prior, not in its tail, so the
-posterior can place no mass there and instead concentrates against the
-bound. In this case <code><a href="../reference/nec.html">nec()</a></code> returns the highest concentration
-tested with a narrow credible interval around it, which appears to be a
-precise estimate of something the experiment did not measure.</p>
+prior sets are built, that is, that the concentrations tested reached
+the lower asymptote of the response, so that the decline begins, and
+passes its midpoint, within that range. Where this assumption fails, the
+upper bound is not conservative. A threshold above the highest
+concentration tested is then outside the support of the prior, not in
+its tail, so the posterior can place no mass there and instead
+concentrates against the bound. In this case <code><a href="../reference/nec.html">nec()</a></code> returns
+the highest concentration tested with a narrow credible interval around
+it, which appears to be a precise estimate of something the experiment
+did not measure.</p>
 <p>Before fitting anything, <code><a href="../reference/bnec.html">bnec()</a></code> gives a message where
 the response is still declining at the top of the series, and the user
 can declare such a design with <code>asymptote_observed = FALSE</code>.
@@ -1053,48 +1057,23 @@ designs, <code>0.92</code> to <code>1.03</code> on the four
 <code>nec_data</code> (whose predictor is continuous and densely
 sampled). Because it is set by the extreme concentrations, it also
 depends on how a control is recorded (see <a href="#the-default-priors">The default priors</a>).</p>
-<p>The two <code>nec</code> entries <code><a href="../reference/bnec.html">bnec()</a></code> builds for
-<strong>nec4param</strong> on <code>nec_data</code> are plotted in
-Figure 4 on the log scale, together with the tested concentrations, to
-show the location, the coverage rule and the truncation.</p>
+<p><code><a href="../reference/get_priors.html">get_priors()</a></code> returns the <code>nec</code> entry that
+<code><a href="../reference/bnec.html">bnec()</a></code> builds for <strong>nec4param</strong> on
+<code>nec_data</code> under each prior set, with the bounds that
+truncate it to the tested range:</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="co"># Read the meanlog and sdlog of the nec entry from the lognormal() string.</span></span>
-<span><span class="va">nec_entry</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">prior_type</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">nec_entry</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">prior_type</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_priors.html">get_priors</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>,</span>
 <span>                  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">Beta</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"identity"</span><span class="op">)</span>, prior_type <span class="op">=</span> <span class="va">prior_type</span><span class="op">)</span></span>
-<span>  <span class="va">pars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/regmatches.html" class="external-link">regmatches</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">prior</span><span class="op">[</span><span class="va">p</span><span class="op">$</span><span class="va">nlpar</span> <span class="op">==</span> <span class="st">"nec"</span><span class="op">]</span>,</span>
-<span>                                <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gregexpr</a></span><span class="op">(</span><span class="st">"-?[0-9.]+"</span>, <span class="va">p</span><span class="op">$</span><span class="va">prior</span><span class="op">[</span><span class="va">p</span><span class="op">$</span><span class="va">nlpar</span> <span class="op">==</span> <span class="st">"nec"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>prior_type <span class="op">=</span> <span class="va">prior_type</span>, meanlog <span class="op">=</span> <span class="va">pars</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, sdlog <span class="op">=</span> <span class="va">pars</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="va">p</span><span class="op">[</span><span class="va">p</span><span class="op">$</span><span class="va">nlpar</span> <span class="op">==</span> <span class="st">"nec"</span>, <span class="op">]</span></span>
 <span><span class="op">}</span></span>
-<span><span class="va">nec_entries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">nec_entry</span><span class="op">(</span><span class="st">"uninformative"</span><span class="op">)</span>, <span class="fu">nec_entry</span><span class="op">(</span><span class="st">"regularizing"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">nec_entries</span><span class="op">$</span><span class="va">prior_type</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">nec_entries</span><span class="op">$</span><span class="va">prior_type</span>,</span>
-<span>                                 levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uninformative"</span>, <span class="st">"regularizing"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">nec_entries</span></span>
-<span><span class="co">#&gt;      prior_type    meanlog    sdlog</span></span>
-<span><span class="co">#&gt; 1 uninformative -0.1327236 1.682928</span></span>
-<span><span class="co">#&gt; 2  regularizing -0.1327236 1.417879</span></span>
-<span><span class="va">tested</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">$</span><span class="va">x</span><span class="op">)</span></span>
-<span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">tested</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">-</span> <span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">tested</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="fl">2</span>, length.out <span class="op">=</span> <span class="fl">400</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">nec_density</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">nec_entries</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>prior_type <span class="op">=</span> <span class="va">nec_entries</span><span class="op">$</span><span class="va">prior_type</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, x <span class="op">=</span> <span class="va">grid</span>,</span>
-<span>             density <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">nec_entries</span><span class="op">$</span><span class="va">meanlog</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>,</span>
-<span>                             <span class="va">nec_entries</span><span class="op">$</span><span class="va">sdlog</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">nec_density</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">density</span>, colour <span class="op">=</span> <span class="va">prior_type</span>,</span>
-<span>                        linetype <span class="op">=</span> <span class="va">prior_type</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span><span class="st">"rect"</span>, xmin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">tested</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>, xmax <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">tested</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>           ymin <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, ymax <span class="op">=</span> <span class="cn">Inf</span>, fill <span class="op">=</span> <span class="st">"grey90"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_rug.html" class="external-link">geom_rug</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span><span class="op">)</span>,</span>
-<span>           inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, sides <span class="op">=</span> <span class="st">"b"</span>, colour <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span>expand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>uninformative <span class="op">=</span> <span class="st">"#2a78d6"</span>,</span>
-<span>                                 regularizing <span class="op">=</span> <span class="st">"#eb6834"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Concentration (log scale)"</span>, y <span class="op">=</span> <span class="st">"Prior density of log(nec)"</span>,</span>
-<span>       colour <span class="op">=</span> <span class="st">"prior_type"</span>, linetype <span class="op">=</span> <span class="st">"prior_type"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"top"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">nec_entry</span><span class="op">(</span><span class="st">"uninformative"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; &lt;lower=0.03234801324009,upper=3.22051966293556&gt; b_nec ~ lognormal(-0.132723577442522, 1.68292842267636)</span></span>
+<span><span class="fu">nec_entry</span><span class="op">(</span><span class="st">"regularizing"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; &lt;lower=0.03234801324009,upper=3.22051966293556&gt; b_nec ~ lognormal(-0.132723577442522, 1.41787869897336)</span></span></code></pre></div>
+<p>Figure 4 plots both entries on the log scale, together with the
+tested concentrations, to show the location, the coverage rule and the
+truncation.</p>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-nec-prior-1.png" alt="Untruncated nec priors for nec4param on nec_data under each prior set, as densities on the log scale, with ticks at the tested concentrations and the regions outside the tested range shaded." width="80%"><p class="caption">
 <strong>Figure 4.</strong> Untruncated <code>nec</code> priors for
@@ -1145,8 +1124,8 @@ under the declaration).</p>
 <p>As on the concentration-scale route, the mean and the standard
 deviation are calculated from the distinct values (not from the
 observations), so that replication has no effect on the prior. Over the
-pooled <code>log(herbicide$concentration)</code> column (580 rows and 9
-distinct values), the entry calculated from the distinct values is
+pooled <code>log(herbicide$concentration)</code> column (580 rows and
+nine distinct values), the entry calculated from the distinct values is
 <code>normal(2.30, 31.5)</code>, whereas the observations would give
 <code>normal(1.10, 26.3)</code>.</p>
 </div>
@@ -1183,9 +1162,9 @@ spread, from which each branch is derived.</p>
 <h4 id="the-location-rule">The location rule<a class="anchor" aria-label="anchor" href="#the-location-rule"></a>
 </h4>
 <p>The location is the mean response at the end of the concentration
-series at which the parameter is the level of the curve, i.e. the lowest
-concentrations for <strong>top</strong> (the control group, for a design
-with an unexposed control) and the highest concentrations for
+series at which the parameter is the level of the curve, that is, the
+lowest concentrations for <strong>top</strong> (the control group, for a
+design with an unexposed control) and the highest concentrations for
 <strong>bot</strong>. Where there are enough observations at the extreme
 concentration, these are used on their own. Where there are not, the
 subset is extended to the next concentration, and the next, until it
@@ -1265,37 +1244,17 @@ at <code>36.3</code> for <strong>top</strong> and <code>5.5</code> for
 <strong>bot</strong>, which are the mean responses over the six
 observations at the lowest and the highest concentration
 respectively.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">end_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">count_data</span>, <span class="va">x</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                       FUN <span class="op">=</span> <span class="va">mean</span><span class="op">)</span></span>
+<span><span class="va">end_means</span></span>
+<span><span class="co">#&gt;    x        y</span></span>
+<span><span class="co">#&gt; 1  0 36.33333</span></span>
+<span><span class="co">#&gt; 2 10  5.50000</span></span></code></pre></div>
 <p>Figure 5 shows these data, with the true values of
 <strong>top</strong> and <strong>bot</strong>, the two extremes of the
 pooled response, and the mean at each end of the series that the
 <code>"regularizing"</code> set uses as its location.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">end_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">count_data</span><span class="op">$</span><span class="va">x</span><span class="op">)</span>,</span>
-<span>                        y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">count_data</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">count_data</span><span class="op">$</span><span class="va">x</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">count_data</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>                              <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">count_data</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">count_data</span><span class="op">$</span><span class="va">x</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">count_data</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">end_means</span></span>
-<span><span class="co">#&gt;    x        y</span></span>
-<span><span class="co">#&gt; 1  0 36.33333</span></span>
-<span><span class="co">#&gt; 2 10  5.50000</span></span>
-<span><span class="va">reference</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>role <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"true value"</span>, <span class="st">"pooled extreme"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
-<span>                        y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">5</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">count_data</span><span class="op">$</span><span class="va">y</span><span class="op">)</span>,</span>
-<span>                              <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">count_data</span><span class="op">$</span><span class="va">y</span>, <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">roles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"true value"</span>, <span class="st">"pooled extreme"</span>, <span class="st">"end-of-series mean"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">count_data</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">reference</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="va">y</span>, colour <span class="op">=</span> <span class="va">role</span>,</span>
-<span>                                   linetype <span class="op">=</span> <span class="va">role</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_jitter.html" class="external-link">geom_jitter</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.12</span>, height <span class="op">=</span> <span class="fl">0</span>, colour <span class="op">=</span> <span class="st">"grey50"</span>, alpha <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">geom_segment</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">end_means</span>,</span>
-<span>               <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span> <span class="op">-</span> <span class="fl">0.5</span>, xend <span class="op">=</span> <span class="va">x</span> <span class="op">+</span> <span class="fl">0.5</span>, yend <span class="op">=</span> <span class="va">y</span>,</span>
-<span>                   colour <span class="op">=</span> <span class="st">"end-of-series mean"</span>,</span>
-<span>                   linetype <span class="op">=</span> <span class="st">"end-of-series mean"</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">1.4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grey30"</span>, <span class="st">"#eb6834"</span>, <span class="st">"#2a78d6"</span><span class="op">)</span>,</span>
-<span>                      breaks <span class="op">=</span> <span class="va">roles</span>, limits <span class="op">=</span> <span class="va">roles</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_linetype_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"solid"</span>, <span class="st">"dotted"</span>, <span class="st">"solid"</span><span class="op">)</span>,</span>
-<span>                        breaks <span class="op">=</span> <span class="va">roles</span>, limits <span class="op">=</span> <span class="va">roles</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Concentration"</span>, y <span class="op">=</span> <span class="st">"Count"</span>, colour <span class="op">=</span> <span class="cn">NULL</span>, linetype <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"top"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-count-anchors-1.png" alt="Simulated counts against concentration, with horizontal lines at the true top and bot, at the smallest observation and the 95th percentile, and short segments at the mean response at each end of the series." width="80%"><p class="caption">
 <strong>Figure 5.</strong> Counts simulated from <code>nec4param</code>
@@ -1323,8 +1282,8 @@ below <strong>bot</strong>.</p>
 <p>The location rule assumes that the lowest concentration tested is at
 the level <strong>top</strong> describes, and that the highest is at the
 level <strong>bot</strong> describes. The first assumption is an
-identity at a predictor of zero for fourteen of the 24 equations,
-i.e. the ten that have a <strong>nec</strong> parameter, and
+identity at a predictor of zero for fourteen of the 24 equations, that
+is, the ten that have a <strong>nec</strong> parameter, and
 <strong>ecxlin</strong>, <strong>ecxexp</strong>,
 <strong>ecxsigm</strong> and <strong>ecxflat</strong>. These include the
 six hormesis equations that have a <strong>nec</strong> parameter, whose
@@ -1625,30 +1584,6 @@ of <code>0.9</code>, a <strong>bot</strong> of <code>0.05</code> and an
 <code>-1.2</code> to <code>1.2</code> on the log-odds scale, and the
 additive offsets are the same deviations converted to the response scale
 at a mean of <code>0.5</code>.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">4</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
-<span><span class="va">mu</span> <span class="op">&lt;-</span> <span class="fl">0.05</span> <span class="op">+</span> <span class="op">(</span><span class="fl">0.9</span> <span class="op">-</span> <span class="fl">0.05</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">x</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">deviation</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.2</span>, <span class="op">-</span><span class="fl">0.6</span>, <span class="fl">0</span>, <span class="fl">0.6</span>, <span class="fl">1.2</span><span class="op">)</span></span>
-<span><span class="va">group_curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">deviation</span>, <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>form <span class="op">=</span> <span class="st">"Offset added to the mean"</span>, deviation <span class="op">=</span> <span class="va">d</span>, x <span class="op">=</span> <span class="va">x</span>,</span>
-<span>                   mean <span class="op">=</span> <span class="va">mu</span> <span class="op">+</span> <span class="va">d</span> <span class="op">*</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>        <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>form <span class="op">=</span> <span class="st">"Odds of the mean scaled"</span>, deviation <span class="op">=</span> <span class="va">d</span>, x <span class="op">=</span> <span class="va">x</span>,</span>
-<span>                   mean <span class="op">=</span> <span class="va">mu</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">mu</span> <span class="op">+</span> <span class="va">mu</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">group_curves</span><span class="op">$</span><span class="va">form</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">group_curves</span><span class="op">$</span><span class="va">form</span>,</span>
-<span>                            levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Offset added to the mean"</span>,</span>
-<span>                                       <span class="st">"Odds of the mean scaled"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">group_curves</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">mean</span>, group <span class="op">=</span> <span class="va">deviation</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span><span class="st">"rect"</span>, xmin <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, xmax <span class="op">=</span> <span class="cn">Inf</span>, ymin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span>, <span class="fl">1</span><span class="op">)</span>, ymax <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="cn">Inf</span><span class="op">)</span>,</span>
-<span>           fill <span class="op">=</span> <span class="st">"grey90"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">deviation</span> <span class="op">==</span> <span class="fl">0</span>, linewidth <span class="op">=</span> <span class="va">deviation</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`FALSE` <span class="op">=</span> <span class="st">"#2a78d6"</span>, `TRUE` <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span>,</span>
-<span>                      guide <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_linewidth_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`FALSE` <span class="op">=</span> <span class="fl">0.6</span>, `TRUE` <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, guide <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">form</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.35</span>, <span class="fl">1.3</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Concentration"</span>, y <span class="op">=</span> <span class="st">"Mean response"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-exmp3-group-deviations-1.png" alt="Two panels of nec4param curves for five groups, with deviations added to the mean on the left and applied to its odds on the right, and the regions outside 0 to 1 shaded." width="100%"><p class="caption">
 <strong>Figure 6.</strong> Group-level deviations on
