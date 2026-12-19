@@ -1297,6 +1297,20 @@ joint_gate_fixture <- local({
   }
 })
 
+test_that("residuals of a joint refit cover the rows of every level", {
+  skip_on_cran()
+  f <- joint_gate_fixture()
+  res <- residuals(f$joint)
+  expect_equal(nrow(res), nrow(f$data))
+  epred <- posterior_epred(f$joint)
+  expect_equal(unname(res[, "Estimate"]),
+               f$joint$fit$data$y - colMeans(epred))
+  expect_error(residuals(f$joint, level = "a"), "takes no `level`")
+  grouped <- residuals(f$grouped)
+  expect_named(grouped, c("a", "b"))
+  expect_equal(grouped$b, residuals(f$grouped$fits$b))
+})
+
 test_that("a grouped joint refit starts each level at its own posterior draw", {
   skip_on_cran()
   f <- joint_gate_fixture()

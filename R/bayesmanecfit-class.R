@@ -37,11 +37,12 @@
 #' number of posterior draws among the equations.
 #' @slot w_draw_index A \code{\link[base]{list}} of the row indices of the
 #' posterior draws of each equation that form the model average. Every call
-#' on the object uses this subset, so \code{fitted}, \code{posterior_epred},
-#' \code{ecx} and \code{nsec} return the same result on each call and agree
-#' with \code{w_ne_posterior} and \code{w_pred_vals}. \code{predict} and
-#' \code{posterior_predict} simulate new observations, so they vary between
-#' calls unless a seed is set, as for a \code{\link[brms]{brmsfit}}.
+#' on the object uses this subset, so \code{fitted}, \code{residuals},
+#' \code{posterior_epred}, \code{ecx} and \code{nsec} return the same result
+#' on each call and agree with \code{w_ne_posterior} and \code{w_pred_vals}.
+#' \code{predict} and \code{posterior_predict} simulate new observations, so
+#' they vary between calls unless a seed is set, as for a
+#' \code{\link[brms]{brmsfit}}.
 #' @slot w_draw_seed The seed that generated \code{w_draw_index}, used where a
 #' caller requests a different number of draws. An object saved by an earlier
 #' version of \pkg{bayesnec} has neither element, and a fixed seed is used.

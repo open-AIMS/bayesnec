@@ -132,6 +132,8 @@ divergent transitions exceeds \code{divergence_cutoff} (default
 \code{posterior_predict()} predict the fitted rows of every level. A
 \code{newdata} must name the level of each row in the grouping column,
 as the grid from \code{\link{bnec_newdata}} does.
+\item \code{\link{residuals}} returns one matrix with a row for each
+fitted row of every level.
 \item \code{pp_check()} returns a list of one check per level, each
 against that level's own rows.
 \item \code{\link{rhat}} returns one element per level, with the Rhat

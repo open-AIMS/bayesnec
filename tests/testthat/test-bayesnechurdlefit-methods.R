@@ -762,10 +762,10 @@ test_that("every audited method has a bayesnechurdlefit method or a branch", {
   # Guards against a method being added for bayesnecfit later without a
   # matching hurdle path, which is how the silent failures arose originally.
   s3 <- c("summary", "print", "plot", "autoplot", "ggbnec_data", "predict",
-          "fitted", "posterior_epred", "posterior_predict", "nsec", "nec",
-          "ecx", "ecnsec", "rhat", "check_chains", "check_priors",
-          "check_fit", "curve_params", "model.frame", "pull_brmsfit",
-          "bnec_newdata", "update", "amend", "c")
+          "fitted", "residuals", "posterior_epred", "posterior_predict",
+          "nsec", "nec", "ecx", "ecnsec", "rhat", "check_chains",
+          "check_priors", "check_fit", "curve_params", "model.frame",
+          "pull_brmsfit", "bnec_newdata", "update", "amend", "c")
   for (g in s3) {
     expect_true(!is.null(getS3method(g, "bayesnechurdlefit", optional = TRUE)),
                 label = paste0(g, ".bayesnechurdlefit"))
