@@ -84,6 +84,7 @@ test_that("residuals of a grouped fit are those of each level", {
   expect_equal(residuals(grp, level = "b", summary = FALSE),
                residuals(nec4param, summary = FALSE))
   expect_error(residuals(grp, level = "c"), "must name one of a, b")
+  expect_error(residuals(grp, lev = "b"), "Use `level`")
 })
 
 test_that("hurdle residuals subtract growth times survival from the response", {
@@ -109,6 +110,7 @@ test_that("joint residuals cover every row of the refit's data", {
   j <- fake_residual_joint()
   expect_equal(residuals(j), residuals(nec4param))
   expect_error(residuals(j, level = "a"), "takes no `level`")
+  expect_error(residuals(j, lev = "a"), "takes no `level`")
   expect_error(residuals(j, level = "a"), "Column \"site\"", fixed = TRUE)
 })
 
@@ -127,6 +129,19 @@ test_that("residuals() refuses newdata, dpar and nlpar for every class", {
     expect_error(residuals(fit, dpar = "mu", nlpar = "top"),
                  "takes no `dpar` or `nlpar`", info = cl)
   }
+})
+
+test_that("partially matched and unnamed arguments cannot change residuals", {
+  nd <- nec4param$fit$data
+  nd$x <- rev(nd$x)
+  expect_error(residuals(nec4param, newd = nd), "takes no `newdata`")
+  expect_error(residuals(nec4param, dp = "mu"), "takes no `dpar`")
+  expect_error(residuals(nec4param, nlp = "top"), "takes no `nlpar`")
+  expect_error(
+    residuals(manec_example, summary = TRUE, robust = FALSE,
+              probs = c(0.025, 0.975), nd),
+    "must be named"
+  )
 })
 
 test_that("a censored response has an NA residual", {

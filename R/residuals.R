@@ -23,11 +23,11 @@
 #'  Only used if \code{summary} is \code{TRUE}.
 #' @param probs The probabilities of the quantiles to compute. Only used if
 #'  \code{summary} is \code{TRUE}.
-#' @param ... Further arguments to \code{\link{posterior_epred}}, such as
+#' @param ... Further named arguments to \code{\link{posterior_epred}}, such as
 #'  \code{ndraws} for a \code{\link{bayesmanecfit}}. For a
 #'  \code{\link{bayesnecgroupfit}}, arguments to the \code{residuals()} method
-#'  of each level's fit. \code{newdata}, \code{dpar} and \code{nlpar} are
-#'  refused.
+#'  of each level's fit. \code{newdata}, \code{dpar} and \code{nlpar}, including
+#'  partially matched names, are refused.
 #'
 #' @details The response is read with \code{\link[brms]{get_y}}, on the
 #' scale of the expected response. A binomial response, for example, is the
@@ -92,7 +92,7 @@ residuals.bayesnecfit <- function(object, re_formula = NULL, ndraws = NULL,
                                   draw_ids = NULL, summary = TRUE,
                                   robust = FALSE, probs = c(0.025, 0.975),
                                   ...) {
-  check_residual_args(...names())
+  check_residual_args(...names(), ...length())
   epred <- posterior_epred(object, re_formula = re_formula, ndraws = ndraws,
                            draw_ids = draw_ids, ...)
   residuals_from_fit(epred, object$fit, summary = summary, robust = robust,
@@ -110,7 +110,7 @@ residuals.bayesnecfit <- function(object, re_formula = NULL, ndraws = NULL,
 #' @export
 residuals.bayesmanecfit <- function(object, summary = TRUE, robust = FALSE,
                                     probs = c(0.025, 0.975), ...) {
-  check_residual_args(...names())
+  check_residual_args(...names(), ...length())
   epred <- posterior_epred(object, ...)
   # Every equation of a set is fitted to the same rows.
   residuals_from_fit(epred, object$mod_fits[[1]]$fit, summary = summary,
@@ -129,7 +129,11 @@ residuals.bayesmanecfit <- function(object, summary = TRUE, robust = FALSE,
 #'
 #' @export
 residuals.bayesnecgroupfit <- function(object, ..., level = NULL) {
-  check_residual_args(...names())
+  dots <- as.character(...names())
+  check_residual_args(dots, ...length())
+  if (any(startsWith("level", dots))) {
+    stop("Use `level` to select a level of a grouped fit.", call. = FALSE)
+  }
   group_method(object, level, function(fit, lev) residuals(fit, ...))
 }
 
@@ -151,7 +155,7 @@ residuals.bayesnechurdlefit <- function(object, which = "combined",
                                         probs = c(0.025, 0.975),
                                         re_formula = NULL, ...) {
   which <- hurdle_check_which(which)
-  check_residual_args(...names())
+  check_residual_args(...names(), ...length())
   if (which != "combined") {
     return(residuals(object[[which]], summary = summary, robust = robust,
                      probs = probs, re_formula = re_formula, ...))
@@ -184,7 +188,8 @@ residuals.bayesnecjointfit <- function(object, re_formula = NULL,
                                        ndraws = NULL, draw_ids = NULL,
                                        summary = TRUE, robust = FALSE,
                                        probs = c(0.025, 0.975), ...) {
-  if ("level" %in% ...names()) {
+  dots <- as.character(...names())
+  if (any(nzchar(dots) & startsWith("level", dots))) {
     stop("residuals() on a joint refit returns every row of its data and ",
          "takes no `level`. Column \"", object$group_var, "\" of ",
          "pull_brmsfit(object)$data names the level of each row.",
@@ -198,18 +203,27 @@ residuals.bayesnecjointfit <- function(object, re_formula = NULL,
 #' Refuse arguments that change what the residuals are taken from
 #'
 #' @param dots The names of the arguments passed in \code{...}.
+#' @param n_dots The number of arguments passed in \code{...}.
 #'
 #' @return \code{invisible(NULL)}, called for its side effect.
 #'
 #' @noRd
-check_residual_args <- function(dots) {
-  if ("newdata" %in% dots) {
+check_residual_args <- function(dots, n_dots) {
+  dots <- as.character(dots)
+  if (length(dots) < n_dots || any(!nzchar(dots))) {
+    stop("Arguments passed through `...` to residuals() must be named.",
+         call. = FALSE)
+  }
+  # R partially matches names after forwarding ..., so check their prefixes.
+  matches <- function(arg) any(startsWith(arg, dots))
+  if (matches("newdata")) {
     stop("residuals() is computed for the data the model was fitted to and ",
          "takes no `newdata`. For other data, subtract the Estimate column ",
          "of fitted(object, newdata = newdata) from the response.",
          call. = FALSE)
   }
-  pars <- intersect(c("dpar", "nlpar"), dots)
+  pars <- c("dpar", "nlpar")
+  pars <- pars[vapply(pars, matches, logical(1))]
   if (length(pars) > 0) {
     stop("residuals() subtracts the expected response from the observed ",
          "response and takes no ", paste0("`", pars, "`", collapse = " or "),

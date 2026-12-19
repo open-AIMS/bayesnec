@@ -73,11 +73,11 @@ Only used if \code{summary} is \code{TRUE}.}
 \item{probs}{The probabilities of the quantiles to compute. Only used if
 \code{summary} is \code{TRUE}.}
 
-\item{...}{Further arguments to \code{\link{posterior_epred}}, such as
+\item{...}{Further named arguments to \code{\link{posterior_epred}}, such as
 \code{ndraws} for a \code{\link{bayesmanecfit}}. For a
 \code{\link{bayesnecgroupfit}}, arguments to the \code{residuals()} method
-of each level's fit. \code{newdata}, \code{dpar} and \code{nlpar} are
-refused.}
+of each level's fit. \code{newdata}, \code{dpar} and \code{nlpar}, including
+partially matched names, are refused.}
 
 \item{level}{The name of one level of a \code{\link{bayesnecgroupfit}}, or
 \code{NULL} (the default) for every level.}
