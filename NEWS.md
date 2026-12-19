@@ -321,11 +321,12 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - A model set no longer contains `w_predicted_y` or `w_residuals`, whose
   values were about three times the fitted values, and the fit of a single
-  equation no longer contains `predicted_y` or `residuals`. `residuals()`,
-  which returned the stored `residuals` of a single equation, is refused for
-  every fitted model. Use `fitted(fit)` for the fitted values, and subtract
-  its `Estimate` column from the response for the residuals. Objects saved by
-  2.1.3.1 keep the elements (#681).
+  equation no longer contains `predicted_y` or `residuals`. `residuals()`
+  computes the residuals by posterior draw when it is called, and returns
+  the residuals of the model average for a model set, where 2.1.3.1 returned
+  `NULL`. For a single equation it returns the summary 2.1.3.1 stored,
+  except that a censored response has an `NA` residual. Use `fitted(fit)`
+  for the fitted values. Objects saved by 2.1.3.1 keep the elements (#681).
 
 ### Newly refused input
 

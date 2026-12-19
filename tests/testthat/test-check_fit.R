@@ -1244,3 +1244,52 @@ test_that("a joint refit's censored survivors are read as alive", {
   expect_true(all(is.na(wrong$obs_zero[mixed])))
   expect_true(all(wrong$obs_mean[mixed] > out$obs_mean[mixed]))
 })
+
+# The residuals() tests below reuse this file's fitted fixtures so that no
+# Stan program is compiled for them; test-residuals.R checks the stored fits.
+
+test_that("hurdle residuals use every exposed row of a fitted hurdle", {
+  skip_on_cran()
+  f <- hurdle_fixture()
+  fit <- f$fit
+  res <- residuals(fit)
+  expect_equal(nrow(res), nrow(f$dat))
+  g <- posterior_epred(fit$growth, newdata = fit$survival$fit$data)
+  s <- posterior_epred(fit$survival)
+  n <- min(nrow(g), nrow(s))
+  combined <- g[seq_len(n), ] * s[seq_len(n), ]
+  expect_equal(unname(res[, "Estimate"]), f$dat$y - colMeans(combined))
+  growth <- residuals(fit, which = "growth")
+  expect_equal(nrow(growth), sum(f$dat$y > 0))
+  expect_equal(growth, residuals(fit$growth))
+  survival <- residuals(fit, which = "survival")
+  expect_equal(unname(survival[, "Estimate"]),
+               as.numeric(f$dat$y > 0) - colMeans(s))
+})
+
+test_that("a censored response has an NA residual in a fitted model", {
+  skip_on_cran()
+  f <- cens_fit_fixture()
+  left <- f$dat$censor == "left"
+  expect_gt(sum(left), 0)
+  res <- residuals(f$fit)
+  expect_true(all(is.na(res[left, ])))
+  expect_false(anyNA(res[!left, ]))
+  # brms warns about the censoring and computes the other rows alike.
+  ref <- suppressWarnings(residuals(f$fit$fit, method = "posterior_epred"))
+  expect_equal(res[!left, ], ref[!left, ])
+  draws <- residuals(f$fit, summary = FALSE)
+  expect_true(all(is.na(draws[, left])))
+})
+
+test_that("residuals of a two-block family include the zeros", {
+  skip_on_cran()
+  f <- joint_cens_fixture()
+  left <- f$dat$censor == "left"
+  res <- residuals(f$fit)
+  expect_true(all(is.na(res[left, ])))
+  epred <- posterior_epred(f$fit)
+  expect_equal(unname(res[!left, "Estimate"]),
+               f$dat$y[!left] - colMeans(epred)[!left])
+  expect_true(all(res[f$dat$y == 0, "Estimate"] < 0))
+})
