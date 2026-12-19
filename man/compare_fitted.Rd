@@ -2,7 +2,7 @@
 % Please edit documentation in R/compare_fitted.R
 \name{compare_fitted}
 \alias{compare_fitted}
-\title{compare_fitted}
+\title{Compare fitted curves between fits}
 \usage{
 compare_fitted(
   x,
@@ -14,104 +14,98 @@ compare_fitted(
 )
 }
 \arguments{
-\item{x}{A named \code{\link[base]{list}} of
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} objects.}
+\item{x}{A named \code{\link[base]{list}} of \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} objects. A
+hurdle fit is compared on its combined curve.}
 
-\item{resolution}{The number of grid points each curve is predicted over.
-Defaults to 50.}
+\item{resolution}{The number of grid points over which each curve is
+predicted. Defaults to 50.}
 
-\item{x_range}{A range of x values over which to consider extracting ECx.}
+\item{x_range}{The range of predictor values over which to predict, used
+where \code{make_newdata = TRUE}. Defaults to the range spanned by the
+prediction grids of all the fits.}
 
-\item{make_newdata}{Should the
-user allow the package to create \code{newdata} for predictions?
-If so, arguments \code{resolution} and \code{x_range} will be used. Defaults
-to TRUE. See details.}
+\item{make_newdata}{A \code{\link[base]{logical}} vector of length 1.
+\code{TRUE} (the default) predicts over a grid built by
+\code{\link{bnec_newdata}} from \code{resolution} and \code{x_range}.
+\code{FALSE} predicts at the observed data, or at a data frame passed as
+\code{newdata} through \code{...}. Passing \code{newdata} with
+\code{make_newdata = TRUE} is refused.}
 
-\item{seed}{A \code{\link[base]{numeric}} vector of length 1. Passed to
-\code{\link[base]{set.seed}} before the draws of the posteriors being
-compared are paired, so that two calls on the same fits return the same
-answer. The caller's saved RNG state is restored afterwards, and a
-\code{\link[base]{set.seed}} in the session therefore does not change the
-result. A different value gives another realisation of the same Monte
-Carlo approximation. \code{NULL} is refused, because
-\code{set.seed(NULL)} re-initialises the stream from the clock.
-Reproducibility assumes the same RNG kind; the sampling algorithm is fixed
-to \code{sample.kind = "Rejection"}. The saved RNG state is restored,
-but the cached normal variate used by \code{normal.kind = "Box-Muller"}
-is not part of that state. With Box-Muller, the next normal draw can change
-after an odd number of preceding normal draws. Use R's default
-\code{normal.kind = "Inversion"} to preserve subsequent normal draws.}
+\item{seed}{A \code{\link[base]{numeric}} vector of length 1, passed to
+\code{\link[base]{set.seed}} before the draws of the posteriors are paired,
+so that two calls on the same fits return the same result. Defaults to 10.
+The random number state of the session is restored afterwards, so a
+\code{\link[base]{set.seed}} in the session does not change the result. A
+different value gives another Monte Carlo pairing of the same posteriors.
+\code{NULL} is refused. The draws use \code{sample.kind = "Rejection"} and
+are reproducible under the same random number generator. The cached normal
+variate of \code{normal.kind = "Box-Muller"} is not part of the restored
+state, so with Box-Muller the next normal draw of the session can change;
+R's default, \code{normal.kind = "Inversion"}, does not have this effect.}
 
-\item{...}{Further arguments that control posterior predictions via
-\code{\link[brms]{posterior_epred}}.}
+\item{...}{Further arguments passed to \code{\link[brms]{posterior_epred}},
+such as \code{newdata}. With \code{make_newdata = TRUE},
+\code{re_formula} is set to \code{NA}, with a message if one was supplied.}
 }
 \value{
-A named \code{\link[base]{list}} containing paired differences
-in posterior predictions of the \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}} model fits contained in \code{x}. See Details.
+A named \code{\link[base]{list}} with elements:
+\describe{
+\item{\code{posterior_list}}{The draws-by-concentration matrix of fitted
+values for each fit.}
+\item{\code{posterior_data}}{A data frame of the posterior median
+(\code{Estimate}) and 95\% interval (\code{Q2.5}, \code{Q97.5}) of each
+fit at each concentration \code{x}, identified by \code{model}.}
+\item{\code{diff_list}}{The matrix of paired differences for each pair of
+fits, named \code{"a-b"} for the first fit minus the second.}
+\item{\code{diff_data}}{A data frame with columns \code{comparison},
+\code{diff.Estimate}, \code{diff.Q2.5}, \code{diff.Q97.5} and \code{x}:
+the median and 95\% interval of each difference at each concentration.}
+\item{\code{prob_diff}}{A data frame with columns \code{comparison},
+\code{x} and \code{prob}, the probability that the difference is above
+zero at each concentration.}
+}
 }
 \description{
-Extracts posterior predicted values from a list of class
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} model fits and
-compares these across a vector of fitted values.
-}
-\details{
-The argument \code{make_newdata} is relevant to those who want the
-package to create a data.frame from which to make predictions. This is done
-via \code{\link{bnec_newdata}} and uses arguments \code{resolution} and
-\code{x_range}. If \code{make_newdata = FALSE} and no additional
-\code{newdata} argument is provided (via \code{...}), then the predictions
-are made for the raw data. Else, to generate predictions for a specific
-user-specific data.frame, set \code{make_newdata = FALSE} and provide
-an additional data.frame via the \code{newdata} argument. For guidance
-on how to structure \code{newdata}, see for example
-\code{\link[brms]{posterior_epred}}.
+Compares the posterior fitted curves of two or more fits at each
+concentration of a common grid, by pairing their posterior draws at random,
+and returns the paired differences and the probability that each difference
+is above zero.
 }
 \section{Reproducibility}{
 
-The draws of each posterior are put in a random order, a longer posterior
-being randomly subsampled to the length of the shortest, and are then paired
-by position. \code{prob_diff} and the difference intervals are therefore a
-Monte Carlo approximation that uses \emph{n} of the \emph{n}^2 available
-pairs. The permutation is drawn under
-\code{seed}, so two calls on the same fits return the same comparison and a
-\code{\link[base]{set.seed}} in the session has no effect on it. A different
-\code{seed} gives another realisation of the same approximation;
-where the approximation matters, compare a few and report the spread. The
-caller's random number state is restored afterwards.
+The draws of each posterior are put in a random order, a longer posterior is
+subsampled at random to the length of the shortest, and the draws are then
+paired by position. \code{prob_diff} and the differences are therefore a
+Monte Carlo approximation that uses \emph{n} of the \emph{n}^2 possible
+pairs, and the permutation is drawn under \code{seed}.
 }
 
 \section{What the comparison estimates}{
 
-Where the posteriors being compared are independent, the paired differences
-approximate the posterior of the difference between the estimates. Fits to
-separate data that share no parameter, such as the levels of a
-\code{\link{bayesnecgroupfit}}, have independent posteriors. For such
-posteriors, pairing the draws by their index would approximate the same
-distribution, so the random permutation is one Monte Carlo pairing and is
-not required.
+Random pairing treats the posteriors as independent. Fits to separate data
+that share no parameter, such as separate \code{\link{bnec}} fits or the
+levels of a \code{\link{bayesnecgroupfit}}, have independent posteriors, and
+the paired differences approximate the posterior of the difference. Two
+quantities from one fit that share a parameter, such as two levels of a
+\code{\link{bnec_joint}} refit that share a group-level term or a
+dispersion parameter, are dependent. \code{\link{compare_posterior}} on
+such a fit subtracts draw \emph{i} of one from draw \emph{i} of the other,
+which keeps their covariance. Random pairing removes the covariance, and the
+difference posterior is then wider or narrower, depending on the sign of
+the covariance. The levels of a \code{\link{bnec_joint}} refit that share
+no parameter, as under its defaults, have independent posteriors.
 
-Whether two estimates are independent depends on their joint posterior, not
-on the number of calls that fitted them. Two quantities that are dependent in
-one posterior, for example two levels of one fit that share a group-level
-term or a dispersion parameter, are contrasted by subtracting aligned draws
-(draw \emph{i} of each), which keeps their covariance. Pairing their draws
-at random removes that covariance. Depending on its sign, the difference
-posterior can then be wider or narrower, and \code{prob_diff} can move
-towards or away from 0.5. Conversely, the levels of a
-\code{\link{bnec_joint}} refit that share no parameter, as under its
-defaults, have independent posteriors although they are estimated in one fit.
+Two equations taken from one \code{\link{bayesmanecfit}} with
+\code{\link{pull_out}} are fitted to the same observations, and a model-averaged fit includes the draws of its own
+equations. \code{prob_diff} then measures how far two posteriors of one
+quantity overlap, that is, how much the estimate depends on the equation
+fitted. It is not a posterior probability of a difference, because no
+joint posterior of the two estimates is defined.
 
-Where the fits share data or fitted components, the comparison is of a
-different kind. Two equations pulled from one \code{\link{bayesmanecfit}}
-with \code{\link{pull_out}}, as in the examples, are fitted to the same
-observations, and a model-averaged fit includes the draws of its own
-equations. The comparison then contrasts two estimates of one quantity from
-one dataset, pairing their draws as if they were independent, and
-\code{prob_diff} describes how far the two posteriors overlap, i.e. how much
-the estimate depends on the equation fitted. How far it can be read as a
-posterior probability is uncertain, because no joint posterior of the two
-estimates is defined.
+The article
+\href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+and exceedance probabilities}} gives worked examples.
 }
 
 \examples{
@@ -125,5 +119,5 @@ compare_fitted(list("nec4param" = nec4param, "ecx4param" = ecx4param))
 
 }
 \seealso{
-\code{\link{bnec}}
+\code{\link{bnec}}, \code{\link{compare_posterior}}
 }

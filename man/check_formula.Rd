@@ -2,53 +2,48 @@
 % Please edit documentation in R/bayesnecformula.R
 \name{check_formula}
 \alias{check_formula}
-\title{Check if input model formula is appropriate to use with
-\code{\link[bayesnec:bayesnec-package]{bayesnec}}}
+\title{Check a model formula against the data}
 \usage{
 check_formula(formula, data, run_par_checks = FALSE)
 }
 \arguments{
-\item{formula}{An object of class \code{\link{bayesnecformula}} as returned
-by \code{\link{bayesnecformula}}, or a fitted \code{bayesnec} object.}
+\item{formula}{A \code{\link{bayesnecformula}}, as returned by
+\code{\link{bayesnecformula}} or \code{\link{bnf}}, or a fitted
+\code{bayesnec} object. A plain \code{\link[stats]{formula}} gives an
+error; wrap it in \code{bnf()}.}
 
 \item{data}{A \code{\link[base]{data.frame}} containing the variables
-specified in \code{formula}. For a fitted object, omit it to use each stored
-fitting data frame, or supply one data frame to check every stored formula.
-For a hurdle fit, supply the original response data passed to
-\code{bnec_hurdle()}; the growth and survival data are built from it.}
+that \code{formula} names. For a fitted object, omit it to check each
+stored formula against its own fitting data, or supply one data frame to
+check every stored formula against it. For a hurdle fit, supply the
+response data passed to \code{bnec_hurdle()}, from which the growth and
+survival data are built.}
 
-\item{run_par_checks}{See details. A \code{\link[base]{logical}} defining
-whether random terms for specific parameters should be checked against the
-underlying concentration-response model defined in \code{formula}.
-Defaults to \code{FALSE}.}
+\item{run_par_checks}{A \code{\link[base]{logical}}. \code{TRUE} checks
+each group-level term of the form \code{(par | group)} against the
+parameters of each equation named in \code{crf()}, and gives a message for
+each equation that does not have a parameter the term names. The default is
+\code{FALSE}. See \code{\link{bayesnecformula}} for how such an equation is
+treated when it is fitted.}
 }
 \value{
-The validated \code{\link{bayesnecformula}}, or a named list of
-validated formulas by equation, level or component for a model set, grouped,
-hurdle or joint fit.
+The checked \code{\link{bayesnecformula}}, unchanged, or a named
+list of checked formulas by equation, level or component for a model set,
+grouped, hurdle or joint fit. A formula that fails a check gives an error
+naming the problem.
 }
 \description{
-Perform a series of checks to ensure that the input formula is valid
-for usage within \code{\link[bayesnec:bayesnec-package]{bayesnec}}.
+Checks that a formula is valid for \code{\link{bnec}} and the data it will
+be fitted to, without fitting anything.
 }
 \details{
-This function allows the user to make sure that the input formula
-will allow for a successful model fit with the function \code{\link{bnec}}.
-Should all checks pass, the function returns the original formula. Otherwise
-it will fail and requires that the user fixes it until they're able to use
-it with \code{\link{bnec}}. For a fitted object, the check uses each formula
-and its fitting data stored in the object unless \code{data} is supplied.
-
-The argument \code{run_par_checks} is irrelevant for most usages of this
-package because it only applies if three conditions are met: 1) the user has
-specified a group-level effect; 2) the group-level effects is parameter
-specific (e.g. \code{(par | group_variable)} rather than \code{pgl/ogl(group_variable)}); and 3) The user is keen to learn if the specified parameter
-is found in the specified model (via argument \code{model} in the \code{crf} term -- see details in ?bayesnecformula).
-
-\strong{NB:} \code{aterms} other than \code{trials()}, \code{weights()} and
-\code{cens()} are currently omitted from \code{\link{model.frame}} output. If
-you need other \code{aterms} as part of that output please raise an issue on
-our GitHub page. See details about \code{aterms} in ?bayesnecformula.
+The checks include the form of the \code{crf()} term and its
+predictor, the presence of every named variable in \code{data}, the
+grouping variables of group-level terms, the \code{disp()} term, and the
+addition terms, of which only \code{trials()}, \code{weights()},
+\code{cens()} and \code{rate()} are accepted. Population-level terms other
+than \code{crf()} are refused. See \code{\link{bayesnecformula}} for the
+syntax.
 }
 \examples{
 library(bayesnec)
@@ -70,8 +65,8 @@ data$y <- nec3param(beta = -0.2, nec = 4, top = 100, data$x)
 # > check_formula(bnf(f_1), data)
 
 \donttest{
-# expect a series of messages for because not all
-# nec models have the "bot" parameter
+# expect a message for each NEC equation that does not
+# have the "bot" parameter
 f_2 <- y | trials(tr) ~ crf(x, "nec") + (nec + bot | group_1)
 check_formula(bnf(f_2), data, run_par_checks = TRUE)
 }

@@ -2,22 +2,33 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{predict.bayesnecgroupfit}
 \alias{predict.bayesnecgroupfit}
-\title{Predictions for each grouped level}
+\title{Predictions at each level of a grouped fit}
 \usage{
 \method{predict}{bayesnecgroupfit}(object, newdata = NULL, ..., level = NULL)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{newdata}{Optional predictor data.}
+\item{newdata}{An optional data frame of predictor values. Where it has a
+column \code{level}, each level is predicted at the rows that name it; every
+row must name a fitted level, and every level predicted must have a row.
+Without that column, every level is predicted at all rows.}
 
-\item{...}{Passed to each level fit's \code{fitted()} method.}
+\item{...}{Passed to the \code{predict()} method of each level's fit.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A matrix for one level, or a named list of matrices by level.
+For one level, what \code{predict()} returns for its fit: a
+matrix, or a list named by equation where \code{average} is \code{FALSE}
+or \code{"add"} at a level fitted with a model set. For every level, a
+named list of those results.
 }
 \description{
-Predictions for each grouped level
+Calls \code{predict()} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}. The arguments \code{model} and
+\code{average} (see \code{\link{predict}}) apply to a level fitted with a
+model set; at a level fitted with one equation they are checked and then
+not passed on.
 }

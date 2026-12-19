@@ -2,7 +2,7 @@
 % Please edit documentation in R/pull_out.R
 \name{pull_out}
 \alias{pull_out}
-\title{pull_out}
+\title{Select equations from a model set}
 \usage{
 pull_out(
   manec,
@@ -16,55 +16,53 @@ pull_out(
 }
 \arguments{
 \item{manec}{An object of class \code{\link{bayesmanecfit}} as returned by
-\code{\link{bnec}}.}
+\code{\link{bnec}}, or a \code{\link{bayesnechurdlefit}}.}
 
-\item{model}{A \code{\link[base]{character}} string indicating
-which model or suite of models to pull out.}
+\item{model}{A character vector naming equations, groups of equations (see
+\code{\link{models}}) or both. A named equation that is not in the set is
+reported; equations of a named group that are not in the set are omitted.}
 
-\item{loo_controls}{A named \code{\link[base]{list}} of up to five
-elements. "fitting" and "weights" are each a named \code{\link[base]{list}}
-containing the desired arguments to be passed on to \code{\link[brms]{loo}}
-(via "fitting") or to the weighting function (via "weights"). "weights"
-names a \code{method}, "pseudobma" or "stacking", and the arguments of
+\item{loo_controls}{A named \code{\link[base]{list}} that controls how the
+model weights of a set are computed, with up to five elements:
+\itemize{
+\item \code{fitting}: a named list of arguments passed to
+\code{\link[brms]{loo}} for the score computed by leaving out each
+observation.
+\item \code{weights}: a named list giving \code{method}, \code{"pseudobma"}
+(the default) or \code{"stacking"}, and the arguments of
 \code{\link[loo]{pseudobma_weights}} (\code{BB}, \code{BB_n} and
 \code{alpha}) or of \code{\link[loo]{stacking_weights}}
-(\code{optim_method} and \code{optim_control}); any other argument is
-refused. If no \code{method} is named, \pkg{bayesnec} uses "pseudobma",
-whichever function assembles the model set. "leave_out" is "group" (the
-default), "observation" or "kfold", and sets what is left out when the
-score behind the weights is computed. Under "group", where each level of a
-group-level term is observed at a single concentration, each level is left
-out whole; otherwise, and always under "observation", each observation is
-left out. "kfold" selects the exact K-fold scores that
-\code{\link{kfold_weights}} stores with each equation. \code{bnec()} refuses
-it, as do \code{update()} and an \code{amend()} that adds an equation,
-because a new fit has no such score. "refit" is \code{FALSE} (the default)
-or \code{TRUE}, and applies
-under "group" only: where \code{TRUE}, each equation is refitted without
-each level whose Pareto k is at or above 0.7. The "fitting" arguments
-apply to the score computed by leaving out each observation.
-"report_k" is \code{TRUE} (the default) or \code{FALSE}. For a model set,
-it reports Pareto k at or above 0.7 for equations with at least 0.01 model
-weight, using the LOO scores selected for weighting. Set it to \code{FALSE}
-after assessing the diagnostic to silence the message. This does not change
-the scores or weights. With fewer than about 2200 posterior draws, values
-below 0.7 can exceed the draw-dependent reliability threshold used by
-\pkg{loo}; these are reported separately and are not selected for refitting
-by \code{refit = TRUE}. Every equation's observation-wise LOO criterion is
-retained in
-\code{fit$mod_fits[[model]]$fit$criteria$loo}; where groups were left out,
-the selected criterion, including its Pareto k values, is in
-\code{fit$mod_fits[[model]]$fit$criteria$logo}, even for equations with less
-than 0.01 weight. Exact K-fold scores are stored in \code{criteria$kfold}.
-See Details, under model averaging.
-\code{\link{amend}}, \code{update} and \code{\link{pull_out}} operate on an
-existing set. They keep the "fitting" arguments it was built with unless
-the caller names "fitting", and the method it was weighted by unless the
-caller names another. \code{\link{pull_out}} keeps the set's scores and
-weights: it reports and ignores "weights", "leave_out" and "refit".
-\code{\link[base]{c}} and \code{+} take no \code{loo_controls} argument;
-see \code{\link{c.bnecfit}} for how they decide the method. See
-?\code{\link[loo]{pseudobma_weights}} for further info.}
+(\code{optim_method} and \code{optim_control}). Any other argument is
+refused.
+\item \code{leave_out}: \code{"group"} (the default), \code{"observation"} or
+\code{"kfold"}, which sets what is left out when each equation's score is
+computed. Under \code{"group"}, each level of a group-level term that is
+observed at a single concentration is left out whole; otherwise, and
+always under \code{"observation"}, each observation is left out.
+\code{"kfold"} selects the exact K-fold scores that
+\code{\link{kfold_weights}} stores with each equation. \code{bnec()},
+\code{update()} and an \code{\link{amend}} call that adds an equation
+refuse it, because a new fit has no such score.
+\item \code{refit}: \code{FALSE} (the default) or \code{TRUE}. \code{TRUE}
+refits each equation without each level whose Pareto k is at or above
+0.7, and scores that level from the refit. It is refused unless
+\code{leave_out} is \code{"group"}.
+\item \code{report_k}: \code{TRUE} (the default) or \code{FALSE}. For a model
+set, \code{TRUE} gives a message naming the equations with at least 0.01
+of the weight whose scores have a Pareto k at or above 0.7. With fewer than
+about 2200 posterior draws, values below 0.7 that exceed the
+draw-dependent threshold of \pkg{loo} are named in a second message, and
+\code{refit = TRUE} does not refit them. \code{FALSE} suppresses both
+messages and changes no score or weight.
+}
+
+\code{\link{amend}}, \code{update} and \code{\link{pull_out}} keep the
+\code{fitting} arguments and the weighting method a set was built with,
+unless the call names others. \code{\link{pull_out}} keeps the set's scores
+and weighting method, calculates the weights again for the equations it
+keeps, and ignores \code{weights}, \code{leave_out} and \code{refit} with a
+message. \code{\link[base]{c}} and \code{+} take no
+\code{loo_controls}; see \code{\link{c.bnecfit}}.}
 
 \item{x_range, resolution, sig_val}{As for \code{\link{bnec}}. Each is taken
 from \code{manec} unless supplied.}
@@ -72,44 +70,47 @@ from \code{manec} unless supplied.}
 \item{...}{Not used. An argument supplied here is refused.}
 }
 \value{
-If \code{model} is a string representing a single model, an object
-of class \code{\link{bayesnecfit}}; If \code{model} is instead a string
-depicting a suite of models, and object of class \code{\link{bayesmanecfit}}.
+A \code{\link{bayesnecfit}} for one selected equation, or a
+\code{\link{bayesmanecfit}} for several. For a
+\code{\link{bayesnechurdlefit}}, a \code{bayesnechurdlefit}.
 }
 \description{
-Subsets model(s) from an existing object of class \code{\link{bayesmanecfit}}
+Returns the selected equations of a \code{\link{bayesmanecfit}}, with the
+model weights and model-averaged estimates calculated again for them.
+Nothing is refitted.
 }
 \details{
-Nothing is refitted, so the records of the set are kept. Each
-equation keeps its \code{\link{bnec_version}} record, the
+The equations kept are weighted with the scores and method of
+\code{manec}, so only the "fitting" and "report_k" elements of
+\code{loo_controls} are used. "weights", "leave_out" and "refit" are
+ignored with a message; use \code{\link{amend}} to change them. The
+estimates are computed with the \code{x_range}, \code{resolution},
+\code{sig_val} and "fitting" arguments that \code{manec} was fitted with,
+unless they are supplied, or with the \code{\link{bnec}} defaults where
+\code{manec} records none, as for an object fitted by an earlier version of
+\pkg{bayesnec}.
+
+Each equation keeps its \code{\link{bnec_version}} record, the
 \code{\link{failed_models}} record is kept unchanged, and
 \code{\link{bnec_record}} lists each equation not kept as excluded, with the
 reason "not kept by pull_out()".
 
-The estimates of the models kept are computed again with the
-\code{x_range}, \code{resolution}, \code{sig_val} and
-\code{loo_controls} "fitting" arguments \code{manec} was fitted with, unless
-they are supplied. The \code{\link{bnec}} defaults are used where
-\code{manec} records none, as an object fitted by an earlier version of
-\pkg{bayesnec} does not.
-
-A \code{\link{bayesnecjointfit}} is refused. It fits one equation per
-level in one posterior, so no equation or level can be taken out of it
-without refitting.
-
-Of \code{loo_controls}, only "fitting" and "report_k" are used. The models
-kept are scored and weighted as they were in \code{manec}, so "weights",
-"leave_out" and "refit" are ignored, with a message; use
-\code{\link{amend}} to change them.
+Where none of the named equations is in the set, or every equation of the
+set is selected and no other setting changes, a message is printed and
+\code{manec} is returned unchanged. For a \code{\link{bayesnechurdlefit}},
+both components are reduced to the selected equations. A
+\code{\link{bayesnecjointfit}} is refused, because no equation or level can
+be removed from its single posterior without refitting.
 }
 \examples{
 \dontrun{
 library(bayesnec)
 data(manec_example)
 nec4param <- pull_out(manec_example, model = "nec4param")
-# use "ecx" to get all ECx-containing models
-# (only one ["ecx4param"] in this minimal example)
+# "ecx" selects every ECx equation in the set; manec_example contains
+# ecx4param alone
 ecx_models <- pull_out(manec_example, model = "ecx")
+two_models <- pull_out(manec_example, c("nec4param", "ecx4param"))
 }
 
 }

@@ -45,7 +45,7 @@ constant_equations <- function() {
   "ecxflat"
 }
 
-#' Models excluded from 0-1 bounded identity families because they can go
+#' Models excluded from 0–1 bounded identity families because they can go
 #' negative
 #'
 #' \code{neclin}, \code{neclinhorme} and \code{ecxlin} decay by subtraction
@@ -60,7 +60,7 @@ bounded_linear_drops <- function() {
   c("neclin", "neclinhorme", "ecxlin")
 }
 
-#' Models excluded from 0-1 bounded identity families because they can exceed 1
+#' Models excluded from 0–1 bounded identity families because they can exceed 1
 #'
 #' \code{nechormepwr} and \code{nechorme4pwr} have the hormesis term
 #' \code{x^(1 / (1 + exp(slope)))}, which has no coefficient. As \code{slope}

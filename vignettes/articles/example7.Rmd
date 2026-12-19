@@ -13,7 +13,7 @@ bibliography: ../bayesnec.bib
 # Summary
 
 This article examines how different conventions for handling negative
-growth-rate measurements affect concentration-response modelling and the
+growth-rate measurements affect concentration–response modelling and the
 resulting toxicity estimates. Negative growth rates are common in algal toxicity
 tests and other ecological endpoints that measure change over time, yet many
 analytical workflows modify or remove these observations before model fitting.
@@ -63,7 +63,7 @@ However, these negative values are typically removed before fitting, both in
 this package and in others. The reasons are long-standing, and none of
 them is specific to any one piece of software. A negative value cannot be
 expressed as a percentage of the control without the percentage exceeding 100,
-and several commonly used concentration-response equations cannot generate a
+and several commonly used concentration–response equations cannot generate a
 negative mean at all. In addition, a negative growth rate looks anomalous on a
 plot, which may cause the reader to treat it as an error and not as a
 measurement.
@@ -78,7 +78,7 @@ values are kept and the model is fitted to the data as recorded, which is the
 Here we examine how each of these conventions affects the toxicity estimate that
 is subsequently reported. We first define the estimates and explain why their
 definition is important when the response can cross zero (*Toxicity estimates
-and their reference*), and then set out what replacing a negative value commits
+from the control*), and then set out what replacing a negative value commits
 the analyst to, which is more than an edit to the data (*Flooring and the
 response distribution*). We also list the equations `bayesnec` fits under a
 Gaussian family, and the ECx that `ecx()` returns for them (*Zero-asymptote
@@ -101,7 +101,7 @@ library(dplyr)
 library(tidyr)
 ```
 
-# Toxicity estimates and their reference
+# Toxicity estimates from the control
 
 ## Growth rate and the ErCx notation
 
@@ -121,16 +121,16 @@ an endpoint. This distinction is important here because it is the growth-rate
 endpoint, and not the toxicity estimate, that can take negative values.
 Everything below concerns ErCx.
 
-## The ECx reference
+## The ECx span {#the-ecx-reference}
 
 `bayesnec` measures each ECx from the control, which is the predicted mean at
 the lowest concentration in the supplied predictor, taken per posterior draw.
-The `type` argument names what the percentage is measured *towards*:
+The `type` argument chooses the span of which the ECx percentage is taken:
 `"absolute"` (the default) measures from the control to zero, `"relative"` from
 the control to the equation's lower asymptote, and `"range"` from the control
-to the lowest response the curve predicts, whereas `"direct"` reads the
-concentration off a nominated response value (see `?ecx` for the full
-definitions).
+to the lowest response the curve predicts. With `"direct"`, the response
+value is the reference, and the concentration where the curve reaches it is
+returned (see `?ecx` for the full definitions).
 
 TG 201 uses the definition given by `type = "absolute"`, under which a 50%
 effect means the growth rate has been halved relative to the control, and a
@@ -157,7 +157,7 @@ same correction twice, and would also distort the error structure [@Ritz2026].
 
 ## The NSEC
 
-The NSEC is the no-significant-effect-concentration of @fisherfox2023, i.e. the
+The NSEC is the no-significant-effect-concentration of @fisherfox2023, that is, the
 highest concentration at which the modelled mean response is still
 statistically indistinguishable from the modelled control response (read up the
 concentration series, this is the point at which the response first becomes
@@ -222,7 +222,7 @@ because the population fell below a counting limit, is a censored observation
 and not a floored one, and is exempt from the substitution. A response that is
 genuinely zero because the population died is a different process again, for
 which the hurdle and zero-inflated families are designed (see the [Hurdle and
-zero-inflated concentration-response models][e6] article). However, these
+zero-inflated concentration–response models][e6] article). However, these
 families are not a remedy for a substituted negative.
 
 # Zero-asymptote equations under a Gaussian family
@@ -283,7 +283,7 @@ Table: **Table 1.** The six conventions compared, and what the analyst does to t
 | `beta` | floor, scale the response to (0, 1], fit a Beta |
 | `gamma` | floor, fit a Gamma |
 
-Each convention then calls `bnec()` with the package defaults, i.e. the default
+Each convention then calls `bnec()` with the package defaults, that is, the default
 priors derived from its own prepared data, the default declining candidate set
 for its family, and the default model averaging over that set (pseudo-BMA with a
 Bayesian bootstrap, which `bnec()` uses when `loo_controls` is not supplied). No
@@ -378,7 +378,7 @@ something the study pre-empts. Dividing by the maximum does not affect the
 reported toxicity estimates, because `ecx(type = "absolute")` solves `f(x) =
 control * (1 - x/100)`. A positive scaling of the response therefore applies to
 both sides of this equation, and the concentration at which the curve meets the
-target is unchanged. The choice of family changes the fitted curve, but not the
+reference is unchanged. The choice of family changes the fitted curve, but not the
 definition of the estimate.
 
 The candidate set differs between families, because the declining set is
@@ -506,8 +506,8 @@ cell_detail <- function(s) {
   dz <- sim_design(tr, top_factor = s$top_factor)
   mu <- nec4param_curve(dz$x, tr$top, tr$bot, tr$beta, tr$nec)
   true_ecx <- function(p) {
-    target <- tr$top * (1 - p / 100)
-    tr$nec + log((tr$top - tr$bot) / (target - tr$bot)) / exp(tr$beta)
+    reference <- tr$top * (1 - p / 100)
+    tr$nec + log((tr$top - tr$bot) / (reference - tr$bot)) / exp(tr$beta)
   }
   data.frame(top = tr$top, bot = tr$bot, x_max = max(dz$x),
              ErC10 = true_ecx(10), ErC50 = true_ecx(50),
@@ -552,58 +552,6 @@ and in each cell except `ctl` the true curve is below zero growth at the
 highest two concentrations, whereas in `ctl` the series ends where the true
 curve crosses zero.
 
-
-``` r
-curve_data <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) {
-  s <- cells[i, ]
-  tr <- sim_truth(R = s$R, delta = s$delta)
-  xx <- seq(0, s$x_max, length.out = 300)
-  data.frame(cell = s$cell, x = xx,
-             mu = nec4param_curve(xx, tr$top, tr$bot, tr$beta, tr$nec))
-}))
-
-point_data <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) {
-  s <- cells[i, ]
-  tr <- sim_truth(R = s$R, delta = s$delta)
-  d <- simulate_dataset(tr, sim_design(tr, s$top_factor), sigma_0_abs,
-                        seed = 42 + i)
-  data.frame(cell = s$cell, d)
-}))
-
-# Panels in design order -- the precision sweep first, then the cells that change
-# the truth or the design -- rather than alphabetically.
-cell_levels <- c("p1", "p2", "p3", "p4", "d2", "d8", "ctl")
-cells$cell <- factor(cells$cell, levels = cell_levels)
-curve_data$cell <- factor(curve_data$cell, levels = cell_levels)
-point_data$cell <- factor(point_data$cell, levels = cell_levels)
-
-lab <- setNames(
-  sprintf("%s:  delta %g,  top %.1f,  R %.1f\n(control CV %.1f%%)",
-          cells$cell, cells$delta, cells$top_factor, cells$R,
-          100 * cells$cv_control),
-  levels(cells$cell))
-
-# controls sit at x = 0 and have no position on a log axis, so they are dropped
-# from this figure; every fit uses them
-ggplot(subset(point_data, x > 0), aes(x = x, y = y)) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_vline(data = cells, aes(xintercept = ErC10),
-             linetype = "dotted", colour = "steelblue") +
-  geom_vline(data = cells, aes(xintercept = ErC50),
-             linetype = "dashed", colour = "steelblue") +
-  geom_point(alpha = 0.45, size = 0.8) +
-  geom_line(data = subset(curve_data, x > 0), aes(y = mu), linewidth = 0.7) +
-  facet_wrap(~ cell, scales = "free", ncol = 4,
-             labeller = labeller(cell = lab)) +
-  scale_x_log10() +
-  labs(x = "Concentration (log scale)",
-       y = expression("Specific growth rate ("*d^-1*")")) +
-  theme_classic(base_size = 8) +
-  theme(panel.spacing = unit(0.35, "lines"),
-        plot.margin = margin(2, 4, 2, 2),
-        strip.background = element_blank(), strip.text = element_text(hjust = 0))
-```
-
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-cell-curves-1.png" alt="Seven panels, one for each simulated cell, each showing one simulated dataset of specific growth rate against concentration on a log axis, with the true curve and vertical lines at the true ErC10 and ErC50." width="100%" />
 <p class="caption">**Figure 1.** The seven simulated cells. Points are one simulated dataset per cell; the solid line is the true curve; the dashed horizontal line is zero growth. Vertical lines mark the true ErC10 (dotted) and ErC50 (dashed). Panels are labelled with the cell name, its design factors and the control coefficient of variation it realises.</p>
@@ -627,29 +575,6 @@ design points have a true mean growth rate at or below zero and
 fixed on the cell and convention names, so it was chosen before any result was
 seen and not selected afterwards for the picture it makes.
 
-
-
-``` r
-ggplot(panel_fit, aes(x = x)) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey60") +
-  geom_vline(xintercept = panel_cell$ErC50, linetype = "dashed",
-             colour = "grey60") +
-  geom_ribbon(aes(ymin = lo, ymax = hi, fill = arm), alpha = 0.25) +
-  geom_point(data = subset(panel_points, x > 0),
-             aes(y = y, shape = altered), size = 1.1, alpha = 0.7) +
-  geom_line(data = panel_true, aes(y = y), linewidth = 1, colour = "grey10") +
-  geom_line(aes(y = y, colour = arm), linewidth = 0.8) +
-  scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 1), guide = "none") +
-  scale_colour_manual(values = arm_cols, guide = "none") +
-  scale_fill_manual(values = arm_cols, guide = "none") +
-  scale_x_log10() +
-  facet_wrap(~ arm, ncol = 3) +
-  labs(x = "Concentration (log scale)",
-       y = expression("Specific growth rate ("*d^-1*")")) +
-  theme_classic(base_size = 9) +
-  theme(strip.background = element_blank(),
-        strip.text = element_text(hjust = 0))
-```
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-one-dataset-1.png" alt="Six panels, one for each convention, each showing one simulated dataset from cell p1 with the model-averaged curve, its credible band and the true curve, against concentration on a log axis." width="100%" />
@@ -695,30 +620,6 @@ precision sweep is the most informative comparison in the study, because it
 distinguishes the two sources of error in an estimate: estimation error shrinks
 as an experiment becomes more precise, whereas the error due to model
 misspecification does not.
-
-
-``` r
-bias_plot <- function(d, ests) {
-  ggplot(subset(d, estimate %in% ests),
-         aes(x = cv_f, y = rel_bias, colour = arm, group = arm)) +
-    geom_hline(yintercept = 0, linetype = "dashed", colour = "grey40") +
-    geom_line(linewidth = 0.7) +
-    geom_point(size = 1.8) +
-    # One label per series at the right-hand edge rather than a key: the label
-    # sits on the line it names, which is the secondary encoding the palette
-    # note above depends on.
-    scale_x_discrete(expand = expansion(add = c(0.4, 0.4))) +
-    facet_grid(estimate ~ handling, scales = "free_y") +
-    labs(x = "Control coefficient of variation (%)  —  more precise →",
-         y = "Relative bias in the estimate (%)") +
-    scale_colour_manual(values = arm_cols, breaks = arm_levels) +
-    guides(colour = guide_legend(nrow = 1)) +
-    theme_classic(base_size = 9) +
-    theme(strip.background = element_blank(), legend.position = "bottom",
-          legend.title = element_blank(), legend.key.width = unit(1.4, "lines"))
-}
-bias_plot(precision, c("ErC10", "ErC50"))
-```
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-precision-bias-1.png" alt="Relative bias in the ErC10 and ErC50 of each convention against the control coefficient of variation, in panels grouped by how each convention treats the zero boundary." width="100%" />
@@ -813,22 +714,6 @@ The Beta is displaced in the other direction on ErC10, from
 increases as the experiment becomes more precise, which again indicates
 misspecification and not estimation error.
 
-
-``` r
-ggplot(design_cells, aes(x = rel_bias, y = arm, colour = arm)) +
-  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_point(size = 2.2) +
-  # estimate on the columns, not the rows: facet_grid frees a scale per column,
-  # and the three estimates are on scales that differ by an order of magnitude,
-  # so sharing one x axis across them would hide everything but the NSEC.
-  facet_grid(cell ~ estimate, scales = "free_x") +
-  scale_y_discrete(limits = rev(arm_levels)) +
-  labs(x = "Relative bias in the estimate (%)", y = NULL) +
-  scale_colour_manual(values = arm_cols, guide = "none") +
-  theme_classic(base_size = 9) +
-  theme(strip.background = element_blank(), legend.position = "none")
-```
-
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-design-bias-1.png" alt="Relative bias in the ErC10, ErC50 and NSEC of each convention, in rows for the cells d2, d8 and ctl." width="100%" />
 <p class="caption">**Figure 4.** Relative bias in the three cells that change the truth or the design rather than the measurement precision, all at a control coefficient of variation of 9.6%. `d2` and `d8` change how far the true curve descends below zero; `ctl` stops the concentration series at the zero crossing, leaving about two negative observations in seventy for a convention to act on.</p>
@@ -860,28 +745,6 @@ Coverage is the proportion of the 100 realisations whose 95% credible interval
 contains the true value. We report it together with the mean interval width,
 because a wide interval and an accurate one both achieve nominal coverage,
 although they are different results.
-
-
-``` r
-cov_plot <- function(d, ests) {
-  ggplot(subset(d, estimate %in% ests),
-         aes(x = cv_f, y = coverage, colour = arm, group = arm)) +
-    geom_hline(yintercept = 0.95, linetype = "dashed", colour = "grey40") +
-    geom_line(linewidth = 0.7) +
-    geom_point(size = 1.8) +
-    scale_x_discrete(expand = expansion(add = c(0.4, 0.4))) +
-    scale_y_continuous(limits = c(0, 1)) +
-    facet_grid(estimate ~ handling) +
-    labs(x = "Control coefficient of variation (%)  —  more precise →",
-         y = "Proportion of 95% intervals containing the truth") +
-    scale_colour_manual(values = arm_cols, breaks = arm_levels) +
-    guides(colour = guide_legend(nrow = 1)) +
-    theme_classic(base_size = 9) +
-    theme(strip.background = element_blank(), legend.position = "bottom",
-          legend.title = element_blank(), legend.key.width = unit(1.4, "lines"))
-}
-cov_plot(precision, c("ErC10", "ErC50"))
-```
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-precision-coverage-1.png" alt="Coverage of the 95 per cent credible intervals of the ErC10 and ErC50 for each convention against the control coefficient of variation, with a dashed line at the nominal coverage." width="100%" />
@@ -928,40 +791,6 @@ identified by the precision sweep and not by any single cell. A correctly
 specified approach remains on the truth as the experiment becomes more precise,
 whereas a misspecified one departs further from it the more precise the
 experiment becomes.
-
-
-``` r
-# Bias and coverage in one figure, as two rows of a facet rather than two plots
-# stacked by a layout package: the reference line differs between the rows, so
-# it is supplied as data rather than as a constant.
-nsec_long <- subset(precision, estimate == "NSEC") |>
-  select(arm, handling, cv_f, `Relative bias (%)` = rel_bias,
-         `Interval coverage` = coverage) |>
-  pivot_longer(c(`Relative bias (%)`, `Interval coverage`),
-               names_to = "metric", values_to = "value") |>
-  mutate(metric = factor(metric, levels = c("Relative bias (%)",
-                                            "Interval coverage")))
-nsec_ref <- data.frame(metric = factor(c("Relative bias (%)",
-                                         "Interval coverage"),
-                                       levels = levels(nsec_long$metric)),
-                       yint = c(0, 0.95))
-
-ggplot(nsec_long, aes(x = cv_f, y = value, colour = arm, group = arm)) +
-  geom_hline(data = nsec_ref, aes(yintercept = yint),
-             linetype = "dashed", colour = "grey40") +
-  geom_line(linewidth = 0.7) +
-  geom_point(size = 1.8) +
-  scale_x_discrete(expand = expansion(add = c(0.4, 0.4))) +
-  facet_grid(metric ~ handling, scales = "free_y", switch = "y") +
-  labs(x = "Control coefficient of variation (%)  —  more precise \u2192",
-       y = NULL) +
-  scale_colour_manual(values = arm_cols, breaks = arm_levels) +
-  guides(colour = guide_legend(nrow = 1)) +
-  theme_classic(base_size = 9) +
-  theme(strip.background = element_blank(), strip.placement = "outside",
-        legend.position = "bottom", legend.title = element_blank(),
-        legend.key.width = unit(1.4, "lines"))
-```
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-nsec-precision-1.png" alt="Relative bias and interval coverage of the NSEC for each convention against the control coefficient of variation." width="100%" />
@@ -1227,34 +1056,9 @@ this means for reading them, is given in *Provenance of the reported results*).
 
 
 Because the toxicity values of the four datasets are on completely different
-concentration scales, each estimate is shown as a ratio, i.e. the estimate from
+concentration scales, each estimate is shown as a ratio, that is, the estimate from
 a convention divided by the `measured` estimate on that dataset, so that a
 ratio of 1 is exact agreement (Figure 7).
-
-
-``` r
-# Clipping by pmax/pmin on the data rather than a scale limit, to avoid
-# depending on `scales` for an out-of-bounds handler. An interval that runs past
-# the panel is already flagged unusable and is drawn with an open symbol.
-ratio_lim <- c(0.1, 4)
-case_ratios$rlo_p <- pmax(case_ratios$rlo, ratio_lim[1])
-case_ratios$rhi_p <- pmin(case_ratios$rhi, ratio_lim[2])
-
-ggplot(case_ratios, aes(x = r, y = arm, colour = arm, shape = usable)) +
-  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey40") +
-  geom_errorbar(aes(xmin = rlo_p, xmax = rhi_p), orientation = "y",
-                width = 0, linewidth = 0.6) +
-  geom_point(size = 2.2, fill = "white") +
-  scale_shape_manual(values = c("TRUE" = 16, "FALSE" = 21), guide = "none") +
-  scale_y_discrete(limits = rev(arm_levels)) +
-  scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 4), limits = ratio_lim) +
-  facet_grid(estimate ~ dataset) +
-  labs(x = "Estimate as a ratio to the `measured` analysis (log scale)",
-       y = NULL) +
-  scale_colour_manual(values = arm_cols, guide = "none") +
-  theme_classic(base_size = 9) +
-  theme(strip.background = element_blank(), legend.position = "none")
-```
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-real-ratios-1.png" alt="The ErC10, ErC50 and NSEC of each convention on four real datasets, as ratios to the measured analysis with 95 per cent credible intervals, on a log axis with a dashed line at 1." width="100%" />
@@ -1355,7 +1159,7 @@ mechanism, and without a known truth they cannot.
 
 We recommend analysing the growth rates as measured, and letting the model set
 determine the shape of the curve, because nothing in a Gaussian
-concentration-response fit requires the response to be positive. In the
+concentration–response fit requires the response to be positive. In the
 simulation this approach recovers the true ErC50 to within
 0.6%
 at each level of measurement precision tested, maintains nominal interval
@@ -1506,7 +1310,7 @@ the fixed priors (as tracked files), the container in which the fits ran, and
 the result tables from which all figures here are transcribed.
 
 All figures quoted are transcribed from the output of the compendium at the
-commit named in its bibliography entry, i.e. `results/metrics.csv` for the
+commit named in its bibliography entry, that is, `results/metrics.csv` for the
 simulation, `results/weights.csv` for the model weights of Table 3, and
 `results/case_estimates.csv` for the case studies. The fits were run against
 `bayesnec` at commit `9269bf6d`, as recorded in the compendium's

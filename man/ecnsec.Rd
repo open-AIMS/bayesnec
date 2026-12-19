@@ -2,8 +2,7 @@
 % Please edit documentation in R/ecnsec.R
 \name{ecnsec}
 \alias{ecnsec}
-\title{Extracts the percent effect associated with a predicted NSEC value from an
-object of class \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.}
+\title{Extracts the percent effect at the NSEC}
 \usage{
 ecnsec(
   object,
@@ -24,87 +23,86 @@ ecnsec(
 \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
 
 \item{...}{Further arguments to pass to class specific methods. A method
-refuses any argument it does not use.}
+refuses any argument it does not use, and optional arguments must be
+named. \code{ecnsec} takes no \code{xform} or \code{x_scale}, and no
+concentration; use \code{\link{epx}} for the effect at a stated
+concentration.}
 
-\item{resolution}{The number of unique x values over which the curve is
-predicted. It affects only \code{type = "range"}, where the denominator is
-the lowest response the curve predicts over the grid. The default of 500
-matches \code{\link{ecx}} and \code{\link{nsec}}. With an inline predictor
-transformation, their search grid is even on the fitted scale and each
-NSEC is returned through the inverse before its effect is reported.}
+\item{resolution}{The number of predictor values in the grid on which the
+curve is evaluated, 500 by default, as in \code{\link{ecx}} and
+\code{\link{nsec}}. It affects only \code{type = "range"}, where the
+denominator is the lowest response the curve predicts over the grid.}
 
-\item{x_range}{A range of x values over which to predict the curve.}
+\item{x_range}{A pair of predictor values, on the recorded scale, giving
+the range of the grid. \code{NA}, the default, uses the range from the
+control concentration to the highest concentration in the data.}
 
 \item{type}{A \code{\link[base]{character}} vector, taking values of
-"absolute" (the default), "relative" or "range". See Details.}
+"absolute" (the default), "relative" or "range". "direct" is refused. See
+Details.}
 
-\item{sig_val}{The control posterior quantile used as the NSEC reference.
-Unless supplied, it is taken from the fitted object; the default is 0.01
-where the object records none, as in \code{\link{nsec}}.}
+\item{sig_val}{The probability of the quantile of the control posterior
+used as the NSEC reference. Unless supplied, it is the value recorded in the
+fitted object, or 0.01 where the object records none, as in
+\code{\link{nsec}}. Under \code{pool = "mean_curve"} it must be supplied
+where the levels were fitted with different values.}
 
 \item{prob_vals}{A vector indicating the probability values over which to
-return the estimated ECNSEC value. Defaults to 0.5 (median) and 0.025 and
-0.975 (95 percent credible intervals).}
+return the estimated percentage effect. Defaults to 0.5 (median) and 0.025
+and 0.975 (95 percent credible intervals).}
 
-\item{posterior}{A \code{\link[base]{logical}} value indicating if the full
-posterior sample of calculated ECNSEC values should be returned instead of
-just the median and 95 credible intervals.}
+\item{posterior}{A \code{\link[base]{logical}} value. \code{TRUE} returns
+the percentage effect of every posterior draw, and \code{FALSE} (the
+default) the summary given by \code{prob_vals}.}
 
-\item{pool}{How observed group levels are combined. \code{"none"} returns
-per-level estimates. \code{"mixture"} gives each posterior draw to one level, in
-proportion to the levels' observation counts, and keeps it at its position,
-so that draw \emph{i} of the mixture comes from posterior iteration
-\emph{i}. Separate fits with different numbers of draws are instead each
-sampled over their full posterior. \code{"mean_estimate"} averages the levels'
-estimates at each draw, and \code{"mean_curve"} estimates from their weighted
-mean curve. A joint fit defaults to \code{"none"}; other fits with spanning group
-terms default to \code{"mixture"}.}
+\item{pool}{How the estimates of observed group levels are combined, as
+for \code{\link{nsec}}: \code{"none"}, \code{"mixture"}, \code{"mean_estimate"} or
+\code{"mean_curve"}. A joint fit defaults to \code{"none"}, and other fits with a
+group term whose levels span more than one concentration default to
+\code{"mixture"}.}
 
-\item{x_control}{\code{"own"} reads each level's control recorded at fitting, or
-its lowest observed concentration for an older fit or one fitted without
-\code{x_control}. \code{"shared"} reads the lowest control across levels;
-a single finite number specifies
-the concentration directly. A control below a level's observations
-extrapolates its curve, and gives a warning unless it is the control
-recorded at fitting. Level controls are recorded in the result's
-\code{x_control} attribute.}
+\item{x_control}{The control concentration of each level, as for
+\code{\link{nsec}}: \code{"own"} (the default), \code{"shared"}, or a single finite
+number.}
 
 \item{extrapolate}{\code{FALSE}, the default, uses the prediction range.
-A single finite number extends the upper end; two finite numbers may
-extend both ends. The original grid points are retained. Limits are on
-the recorded predictor scale. \code{TRUE} and narrowing limits are refused.
-For \code{type = "range"} the lowest response is taken over the prediction
-range before it is extended.}
+A single finite number extends the upper end, and two finite numbers can
+extend both ends. The original grid points are kept. Limits are on the
+recorded predictor scale. \code{TRUE}, and limits that narrow the current
+range, are refused. For \code{type = "range"} the lowest response is taken
+over the prediction range before it is extended.}
 }
 \value{
-A percentage summary or, with \code{posterior = TRUE}, one
-percentage per posterior draw. Grouped results follow \code{\link{nsec}}.
+A named vector of the percentage-effect quantiles given by
+\code{prob_vals} or, with \code{posterior = TRUE}, the percentage effect of
+every posterior draw. Where group levels are returned separately, the
+result takes the forms described for \code{\link{nsec}}.
 }
 \description{
-Extracts the percent effect associated with a predicted NSEC value from an
-object of class \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+Calculates the percentage effect at the no-significant-effect concentration
+(NSEC) of each posterior draw, from an object of class
+\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
 }
 \details{
-Each posterior draw is evaluated at its own NSEC, where its
-curve reaches the \code{sig_val} quantile of the control posterior. The
-effect is the decline from that draw's control to the reference, divided
-by the distance from its control to the floor selected by \code{type}.
-The floor is zero for \code{"absolute"}, the fitted asymptote for
-\code{"relative"}, and the lowest predicted response over the original
-range for \code{"range"}. A draw whose NSEC is the control concentration
-has zero effect. A draw whose control is below the reference and whose NSEC
-is a later crossing has a negative effect. With
-\code{type = "range"}, a draw whose NSEC lies above the prediction range
-or whose effect exceeds its original response span is censored at 100
-percent. Its posterior draw is \code{Inf}.
-The \code{"absolute"} values equal the \code{ecnsec_relativeP}
-attribute of \code{\link{nsec}} under matching options.
+Each posterior draw is evaluated at its own NSEC, where its curve
+falls below the \code{sig_val} quantile of the control posterior (see
+\code{\link{nsec}}). The effect is the decline from that draw's control to
+the reference, as a percentage of the distance from its control to the
+floor chosen by \code{type}. The floor is zero for \code{"absolute"}, the
+fitted asymptote for \code{"relative"}, as in \code{\link{ecx}}, and the
+lowest predicted response over the original range for \code{"range"}. A
+draw whose NSEC is the control concentration has zero effect. A draw whose
+control is below the reference and whose NSEC is a later crossing has a
+negative effect. With \code{type = "range"}, a draw whose NSEC is above the
+prediction range, or whose effect exceeds its original response span, is
+censored at 100 per cent, and is \code{Inf} with \code{posterior = TRUE}.
+The \code{"absolute"} values equal the \code{ecnsec_relativeP} attribute of
+\code{\link{nsec}} under the same options.
 
-Use \code{\link{epx}} for the effect at a stated concentration.
-
-The \code{pool}, \code{x_control} and \code{extrapolate} options use
-the same rules as \code{\link{nsec}}. \code{type = "relative"} is
-unavailable for a joint two-block hurdle curve.
+The \code{pool}, \code{x_control} and \code{extrapolate} options follow the
+rules of \code{\link{nsec}}. \code{type = "relative"} is refused for a
+joint two-block hurdle fit, whose combined curve has no fitted asymptote,
+and writing it explicitly gives the warning described in \code{\link{ecx}}.
 }
 \examples{
 \donttest{

@@ -5,13 +5,17 @@
 \alias{bayesnechurdlefit}
 \title{Class \code{bayesnechurdlefit} of models fitted with \code{\link{bnec_hurdle}}}
 \description{
-A pair of ordinary \pkg{bayesnec} fits describing the two components of a
-hurdle concentration-response model, held together so that the combined
-endpoint can be derived from them.
+Two ordinary \pkg{bayesnec} fits, one for each component of a hurdle
+concentration–response model, from which the combined curve is
+calculated.
 }
 \details{
-See \code{methods(class = "bayesnechurdlefit")} for an overview of
-available methods.
+Most methods take the argument \code{which}, set to
+\code{"combined"} (the default), \code{"growth"} or \code{"survival"} to
+select the curve. Methods that describe a fit, such as
+\code{\link{rhat}} and \code{\link{check_priors}}, return one result per
+component. See \code{methods(class = "bayesnechurdlefit")} for the methods
+available.
 }
 \section{Slots}{
 
@@ -26,11 +30,11 @@ available methods.
 
 \item{\code{formula}}{The \code{\link{bayesnecformula}} supplied by the user.}
 
-\item{\code{y_var}}{The response variable name.}
+\item{\code{y_var}}{The name of the response variable.}
 
-\item{\code{n_exposed}}{Number of individuals that entered the experiment.}
+\item{\code{n_exposed}}{The number of individuals exposed.}
 
-\item{\code{n_dead}}{Number recorded as dead, i.e. response equal to zero.}
+\item{\code{n_dead}}{The number recorded as dead, that is, with a response of zero.}
 }}
 
 \seealso{

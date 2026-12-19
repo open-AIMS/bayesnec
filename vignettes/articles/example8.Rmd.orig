@@ -51,7 +51,7 @@ set_weights <- function(x) {
 
 # Overview
 
-Concentration-response experiments are rarely a single series with completely
+Concentration–response experiments are rarely a single series with completely
 independent replicates. Replicates are often held in shared vessels (e.g. tanks,
 vials or chambers), and a test may be repeated on several plates, in several
 batches, or for several chemicals. Ignoring that structure treats observations
@@ -1431,7 +1431,12 @@ from those draws:
 cmp_joint <- compare_posterior(fits_tox_joint, comparison = "ecx", ecx_val = 10)
 cmp_joint$prob_diff
 ec10_joint <- cmp_joint$posterior_list
-# Each censored EC10 keeps its rank at the appropriate infinite end.
+zn_cu_ratio <- ec10_joint[["Zn"]] / ec10_joint[["Cu"]]
+```
+
+```{r ratio-summary, include = FALSE}
+# A draw beyond the prediction range is Inf or -Inf in posterior_list. Bound
+# the ratio at such a draw from the censoring record.
 ec10_limits <- function(d) {
   value <- as.numeric(d)
   lo <- hi <- value
@@ -1447,23 +1452,18 @@ ec10_limits <- function(d) {
   list(value = value, lo = lo, hi = hi, cens = cens)
 }
 ec10_limits_joint <- lapply(ec10_joint, ec10_limits)
-z <- ec10_limits_joint[["Zn"]]
-c <- ec10_limits_joint[["Cu"]]
-zn_cu_ratio <- z$value / c$value
+zn_lim <- ec10_limits_joint[["Zn"]]
+cu_lim <- ec10_limits_joint[["Cu"]]
 ratio_indeterminate <- is.nan(zn_cu_ratio)
 # An Inf/Inf ratio is unknown; its possible range is zero to infinity.
-ratio_low <- z$lo / c$hi
-ratio_high <- z$hi / c$lo
+ratio_low <- zn_lim$lo / cu_lim$hi
+ratio_high <- zn_lim$hi / cu_lim$lo
 ratio_low[ratio_indeterminate | is.nan(ratio_low)] <- 0
 ratio_high[ratio_indeterminate | is.nan(ratio_high)] <- Inf
-ratio_type <- if (any(!is.finite(c(z$value, c$value)))) 1 else 7
+ratio_type <- if (any(!is.finite(c(zn_lim$value, cu_lim$value)))) 1 else 7
 ratio_probs <- c(0.5, 0.025, 0.975)
 ratio_q <- rbind(lower = quantile(ratio_low, ratio_probs, type = ratio_type),
                  upper = quantile(ratio_high, ratio_probs, type = ratio_type))
-ratio_q
-```
-
-```{r ratio-summary, include = FALSE}
 ratio_q_text <- vapply(seq_along(ratio_probs), function(i) {
   lo <- ratio_q["lower", i]
   hi <- ratio_q["upper", i]
@@ -1490,7 +1490,7 @@ level_censored <- vapply(ec10_limits_joint, function(d) {
   any(!is.finite(d$value))
 }, logical(1))
 level_span <- vapply(level_q, function(q) q[[2]] / q[[1]], numeric(1))
-rank_cor <- cor(z$value, c$value, method = "spearman")
+rank_cor <- cor(zn_lim$value, cu_lim$value, method = "spearman")
 ratio_point <- ratio_q["lower", ] == ratio_q["upper", ]
 span_identified <- all(ratio_point) && !any(level_censored) &&
   all(is.finite(ratio_q)) && all(is.finite(level_span))
@@ -1567,14 +1567,14 @@ open_text <- if (length(open_parts) > 1) {
 ratio_draws_text <- if (n_ratio_open == 0) {
   paste0("from all ", length(zn_cu_ratio), " paired draws. Where an EC10 ",
          "draw is beyond its prediction range, `ecx()` marks it as censored, ",
-         "and the code above gives the ratio at that draw a lower and an ",
-         "upper bound in place of a value. No draw of either metal is censored here, so ",
+         "and the ratio at that draw is known only to lie between a lower and ",
+         "an upper bound. No draw of either metal is censored here, so ",
          "each ratio is finite and the density shows all of them.")
 } else {
   paste0("with each quantile bounded using all ", length(zn_cu_ratio),
          " paired draws. Where an EC10 draw is beyond its prediction range, ",
-         "`ecx()` marks it as censored, and the code above gives the ratio at ",
-         "that draw a lower and an upper bound in place of a value. The ratio ",
+         "`ecx()` marks it as censored, and the ratio at that draw is known ",
+         "only to lie between a lower and an upper bound. The ratio ",
          "has ", open_text, ". The density shows the ",
          length(zn_cu_ratio) - n_ratio_open,
          " draws at which the ratio has a value.")

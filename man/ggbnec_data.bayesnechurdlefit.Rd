@@ -19,33 +19,42 @@
 \arguments{
 \item{x}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{add_nec, add_ecx}{\code{FALSE}, the default. The data hold no
-estimates, so \code{TRUE} is refused: read the estimates with
-\code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them
-with \code{autoplot()}.}
+\item{add_nec, add_ecx}{\code{FALSE}, the default. \code{TRUE} is refused,
+because the data contain no estimates: calculate them with
+\code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them with
+\code{\link{autoplot.bayesnechurdlefit}}.}
 
 \item{xform}{\code{NULL}, the default, or a function to apply to the
-predictor on the scale \code{x_scale} selects. With an inline predictor
-transformation, a function on the default recorded scale gives a warning.}
+predictor on the scale \code{x_scale} selects. Where \code{crf()}
+transforms the predictor, a function applied on the default recorded scale
+gives a warning.}
 
-\item{...}{Not used. \code{dpar} is refused, so select a curve with
-\code{which}, and any other argument is refused as well.}
+\item{...}{Not used. \code{dpar} is refused, because \code{which} selects
+the curve, and any other argument is refused as well.}
 
-\item{which}{Which curve(s) to return. See \code{\link{plot}}.}
+\item{which}{The curve or curves to return: \code{"combined"} (the
+default), \code{"growth"}, \code{"survival"} or \code{"all"}. See
+\code{\link{plot.bayesnechurdlefit}}.}
 
-\item{resolution}{The number of unique predictor values.}
+\item{resolution}{The number of unique predictor values. Defaults to 1000.}
 
-\item{x_range}{A range of predictor values.}
+\item{x_range}{A range of predictor values. The default, \code{NA}, is the
+range of the concentrations tested.}
 
 \item{x_scale}{\code{"recorded"} (the default) or \code{"fitted"}.
-The fitted option returns the predictor on the scale transformed inside
-\code{crf()}, with breaks in attribute \code{"x_axis"} labelled in
-recorded units.}
+\code{"fitted"} returns the predictor on the scale transformed inside
+\code{crf()}, with axis breaks labelled in recorded units in the attribute
+\code{"x_axis"}.}
 }
 \value{
-A \code{\link[base]{list}} of two \code{\link[base]{data.frame}}s,
-\code{curve} and \code{raw}, each carrying a \code{panel} column.
+A \code{\link[base]{list}} of two \code{\link[base]{data.frame}}s.
+\code{curve} contains the columns \code{panel}, \code{x}, \code{y} (the
+posterior median), \code{lo} and \code{up} (the 95\% credible limits).
+\code{raw} contains the observations plotted on each panel, in the columns
+\code{panel}, \code{x} and \code{y}. \code{panel} is a factor naming the
+curve.
 }
 \description{
-Data underlying a \code{\link{bayesnechurdlefit}} plot
+Returns the curves and observations that
+\code{\link{autoplot.bayesnechurdlefit}} draws, without the estimates.
 }

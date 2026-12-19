@@ -6,7 +6,7 @@
 \alias{autoplot.bayesmanecfit}
 \alias{autoplot.bayesnecgroupfit}
 \alias{autoplot.bayesnecjointfit}
-\title{bayesnec standard ggplot2 plotting method}
+\title{Plot a fitted model with ggplot2}
 \usage{
 \method{autoplot}{bayesnecfit}(
   object,
@@ -81,65 +81,66 @@
 \code{\link{bayesmanecfit}}, \code{\link{bayesnecgroupfit}} or
 \code{\link{bayesnecjointfit}}.}
 
-\item{...}{Additional arguments to be passed to \code{\link{ggbnec_data}}.}
+\item{...}{Further arguments passed to \code{\link{ggbnec_data}}, and from
+it to \code{\link{ecx}} and \code{\link{nsec}}, such as \code{ecx_val}.}
 
-\item{nec}{Should NEC values be added to the plot? Defaults to TRUE.}
+\item{nec}{Whether to mark the no-effect estimate that \code{\link{nec}}
+returns. Defaults to \code{TRUE}.}
 
-\item{ecx}{Should ECx values be added to the plot? Defaults to FALSE.}
+\item{ecx}{Whether to mark an ECx, the EC10 unless \code{ecx_val} is
+supplied. Defaults to \code{FALSE}.}
 
-\item{nsec}{Should the NSEC from \code{\link{nsec}} be added to the plot?
-Defaults to FALSE. For grouped and joint fits, each panel uses its own
-level's estimate.}
+\item{nsec}{Whether to mark the NSEC that \code{\link{nsec}} returns.
+Defaults to \code{FALSE}. For grouped and joint fits, the estimate for each
+level is marked in its own panel.}
 
 \item{xform}{\code{NULL}, the default, or a function applied to the axis
 selected by \code{x_scale}. See \code{\link{ggbnec_data}}.}
 
 \item{group}{An optional character string naming a categorical variable in
-the data supplied to \code{\link{bnec}}. Observations are joined through
-their per-level means when the variable occurs as a group-level term in the
-fitted formula; a level recorded at one predictor value is marked at its
-mean instead. A variable not fitted by the model can be shown only with
-\code{group_aes = "colour"}; the curve and credible band are pooled over
-that variable, and the legend identifies it as not fitted. A
-\code{bayesnecgroupfit} uses its fitted grouping variable automatically and
-draws one panel per level, as does a \code{\link{bayesnecjointfit}}, whose
-levels are coefficients of one posterior rather than separate fits.}
+the data supplied to \code{\link{bnec}}. Where the variable is a group-level
+term in the fitted formula, the mean response of each level at each
+predictor value is drawn as a line, and a level observed at only one
+predictor value is marked by a point at its mean. A variable that the model
+does not fit can be shown only with \code{group_aes = "colour"}; the curve
+and credible band are then pooled over it, and the legend labels it as not
+fitted. For a \code{bayesnecgroupfit} or \code{bayesnecjointfit}, the
+grouping variable of the fit is used, with one panel per level.}
 
-\item{group_aes}{How should the grouping selected by \code{group} be shown?
-\code{"line"} (the default) draws grey per-level means. \code{"colour"}
-also maps the grouping to the observation fill and the per-level mean marks.
-The argument is ignored when \code{group} is \code{NULL}. Only
-\code{"colour"} is available when \code{group} is not a group-level term
-in the fitted formula.}
+\item{group_aes}{How the grouping selected by \code{group} is shown.
+\code{"line"} (the default) draws the per-level means in grey.
+\code{"colour"} also colours the observations and the per-level means by
+level. Ignored when \code{group} is \code{NULL}. Only \code{"colour"} is
+available where \code{group} is not a group-level term in the fitted
+formula.}
 
 \item{point_alpha}{The opacity of the observation points, a single number
 from 0 (transparent) to 1 (opaque, the default). It does not change the
 credible band or the per-level means drawn for \code{group}.}
 
-\item{x_scale}{\code{"recorded"} (the default) draws the predictor as
-supplied to \code{bnec()}. \code{"fitted"} draws it as transformed inside
-\code{crf()}, with axis labels in the supplied units. It has no effect
-when \code{crf()} names an untransformed predictor.}
+\item{x_scale}{\code{"recorded"} (the default) draws the predictor in the
+units supplied to \code{bnec()}. \code{"fitted"} draws it on the scale of
+the transformation inside \code{crf()}, with axis labels in the supplied
+units. It has no effect where \code{crf()} does not transform the
+predictor.}
 
 \item{which}{The curve to draw for a \code{\link{bayesnecfit}} with a
 two-block family (\code{"hurdle_gamma"}, \code{"zero_inflated_beta"},
-\code{"hurdle_poisson"} or \code{"hurdle_negbinomial"}), as returned by
-\code{\link{bnec}} or by \code{\link{bnec_joint}} on a
-\code{\link{bnec_hurdle}} fit: \code{"combined"} (the default), the
-expected response per individual exposed; \code{"growth"}, the response of
-survivors, which \code{dpar = "mu"} selects in \code{\link{ecx}};
-\code{"survival"}, the probability of a non-zero response, which
-\code{dpar = "hu"} (\code{"zi"} for \code{zero_inflated_beta}) selects; or
-\code{"all"} for a panel of each. The panels and their titles are those
-\code{\link{autoplot.bayesnechurdlefit}} draws for a factorised fit, and
-each title names the equation of its block. A growth or survival panel marks
-the \code{nec} parameter of its block where the block's equation is a
-monotone threshold equation, and otherwise the NSEC of its curve, as
-\code{\link{nec}} reports them, and draws the ECx that
-\code{\link{ecx}} returns with the matching \code{dpar}. A model set, a
-\code{\link{bayesnecgroupfit}}, a \code{\link{bayesnecjointfit}} and a fit
-of any other family draw one curve and refuse any value but
-\code{"combined"}.}
+\code{"hurdle_poisson"} or \code{"hurdle_negbinomial"}), from
+\code{\link{bnec}} or from \code{\link{bnec_joint}} applied to a
+\code{\link{bnec_hurdle}} fit. \code{"combined"} (the default) is the
+expected response per individual exposed; \code{"growth"} is the response
+of survivors, selected by \code{dpar = "mu"} in \code{\link{ecx}};
+\code{"survival"} is the probability of a non-zero response, selected by
+\code{dpar = "hu"} (\code{"zi"} for \code{zero_inflated_beta}); and
+\code{"all"} draws a panel for each. Each panel title names the equation
+of its block. In a growth or survival panel, the mark is the \code{nec}
+parameter of the block where its equation is \code{nec3param},
+\code{nec4param}, \code{neclin} or \code{necsigm}, and otherwise the NSEC
+of its curve, as \code{\link{nec}} returns them; the ECx marked is the one
+\code{\link{ecx}} returns with the matching \code{dpar}. Every other class
+and family has one curve, and any value other than \code{"combined"} is
+refused.}
 
 \item{xlab}{The x-axis label. Defaults to \code{"Predictor"}.}
 
@@ -149,38 +150,34 @@ Where \code{which = "all"}, the panel titles name the curves and
 \code{NULL} leaves the axis unlabelled.}
 
 \item{model}{\code{NULL} (the default), or a \code{\link[base]{character}}
-vector naming equations of the model set. Each named equation is drawn in a
-panel of its own, which shows the same curve and annotations as
-\code{autoplot()} gives for the \code{\link{bayesnecfit}} that
-\code{\link{pull_out}} returns for it. A name that is not an equation of
-the set is refused.}
+vector naming equations, groups of equations (see \code{\link{models}}) or
+both. Equations of a named group that are absent from the set are omitted;
+a named equation that is absent from the set is reported. The selected
+equations keep the order of the fitted set.}
 
-\item{average}{Should the model averaged predictions be plotted? Defaults
-to TRUE. Where \code{model} is also given, the model average takes the
-first panel. \code{average = FALSE} requires \code{model}.}
+\item{average}{\code{TRUE} (the default) draws the model average of the
+selected equations; \code{FALSE} draws each selected equation; \code{"add"}
+draws both, the average first. A selection of one equation is drawn once.}
 
-\item{plot}{Should output \code{\link[ggplot2]{ggplot}} output be plotted?
-Only relevant if \code{model} is given and \code{multi_facet = FALSE}.}
+\item{plot}{Whether to draw the plots. Used only where several curves are
+selected and \code{multi_facet = FALSE}.}
 
-\item{ask}{Indicates if the user is prompted before a new page is plotted.
-Only relevant if \code{plot = TRUE} and \code{multi_facet = FALSE}.}
+\item{ask}{Whether to prompt before drawing each new page. Used only where
+\code{plot = TRUE} and \code{multi_facet = FALSE}.}
 
-\item{newpage}{Indicates if the first set of plots should be plotted to a
-new page. Only relevant if \code{plot = TRUE} and
-\code{multi_facet = FALSE}.}
+\item{newpage}{Whether to draw the first plot on a new page. Used only
+where \code{plot = TRUE} and \code{multi_facet = FALSE}.}
 
-\item{multi_facet}{Should all plots be plotted in one single panel via
-facets? Defaults to TRUE, in which case the facets of the named equations
-are ordered by name. Only relevant if \code{model} is given. With
+\item{multi_facet}{Whether to draw the selected curves as facets of one
+plot. Defaults to \code{TRUE}, with the facets of the selected equations
+ordered by name. Used only where several curves are selected. With
 \code{multi_facet = FALSE}, one \code{\link[ggplot2]{ggplot}} is built for
-each panel, drawn in turn only where \code{plot = TRUE}, and the list of
-them is returned invisibly, the model average
-first where it is requested and then the equations in the order given in
-\code{model}.}
+each curve and drawn in turn where \code{plot = TRUE}, and the list of them
+is returned invisibly: the model average first where it is requested, then
+the equations in the order of the set.}
 
-\item{all_models}{Deprecated, and to be removed in a later release; use
-\code{model} and \code{average}. \code{all_models = TRUE} is
-\code{model = object$success_models, average = FALSE}, and
+\item{all_models}{Deprecated; use \code{model} and \code{average}.
+\code{all_models = TRUE} is \code{model = NULL, average = FALSE}, and
 \code{all_models = FALSE} is the default. Supplying it gives a warning, and
 supplying it together with \code{model} or \code{average} is an error.}
 }
@@ -191,25 +188,28 @@ A \code{\link[ggplot2]{ggplot}} object, or, for a
 \code{multi_facet}.
 }
 \description{
-\code{\link[bayesnec:bayesnec-package]{bayesnec}} standard \pkg{ggplot2}
-plotting method.
+Plots the fitted curve of a \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}}, \code{\link{bayesnecgroupfit}} or
+\code{\link{bayesnecjointfit}} with its 95\% credible band and the
+observations, and marks the no-effect estimate and, optionally, an ECx and
+the NSEC.
 }
 \details{
 Where a group-level term spans the predictor, as a plate does when
 each plate is tested at every concentration, the curve and credible band
 are those of the population curve, with every group deviation set to zero.
-The band is therefore the 95\% credible interval of the expected response
-of a typical level, and it does not include the variation between levels:
-the observations of a level whose deviation is large can lie outside it.
-The NEC, NSEC and ECx lines are read from the observed levels instead (see
-\code{pool} in \code{\link{ecx}}), so they need not fall where the plotted
+The band is then the 95\% credible interval of the expected response of a
+typical level, and does not include the variation between levels, so the
+observations of a level whose deviation is large can be outside it. The NEC,
+NSEC and ECx marks are estimated from the observed levels instead (see
+\code{pool} in \code{\link{ecx}}), so a mark need not be where the plotted
 curve equals the corresponding response.
 
 Where \code{crf()} transforms the predictor inline, the default axis and
-estimate annotations are on the recorded scale. A supplied \code{xform}
-acts on that scale and gives a warning naming the inverse already applied.
-The fitted axis uses recorded-concentration labels, so it refuses a
-non-identity \code{xform}.
+the marks are on the recorded scale. A supplied \code{xform} is applied on
+that scale, with a warning naming the inverse already applied. The fitted
+axis is labelled in recorded concentrations, so a non-identity \code{xform}
+is refused with \code{x_scale = "fitted"}.
 }
 \examples{
 \dontrun{
@@ -222,17 +222,18 @@ autoplot(nec4param, nec = FALSE, ecx = TRUE, nsec = TRUE, ecx_val = 10)
 
 # plot model averaged predictions
 autoplot(manec_example)
-# plot the model average and each equation of the set, a facet each
+# plot the average of the selected equations
 autoplot(manec_example, ecx = TRUE, ecx_val = 50,
          model = c("nec4param", "ecx4param"))
-# plot the equations alone, without the model average
-autoplot(manec_example, model = manec_example$success_models,
-         average = FALSE)
+# plot each equation of the set
+autoplot(manec_example, average = FALSE)
+# plot the average, then each equation
+autoplot(manec_example, average = "add")
 }
 \dontrun{
-# plots multiple models, one at a time, with interactive prompt
+# draw each equation on its own page, prompting before each
 autoplot(manec_example, ecx = TRUE, ecx_val = 50,
-         model = manec_example$success_models, average = FALSE,
+         average = FALSE,
          multi_facet = FALSE)
 }
 }

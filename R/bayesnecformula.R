@@ -1,197 +1,172 @@
 #' Set up a model formula for use in
 #' \code{\link[bayesnec:bayesnec-package]{bayesnec}}
 #'
-#' Set up a model formula for use in the 
-#' \code{\link[bayesnec:bayesnec-package]{bayesnec}} package, allowing linear 
-#' and non-linear (potentially multi-level) concentration-response
-#' models to be defined.
+#' Sets up a model formula for \code{\link{bnec}} and the other fitting
+#' functions of \code{\link[bayesnec:bayesnec-package]{bayesnec}}, which
+#' define linear and non-linear concentration–response models, with or without
+#' group-level terms.
 #'
 #' @aliases bnf crf
 #'
-#' @param formula Either a \code{\link[base]{character}} string defining an
-#' R formula or an actual \code{\link[stats]{formula}} object. See details.
+#' @param formula A \code{\link[stats]{formula}}, or a
+#' \code{\link[base]{character}} string that can be coerced to one, written in
+#' the syntax described in Details.
 #' @param ... Unused.
 #' @param env An \code{\link[base]{environment}} in which to resolve symbols
-#' that \code{formula} names but that are not columns of the data --- a
-#' variable holding the model set, or an R function needed to transform the
-#' predictor. Only used when \code{formula} is a character string, because a
-#' formula object already carries its own environment. Defaults to the calling
-#' environment, so a character formula passed down through a wrapper function
-#' is bound at the last call rather than where the string was written; where
-#' that matters, convert it with \code{bnf(string, env = ...)} and pass the
-#' result on.
+#' that \code{formula} names and that are not columns of the data, such as a
+#' variable holding the set of equations or an R function that transforms the
+#' predictor. It is used only where \code{formula} is a character string,
+#' because a formula object has an environment of its own. The default is the
+#' calling environment, so a character formula passed down through a wrapper
+#' function is resolved where the last call was made, not where the string was
+#' written. Where that matters, convert it with \code{bnf(string, env = ...)}
+#' and pass the result on.
 #'
 #' @importFrom stats as.formula
 #'
 #' @details
+#' \code{bnf()} is an alias of \code{bayesnecformula()}. The function checks
+#' only that \code{formula} is a formula or a character string, and adds a
+#' class. \code{\link{check_formula}} checks a formula against the data.
+#' \code{methods(class = "bayesnecformula")} lists the methods available.
 #'
-#' See \code{methods(class = "bayesnecformula")} for an overview of
-#' available methods.
+#' A formula has the form
 #'
-#' \bold{General formula syntax}
+#' \code{response | aterms ~ crf(x, model, survival = NULL) + glterms + disp()}
 #'
-#' The \code{formula} argument accepts formulas of the following syntax:
-#'   
-#' \code{response | aterms ~ crf(x, model, survival = NULL) + glterms}
+#' where the addition terms \code{aterms}, the group-level terms
+#' \code{glterms} and the dispersion term \code{disp()} are optional. Any other
+#' term on the right-hand side is refused.
 #'
-#' \bold{The population-level term: \code{crf}}
+#' ## The concentration–response term
 #'
-#' \code{\link[bayesnec:bayesnec-package]{bayesnec}} uses a special internal
-#' term called \code{crf}, which sets the concentration-response equation
-#' to be evaluated based on some \code{x} predictor. The equation itself is
-#' defined by the argument \code{"model"}: a \code{\link[base]{character}}
-#' vector containing a specific model, a concatenation of specific models,
-#' a single string defining a particular group of models, or a named list of
-#' equation formulas returned by \code{\link{models}}. Internally
-#' this argument is substituted by an actual \code{\link[brms]{brmsformula}},
-#' which is then passed onto \code{\link[brms]{brm}} for model fitting.
+#' \code{crf()} names the predictor \code{x} and, in \code{model}, the
+#' equations to fit: one equation, a vector of equations, the name of a group
+#' of equations, or a named list of equations returned by \code{\link{models}},
+#' which lists the equations and the groups. \pkg{bayesnec} replaces the term
+#' with the \code{\link[brms]{brmsformula}} of each equation (see
+#' \code{\link{make_brmsformula}}).
 #'
-#' The \code{model} argument may be a variable rather than a literal, so that
-#' the set can be assembled before the formula is written --- \code{eqs <-
-#' c("nec3param", "ecxll3"); bnf(y ~ crf(x, eqs))}. It is resolved in the
-#' environment the formula was written in, which for a formula supplied as a
-#' character string means the environment given by \code{env}. The same applies
-#' on the R side to a function used to transform the predictor inside
-#' \code{crf}. Resolving that function in R does not define it in Stan: the
-#' function call must also be valid Stan syntax, either because Stan provides
-#' it or because the corresponding Stan function is supplied through
-#' \code{stanvars}. Otherwise, transform the predictor in the data first.
-#' The optional \code{survival} argument names the equation of the survival
-#' block of a two-block family. It accepts one equation in \code{bnec()} and
-#' a set or group in \code{bnec_hurdle()}. Without it, the survival block uses
-#' the response block's equation or set.
-#' 
-#' The predictor is read as a model formula reads it. Parentheses around it
+#' \code{model} may be a variable, as in
+#' \code{eqs <- c("nec3param", "ecxll3"); bnf(y ~ crf(x, eqs))}. It is
+#' resolved in the environment in which the formula was written, or in
+#' \code{env} for a character formula. A function that transforms the
+#' predictor inside \code{crf()} is resolved in the same way. It must also be
+#' valid Stan syntax, either because Stan provides it or because the
+#' corresponding Stan function is supplied through \code{stanvars}; otherwise,
+#' transform the predictor in the data first.
+#'
+#' \code{survival} names the equation of the survival block of a two-block
+#' family. \code{\link{bnec}} accepts one equation and
+#' \code{\link{bnec_hurdle}} a set or a group. Without it, the survival block
+#' uses the response block's equation or set.
+#'
+#' The predictor is parsed as a model formula parses it. Parentheses around it
 #' and a unary plus are dropped, so \code{crf((log(x)))} is
-#' \code{crf(log(x))}. A formula operator at its top level, as in
-#' \code{crf(-x)}, \code{crf(x - 1)}, \code{crf(log(x) + 1)} or
-#' \code{crf(x^2)}, is refused, because a model formula reads it as formula
-#' syntax, not as arithmetic: the model would be fitted on \code{x}, or on
-#' \code{log(x)}. The operators are \code{+}, \code{-}, \code{*}, \code{/},
-#' \code{:}, \code{^} and \code{\%in\%}. Where arithmetic is meant, write it
-#' inside \code{I()}, as in \code{crf(I(x - 1))} or \code{crf(I(-x))}, or
-#' compute it into a column of the data. Stan has no \code{I()}, so the
-#' formula passed to \pkg{brms} holds the expression inside it, in
-#' parentheses, including where \code{I()} is nested inside another call.
-#' An operator inside a function call is arithmetic and is
-#' accepted, as in \code{crf(log(x + 1))}.
+#' \code{crf(log(x))}. A formula operator (\code{+}, \code{-}, \code{*},
+#' \code{/}, \code{:}, \code{^} or \code{%in%}) at the top level of the
+#' predictor, as in \code{crf(-x)}, \code{crf(x - 1)},
+#' \code{crf(log(x) + 1)} or \code{crf(x^2)}, is refused, because a model
+#' formula would treat it as formula syntax and fit the model on \code{x} or
+#' \code{log(x)}. Write arithmetic inside \code{I()}, as in
+#' \code{crf(I(x - 1))} or \code{crf(I(-x))}, or compute it into a column of
+#' the data. An operator inside a function call is arithmetic and is accepted,
+#' as in \code{crf(log(x + 1))}. Stan has no \code{I()}, so the formula
+#' passed to \pkg{brms} has the expression inside \code{I()} in parentheses.
 #'
-#' \bold{Group-level terms: \code{glterms}}
-#' 
-#' The user has four options to define group-level effects in a
-#' \code{\link{bayesnecformula}}: 1) a general "offset" group-level effect
-#' defined by the term \code{ogl} (as in e.g. \code{ogl(group_variable)}). This
-#' adds an additional population-level parameter \code{ogl} to the model defined
-#' by \code{crf}, analogously to an intercept-only group-level effect
-#' in a classic linear model. 2) A group-level effect applied to all
-#' parameters in a model at once. This is done by the special term \code{pgl},
-#' (as in e.g. \code{pgl(group_variable)}), which comes in handy so the user
-#' does not need to know the internal syntax and name of each parameter in the
-#' model. 3) A horizontal group-level effect, written
-#' \code{hgl(group_variable)}, applies to \code{nec} in an NEC equation or
-#' \code{ec50} in an ECx equation. 4) A more classic approach where the user
-#' can specify which parameters --- NB: that requires prior knowledge of the
-#' model structure and parameter names --- vary by a grouping variable
-#' (as in e.g. \code{(bot | group_variable)}). A term naming a parameter an
-#' equation does not have is left out of that equation, but each equation must
-#' keep at least one group-level term on every grouping variable such a term
-#' names; an \code{ogl()} or \code{pgl()} term on the variable counts. An
-#' equation that keeps none would be fitted as one curve pooled over the levels
-#' of the variable while the rest of the set fits the curve of a typical level,
-#' so \code{\link{bnec}} excludes it before fitting, with a message, and records
-#' the reason (see \code{\link{bnec_record}}). A call from which every equation
-#' is excluded is refused. For example, the parameter \code{bot} exists in
-#' model \code{"nec4param"} but not in \code{"nec3param"}, so if the user
-#' specifies \code{model = "nec"} in \code{crf}, the term
-#' \code{(bot | group_variable)} excludes \code{"nec3param"}, which would keep
-#' no term on \code{group_variable}. Under
-#' \code{(bot | group_variable) + (nec | group_variable)}, \code{"nec3param"}
-#' is fitted with the term on \code{nec} alone, and \code{"nec4param"} with
-#' both.
+#' ## Group-level terms
 #'
-#' \code{ogl()} adds a vertical offset to the curve, \code{pgl()} gives every
-#' curve parameter a deviation, and \code{hgl()} shifts the curve along the
-#' concentration axis. An equation with neither \code{nec} nor \code{ec50}
-#' leaves out \code{hgl()}; if no other term remains on its grouping variable,
-#' that equation is excluded as described above.
+#' Four kinds of group-level term are available. Each grouping variable must
+#' be a column of the data, and must not be numeric.
 #'
-#' The grouping inside \code{ogl()}, \code{pgl()} and \code{hgl()} uses the
-#' formula operators accepted on the right of the bar in a \pkg{brms}
-#' group-level term. The terms
-#' are expanded before they are passed to \pkg{brms}. \code{ogl(a/b)} fits one
-#' deviation per level of \code{a} and a further one per level of \code{b}
-#' within each level of \code{a}, as \code{(1 | a/b)} does. \code{ogl(a:b)} fits one per
-#' combination of the two. \code{ogl(a + b)} is two separate terms,
-#' \code{(1 | a) + (1 | b)}, the same as \code{ogl(a) + ogl(b)}.
-#' \code{ogl(a*b)} also includes \code{(1 | a:b)}.
+#' - \code{ogl(group)} adds a vertical offset to the whole curve for each
+#'   level of \code{group}, through a population-level parameter \code{ogl},
+#'   as an intercept-only group-level term does in a linear model.
+#' - \code{pgl(group)} gives every parameter of the equation a deviation for
+#'   each level, without the parameters being named.
+#' - \code{hgl(group)} shifts the curve along the concentration axis, through
+#'   a deviation on \code{nec} in an NEC equation or on \code{ec50} in an ECx
+#'   equation. An equation with neither parameter leaves it out.
+#' - \code{(par | group)} gives the named parameters a deviation, as in
+#'   \code{(bot | group)} or \code{(nec + top | group)}.
+#'   \code{\link{show_params}} lists the parameters of each equation.
 #'
-#' The grouping inside \code{ogl()}, \code{pgl()} and \code{hgl()} may also be a
-#' \code{\link[brms]{gr}} call. \code{pgl(gr(plate, by = toxicant))} fits a
-#' separate standard deviation of the plate deviations for each level of
-#' \code{toxicant}, which suits a grouping whose levels each belong to one
-#' level of \code{toxicant}. A \code{gr()} call on the right of the bar in a
-#' \code{(par | group)} term is not supported; use \code{pgl()},
-#' \code{ogl()} or \code{hgl()}.
+#' A term naming a parameter that an equation does not have is left out of
+#' that equation. Each equation must keep at least one group-level term on
+#' every grouping variable that such a term names, and an \code{ogl()} or
+#' \code{pgl()} term on the variable counts. An equation that keeps none would
+#' be fitted as one curve pooled over the levels while the rest of the set fits
+#' the curve of a typical level, so \code{\link{bnec}} excludes it before
+#' fitting, with a message, and \code{\link{bnec_record}} records the reason.
+#' A call from which every equation is excluded is refused. For example,
+#' \code{bot} is a parameter of \code{nec4param} but not of \code{nec3param},
+#' so with \code{crf(x, "nec")} the term \code{(bot | group)} excludes
+#' \code{nec3param}. Under \code{(bot | group) + (nec | group)},
+#' \code{nec3param} is fitted with the term on \code{nec} alone and
+#' \code{nec4param} with both.
 #'
-#' A grouping whose levels are each observed at a single concentration, such
-#' as the replicate vessels at each concentration, changes how the model
-#' weights are computed: each level is left out whole, rather than each
-#' observation. See the \code{loo_controls} argument and Details of
-#' \code{\link{bnec}}.
+#' The grouping inside \code{ogl()}, \code{pgl()} and \code{hgl()} accepts the
+#' operators that \pkg{brms} accepts on the right of the bar, and the term is
+#' expanded before it is passed to \pkg{brms}. \code{ogl(a/b)} fits one
+#' deviation for each level of \code{a} and one for each level of \code{b}
+#' within each level of \code{a}, as \code{(1 | a/b)} does. \code{ogl(a:b)}
+#' fits one for each combination of the two, \code{ogl(a + b)} is
+#' \code{ogl(a) + ogl(b)}, and \code{ogl(a*b)} also includes
+#' \code{(1 | a:b)}. The grouping may also be a \code{\link[brms]{gr}} call:
+#' \code{pgl(gr(plate, by = toxicant))} fits a separate standard deviation of
+#' the plate deviations for each level of \code{toxicant}. A \code{gr()} call
+#' on the right of the bar in a \code{(par | group)} term is refused.
 #'
-#' \bold{The scale a group-level deviation is applied on}
+#' Where each level of a grouping is observed at a single concentration, such
+#' as the replicate vessels at each concentration, the model weights of a set
+#' leave out each level whole; see the \code{loo_controls} argument of
+#' \code{\link{bnec}}. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}} describes the kinds of term and when each applies.
 #'
-#' \pkg{brms} declares a group-level deviation unconstrained, and under the
-#' \code{"identity"} link \code{\link{bnec}} assigns, the quantity it is added
-#' to often is not. Where the likelihood restricts the range of the mean ---
-#' every family except \code{gaussian} --- the deviation is therefore applied
-#' \emph{multiplicatively} rather than added, so that no proposal can put the
-#' quantity outside the range in which the model is defined. On a \code{0} to
-#' \code{1} response it scales the odds and on a positive response it scales the
-#' value itself. This applies to \code{ogl}, where the deviation is on the whole
-#' curve, and to a term on \code{top} or \code{bot}, which are the two
-#' parameters bounded to the support of the mean. A deviation on \code{nec},
-#' \code{ec50}, \code{beta}, \code{slope}, \code{d} or \code{f} is added, as
-#' none of those is bounded by the likelihood. A \code{pgl} term places a
-#' deviation on every parameter at once and so generates a mixture of the two.
+#' Under the identity link that \code{\link{bnec}} assigns, a deviation on
+#' \code{top} or \code{bot} is applied multiplicatively for every family except
+#' \code{gaussian}, so that the mean stays inside the range on which the
+#' likelihood is defined. The deviation of an \code{ogl()} term is applied in
+#' the same way, except that it is added in an equation whose mean can fall
+#' below zero, such as \code{neclin}, or reach 1 on a response between 0 and 1,
+#' such as \code{nechorme}. A multiplicative deviation scales the odds of a
+#' response between 0 and 1 and the value of a positive response. A deviation
+#' on \code{nec}, \code{ec50}, \code{beta}, \code{slope}, \code{d} or \code{f}
+#' is added, so a \code{pgl()} term combines the two. A
+#' deviation of zero leaves the value unchanged, so \code{top}, \code{bot},
+#' \code{nec} and \code{beta} keep their meanings and their own priors. A
+#' multiplicative deviation on \code{top} or \code{bot} adds no population-level
+#' parameter, and its standard deviation is named for the generated term, as
+#' \code{sd(botgl_Intercept)} in place of \code{sd(bot_Intercept)}, on the
+#' log-odds or log scale. With such a deviation, a prior supplied for \code{top}
+#' or \code{bot} must bound it to the range on which the mean is defined, and
+#' one that does not is refused with a message naming the bounds to add. The
+#' generated names \code{ogl}, \code{bnecmu}, \code{topgl}, \code{botgl},
+#' \code{bnectop} and \code{bnecbot} are refused as column names of the data.
+#' The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example3.html}{\emph{Priors}}
+#' describes the default priors on the deviations.
 #'
-#' The deviation is centred on zero and a deviation of zero leaves the value
-#' unchanged, so \code{top}, \code{bot}, \code{nec} and \code{beta} keep their
-#' meanings and their own priors. A deviation on \code{top} or \code{bot} adds
-#' no population-level term of its own, so the fit has exactly the parameters the
-#' additive form had and \code{bot} remains the asymptote the population-level
-#' curve declines towards. A prior the user supplies for \code{top} or
-#' \code{bot} must bound it to the range the mean is defined on, because the
-#' multiplicative form is defined only inside that range; a prior that does not
-#' is refused with a message naming the bounds to add. What changes is the name the standard deviation
-#' is reported under: a term on \code{bot} is summarised as
-#' \code{sd(botgl_Intercept)} rather than \code{sd(bot_Intercept)}, and it is on
-#' the log-odds or log scale rather than on the response scale. The generated
-#' term names \code{ogl}, \code{bnecmu}, \code{topgl}, \code{botgl},
-#' \code{bnectop} and \code{bnecbot} are refused as data column names, because
-#' \pkg{brms} would resolve a column of that name in place of the generated term.
-#' See \code{vignette("example3")}.
+#' ## Dispersion sub-models
 #'
-#' \bold{Dispersion sub-models: \code{disp}}
+#' By default the dispersion parameter of the family is constant across the
+#' curve. A \code{disp()} term lets it vary, in one of two forms, and a
+#' formula can have only one such term.
 #'
-#' By default a fit holds the family's dispersion parameter constant across the
-#' whole concentration-response curve. The special term \code{disp} lets that
-#' parameter vary, and takes one of two forms.
+#' \code{disp(~x)} models the dispersion parameter as a function of the
+#' predictor, through an ordinary \pkg{brms} distributional formula such as
+#' \code{disp(~log(x))} or \code{disp(~s(x))}. Inside \code{disp()}, a
+#' function call cannot be followed by another term: write
+#' \code{disp(~z + s(x))}, not \code{disp(~s(x) + z)}, or compute the term as
+#' a column of the data. This form is valid under any link.
 #'
-#' 1) \code{disp(~x)} models dispersion as a function of the \bold{predictor} ---
-#' an ordinary \pkg{brms} distributional formula, e.g. \code{disp(~log(x))} or
-#' \code{disp(~s(x))}. Inside \code{disp()} a function call may not be
-#' followed by another term: write \code{disp(~z + s(x))} rather than
-#' \code{disp(~s(x) + z)}, or compute the term as a column of the data. Form
-#' 1) is descriptive: it says noise is larger at one end of the dose axis.
-#'
-#' 2) \code{disp("power")} models dispersion as a function of the \bold{mean
-#' curve} --- a variance function in the GLM sense, and a statement about the
-#' measurement process rather than about the dose axis. The functions available,
-#' on the log link every eligible family gives its dispersion parameter, with
-#' \code{m} a fixed reference value computed from the response before fitting,
-#' on the scale of \code{mu} (a count divided by its number of trials or by its
-#' \code{rate()} denominator):
+#' \code{disp("power")}, \code{disp("twosided")} and
+#' \code{disp("loglinear")} model the dispersion parameter as a function of
+#' the fitted mean \code{mu}, and require the identity link. Each is written on
+#' the log scale of the dispersion parameter, with \code{m} a fixed reference
+#' value computed from the response before fitting, on the scale of \code{mu}
+#' (a count divided by its trials or by its \code{rate()} denominator):
 #'
 #' \tabular{lll}{
 #' \bold{name} \tab \bold{form} \tab \bold{families} \cr
@@ -204,66 +179,9 @@
 #' all eligible
 #' }
 #'
-#' Form 2) requires the mean to be modelled on its natural scale; see the
-#' identity-link note in \code{\link{bnec}}. Form 1) is an ordinary
-#' distributional formula and is valid under any link.
-#'
-#' Form 1) may name a column other than the predictor, as in \code{disp(~z)},
-#' which fits a dispersion parameter for each level of a factor \code{z}, or
-#' one that changes with a numeric \code{z}. \pkg{brms} needs \code{z}
-#' wherever it predicts, so every prediction grid \pkg{bayesnec} builds holds
-#' it. The fitted curve stored on a fit, \code{\link{ecx}},
-#' \code{\link{nec}}, \code{\link{nsec}} and \code{\link{ecnsec}} take
-#' \code{z} at one fixed value: the first level of a factor, or the median of
-#' a numeric column. The mean of every family the term can be fitted for does
-#' not involve the dispersion parameter, so that value does not change them.
-#' \code{\link{bnec_newdata}} writes the same value and marks the column as a
-#' placeholder. \code{\link{posterior_predict}} and \code{\link{predict}}
-#' replace a marked column draw by draw with the value of a row sampled from
-#' the data the fit was made from, so a predicted reading is one from the
-#' design's mix of \code{z} rather than from its first level. A
-#' \code{newdata} without \code{z} is refused with a message naming it. The
-#' term is refused for a \code{negbinomial} growth component of
-#' \code{\link{bnec_hurdle}} and for the \code{hurdle_negbinomial} family,
-#' whose curves are the mean of the zero-truncated counts, or that mean
-#' multiplied by \code{1 - hu}, and so depend on the shape parameter.
-#'
-#' Where the formula also has an \code{ogl()} term, \code{mu} in form 2) is the
-#' curve before the group-level deviation is applied, not the fitted mean of
-#' the group. The deviation therefore changes the mean of each group without
-#' changing its dispersion parameter. The observation variance can still
-#' change with the fitted mean; for Gamma it is the squared fitted mean divided
-#' by the shape. A deviation on a parameter, as in \code{(bot | group)} or
-#' \code{pgl(group)}, changes the curve itself, and so is included in the
-#' variance function as well. Reading the fitted mean after an \code{ogl()}
-#' deviation can produce a second posterior mode at a very low mean when
-#' \code{"power"} on a \code{Gamma} response has \code{c1 > 1}. This occurred
-#' in a fit to the zinc bioluminescence data of the article
-#' \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}).
-#'
-#' A dispersion sub-model requires a family with a free dispersion parameter.
-#' For \code{poisson}, \code{bernoulli} and \code{binomial} the variance is a
-#' deterministic function of the mean and there is nothing to model;
-#' over-dispersion there is remedied by changing family (\code{poisson} to
-#' \code{negbinomial}, \code{binomial} to \code{beta_binomial}) or by an
-#' observation-level group-level effect. Those are exactly the families the
-#' \code{\link{dispersion}} diagnostic applies to, so the two are complements
-#' rather than alternatives.
-#'
-#' Of the two-block families, \code{hurdle_gamma}, \code{zero_inflated_beta}
-#' and \code{hurdle_negbinomial} take a dispersion sub-model on their positive
-#' block, a \code{Gamma}, \code{Beta} or zero-truncated \code{negbinomial}
-#' distribution, and \code{m} is computed from the positive responses; see
-#' \code{\link{bnec}}. \code{hurdle_poisson} has no dispersion parameter to
-#' model.
-#'
-#' \bold{What the exponent means depends on the family}, because each family
-#' already imposes its own mean-variance link. The form above is written for
-#' the dispersion parameter itself, which is what \pkg{brms} fits:
-#'
-#' Writing \code{r = mu / m} for the response relative to the reference, and
-#' taking \code{"power"} for concreteness:
+#' Each family already has a relation between its mean and variance, so what
+#' \code{c1} implies depends on the family. With \code{r = mu / m}, under
+#' \code{"power"}:
 #'
 #' \tabular{llll}{
 #' \bold{family} \tab \bold{parameter} \tab \bold{implied variance} \tab
@@ -278,15 +196,12 @@
 #' \code{mu * (1 - mu) / (1 + exp(c0) * r^c1)} \tab \code{--}
 #' }
 #'
-#' In every case \code{c1 = 0} returns the constant-dispersion model, which is
-#' where the default prior on \code{c1} is centred.
-#'
-#' Under \code{"power"} that prior is \code{normal(0, 2)} restricted to a range
-#' of \code{c1} that depends on the family. The range is derived from a
-#' variance proportional to \code{mu^b} with \code{b} between -2 and 2, which
-#' runs from a standard deviation inversely proportional to the mean to a
-#' constant coefficient of variation. For a negative binomial response
-#' \code{b} runs from 1 to 2:
+#' In every family \code{c1 = 0} gives the model with constant dispersion, on
+#' which the default prior on \code{c1} is centred. Under \code{"power"} that
+#' prior is \code{normal(0, 2)}, bounded to a range that depends on the
+#' family. The range corresponds to a variance proportional to \code{mu^b},
+#' with \code{b} from -2 to 2, or from 1 to 2 for a negative binomial
+#' response:
 #'
 #' \tabular{lll}{
 #' \bold{family} \tab \bold{range of c1} \tab \bold{at the two ends} \cr
@@ -299,148 +214,112 @@
 #' \code{Beta}, \code{beta_binomial} \tab unbounded \tab \code{--}
 #' }
 #'
-#' Below the range for a Gamma or negative binomial response, or above it for
-#' a gaussian response, the coefficient of variation would rise with the mean.
-#' In concentration-response data the posterior often has a second mode on
-#' that side, in which the curve lies far from the observations and a small
-#' dispersion gives the low observations a high density. For a Gamma or
-#' negative binomial response that end of the range is \code{c1 = 0}, the
-#' constant-dispersion model, under which the variance function does not enter
-#' the estimate of the curve. At the other end of the Gamma and gaussian
-#' ranges the variance would rise faster than \code{mu^-2} as the mean falls.
-#' For a negative binomial response above 1, the overdispersion term would grow
-#' more slowly than the Poisson part of the variance, and the curve can then
-#' leave the counts while the overdispersion absorbs the misfit. The beta
-#' families are not bounded, because their variance already falls towards both
-#' ends of the unit interval through \code{mu * (1 - mu)}, and their precision
-#' can plausibly rise in either direction, which is what \code{"twosided"}
-#' models. Neither slope of \code{"twosided"} is bounded, nor is the slope of
-#' \code{"loglinear"}, which is in units of one over the response. A two-block family takes the range of
-#' its positive block's family.
+#' The slopes of \code{"twosided"} and the slope of \code{"loglinear"}, which
+#' is in units of one over the response, are not bounded. A two-block family
+#' takes the range of the family of its positive block. A posterior of
+#' \code{c1} concentrated against a bound indicates that the data do not
+#' follow the range. A prior on \code{c1} supplied through the \code{prior}
+#' argument of \code{\link{bnec}} replaces the default, bounds included, and
+#' \code{prior_type = "regularizing"} centres the default on the slope that
+#' the replicates show (see \code{\link{bnec}}).
 #'
-#' The range is a hard bound on the parameter, as the support of the response
-#' is for \code{top} and \code{bot}. A posterior for \code{c1} concentrated
-#' against one end of it is evidence that the data do not follow the range; a
-#' prior on \code{c1} supplied through the \code{prior} argument of
-#' \code{\link{bnec}} replaces the default, bounds included. Under
-#' \code{prior_type = "regularizing"} the prior is centred on the slope the
-#' replicates show rather than on zero; see \code{\link{bnec}}.
+#' \code{"power"} and \code{"twosided"} take \code{log(mu)}, so they are
+#' refused for a \code{gaussian} response with any value at or below zero,
+#' such as a specific growth rate, with a message pointing to
+#' \code{"loglinear"} or \code{disp(~x)}. Where the formula also has an
+#' \code{ogl()} term, \code{mu} in a variance function is the curve before the
+#' group-level deviation is applied, so the deviation changes the mean of each
+#' group without changing its dispersion parameter. A deviation on a
+#' parameter, as in \code{(bot | group)} or \code{pgl(group)}, changes the
+#' curve and so is included in the variance function.
 #'
-#' Both \code{"power"} and \code{"twosided"} take \code{log(mu)}, so a fitted
-#' mean that reaches zero is undefined. This rules them out for a response on
-#' the real line --- a specific growth rate, yield or increment can be negative ---
-#' and \code{\link{bnec}} refuses the combination rather than failing at
-#' initialisation, pointing at \code{"loglinear"} or \code{disp(~x)} instead.
+#' A dispersion sub-model requires a family with a free dispersion parameter.
+#' It is refused for \code{poisson}, \code{bernoulli}, \code{binomial} and
+#' \code{hurdle_poisson}, whose variance is a function of the mean alone; for
+#' over-dispersion use \code{negbinomial} or \code{beta_binomial}, or an
+#' observation-level group-level term (see \code{\link{dispersion}}). It is
+#' also refused for \code{zero_inflated_poisson} and
+#' \code{zero_inflated_negbinomial}. On \code{hurdle_gamma},
+#' \code{zero_inflated_beta} and \code{hurdle_negbinomial} it models the
+#' dispersion parameter of the positive block (\code{shape}, \code{phi} and
+#' \code{shape}), and \code{m} is computed from the positive responses. On
+#' \code{hurdle_negbinomial}, \code{mu} is the negative binomial mean before
+#' zero-truncation, and \code{ecx(type = "relative", dpar = "mu")} is refused
+#' under \code{disp(~x)}.
 #'
-#' Worked guidance --- how to decide whether a dispersion sub-model is warranted,
-#' why the covariate is centred, and how the forms differ in practice --- is given
-#' in \code{vignette("example1")}.
+#' \code{disp(~z)} may name a column other than the predictor, which fits a
+#' dispersion parameter for each level of a factor \code{z}, or one that
+#' changes with a numeric \code{z}. Every prediction grid that \pkg{bayesnec}
+#' builds includes \code{z} at one value, the first level of a factor or the
+#' median of a numeric column, and the stored curve, \code{\link{ecx}},
+#' \code{\link{nec}}, \code{\link{nsec}} and \code{\link{ecnsec}} use that
+#' value. It does not change them, because the mean of every family that
+#' accepts the term does not depend on the dispersion parameter.
+#' \code{\link{bnec_newdata}} writes the same value and marks the column, and
+#' \code{\link{posterior_predict}} and \code{\link{predict}} replace a marked
+#' column, draw by draw, with the value of a row sampled from the data the
+#' fit was made from. A \code{newdata} without \code{z} is refused. A
+#' \code{disp(~z)} term naming a column other than the predictor is refused
+#' for \code{hurdle_negbinomial} and for a \code{negbinomial} growth component
+#' of \code{\link{bnec_hurdle}}, whose curves depend on the shape parameter.
 #'
-#' \bold{Further brms terms (largely untested)}
+#' The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
+#' model usage}}
+#' describes when a dispersion sub-model is needed and how to choose a
+#' variance function.
 #'
-#' Currently \code{\link{bayesnecformula}} is quite agnostic about additional
-#' terms that are valid for a \code{\link[brms]{brmsformula}}. These are
-#' \code{aterms} and \code{pterms} (see \code{?\link[brms]{brmsformula}}).
-#' The only capability that \code{\link{bayesnecformula}} does not allow is
-#' the addition of \code{pterms} outside of the term \code{crf}. Although
-#' \code{pterms} can be passed to predictor \code{x} within \code{crf}, we
-#' strongly discourage their use because those functionalities have not
-#' been tested yet. If this is extremely important to your work, please
-#' raise an issue on bayesnec GitHub, and we will consider further testing and 
-#' development.
-#' Currently, the only four \code{aterms} that have validated behaviour are:
-#' 1) \code{trials()}, which is essential in binomially-distributed data, e.g.
-#' \code{y | trials(trials_variable)}, 2) weights, e.g.
-#' \code{y | weights(weights_variable)}, 3) \code{cens()} (see below), and
-#' 4) \code{rate()} (see below), following \pkg{brms} formula syntax.
-#' Any other \code{aterm} is an error rather than a warning: an aterm
-#' \code{bayesnec} has not validated cannot be assumed to behave sensibly
-#' through the prior generation, initial-value search and post-processing that
-#' follow.
+#' ## Addition terms
 #'
-#' \bold{Rates and exposure}
+#' Four \pkg{brms} addition terms are supported, and any other is refused:
 #'
-#' \code{rate(denominator)} declares that the response is a count observed over
-#' an exposure --- animals per unit time, larvae per unit area --- and is valid
-#' for the \code{poisson} and \code{negbinomial} families only. Any other
-#' family is an error when the family is known, the zero-inflated count
-#' families included: \pkg{brms} cannot place a rate denominator on those, and
-#' under \code{\link{bnec}}'s identity link there is no offset that would do
-#' the same job. The check necessarily needs a family to check against, so it
-#' fires on every path that fits --- \code{\link{bnec}} always supplies one ---
-#' but not on a bare \code{\link{make_brmsformula}(formula, data)} call, which
-#' has no family to validate and builds the formula unchecked.
+#' - \code{trials()}, required for a \code{binomial} or
+#'   \code{beta_binomial} response, as in \code{y | trials(n)};
+#' - \code{weights()}, as in \code{y | weights(w)}, which \pkg{brms} takes
+#'   literally, so an observation of weight 2 counts as two observations;
+#' - \code{cens()}, for a censored response;
+#' - \code{rate()}, for a count observed over an exposure.
 #'
-#' Because \code{\link{bnec}} fits on \code{link = "identity"}, which it
-#' assigns unless a link argument is written, \pkg{brms}
-#' writes the denominator multiplicatively on the response scale rather than as
-#' a log offset on the linear predictor, so the mean \emph{is} the rate,
-#' "top" and "bot" stay directly interpretable as counts per unit exposure, and
-#' "nec" stays a concentration. The prediction grid holds the denominator at 1, so a fitted curve,
-#' an \code{\link{ecx}} and an \code{\link{nsec}} are all read on the rate
-#' scale; plots put the observations on that same scale by dividing through.
-#' \code{offset} is deliberately not offered as an alternative --- under an
-#' identity link it would be additive on the mean, which is not what is wanted.
+#' The data frame that \code{\link{model.frame}} returns includes the
+#' variables of \code{trials()}, \code{cens()} and \code{rate()}, but not that
+#' of \code{weights()}.
 #'
-#' The denominator must be a column of the data. An expression such as
-#' \code{rate(hours / 24)} is an error, because \pkg{bayesnec} records the
-#' denominator as a plain column and reads that column when it builds the
-#' default priors, pins the prediction grid at a denominator of 1, and puts the
-#' observations on the rate scale for a plot; an expression is not recorded
-#' there, so each of them would divide by \code{hours} while \pkg{brms} divided
-#' by the quotient. Compute the column before the call and name it in
-#' \code{rate()}.
+#' \code{rate(denominator)} states that the response is a count observed over
+#' an exposure, such as animals per unit time or larvae per unit area. It is
+#' valid for the \code{poisson} and \code{negbinomial} families only. Any
+#' other family, including the zero-inflated count families, is refused
+#' wherever the family is known, which excludes \code{\link{make_brmsformula}}
+#' called without a family. Under the identity link, \pkg{brms} applies the
+#' denominator multiplicatively on the response scale, so the mean is the
+#' rate, \code{top} and \code{bot} are counts per unit exposure, and
+#' \code{nec} is a concentration. The prediction grid sets the denominator to
+#' 1, so a fitted curve, \code{\link{ecx}} and \code{\link{nsec}} are on the
+#' scale of the rate, and plots divide the observations by the denominator.
+#' The denominator must be a column of the data: an expression such as
+#' \code{rate(hours / 24)} is refused, so compute the column before the call.
 #'
-#' Please note that \pkg{brms} does not implement design weights as in other
-#' standard \pkg{base} functions. From their help page, \pkg{brms} "takes the
-#' weights literally, which means that an observation with weight 2 receives 2
-#' times more weight than an observation with weight 1. It also means that
-#' using a weight of 2 is equivalent to adding the corresponding observation
-#' twice to the data frame". Other \code{aterms} might be added, though we
-#' cannot attest to their functionality within
-#' \code{\link[bayesnec:bayesnec-package]{bayesnec}}, i.e. checks will
-#' be done outside via \code{\link[brms]{brm}}.
-#'
-#' \bold{Censored responses: \code{cens}}
-#'
-#' A response that is rounded at the recording resolution, reported below a
-#' limit of detection, or deliberately coarsened at a boundary is censored: the
-#' true value is known to lie in an interval rather than at a point. The
-#' \code{cens()} \code{aterm} states this, e.g.
-#' \code{y | cens(censoring_variable)}, or
-#' \code{y | cens(censoring_variable, upper_bound)} for interval censoring.
-#' \code{censoring_variable} is a variable in the data taking the values
-#' \code{"none"}, \code{"left"}, \code{"right"} or \code{"interval"}
-#' (equivalently \code{0}, \code{-1}, \code{1}, \code{2}); it is not a constant,
-#' because in a concentration-response dataset only some rows are censored.
-#'
-#' \bold{The response value carries the bound.} For a left-censored row the
-#' number in the response column is the value the truth is known to be at or
-#' below --- not zero, and not a substitute for the unknown truth. Because of
-#' this, a censored row is exempt from the boundary shifts that
-#' \code{\link{bnec}} otherwise applies to zeros in Gamma and Beta responses:
-#' the bound has already been declared and moving it would restate it. A row
-#' declared censored at a value the family excludes --- left-censored at 0 under
-#' Gamma or Beta, right-censored at 1 under Beta --- is an error rather than a
-#' shift, because the censored likelihood is degenerate there.
-#' In a direct two-block \code{\link{bnec}} fit, left censoring of the total
-#' response includes the zero outcome. For a survivor known to have a positive
-#' response below the bound, \code{\link{bnec_hurdle}} records survival
-#' separately. \code{\link{bnec_joint}} keeps that distinction for a Gamma
-#' refit and refuses a zero-inflated Beta refit with left-censored survivors.
-#'
-#' **NB:** \code{aterms} other than \code{trials()}, \code{weights()} and
-#' \code{cens()} are currently omitted from \code{\link{model.frame}} output. If
-#' you need other \code{aterms} as part of that output please raise an issue on
-#' our GitHub page.
-#'
-#' \bold{Validation of formula}
-#' Please note that the function only checks for the input nature of the
-#' \code{formula} argument and adds a new class. This function **does not**
-#' perform any validation on the model nor checks on its adequacy to work with
-#' other functions in the package. For that please refer to the function
-#' \code{\link{check_formula}} which requires the dataset associated with the
-#' formula.
+#' \code{cens()} states that a response is censored, so that its true value
+#' is known only to be within an interval: for example, rounded at the recording
+#' resolution, reported below a limit of detection, or coarsened at a
+#' boundary. It is written \code{y | cens(censoring)}, or
+#' \code{y | cens(censoring, upper)} for interval censoring, where
+#' \code{censoring} is a column of the data taking the values \code{"none"},
+#' \code{"left"}, \code{"right"} or \code{"interval"} (or \code{0}, \code{-1},
+#' \code{1} and \code{2}). A \code{cens()} term with no variable gives a
+#' warning, because every row is then censored. For a left-censored row, the
+#' response is the upper bound of the true value, not zero.
+#' \code{\link{bnec}} shifts an uncensored 0 under \code{Gamma} or \code{beta},
+#' and an uncensored 1 under \code{beta} or \code{zero_inflated_beta}, off the
+#' boundary, but uses a censored value as given. A row left-censored at 0
+#' under \code{Gamma}, \code{beta}, \code{hurdle_gamma} or
+#' \code{zero_inflated_beta}, or right-censored at 1 under \code{beta} or
+#' \code{zero_inflated_beta}, is refused, because the distribution has no
+#' probability beyond that bound. In a two-block fit by
+#' \code{\link{bnec}}, a left-censored row includes the possibility of a
+#' structural zero. \code{\link{bnec_hurdle}}
+#' records the survival of an individual measured below the bound separately,
+#' and \code{\link{bnec_joint}} keeps that record for a Gamma refit and
+#' refuses a zero-inflated Beta refit with left-censored survivors.
 #'
 #' @return An object of class \code{\link{bayesnecformula}} and
 #' \code{\link[stats]{formula}}.
@@ -454,9 +333,9 @@
 #'
 #' @examples
 #' library(bayesnec)
-#' 
+#'
 #' bayesnecformula(y ~ crf(x, "nec3param"))
-#' # or use shot alias bnf
+#' # or use the short alias bnf
 #' bayesnecformula(y ~ crf(x, "nec3param")) == bnf(y ~ crf(x, "nec3param"))
 #' bnf(y | trials(tr) ~ crf(sqrt(x), "nec3param"))
 #' bnf(y | trials(tr) ~ crf(x, "nec3param") + ogl(group_1) + pgl(group_2))
@@ -497,45 +376,40 @@ bnf <- function(formula, ..., env = parent.frame()) {
   bayesnecformula(formula = formula, ..., env = env)
 }
 
-#' Check if input model formula is appropriate to use with
-#' \code{\link[bayesnec:bayesnec-package]{bayesnec}}
+#' Check a model formula against the data
 #'
-#' Perform a series of checks to ensure that the input formula is valid
-#' for usage within \code{\link[bayesnec:bayesnec-package]{bayesnec}}.
+#' Checks that a formula is valid for \code{\link{bnec}} and the data it will
+#' be fitted to, without fitting anything.
 #'
-#' @param formula An object of class \code{\link{bayesnecformula}} as returned
-#' by \code{\link{bayesnecformula}}, or a fitted \code{bayesnec} object.
+#' @param formula A \code{\link{bayesnecformula}}, as returned by
+#' \code{\link{bayesnecformula}} or \code{\link{bnf}}, or a fitted
+#' \code{bayesnec} object. A plain \code{\link[stats]{formula}} gives an
+#' error; wrap it in \code{bnf()}.
 #' @param data A \code{\link[base]{data.frame}} containing the variables
-#' specified in \code{formula}. For a fitted object, omit it to use each stored
-#' fitting data frame, or supply one data frame to check every stored formula.
-#' For a hurdle fit, supply the original response data passed to
-#' \code{bnec_hurdle()}; the growth and survival data are built from it.
-#' @param run_par_checks See details. A \code{\link[base]{logical}} defining
-#' whether random terms for specific parameters should be checked against the
-#' underlying concentration-response model defined in \code{formula}.
-#' Defaults to \code{FALSE}.
+#' that \code{formula} names. For a fitted object, omit it to check each
+#' stored formula against its own fitting data, or supply one data frame to
+#' check every stored formula against it. For a hurdle fit, supply the
+#' response data passed to \code{bnec_hurdle()}, from which the growth and
+#' survival data are built.
+#' @param run_par_checks A \code{\link[base]{logical}}. \code{TRUE} checks
+#' each group-level term of the form \code{(par | group)} against the
+#' parameters of each equation named in \code{crf()}, and gives a message for
+#' each equation that does not have a parameter the term names. The default is
+#' \code{FALSE}. See \code{\link{bayesnecformula}} for how such an equation is
+#' treated when it is fitted.
 #'
-#' @return The validated \code{\link{bayesnecformula}}, or a named list of
-#' validated formulas by equation, level or component for a model set, grouped,
-#' hurdle or joint fit.
+#' @return The checked \code{\link{bayesnecformula}}, unchanged, or a named
+#' list of checked formulas by equation, level or component for a model set,
+#' grouped, hurdle or joint fit. A formula that fails a check gives an error
+#' naming the problem.
 #'
-#' @details This function allows the user to make sure that the input formula
-#' will allow for a successful model fit with the function \code{\link{bnec}}.
-#' Should all checks pass, the function returns the original formula. Otherwise
-#' it will fail and requires that the user fixes it until they're able to use
-#' it with \code{\link{bnec}}. For a fitted object, the check uses each formula
-#' and its fitting data stored in the object unless \code{data} is supplied.
-#'
-#' The argument \code{run_par_checks} is irrelevant for most usages of this
-#' package because it only applies if three conditions are met: 1) the user has
-#' specified a group-level effect; 2) the group-level effects is parameter 
-#' specific (e.g. \code{(par | group_variable)} rather than \code{pgl/ogl(group_variable)}); and 3) The user is keen to learn if the specified parameter
-#' is found in the specified model (via argument \code{model} in the \code{crf} term -- see details in ?bayesnecformula).
-#'
-#' **NB:** \code{aterms} other than \code{trials()}, \code{weights()} and
-#' \code{cens()} are currently omitted from \code{\link{model.frame}} output. If
-#' you need other \code{aterms} as part of that output please raise an issue on
-#' our GitHub page. See details about \code{aterms} in ?bayesnecformula.
+#' @details The checks include the form of the \code{crf()} term and its
+#' predictor, the presence of every named variable in \code{data}, the
+#' grouping variables of group-level terms, the \code{disp()} term, and the
+#' addition terms, of which only \code{trials()}, \code{weights()},
+#' \code{cens()} and \code{rate()} are accepted. Population-level terms other
+#' than \code{crf()} are refused. See \code{\link{bayesnecformula}} for the
+#' syntax.
 #'
 #' @seealso
 #'   \code{\link{bnec}},
@@ -561,8 +435,8 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' # > check_formula(bnf(f_1), data)
 #'
 #' \donttest{
-#' # expect a series of messages for because not all
-#' # nec models have the "bot" parameter
+#' # expect a message for each NEC equation that does not
+#' # have the "bot" parameter
 #' f_2 <- y | trials(tr) ~ crf(x, "nec") + (nec + bot | group_1)
 #' check_formula(bnf(f_2), data, run_par_checks = TRUE)
 #' }
@@ -2161,7 +2035,7 @@ formula_env <- function(formula) {
 #'
 #' @details A \code{\link{bayesnecformula}} names functions that
 #' \code{\link[bayesnec:bayesnec-package]{bayesnec}} defines internally and does
-#' not export --- \code{crf} in the term itself, \code{trials} in the reduced
+#' not export – \code{crf} in the term itself, \code{trials} in the reduced
 #' formula \code{\link{model.frame}} is built from. Evaluating in
 #' \code{environment(formula)} alone therefore fails on the function, while
 #' evaluating in a frame inside the namespace fails on the user's own symbols.
@@ -2205,24 +2079,32 @@ trials <- function(...) {
 
 #' Expose the final \code{\link[brms]{brmsformula}}
 #'
-#' Checks the input formula according to
-#' \code{\link[bayesnec:bayesnec-package]{bayesnec}} requirements and
-#' expose the final \code{\link[brms]{brmsformula}} which is to be fitted via
-#' package \pkg{brms}.
+#' Checks a formula against the data, as \code{\link{check_formula}} does, and
+#' returns the \code{\link[brms]{brmsformula}} that \pkg{brms} fits for each
+#' equation named in \code{crf()}.
 #'
-#' @param formula Either a \code{\link[base]{character}} string defining an
-#' R formula or an actual \code{\link[stats]{formula}} object. See details.
-#' @param data A \code{\link[base]{data.frame}} containing the variables
-#' specified in \code{formula}.
-#' @param family Optionally a \code{\link[stats]{family}} object. Only used to
-#' detect hurdle families, which gain a second parameter block modelling the
-#' hurdle probability. Defaults to \code{NULL}.
+#' @param formula A \code{\link[stats]{formula}}, or a
+#' \code{\link[base]{character}} string that can be coerced to one, in the
+#' syntax described in \code{\link{bayesnecformula}}.
+#' @param data A \code{\link[base]{data.frame}} containing the variables that
+#' \code{formula} names.
+#' @param family A \code{\link[stats]{family}} object, or \code{NULL} (the
+#' default). The family sets the parts of the formula that depend on it: the
+#' second parameter block of a two-block family, fitted with the equation
+#' that \code{crf(..., survival = )} names, the dispersion parameter a
+#' \code{disp()} term models, and whether the deviation of an \code{ogl()}
+#' term, or on \code{top} or \code{bot}, is applied multiplicatively (see
+#' \code{\link{bayesnecformula}}). With \code{NULL}, a \code{disp()} term and
+#' \code{crf(..., survival = )} are refused, deviations are added, and a
+#' \code{rate()} term is not checked against the family. The family is used
+#' as given: unlike \code{\link{bnec}}, this function does not assign the
+#' identity link, so pass, for example, \code{Beta(link = "identity")} to see
+#' the formula that \code{bnec(family = Beta())} fits.
 #'
 #' @importFrom stats model.frame
 #'
-#' @return A named \code{\link[base]{list}}, with each element containing the
-#' final \code{\link[brms]{brmsformula}} to be passed to
-#' \code{\link[brms]{brm}}.
+#' @return A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
+#' objects, one for each equation, named by equation.
 #' 
 #' @seealso
 #'   \code{\link{bayesnecformula}},
@@ -2240,10 +2122,10 @@ trials <- function(...) {
 #'                    group_2 = sample(c("c", "d"), 10, replace = TRUE))
 #' data$y <- nec3param(beta = -0.2, nec = 4, top = 100, data$x)
 #'
-#' # make one single model
+#' # one equation
 #' f_1 <- "y | trials(tr) ~ crf(sqrt(x), \"nec3param\")"
 #' make_brmsformula(f_1, data)
-#' # make an entire class of models
+#' # a group of equations
 #' f_2 <- y ~ crf(x, "ecx") + ogl(group_1) + pgl(group_2)
 #' make_brmsformula(f_2, data)
 #'
@@ -2257,11 +2139,16 @@ make_brmsformula <- function(formula, data, family = NULL) {
   check_syntactic_names(formula)
   check_crf_formula_operator(formula)
   all_models <- get_model_from_formula(formula)
+  model_survival <- get_survival_from_formula(formula)
   out <- list()
   for (i in seq_along(all_models)) {
     formula_i <- single_model_formula(formula, all_models[i])
     bdat_i <- model.frame(formula_i, data = data, run_par_checks = FALSE)
-    out[[i]] <- wrangle_model_formula(all_models[i], formula_i, bdat_i, family)
+    if (i == 1) {
+      model_survival <- check_model_survival(model_survival, family, bdat_i)
+    }
+    out[[i]] <- wrangle_model_formula(all_models[i], formula_i, bdat_i, family,
+                                      model_survival = model_survival)
   }
   names(out) <- all_models
   out

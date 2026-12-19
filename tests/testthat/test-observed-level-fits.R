@@ -453,6 +453,9 @@ test_that("stored smooth no-effect draws use the recorded significance", {
   expect_true(isTRUE(rebuilt$pred_vals$observed_levels))
   expect_identical(rebuilt$pred_vals$band, "population")
   expect_false(bayesnec:::needs_observed_rebuild(rebuilt))
+  # amend() with no other argument rebuilds the stale values as well.
+  rebuilt_plain <- suppressWarnings(suppressMessages(amend(stale)))
+  expect_false(bayesnec:::needs_observed_rebuild(rebuilt_plain))
 })
 
 test_that("a saved observed-level hormesis fit reads each level's NSEC", {

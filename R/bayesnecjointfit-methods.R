@@ -29,35 +29,51 @@ joint_level_fit <- function(object, level) {
   out
 }
 
-#' NEC draws or summaries for one joint level
+#' No-effect estimate for one level of a joint refit
 #'
-#' @param object A \code{bayesnecjointlevel} adapter.
-#' @param ... Estimator settings.
-#' @return A numeric summary or posterior vector for this level.
+#' An internal method: \code{\link{nec}} on a \code{\link{bayesnecjointfit}}
+#' calls it for each level. Call \code{nec()} on the joint refit instead.
+#'
+#' @param object An internal object of class \code{bayesnecjointlevel},
+#' describing one level of a \code{\link{bayesnecjointfit}}.
+#' @param ... Arguments of the estimator.
+#' @return The estimate for this level, a summary or one value per posterior
+#' draw, as the estimator returns it for a \code{\link{bayesnecfit}}.
 #' @method nec bayesnecjointlevel
 #' @export
 nec.bayesnecjointlevel <- function(object, ...) nec.bayesnecfit(object, ...)
 
-#' NSEC draws or summaries for one joint level
+#' NSEC for one level of a joint refit
+#'
+#' An internal method: \code{\link{nsec}} on a
+#' \code{\link{bayesnecjointfit}} calls it for each level. Call \code{nsec()}
+#' on the joint refit instead.
 #'
 #' @inheritParams nec.bayesnecjointlevel
-#' @return A numeric summary or posterior vector for this level.
+#' @inherit nec.bayesnecjointlevel return
 #' @method nsec bayesnecjointlevel
 #' @export
 nsec.bayesnecjointlevel <- function(object, ...) nsec.bayesnecfit(object, ...)
 
-#' ECx draws or summaries for one joint level
+#' ECx for one level of a joint refit
+#'
+#' An internal method: \code{\link{ecx}} on a \code{\link{bayesnecjointfit}}
+#' calls it for each level. Call \code{ecx()} on the joint refit instead.
 #'
 #' @inheritParams nec.bayesnecjointlevel
-#' @return A numeric summary or posterior vector for this level.
+#' @inherit nec.bayesnecjointlevel return
 #' @method ecx bayesnecjointlevel
 #' @export
 ecx.bayesnecjointlevel <- function(object, ...) ecx.bayesnecfit(object, ...)
 
-#' ECNSEC draws or summaries for one joint level
+#' Percent effect at the NSEC for one level of a joint refit
+#'
+#' An internal method: \code{\link{ecnsec}} on a
+#' \code{\link{bayesnecjointfit}} calls it for each level. Call
+#' \code{ecnsec()} on the joint refit instead.
 #'
 #' @inheritParams nec.bayesnecjointlevel
-#' @return A numeric summary or posterior vector for this level.
+#' @inherit nec.bayesnecjointlevel return
 #' @method ecnsec bayesnecjointlevel
 #' @export
 ecnsec.bayesnecjointlevel <- function(object, ...) ecnsec.bnecfit(object, ...)
@@ -78,11 +94,16 @@ estimator_epred <- function(object, newdata, ...) {
                          newdata = newdata, ...)
 }
 
-#' Refuse fitted values from an internal joint level
+#' Fitted values for one level of a joint refit
 #'
-#' @param object An internal \code{bayesnecjointlevel} adapter.
-#' @param ... Unused.
-#' @return An error directing the caller to the joint refit.
+#' Stops with an error. Call \code{fitted()} on the
+#' \code{\link{bayesnecjointfit}}, with a \code{newdata} that names the
+#' level of each row.
+#'
+#' @param object An internal object of class \code{bayesnecjointlevel},
+#' describing one level of a \code{\link{bayesnecjointfit}}.
+#' @param ... Not used.
+#' @return None; the method always stops with an error.
 #' @method fitted bayesnecjointlevel
 #' @importFrom stats fitted
 #' @export
@@ -197,7 +218,7 @@ joint_row_levels <- function(x) {
 #'
 #' @param object An object of class \code{\link{bayesnecjointfit}}, or an
 #' internal \code{bayesnecjointlevel}.
-#' @param par The curve parameter, e.g. \code{"nec"} or \code{"bot"}.
+#' @param par The curve parameter, for example, \code{"nec"} or \code{"bot"}.
 #' @param level The level, defaulting to the one named on a
 #' \code{bayesnecjointlevel}.
 #'
@@ -227,7 +248,7 @@ joint_level_draws <- function(object, par, level = object$level) {
 #'
 #' @param vars The variable names of the fit, as \code{brms::variables()}
 #' returns them.
-#' @param par The curve parameter, e.g. \code{"nec"} or \code{"bot"}.
+#' @param par The curve parameter, for example, \code{"nec"} or \code{"bot"}.
 #' @param group_var The name of the grouping column.
 #' @param levels The levels of the refit, in the order of its factor.
 #' @param level The level wanted.
@@ -367,6 +388,9 @@ joint_estimate_table <- function(object, what, fun, ..., pool = "none",
     record_level_controls(x, level_control_values(fits, dots$x_control))
   }
   if (identical(pool, "mean_curve")) {
+    if (what %in% c("nsec", "ecnsec")) {
+      dots$sig_val <- mean_curve_sig_val(fits, dots$sig_val)
+    }
     return(finish(mean_curve_estimate(fits, as.numeric(table(factor(
       joint_row_levels(object), levels = object$levels))), what, dots)))
   }
@@ -670,6 +694,11 @@ joint_level_ne <- function(object, level, xform = identity) {
 }
 
 #' Creates the data.frame for plotting a joint refit
+#'
+#' The method of \code{\link{ggbnec_data}} for a
+#' \code{\link{bayesnecjointfit}}. Each level is a panel, named in the
+#' \code{panel} column, with its curve, observations and estimates
+#' calculated from that level alone.
 #'
 #' @inheritParams ggbnec_data
 #'

@@ -795,9 +795,7 @@ test_that("the nec prior is chosen from the predictor, not the response", {
                target)
 })
 
-# The design list of notes/scripts/prior_audit.R, with the true nec and ec50 of
-# each. Repeated here so that the cells the audit scores can be scored without
-# running it; the two lists must be changed together.
+# The designs of the prior audit, with the true nec and ec50 of each.
 audit_designs <- function() {
   list(
     linear = list(x = seq(0, 10, length.out = 11), nec = 4, ec50 = 5),
@@ -866,7 +864,7 @@ test_that("prior_type narrows the nec and ec50 prior and nothing else (#314)", {
 
 # Literal uninformative prior strings cover all five audit designs and
 # three transforms. The log transform replaces a zero control with half
-# the lowest positive dose, as notes/scripts/prior_audit.R does.
+# the lowest positive dose.
 audit_uninformative <- c(
   linear_identity = "lognormal(1.70059869083108, 0.867668336890465)",
   linear_sqrt = "lognormal(0.850299345415539, 0.433834168445233)",
@@ -1931,7 +1929,8 @@ test_that("only the declaration admits a threshold above the range (#483)", {
   expect_equal(as.numeric(rows[[1]]$ub), 40)
   expect_equal(cdf_at(45, rows[[1]]), 1)
   expect_true(is.na(rows[[2]]$ub))
-  # The value notes/prior_audit.md part 4 reports for this cell.
+  # The prior probability below the true ec50 of 45 once the upper bound is
+  # removed.
   expect_equal(signif(cdf_at(45, rows[[2]]), 4), 0.9795)
 })
 
@@ -2003,8 +2002,7 @@ test_that("make_inits draws the threshold inside the tested range (#483)", {
 # asymptote_observed = FALSE the declaration.
 
 # Vary only the observed fraction of the curve by placing the threshold.
-# Hold the dose series, replication and decay rate fixed, as in
-# notes/scripts/prior_audit.R.
+# Hold the dose series, replication and decay rate fixed.
 incomplete_design <- function(reached, family_tag, seed = 394, top = 0.9,
                               bot = 0.1) {
   x <- rep(c(0, 0.31, 0.63, 1.25, 2.5, 5, 10, 40), each = 5)

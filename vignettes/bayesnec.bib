@@ -15,8 +15,9 @@
   edition = {2nd},
   pages = {488},
   publisher = {Springer},
-  title = {{Model Selection and Multimodel Inference; A Practical Information-Theoretic Approach}},
-  year = {2002}
+  title = {{Model Selection and Multimodel Inference: A Practical Information-Theoretic Approach}},
+  year = {2002},
+  doi = {10.1007/b97636}
 }
 
 @inproceedings{Plummer2003,
@@ -215,6 +216,7 @@
   journal = {Weed Research},
   year = {1989},
   volume = {29},
+  number = {2},
   pages = {93--96},
   doi = {10.1111/j.1365-3180.1989.tb00845.x}
 }
@@ -225,6 +227,7 @@
   journal = {Ecotoxicology and Environmental Safety},
   year = {1993},
   volume = {25},
+  number = {1},
   pages = {25--32},
   doi = {10.1006/eesa.1993.1003}
 }
@@ -275,8 +278,8 @@
   author = {{European Chemicals Agency}},
   title = {Guidance on Information Requirements and Chemical Safety Assessment, Appendix R.7.13-2: Environmental Risk Assessment for Metals and Metal Compounds},
   institution = {European Chemicals Agency},
-  year = {2008},
-  url = {https://arche-consulting.be/media/pages/tools/reach-guidance-metals-and-metal-compounds/7c2fbf068e-1673879755/information_requirements_r7_13_2_en.pdf}
+  address = {Helsinki},
+  year = {2008}
 }
 
 @misc{eu2016alga,
@@ -290,6 +293,7 @@
   author = {{US Environmental Protection Agency}},
   title = {Ecological Effects Test Guidelines {OCSPP} 850.4000: Background and Special Considerations---Tests with Terrestrial and Aquatic Plants, Cyanobacteria, and Terrestrial Soil-Core Microcosms},
   institution = {US Environmental Protection Agency},
+  number = {EPA 712-C-013},
   year = {2012},
   url = {https://downloads.regulations.gov/EPA-HQ-OPPT-2009-0154-0022/content.pdf}
 }
@@ -721,4 +725,106 @@
   number  = {2},
   pages   = {153--160},
   doi     = {10.4310/SII.2015.v8.n2.a3}
+}
+
+@article{manar2009,
+  author  = {Manar, Rachid and Bessi, Hlima and Vasseur, Paule},
+  title   = {Reproductive effects and bioaccumulation of chlordane in {Daphnia magna}},
+  journal = {Environmental Toxicology and Chemistry},
+  year    = {2009},
+  volume  = {28},
+  number  = {10},
+  pages   = {2150--2159},
+  doi     = {10.1897/08-564.1}
+}
+
+@article{delignettemuller2014,
+  author  = {Delignette-Muller, Marie Laure and Lopes, Christelle and Veber, Philippe and Charles, Sandrine},
+  title   = {Statistical handling of reproduction data for exposure-response modeling},
+  journal = {Environmental Science \& Technology},
+  year    = {2014},
+  volume  = {48},
+  number  = {13},
+  pages   = {7544--7551},
+  doi     = {10.1021/es502009r}
+}
+
+@article{baudrot2021,
+  author  = {Baudrot, Virgile and Charles, Sandrine},
+  title   = {morse: an {R}-package to analyse toxicity test data},
+  journal = {Journal of Open Source Software},
+  year    = {2021},
+  volume  = {6},
+  number  = {68},
+  pages   = {3200},
+  doi     = {10.21105/joss.03200}
+}
+
+@misc{betancourt2017,
+  author       = {Betancourt, Michael},
+  title        = {Diagnosing biased inference with divergences},
+  howpublished = {Stan case study},
+  year         = {2017},
+  month        = jan,
+  url          = {https://mc-stan.org/learn-stan/case-studies/divergences_and_bias.html}
+}
+
+@misc{gelman2023,
+  author       = {Gelman, Andrew},
+  title        = {Reply in the thread ``Divergent transitions and model averaging issues''},
+  howpublished = {Stan Forums},
+  year         = {2023},
+  month        = nov,
+  url          = {https://discourse.mc-stan.org/t/divergent-transitions-and-model-averaging-issues/33348}
+}
+
+@article{gutenkunst2007,
+  author  = {Gutenkunst, Ryan N. and Waterfall, Joshua J. and Casey, Fergal P. and Brown, Kevin S. and Myers, Christopher R. and Sethna, James P.},
+  title   = {Universally sloppy parameter sensitivities in systems biology models},
+  journal = {PLoS Computational Biology},
+  year    = {2007},
+  volume  = {3},
+  number  = {10},
+  pages   = {e189},
+  doi     = {10.1371/journal.pcbi.0030189}
+}
+
+@article{modrak2025,
+  author  = {Modr{\'a}k, Martin and Moon, Angie H. and Kim, Shinyoung and B{\"u}rkner, Paul and Huurre, Niko and Faltejskov{\'a}, Kate{\v{r}}ina and Gelman, Andrew and Vehtari, Aki},
+  title   = {Simulation-based calibration checking for {Bayesian} computation: the choice of test quantities shapes sensitivity},
+  journal = {Bayesian Analysis},
+  year    = {2025},
+  volume  = {20},
+  number  = {2},
+  pages   = {461--488},
+  doi     = {10.1214/23-BA1404}
+}
+
+@article{sailynoja2026,
+  author  = {S{\"a}ilynoja, Teemu and Schmitt, Marvin and B{\"u}rkner, Paul-Christian and Vehtari, Aki},
+  title   = {Posterior {SBC}: simulation-based calibration checking conditional on data},
+  journal = {Statistics and Computing},
+  year    = {2026},
+  volume  = {36},
+  number  = {2},
+  pages   = {78},
+  doi     = {10.1007/s11222-026-10825-9}
+}
+
+@misc{standiagnostics,
+  author       = {{Stan Development Team}},
+  title        = {Runtime warnings and convergence problems},
+  howpublished = {Stan documentation web page},
+  year         = {n.d.},
+  url          = {https://mc-stan.org/learn-stan/diagnostics-warnings.html}
+}
+
+@misc{talts2018,
+  author        = {Talts, Sean and Betancourt, Michael and Simpson, Daniel and Vehtari, Aki and Gelman, Andrew},
+  title         = {Validating {Bayesian} inference algorithms with simulation-based calibration},
+  year          = {2018},
+  eprint        = {1804.06788},
+  archiveprefix = {arXiv},
+  primaryclass  = {stat.ME},
+  doi           = {10.48550/arXiv.1804.06788}
 }

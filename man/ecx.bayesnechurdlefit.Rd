@@ -2,7 +2,7 @@
 % Please edit documentation in R/bayesnechurdlefit-class.R
 \name{ecx.bayesnechurdlefit}
 \alias{ecx.bayesnechurdlefit}
-\title{Extracts the predicted ECx value from a \code{\link{bayesnechurdlefit}}}
+\title{ECx of a \code{\link{bayesnechurdlefit}}}
 \usage{
 \method{ecx}{bayesnechurdlefit}(
   object,
@@ -24,32 +24,37 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{ecx_val}{The desired percentage effect value, defaults to 10. Any
-value above 0 is accepted for every \code{type} except "direct", where it
-is a response value rather than a percentage. Values above 100 are
-meaningful under "absolute" for a response that can go negative --- see
-Details.}
+\item{ecx_val}{The effect as a percentage of the span chosen by
+\code{type}, 10 by default. Any value above 0 is accepted for the
+percentage types. Under \code{type = "absolute"}, whose span ends at 0, a
+value above 100 is meaningful for a response that can be negative. Under
+\code{type = "direct"}, \code{ecx_val} is a response value, not a
+percentage.}
 
-\item{resolution}{The number of unique x values over which to find ECx.
-The crossing is located by linear interpolation between the two grid values
-that bracket it, so precision saturates well below the grid spacing.
-The default is 500 grid values, matching \pkg{toxval}. A finer grid can
-change an interpolated crossing and increases prediction time. With an
-inline predictor transformation the grid is even on the fitted scale.}
+\item{resolution}{The number of predictor values in the grid on which the
+curve is evaluated, 500 by default. The crossing is located by linear
+interpolation between the two grid values either side of it, so the
+estimate is not restricted to grid values. A finer grid can change it
+slightly and takes longer to compute. With an inline predictor
+transformation the grid is evenly spaced on the fitted scale.}
 
-\item{posterior}{A \code{\link[base]{logical}} value indicating if the full
-posterior sample of calculated ECx values should be returned instead of
-just the median and 95 credible intervals.}
+\item{posterior}{A \code{\link[base]{logical}} value. \code{TRUE} returns
+the ECx of every posterior draw, and \code{FALSE} (the default) the
+summary given by \code{prob_vals}.}
 
 \item{type}{A \code{\link[base]{character}} vector, taking values of
-"absolute" (the default), "relative", "range" or "direct". See Details.}
+"absolute" (the default), "relative", "range" or "direct". See Details of
+\code{\link{ecx}}.}
 
-\item{x_range}{A range of x values over which to consider extracting ECx.}
+\item{x_range}{A pair of predictor values, on the recorded scale, giving
+the range of the grid. \code{NA}, the default, uses the range from the
+control concentration to the highest concentration in the data.}
 
 \item{xform}{\code{NULL} or \code{identity} leaves the estimate on
 \code{x_scale}. Any other function is applied to the estimate on the
 selected scale. With an inline predictor transformation, a function on
-the default recorded scale gives a warning; see Details.}
+the default recorded scale gives a warning; see Details of
+\code{\link{nsec}}.}
 
 \item{x_scale}{\code{"recorded"} (the default) returns the predictor on
 its recorded scale. \code{"fitted"} returns it on the scale fitted by
@@ -60,69 +65,64 @@ predictor inline.}
 return the estimated ECx value. Defaults to 0.5 (median) and 0.025 and
 0.975 (95 percent credible intervals).}
 
-\item{which}{Which component to return: \code{"combined"} (the default),
+\item{which}{The curve to use: \code{"combined"} (the default),
 \code{"growth"} or \code{"survival"}.}
 
 \item{...}{Additional arguments passed to methods. A method refuses any
 argument it does not use.}
 
-\item{pool}{How observed group levels are combined. \code{"none"} returns
-per-level estimates. \code{"mixture"} gives each posterior draw to one level, in
-proportion to the levels' observation counts, and keeps it at its position,
-so that draw \emph{i} of the mixture comes from posterior iteration
-\emph{i}. Separate fits with different numbers of draws are instead each
-sampled over their full posterior. \code{"mean_estimate"} averages the levels'
-estimates at each draw, and \code{"mean_curve"} estimates from their weighted
-mean curve. A joint fit defaults to \code{"none"}; other fits with spanning group
-terms default to \code{"mixture"}.}
+\item{pool}{How the estimates of observed group levels are combined, as
+for \code{\link{nsec}}: \code{"none"}, \code{"mixture"}, \code{"mean_estimate"} or
+\code{"mean_curve"}. A joint fit defaults to \code{"none"}, and other fits with a
+group term whose levels span more than one concentration default to
+\code{"mixture"}.}
 
-\item{x_control}{\code{"own"} reads each level's control recorded at fitting, or
-its lowest observed concentration for an older fit or one fitted without
-\code{x_control}. \code{"shared"} reads the lowest control across levels;
-a single finite number specifies
-the concentration directly. A control below a level's observations
-extrapolates its curve, and gives a warning unless it is the control
-recorded at fitting. Level controls are recorded in the result's
-\code{x_control} attribute.}
+\item{x_control}{The control concentration of each level, as for
+\code{\link{nsec}}: \code{"own"} (the default), \code{"shared"}, or a single finite
+number.}
 
 \item{extrapolate}{\code{FALSE}, the default, uses the prediction range.
-A finite upper limit or a pair of finite lower and upper limits extends the
-search grid and marks any unresolved draw as censored at that limit.
-Limits are on the recorded predictor scale. \code{TRUE} and limits that
-narrow the current range are refused. The original grid points and their
-spacing are retained when extension points are appended. The search begins
-at the control, so a lower limit extends it only where the prediction range
-begins above the control. For \code{type = "range"} the lowest response is
-taken over the prediction range before it is extended, so a limit beyond
-the data does not change the estimate.}
+A finite upper limit, or a pair of finite lower and upper limits, adds
+points to the grid at its own spacing and censors at the limit any draw
+whose curve has not fallen to the reference. Limits are on the recorded
+predictor scale, whatever \code{xform} or \code{x_scale} is given.
+\code{TRUE}, and limits that narrow the current range, are refused.
+The search begins at the control, so a lower limit extends it only where
+the prediction range begins above the control. For \code{type = "range"}
+the lowest response is taken over the prediction range before it is
+extended, so a limit beyond the data does not change the estimate where
+\code{ecx_val} is 100 or less. See the \emph{Extrapolation} section of
+\code{\link{nsec}}.}
 }
 \value{
-A vector containing the estimated ECx value, including upper and
-lower credible interval bounds, or one value per draw with
-\code{posterior = TRUE}. Censored draws are \code{Inf} above the
-search range and \code{-Inf} below it.
+A named vector of the ECx estimate and its credible limits, or one
+value per draw with \code{posterior = TRUE}. A censored draw is \code{Inf}
+above the search range and \code{-Inf} below it.
 }
 \description{
-Extracts the predicted ECx value from a \code{\link{bayesnechurdlefit}}
+Estimates the ECx of the combined, growth or survival curve of a hurdle
+fit. The arguments and the method are those of \code{\link{ecx}}; this
+page describes what differs for a hurdle fit.
 }
 \details{
-The combined curve is the product of the growth curve and the
-survival curve. Because both decline, the combined ECx is always reached at
-or below either component's own ECx.
-For a group term spanning concentrations, each observed level pairs its
-growth and survival predictions before the endpoint is read. A level
-observed at one concentration is excluded. \code{pool} and
-\code{x_control} use the same rules as for a single fit.
+The combined curve is the product of the growth and survival
+curves. Where both decline monotonically, its ECx under
+\code{type = "absolute"} is at or below the ECx of either component.
+\code{type = "relative"} is refused for every curve, because the combined
+curve has no single fitted asymptote; call \code{ecx()} on one component,
+such as \code{fit$growth}, for its relative ECx.
 
-Without \code{x_range}, every ECx is read over the whole concentration
-series, the range the survival component is fitted over. The growth
-component is fitted to survivors only, so it has no observations above the
-highest concentration at which anything survived. Those concentrations were
-tested, so a growth ECx that falls there is reported as a value, read off
-the growth curve, and its credible interval reflects that the curve there is
-constrained by the data at lower concentrations. A supplied \code{x_range}
-applies to all three curves alike. \code{\link{summary.bayesnechurdlefit}},
-\code{\link{nsec.bayesnechurdlefit}},
-\code{\link{ecnsec.bayesnechurdlefit}}, the plots and
-\code{\link{posterior_epred.bayesnechurdlefit}} use the same range.
+Without \code{x_range}, every ECx, the growth ECx included, is calculated
+over the whole concentration series, as are the other estimates and the
+plots of a hurdle fit. The growth component is fitted to the survivors
+only, so it has no observations above the highest concentration at which
+any individual survived. A growth ECx in that interval is returned as a
+value, not as censored, and the growth curve there is determined by the
+observations at lower concentrations. A supplied \code{x_range} applies to
+all three curves.
+
+With a fitted group term whose levels span concentrations, the growth and
+survival predictions of each observed level are multiplied before the ECx
+is calculated. \code{pool} and \code{x_control} follow the rules given in
+\code{\link{ecx}}.
 }

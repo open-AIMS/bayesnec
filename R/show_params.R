@@ -1,18 +1,23 @@
-#' show_params
+#' The formulas and parameter names of the model equations
 #'
-#' Displays non-linear equation and parameter names
+#' Returns the \pkg{brms} formula of each named equation, which shows the
+#' non-linear equation and the names of its parameters.
 #'
-#' @inheritParams bnec
+#' @param model A \code{\link[base]{character}} vector naming equations,
+#' groups of equations, or both; see \code{\link{models}}. Defaults to
+#' \code{"all"}, every equation.
 #'
-#' @return An \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}.
+#' @return A \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
+#' objects, one per equation. The list is named by equation where
+#' \code{model} includes a group.
 #'
 #' @examples
 #' library(bayesnec)
-#' # default to all models (i.e. model = "all")
+#' # Every equation
 #' show_params()
-#' # single model
+#' # nec3param alone
 #' show_params(model = "nec3param")
-#' # group of models
+#' # nec3param and the equations of the ecx group
 #' show_params(model = c("nec3param", "ecx"))
 #'
 #' @export

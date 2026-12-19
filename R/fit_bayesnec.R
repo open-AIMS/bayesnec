@@ -1,6 +1,6 @@
 #' fit_bayesnec
 #'
-#' Fits a concentration(dose)-response model using brms
+#' Fits a concentration–response (dose–response) model using brms
 #'
 #' @inheritParams bnec
 #'
@@ -128,7 +128,7 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
             " parameters, so no initial values could be set for the",
             " group-level terms either. On a bounded response the fit may",
             " fail to initialise; see ?bayesnecformula for the group-level",
-            " terms and ?bnec for supplying `init` directly.")
+            " terms and ?brms::brm for supplying `init` directly.")
   }
   if (!is.null(group_spec) && is.list(brm_args$init)) {
     g_init <- group_inits(brms_bf, data, family, brm_args$prior,
@@ -175,12 +175,14 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
     }
     fit <- tryCatch(
       R.utils::withTimeout(
-        do.call(brm, all_args), timeout = timeout, onTimeout = "error"
+        with_fixed_notation(do.call(brm, all_args)), timeout = timeout,
+        onTimeout = "error"
       ),
       error = fit_failed
     )
   } else {
-    fit <- tryCatch(do.call(brm, all_args), error = fit_failed)
+    fit <- tryCatch(with_fixed_notation(do.call(brm, all_args)),
+                    error = fit_failed)
   }
   fit <- restore_joint_survivor_data(fit, data, formula)
   pass <- are_chains_correct(fit, all_args$chains)

@@ -1,64 +1,49 @@
-#' The installation of bayesnec that fitted an object
+#' The installation of bayesnec used to fit an object
 #'
-#' Reports, for each equation of a fitted object, the version of
-#' \pkg{bayesnec} that fitted it, where that installation came from, and the
+#' Returns, for each equation of a fitted object, the version of
+#' \pkg{bayesnec} used to fit it, where that installation came from, and the
 #' commit it was built from where the installation records one.
 #'
-#' @details A fit's estimates depend on the code that produced it as well as on
-#' the data. The version number does not identify that code on its own: it is
-#' raised by hand at intervals, so builds from many commits report the same
-#' number. The commit names one state of the code, and the version identifies a
-#' CRAN release, which records no commit.
-#'
-#' The record is read from the \code{DESCRIPTION} of the installed package,
-#' \code{utils::packageDescription("bayesnec")}, when the equation is fitted,
-#' and stored as an attribute of the fitted object.
+#' @details The version number alone does not identify the code used to fit
+#' an object, because builds from many commits share one number; the commit
+#' does. The record is taken from the \code{DESCRIPTION} of the installed
+#' package, \code{utils::packageDescription("bayesnec")}, when the equation is
+#' fitted, and stored as an attribute of the fitted object.
 #'
 #' \code{source} is \code{"local"} where the package was loaded from a source
-#' directory by \code{devtools::load_all()}, which leaves no \code{Built}
-#' field, or installed from one by \code{R CMD INSTALL},
-#' \code{devtools::install()} or \code{remotes::install_local()}, which leave
-#' no \code{Repository} field and no \code{RemoteType} other than
-#' \code{"local"}. Otherwise \code{source} is the
+#' directory by \code{devtools::load_all()}, or installed from one by
+#' \code{R CMD INSTALL}, \code{devtools::install()} or
+#' \code{remotes::install_local()}. Otherwise \code{source} is the
 #' \code{RemoteType} that \pkg{remotes} or \pkg{pak} wrote, such as
-#' \code{"github"}. Where there is no \code{RemoteType}, or it is
-#' \code{"standard"} or \code{"cran"}, which \pkg{pak} writes for a package
-#' from a repository, \code{source} is the \code{Repository} field:
-#' \code{"CRAN"}, or the address of an R-universe repository.
+#' \code{"github"}, or for a package from a repository the
+#' \code{Repository} field: \code{"CRAN"}, or the address of an R-universe
+#' repository.
 #'
-#' \code{commit} is \code{RemoteSha}, which \pkg{remotes} and \pkg{pak} write
-#' for an installation from GitHub and R-universe writes for its builds. It is
-#' read only where it is a git object name of 7 to 40 hexadecimal characters,
-#' because \pkg{pak} writes the version number there for a package from a
-#' repository. \code{commit} is \code{NA} for a local installation, whose
-#' installed files do not record the commit of the source directory, and for a
-#' CRAN installation. \code{ref} and \code{repo} name the branch or tag and the
-#' repository the commit was installed from, and are \code{NA} where
-#' \code{commit} is.
+#' \code{commit} is the \code{RemoteSha} that \pkg{remotes} and \pkg{pak}
+#' write for an installation from GitHub, and that R-universe writes for its
+#' builds, where it is a git object name of 7 to 40 hexadecimal characters.
+#' \code{commit} is \code{NA} for a local or CRAN installation. \code{ref} and
+#' \code{repo} name the branch or tag and the repository the commit was
+#' installed from, and are \code{NA} where \code{commit} is.
 #'
 #' Each equation keeps its own record. \code{\link{bnec}} gives every equation
-#' it fits the record of the installation running it, and
-#' \code{\link[stats]{update}} does the same for every equation it refits.
-#' \code{\link{amend}} keeps the record of each equation it retains and gives
-#' the equations it adds the current one. \code{\link[base]{c}}, \code{+} and
-#' \code{\link{pull_out}} keep each equation's own record, so a set combined
-#' from fits made by different installations lists each, and \code{c()},
-#' \code{+} and \code{amend()} say so in a message. \code{\link{summary}}
+#' it fits the record of the running installation, and
+#' \code{\link[=update.bnecfit]{update}} does the same for every equation it
+#' refits. \code{\link{amend}} keeps the record of each equation it retains
+#' and gives the equations it adds the current one. \code{\link[=c.bnecfit]{c}},
+#' \code{+} and \code{\link{pull_out}} keep each equation's record, so a set
+#' combined from fits made by different installations lists each, and
+#' \code{c()}, \code{+} and \code{amend()} print a message. \code{\link{summary}}
 #' prints the record, as one line where every equation shares it and one line
-#' per equation where they differ. A \code{\link{bayesnechurdlefit}} and a
-#' \code{\link{bayesnecgroupfit}} hold fits made by \code{\link{bnec}}, and
-#' report the record of each.
-#'
-#' Under a parallel plan, each equation records the installation and R version
-#' of the worker that fitted it, which can differ from the calling session.
+#' per equation where they differ. Under a parallel plan, the record of each
+#' equation is that of the worker used to fit it, whose installation and R
+#' version can differ from those of the calling session.
 #'
 #' An object fitted by a version of \pkg{bayesnec} that did not record the
-#' installation, including the example fits shipped with the package such as
-#' \code{\link{manec_example}}, reports \code{source} \code{"unknown"} and
-#' \code{NA} for the other recorded columns. The \code{brms} and
-#' \code{backend} columns are read from the \code{\link[brms]{brmsfit}} of each
-#' equation, where \pkg{brms} stores them, so they are reported for such an
-#' object too.
+#' installation returns \code{source} \code{"unknown"} and \code{NA} in the
+#' other recorded columns. The \code{brms} and \code{backend} columns are taken
+#' from the \code{\link[brms]{brmsfit}} of each equation, where \pkg{brms}
+#' stores them, so they are filled for such an object too.
 #'
 #' @param x An object returned by \code{\link{bnec}},
 #' \code{\link{bnec_hurdle}}, \code{\link{bnec_group}} or
@@ -68,19 +53,18 @@
 #' columns \code{model}, the equation; \code{bayesnec}, the version;
 #' \code{source}; \code{commit}; \code{ref}; \code{repo}; \code{R}, the version
 #' of R; \code{brms}, the version of \pkg{brms}; and \code{backend}, the Stan
-#' interface and its version. Every column is \code{\link[base]{character}}. A
-#' \code{\link{bayesnechurdlefit}} adds a first column \code{component}, naming
-#' the growth or survival component, and a \code{\link{bayesnecgroupfit}} a
-#' first column \code{level}. A \code{\link{bayesnecjointfit}} is one model,
-#' with one record, reported once per level beside the equation fitted at that
-#' level.
+#' interface and its version. Every column is \code{\link[base]{character}}. For
+#' a \code{\link{bayesnechurdlefit}}, a first column \code{component} names
+#' the growth or survival component, and for a \code{\link{bayesnecgroupfit}}
+#' a first column \code{level} names the level. A
+#' \code{\link{bayesnecjointfit}} is one model with one record, which is
+#' returned once per level beside the equation fitted at that level.
 #'
 #' @seealso \code{\link{bnec_record}}, \code{\link{summary}}
 #'
 #' @examples
 #' library(bayesnec)
 #' data(manec_example)
-#' # Fitted before the installation was recorded.
 #' bnec_version(manec_example)
 #'
 #' @export

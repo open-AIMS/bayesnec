@@ -1,0 +1,42 @@
+bayesnec is licensed under the GNU General Public License, version 2. The
+datasets listed below are under their own licences, which allow
+redistribution with attribution. Their help pages give the source and the
+changes made to the data.
+
+lum31 (data/lum31.rda)
+  Source: Australian Institute of Marine Science (2025) A bioluminescent
+    bacterial toxicity assay for tropical marine environments. AIMS data
+    record, https://apps.aims.gov.au/metadata/view/6aae0b3b-fe15-47cc-9a11-9fb669479f61
+  Licence: Creative Commons Attribution 3.0 Australia (CC BY 3.0 AU),
+    https://creativecommons.org/licenses/by/3.0/au/
+
+coral_pam (data/coral_pam.rda)
+  Source: Flores F, Uthicke S, Patel F, Negri A, Marques J, Sarit K (2020)
+    Combined effects of climate change and the herbicide diuron on the coral
+    Acropora millepora (NESP 2.1.6 and NESP TWQ 5.2, AIMS). eAtlas, Dataset,
+    https://doi.org/10.25909/mnt4-g127
+  Licence: Creative Commons Attribution 3.0 Australia (CC BY 3.0 AU),
+    https://creativecommons.org/licenses/by/3.0/au/
+
+millepora_metamorphosis, muricata_mortality, muricata_colour,
+sponge_metamorphosis, urchin_fertilisation, cryptophyte_growth,
+symbiont_growth, snail_growth and barnacle_metamorphosis (data/*.rda, the
+nine datasets documented on ?condensate)
+  Source: Australian Institute of Marine Science (2020) Condensate toxicity
+    testing. AIMS data record, https://apps.aims.gov.au/metadata/view/615e208d-f6c7-4b2f-b99e-d4fc50614e48
+  Licence: Creative Commons Attribution 3.0 Australia (CC BY 3.0 AU),
+    https://creativecommons.org/licenses/by/3.0/au/
+
+alga, nassarius (data/alga.rda, data/nassarius.rda)
+  Source: Australian Institute of Marine Science, unpublished data.
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
+    https://creativecommons.org/licenses/by/4.0/
+
+coral_colour (data/coral_colour.rda)
+  Source: Australian Institute of Marine Science. Colour scores from the
+    experiment of Flores F, Marques JA, Uthicke S, Fisher R, Patel F,
+    Kaserzon S, Negri AP (2021) Combined effects of climate change and the
+    herbicide diuron on the coral Acropora millepora. Marine Pollution
+    Bulletin 169: 112582, https://doi.org/10.1016/j.marpolbul.2021.112582
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
+    https://creativecommons.org/licenses/by/4.0/

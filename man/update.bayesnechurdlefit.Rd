@@ -9,44 +9,51 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{newdata}{Optional new data. Split into the two component datasets the
-same way \code{\link{bnec_hurdle}} does, so zeros continue to denote the
-hurdle rather than being modelled as small responses, and checked the same
-way. A response that is not numeric, holds a missing or negative value, or
-has no zero or no value above zero is refused with the message
-\code{bnec_hurdle} gives, as is a row that is both zero and censored.
-Each component is refitted with the family it was fitted
-with, as \code{\link{update.bnecfit}} describes. Both components are checked
-against their families before either is refitted, so new data that put the
-growth component at a bound in every observation, such as a \code{Beta}
-growth component of 1 throughout, are refused, naming that component.}
+\item{newdata}{Optional new data, containing every individual exposed, as
+for \code{\link{bnec_hurdle}}. See Details.}
 
 \item{recompile}{As for \code{\link{update.bnecfit}}.}
 
-\item{x_range}{As for \code{\link{update.bnecfit}}. A \code{NULL} inherits
-the recorded range, or follows the whole new concentration series where
-\code{bnec_hurdle} was given no range.}
+\item{x_range}{As for \code{\link{update.bnecfit}}. The default,
+\code{NULL}, keeps the range recorded by each component. Where
+\code{newdata} is supplied and \code{bnec_hurdle()} was given no
+\code{x_range}, the growth component is predicted over the whole
+concentration series of \code{newdata}.}
 
 \item{...}{Further arguments passed to \code{\link{update.bnecfit}} for
-each component. A \code{family} is passed to the growth component only.
-The survival component is always refitted as \code{bernoulli}. The growth
-family is checked as \code{\link{bnec_hurdle}} checks
-\code{family_growth}, before either component is refitted. A family
-\code{bnec_hurdle} refuses for the growth component, such as
-\code{hurdle_gamma}, is refused. So is a family the growth component's
-\code{disp()} term cannot be refitted under, as \code{\link{update.bnecfit}}
-describes, such as \code{poisson}. A \code{poisson} or \code{negbinomial}
-family needs \pkg{brms} 2.23.2 or later, and the growth component is then
-refitted with the zero-truncated likelihood \code{bnec_hurdle} uses.
-An argument that is not supplied, such as \code{x_range}, is taken by each
-component from its own fit, as \code{\link{update.bnecfit}} describes.
-Where \code{newdata} is supplied and \code{bnec_hurdle} was given no
-\code{x_range}, the growth component is predicted over the whole
-concentration series of \code{newdata}, as \code{bnec_hurdle} predicts it.}
+each component. A \code{family} is passed to the growth component only;
+the survival component is always refitted as \code{bernoulli}. See
+Details.}
 }
 \value{
 An object of class \code{\link{bayesnechurdlefit}}.
 }
 \description{
-Updates both components of a \code{\link{bayesnechurdlefit}}
+Refits the growth and the survival component with
+\code{\link{update.bnecfit}}, growth first. This page describes what
+differs for a hurdle fit.
+}
+\details{
+\code{newdata} is split into the growth and survival data as
+\code{\link{bnec_hurdle}} splits its data, so that a zero is again a death
+and not a small response. It is checked as \code{bnec_hurdle()} checks its
+data, with the same messages: \code{newdata} without the response column
+is refused, as is a response that is not numeric, contains a missing or
+negative value, or has no zero or no value above zero, and a row that is
+both zero and censored. Both components are
+then checked against their families before either is refitted, so new data
+that put the growth component at a bound of its family in every
+observation, such as a \code{Beta} growth component equal to 1 throughout,
+are refused with a message naming that component.
+
+Each component is refitted with the family it was fitted with unless a
+\code{family} is supplied. A supplied \code{family} is checked as
+\code{bnec_hurdle()} checks \code{family_growth}, before either component is
+refitted: a family \code{bnec_hurdle()} refuses, such as
+\code{hurdle_gamma}, is refused, as is a family that the growth
+component's \code{disp()} term cannot be fitted with, such as
+\code{poisson} (see \code{\link{update.bnecfit}}). With \code{poisson} or
+\code{negbinomial}, the growth component is refitted with the
+zero-truncated likelihood \code{bnec_hurdle()} uses, which requires
+\pkg{brms} 2.23.2 or later.
 }

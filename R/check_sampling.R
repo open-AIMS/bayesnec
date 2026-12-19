@@ -1,96 +1,79 @@
 #' Sampler diagnostics for every candidate model
 #'
-#' Reports, per candidate model, whether the sampler explored the posterior:
-#' the largest Rhat, the smallest effective sample size, and the number of
-#' divergent transitions with their proportion of the retained draws. The
-#' other checks are \code{\link{check_chains}} (chain mixing, visually),
-#' \code{\link{check_priors}} (the priors) and \code{\link{check_fit}} (the
-#' fit against the data).
-#'
-#' \code{check_sampling()} asks \emph{did this model sample properly}, where
-#' \code{\link{check_fit}} asks \emph{does this model reproduce the data}. Both
-#' feed the same downstream question --- which candidates belong in the averaged
-#' set --- which is why \code{\link{screen_models}} screens on this one and
-#' reports the other beside it rather than acting on it.
+#' Returns, for each fitted equation, the largest Rhat, the smallest effective
+#' sample size (ESS), and the number and proportion of divergent transitions,
+#' and marks the equations that fail any of the three cutoffs.
+#' \code{\link{screen_models}} removes those equations from a model set.
+#' \code{\link{check_chains}} plots the chains, \code{\link{check_priors}}
+#' compares the priors with the posteriors, and \code{\link{check_fit}}
+#' compares the fit with the data.
 #'
 #' @section Thresholds:
 #'
-#' All three are arguments; the defaults are recommendations, not rules, and
-#' whichever ships will be quoted in methods sections.
+#' An equation fails where its largest Rhat exceeds \code{rhat_cutoff}, its
+#' smallest ESS is below \code{ess_cutoff}, or the proportion of its retained
+#' draws that are divergent transitions exceeds \code{divergence_cutoff}.
 #'
-#' \bold{Rhat 1.01} follows Vehtari et al. (2021), which is also the reference
-#' \code{vignette("example2")} cites. \code{\link{rhat}} and
-#' \code{\link{summary}} default to the same value.
+#' The Rhat cutoff of 1.01 follows Vehtari et al. (2021), and
+#' \code{\link{rhat}} and \code{\link{summary}} use the same default. The ESS
+#' cutoff of 400 follows their recommendation that bulk and tail ESS both
+#' exceed 100 per chain, at the four chains \code{\link{bnec}} fits by
+#' default. \code{min_ess} is the minimum over parameters of the smaller of the
+#' bulk and tail ESS.
 #'
-#' \bold{ESS 400} is Vehtari's recommendation that both bulk and tail ESS exceed
-#' 100 per chain, at the four chains \code{\link{bnec}} fits by default. The
-#' reported \code{min_ess} is the minimum over parameters of
-#' \code{min(bulk-ESS, tail-ESS)}, obtained as
-#' \code{min(neff_ratio(x)) * ndraws(x)}.
+#' The default \code{divergence_cutoff} of 0.00125 is 10 of the 8,000 draws
+#' \code{\link{bnec}} retains by default, so at the defaults an equation with
+#' 11 or more divergent transitions fails. The default was chosen without an
+#' analysis of bias. Stan's documentation gives no acceptable proportion;
+#' Fuglstad et al. (2020) used a tolerance of 0.1% of post-warm-up
+#' iterations. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example11.html}{\emph{Divergent
+#' transitions and the screening of model averages}}
+#' describes a simulation study of how this limit changes the model-averaged
+#' estimates, and the screening it recommends. Stan records divergent
+#' transitions only at the iterations it saves, so thinning reduces their
+#' number but not, in expectation, their proportion of the retained draws.
 #'
-#' \bold{Divergences 0.125%} is a proportion of the retained draws: a model
-#' fails where more than 0.125% of its retained draws are divergent
-#' transitions. That is 10 of the 8,000 draws \code{\link{bnec}} retains by
-#' default, so at the defaults a model with 11 or more fails. The value has no
-#' analysis of bias behind it, and is a working default rather than a
-#' recommendation. Stan's guidance is that any divergence means the sampler may
-#' not have explored the posterior, and the published tolerances we found are
-#' proportions, for example 0.1% of post-warm-up iterations in Fuglstad et al.
-#' (2020). A value of 1 or more is refused, and \code{Inf} turns the divergence
-#' criterion off.
+#' \code{min_ess} is a count, so it depends on the number of retained draws. A
+#' fit thinned to about 1,000 draws needs an ESS ratio of 0.40 to reach 400,
+#' whereas the 8,000 draws retained by default need 0.05. Where such a fit
+#' fails, retain more draws; lowering \code{ess_cutoff} accepts fewer
+#' effective draws. \code{min_ess_ratio}, the ESS divided by the number of
+#' retained draws, measures sampling efficiency independently of that number.
 #'
-#' Stan records sampler diagnostics only on the iterations it saves. Thinning
-#' therefore lowers the number of divergent transitions recorded, but not, in
-#' expectation, their proportion of the retained draws, and a longer run at the
-#' same rate of divergence records more of them in the same proportion.
+#' @section Parameters included:
 #'
-#' @section A heavily thinned fit can fail ESS that a ratio would pass:
-#'
-#' At three chains, \code{thin = 3} and roughly a thousand retained draws, an
-#' \code{min_ess} of 400 needs a ratio of 0.40, which is demanding for these
-#' correlated non-linear parameterisations. Under \code{\link{bnec}} defaults
-#' --- 8000 draws --- the same cutoff is a ratio of 0.05 and is trivially met.
-#' So this screen fails some heavily thinned fits that a ratio-based screen
-#' passed. \bold{The correct response is to retain more draws, not to lower the
-#' cutoff}: thinning lowers ESS by construction, and the tempting fix is the
-#' wrong one. \code{min_ess_ratio} is reported alongside so that "passed because
-#' we drew 8000" can be told apart from "passed efficiently".
-#'
-#' @section Which parameters are reduced over:
-#'
-#' The same set \code{\link{rhat}} reports: the \code{prior_*} draws that
-#' \code{sample_prior = "yes"} adds are excluded, because their Rhat and ESS
-#' describe a distribution the sampler never had to explore, and a parameter
-#' with no variance is excluded because both quantities are undefined for it ---
-#' which is what a \code{constant()} prior produces. \code{failed} is a
-#' logical by construction and is never \code{NA}: a model that cannot be
-#' assessed is not the same thing as a model that failed, and folding the two
-#' together silently turns \code{\link{screen_models}} into a no-op.
+#' Rhat and ESS are computed over the parameters \code{\link{rhat}} uses. The
+#' \code{prior_*} draws that \code{sample_prior = "yes"} adds are excluded, as
+#' is a parameter with no variance, such as one given a \code{constant()}
+#' prior, for which both are undefined. Where Rhat or ESS cannot be computed
+#' it is \code{NA} and does not fail the equation, so \code{failed} is never
+#' \code{NA}.
 #'
 #' @section Grouped fits:
 #'
-#' A \code{\link{bayesnecgroupfit}} is diagnosed one level at a time because
-#' its levels were fitted independently. The result is one table with a
-#' \code{level} column, rather than a list of tables, so that an equation which
-#' passes at one level and fails at another can be compared directly.
-#'
-#' A \code{\link{bayesnecjointfit}} gives the same table, with one row per
-#' level. The Rhat and ESS of a row are reduced over that level's own
-#' coefficients and the parameters the levels share, such as \code{lp__}.
-#' \code{n_divergent} is the count for the whole fit, because a divergent
-#' transition cannot be attributed to one level, and \code{divergent_ratio}
-#' divides it by the draws of the whole fit.
+#' For a \code{\link{bayesnecgroupfit}}, each level is checked separately and
+#' the result is one table with a \code{level} column, so that an equation can
+#' be compared across levels. A \code{\link{bayesnecjointfit}} gives the same
+#' table, with one row per level. The Rhat and ESS of a row are computed over
+#' that level's own coefficients and the parameters the levels share, such as
+#' \code{lp__}. \code{n_divergent} is the count for the whole fit, because a
+#' divergent transition cannot be attributed to one level, and
+#' \code{divergent_ratio} divides it by the draws of the whole fit.
 #'
 #' @param x An object of class \code{\link{bayesnecfit}},
 #' \code{\link{bayesmanecfit}}, \code{\link{bayesnechurdlefit}},
 #' \code{\link{bayesnecgroupfit}} or \code{\link{bayesnecjointfit}}.
-#' @param rhat_cutoff A \code{\link[base]{numeric}} vector of length 1.
-#' @param ess_cutoff A \code{\link[base]{numeric}} vector of length 1.
+#' @param rhat_cutoff A \code{\link[base]{numeric}} vector of length 1, the
+#' largest Rhat an equation can have without failing. Defaults to 1.01.
+#' @param ess_cutoff A \code{\link[base]{numeric}} vector of length 1, the
+#' smallest ESS an equation can have without failing. Defaults to 400.
 #' @param divergence_cutoff A \code{\link[base]{numeric}} vector of length 1.
 #' The proportion of retained draws, from 0 to less than 1, above which the
-#' divergent transitions fail a model. Defaults to 0.00125, which is 10 of
-#' 8,000 draws. \code{Inf} turns the divergence criterion off.
-#' @param ... Unused by the default method, which names unsupported classes.
+#' divergent transitions fail an equation. Defaults to 0.00125, which is 10 of
+#' 8,000 draws. \code{Inf} turns the divergence criterion off, and a value of
+#' 1 or more is refused.
+#' @param ... Unused. The default method refuses an object of any other class.
 #'
 #' @return A \code{\link[base]{data.frame}} with one row per candidate model and
 #' columns \code{model}, \code{max_rhat}, \code{min_ess}, \code{min_ess_ratio},
@@ -100,18 +83,18 @@
 #' \code{\link{bayesnecgroupfit}} or a \code{\link{bayesnecjointfit}}, the
 #' same table includes a leading \code{level} column. For a
 #' \code{\link{bayesnechurdlefit}}, a named \code{\link[base]{list}} of two
-#' such tables --- \code{growth} and \code{survival} --- as
+#' such tables – \code{growth} and \code{survival} – as
 #' \code{\link{rhat}} also returns for that class.
 #'
 #' @references
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C. (2021).
 #' Rank-normalization, folding, and localization: An improved Rhat for assessing
 #' convergence of MCMC (with discussion). \emph{Bayesian Analysis}, 16(2),
-#' 667--718. doi:10.1214/20-BA1221
+#' 667–718. doi:10.1214/20-BA1221
 #'
 #' Fuglstad, G.-A., Hem, I. G., Knight, A., Rue, H., & Riebler, A. (2020).
 #' Intuitive joint priors for variance parameters. \emph{Bayesian Analysis},
-#' 15(4), 1109--1137. doi:10.1214/19-BA1185
+#' 15(4), 1109–1137. doi:10.1214/19-BA1185
 #'
 #' @seealso \code{\link{screen_models}}, \code{\link{check_fit}},
 #' \code{\link{check_chains}}, \code{\link{rhat}}
@@ -137,7 +120,6 @@ check_sampling <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
 }
 
 #' @rdname check_sampling
-#' @return A one-row sampler diagnostic table for this fit.
 #' @export
 check_sampling.bayesnecfit <- function(x, rhat_cutoff = 1.01,
                                       ess_cutoff = 400,
@@ -146,7 +128,6 @@ check_sampling.bayesnecfit <- function(x, rhat_cutoff = 1.01,
 }
 
 #' @rdname check_sampling
-#' @return A sampler diagnostic table with one row per candidate model.
 #' @export
 check_sampling.bayesmanecfit <- check_sampling.bayesnecfit
 
@@ -168,7 +149,6 @@ check_sampling_rows <- function(x, rhat_cutoff, ess_cutoff,
 }
 
 #' @rdname check_sampling
-#' @return A named list of growth and survival diagnostic tables.
 #' @export
 check_sampling.bayesnechurdlefit <- function(x, rhat_cutoff = 1.01,
                                             ess_cutoff = 400,
@@ -179,7 +159,6 @@ check_sampling.bayesnechurdlefit <- function(x, rhat_cutoff = 1.01,
 }
 
 #' @rdname check_sampling
-#' @return A diagnostic table with one row per candidate and level.
 #' @export
 check_sampling.bayesnecgroupfit <- function(x, rhat_cutoff = 1.01,
                                            ess_cutoff = 400,
@@ -195,7 +174,6 @@ check_sampling.bayesnecgroupfit <- function(x, rhat_cutoff = 1.01,
 }
 
 #' @rdname check_sampling
-#' @return A diagnostic table with one row per joint level.
 #' @export
 check_sampling.bayesnecjointfit <- function(x, rhat_cutoff = 1.01,
                                            ess_cutoff = 400,
@@ -204,7 +182,6 @@ check_sampling.bayesnecjointfit <- function(x, rhat_cutoff = 1.01,
 }
 
 #' @rdname check_sampling
-#' @return An error naming the unsupported class.
 #' @export
 check_sampling.default <- function(x, ...) {
   stop("check_sampling requires a bayesnecfit, a bayesmanecfit, a",

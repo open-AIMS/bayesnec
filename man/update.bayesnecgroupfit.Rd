@@ -2,22 +2,27 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{update.bayesnecgroupfit}
 \alias{update.bayesnecgroupfit}
-\title{Refit every grouped level}
+\title{Refit every level of a grouped fit}
 \usage{
 \method{update}{bayesnecgroupfit}(object, newdata = NULL, recompile = NULL, ...)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{newdata}{New data with the fitted grouping column and every level.}
+\item{newdata}{Optional new data. It must contain the grouping column, with
+every fitted level and no other level.}
 
-\item{recompile}{Passed to each level's update method.}
+\item{recompile}{Passed to the \code{update()} method of each level's fit.}
 
-\item{...}{Further update settings applied to every level.}
+\item{...}{Further arguments passed to the \code{update()} method of each
+level's fit. \code{level} is refused.}
 }
 \value{
-A \code{bayesnecgroupfit} with every level refitted.
+A \code{\link{bayesnecgroupfit}} with every level refitted.
 }
 \description{
-Refit every grouped level
+Calls \code{update()} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}. Every level is refitted; to refit one
+level, call \code{update()} on its element of \code{fits}. The per-level
+seeds of the original call are not stored on the result.
 }

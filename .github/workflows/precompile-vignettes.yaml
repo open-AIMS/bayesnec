@@ -24,8 +24,7 @@
 # NOTE. Precompiling is *not* a precondition for merging a branch that edits a
 # vignette, and treating it as one costs hours per branch for no gain. Since
 # #242 the rendered `.Rmd` files are display-only markdown that `R CMD check`
-# builds in ~16s, `dev` has no required checks, and the protocol in
-# `notes/implementation/00_protocol.md` is explicit: edit the `.Rmd.orig`, say in
+# builds in ~16s and `dev` has no required checks. Edit the `.Rmd.orig`, say in
 # the PR body that the rendered output is stale, and rebuild at release under
 # #190. Reach for this workflow when a rendered number is about to be quoted or
 # the published dev site would actively mislead -- not as a merge gate.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/compare_estimates.R
 \name{compare_estimates}
 \alias{compare_estimates}
-\title{compare_estimates}
+\title{Compare toxicity estimates between fits}
 \usage{
 compare_estimates(
   x,
@@ -21,163 +21,141 @@ compare_estimates(
 \code{\link{bayesnechurdlefit}} objects. A hurdle fit is compared on
 its combined estimate.}
 
-\item{comparison}{The posterior predictions to compare, takes values of
-"nec", "n(s)ec", "nsec", "ecx" or "fitted".}
+\item{comparison}{The estimate to compare: \code{"n(s)ec"} (the default),
+the no-effect estimate stored on each fit, which is the NEC of a monotone
+threshold equation, the NSEC of any other equation, and their model average
+for a model set (see \code{\link{nec}}); \code{"nec"}, the same estimate,
+refused for a single equation with no \code{nec} parameter;
+\code{"nsec"}; or \code{"ecx"}.}
 
-\item{ecx_val}{The desired percentage effect value, defaults to 10. Any
-value above 0 is accepted for every \code{type} except "direct", where it
-is a response value rather than a percentage. Values above 100 are
-meaningful under "absolute" for a response that can go negative --- see
-Details.}
+\item{ecx_val}{The effect as a percentage of the span chosen by
+\code{type}, 10 by default. Any value above 0 is accepted for the
+percentage types. Under \code{type = "absolute"}, whose span ends at 0, a
+value above 100 is meaningful for a response that can be negative. Under
+\code{type = "direct"}, \code{ecx_val} is a response value, not a
+percentage.}
 
 \item{type}{A \code{\link[base]{character}} vector, taking values of
-"absolute" (the default), "relative", "range" or "direct". See Details.}
+"absolute" (the default), "relative", "range" or "direct". See Details of
+\code{\link{ecx}}.}
 
 \item{sig_val}{The control posterior quantile used for NSEC comparisons.
 Unless supplied, an agreed recorded value is used. If the fits record
 different values, 0.01 is used and a message is given.}
 
-\item{resolution}{The number of grid points each curve is read over.
-Defaults to 500, as in \code{\link{ecx}} and \code{\link{nsec}}.}
+\item{resolution}{The number of grid points over which each curve is
+evaluated. Defaults to 500, as in \code{\link{ecx}} and \code{\link{nsec}}.}
 
-\item{x_range}{A range of x values over which to consider extracting ECx.}
+\item{x_range}{A \code{\link[base]{numeric}} vector of length 2 giving the
+range of predictor values over which ECx and NSEC estimates are calculated.
+Where it is \code{NA}, the default, one range covering every fit is used.
+It is not used for \code{"nec"} or \code{"n(s)ec"}.}
 
-\item{seed}{A \code{\link[base]{numeric}} vector of length 1. Passed to
-\code{\link[base]{set.seed}} before the draws of the posteriors being
-compared are paired, so that two calls on the same fits return the same
-answer. The caller's saved RNG state is restored afterwards, and a
-\code{\link[base]{set.seed}} in the session therefore does not change the
-result. A different value gives another realisation of the same Monte
-Carlo approximation. \code{NULL} is refused, because
-\code{set.seed(NULL)} re-initialises the stream from the clock.
-Reproducibility assumes the same RNG kind; the sampling algorithm is fixed
-to \code{sample.kind = "Rejection"}. The saved RNG state is restored,
-but the cached normal variate used by \code{normal.kind = "Box-Muller"}
-is not part of that state. With Box-Muller, the next normal draw can change
-after an odd number of preceding normal draws. Use R's default
-\code{normal.kind = "Inversion"} to preserve subsequent normal draws.}
+\item{seed}{A \code{\link[base]{numeric}} vector of length 1, passed to
+\code{\link[base]{set.seed}} before the draws of the posteriors are paired,
+so that two calls on the same fits return the same result. Defaults to 10.
+The random number state of the session is restored afterwards, so a
+\code{\link[base]{set.seed}} in the session does not change the result. A
+different value gives another Monte Carlo pairing of the same posteriors.
+\code{NULL} is refused. The draws use \code{sample.kind = "Rejection"} and
+are reproducible under the same random number generator. The cached normal
+variate of \code{normal.kind = "Box-Muller"} is not part of the restored
+state, so with Box-Muller the next normal draw of the session can change;
+R's default, \code{normal.kind = "Inversion"}, does not have this effect.}
 }
 \value{
-A named \code{\link[base]{list}} containing paired differences
-in posterior predictions of the \code{\link{bayesnecfit}},
-\code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} fits
-contained in \code{x}, with elements:
+A named \code{\link[base]{list}} with elements:
 \describe{
 \item{\code{posterior_list}}{The posterior of the estimate for each fit,
 as the estimator returns it with \code{posterior = TRUE}, including the
-\code{"censored"} attribute that records which draws lie beyond the
+\code{"censored"} attribute that records which draws are beyond the
 prediction range.}
 \item{\code{posterior_data}}{The paired draws of each posterior, in long
-format, with columns \code{model} and \code{value}. It carries no
-censoring mark; see the \emph{Censored estimates} section.}
+format, with columns \code{model} and \code{value}, and without the
+censoring record.}
 \item{\code{diff_list}}{The paired differences for each pair of fits,
 named \code{"a-b"} for the first fit minus the second. A difference
-involving a censored draw has no value and is \code{NA}.}
+involving a censored draw is \code{NA}.}
 \item{\code{diff_data}}{The same differences in long format, with columns
-\code{comparison} and \code{diff}, and two columns that mark each
-difference: \code{positive}, \code{TRUE} where the difference is known
-to be above zero, \code{FALSE} where it is known to be at or below zero,
-and \code{NA} where it is not known; and \code{indeterminate},
-\code{TRUE} where censoring leaves the sign unknown.}
+\code{comparison} and \code{diff}; \code{positive}, \code{TRUE} where the
+difference is known to be above zero, \code{FALSE} where it is known to
+be at or below zero, and \code{NA} where it is not known; and
+\code{indeterminate}, \code{TRUE} where censoring leaves the sign
+unknown.}
 \item{\code{prob_diff}}{One row per pair of fits, with columns
 \code{comparison}; \code{prob}, the probability that the difference is
 above zero; \code{prob_lower} and \code{prob_upper}, the lowest and
 highest values of that probability consistent with the censoring
 record; and \code{censored_first} and \code{censored_second}, the
-fraction of each fit's paired draws that lie beyond the prediction
-range. See the \emph{Censored estimates} section.}
+fraction of each fit's paired draws that are beyond the prediction
+range.}
 }
 }
 \description{
-Extracts posterior predicted values from a list of class
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} model fits and
-compares these by randomly pairing their posterior draws.
+Compares a no-effect or ECx estimate between fits by pairing the posterior
+draws of the fits at random, and returns the paired differences and the
+probability that each difference is above zero.
 }
 \section{Censored estimates}{
 
-In the differences and the probabilities, a draw that lies beyond the
-prediction range is treated as the estimator reports it: it is given no
-value, and it is known only to lie at or beyond the end of the range. This
-applies to every comparison type. An ECx or NSEC draw whose curve does not
-reach the target is such a draw, and so is a threshold equation's
-\code{nec} draw above the prediction range, which is sampled and has a
-number but is reported by \code{\link{nec}} as a bound. In
-\code{posterior_list} and \code{posterior_data} such a draw is \code{Inf}
-above the range and \code{-Inf} below it, as the estimator returns it with
-\code{posterior = TRUE}. The \code{"censored"} attribute of
-\code{posterior_list} records the bounds, and \code{posterior_data} holds
-only the infinite value.
+A draw beyond the prediction range is \code{Inf} above the range and
+\code{-Inf} below it in \code{posterior_list} and \code{posterior_data}, as
+the estimator returns it with \code{posterior = TRUE}, and the
+\code{"censored"} attribute of \code{posterior_list} records the bounds. An
+ECx or NSEC draw whose curve does not reach the reference is such a draw,
+and so is a \code{nec} draw above the prediction range, which
+\code{\link{nec}} returns as a bound.
 
-The comparison does not delete these draws. For many pairs the censoring
-record fixes the sign of the difference whatever the censored value is: a
-draw at or above the upper end of the range, paired with a draw identified
-below it, gives a positive difference. The sign is unknown in three cases:
-where both draws are censored at the same end; where an identified draw
-lies at or above the upper bound of a draw censored above it, or below the
-lower bound of a draw censored below it; and where a draw censored above
-one bound is paired with a draw censored below another and the two
-prediction ranges do not overlap. The second case arises from an identified
-draw exactly at the bound, since the record states "at or above", or from
-components predicted over different ranges, as does the third. Such a pair
-is indeterminate: it is counted as not positive in \code{prob_lower} and as
-positive in \code{prob_upper}, and it is marked in the \code{indeterminate}
-column of \code{diff_data}. Where no pair is indeterminate the two
-probabilities are equal, and \code{prob} is that value. Where any pair is
-indeterminate \code{prob} is \code{NA}, because the comparison does not
-identify a single probability. \code{censored_first} and
-\code{censored_second} state how much of each posterior was censored.
+These draws are kept. Where the censoring record fixes the sign of a
+difference, as for a draw at or above the upper end of the range paired with
+a draw identified below it, the pair counts towards the probabilities. The
+sign is unknown where both draws are censored at the same end; where an
+identified draw is at or beyond the bound of a censored draw it is paired
+with; and where the two draws are censored at opposite ends of prediction
+ranges that do not overlap. Such a pair is indeterminate: it is counted as
+not positive in \code{prob_lower} and as positive in \code{prob_upper}. Where
+no pair is indeterminate the two are equal and \code{prob} is that value;
+otherwise \code{prob} is \code{NA}.
 
-A draw that is \code{NA} without the censoring record accounting for it
-could not be computed at all, and a pair containing one is left out of both
-probabilities. So is a pair of identified draws whose difference is not a
-number, such as two infinite draws of the same sign.
+A draw that is \code{NA} without the censoring record accounting for it,
+and a pair of identified draws whose difference is not a number, such as
+two infinite draws of the same sign, are left out of both probabilities.
 }
 
 \section{Reproducibility}{
 
-The draws of each posterior are put in a random order, a longer posterior
-being randomly subsampled to the length of the shortest, and are then paired
-by position. \code{prob_diff} and the difference intervals are therefore a
-Monte Carlo approximation that uses \emph{n} of the \emph{n}^2 available
-pairs. The permutation is drawn under
-\code{seed}, so two calls on the same fits return the same comparison and a
-\code{\link[base]{set.seed}} in the session has no effect on it. A different
-\code{seed} gives another realisation of the same approximation;
-where the approximation matters, compare a few and report the spread. The
-caller's random number state is restored afterwards.
+The draws of each posterior are put in a random order, a longer posterior is
+subsampled at random to the length of the shortest, and the draws are then
+paired by position. \code{prob_diff} and the differences are therefore a
+Monte Carlo approximation that uses \emph{n} of the \emph{n}^2 possible
+pairs, and the permutation is drawn under \code{seed}.
 }
 
 \section{What the comparison estimates}{
 
-Where the posteriors being compared are independent, the paired differences
-approximate the posterior of the difference between the estimates. Fits to
-separate data that share no parameter, such as the levels of a
-\code{\link{bayesnecgroupfit}}, have independent posteriors. For such
-posteriors, pairing the draws by their index would approximate the same
-distribution, so the random permutation is one Monte Carlo pairing and is
-not required.
+Random pairing treats the posteriors as independent. Fits to separate data
+that share no parameter, such as separate \code{\link{bnec}} fits or the
+levels of a \code{\link{bayesnecgroupfit}}, have independent posteriors, and
+the paired differences approximate the posterior of the difference. Two
+quantities from one fit that share a parameter, such as two levels of a
+\code{\link{bnec_joint}} refit that share a group-level term or a
+dispersion parameter, are dependent. \code{\link{compare_posterior}} on
+such a fit subtracts draw \emph{i} of one from draw \emph{i} of the other,
+which keeps their covariance. Random pairing removes the covariance, and the
+difference posterior is then wider or narrower, depending on the sign of
+the covariance. The levels of a \code{\link{bnec_joint}} refit that share
+no parameter, as under its defaults, have independent posteriors.
 
-Whether two estimates are independent depends on their joint posterior, not
-on the number of calls that fitted them. Two quantities that are dependent in
-one posterior, for example two levels of one fit that share a group-level
-term or a dispersion parameter, are contrasted by subtracting aligned draws
-(draw \emph{i} of each), which keeps their covariance. Pairing their draws
-at random removes that covariance. Depending on its sign, the difference
-posterior can then be wider or narrower, and \code{prob_diff} can move
-towards or away from 0.5. Conversely, the levels of a
-\code{\link{bnec_joint}} refit that share no parameter, as under its
-defaults, have independent posteriors although they are estimated in one fit.
+Two equations taken from one \code{\link{bayesmanecfit}} with
+\code{\link{pull_out}} are fitted to the same observations, and a model-averaged fit includes the draws of its own
+equations. \code{prob_diff} then measures how far two posteriors of one
+quantity overlap, that is, how much the estimate depends on the equation
+fitted. It is not a posterior probability of a difference, because no
+joint posterior of the two estimates is defined.
 
-Where the fits share data or fitted components, the comparison is of a
-different kind. Two equations pulled from one \code{\link{bayesmanecfit}}
-with \code{\link{pull_out}}, as in the examples, are fitted to the same
-observations, and a model-averaged fit includes the draws of its own
-equations. The comparison then contrasts two estimates of one quantity from
-one dataset, pairing their draws as if they were independent, and
-\code{prob_diff} describes how far the two posteriors overlap, i.e. how much
-the estimate depends on the equation fitted. How far it can be read as a
-posterior probability is uncertain, because no joint posterior of the two
-estimates is defined.
+The article
+\href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+and exceedance probabilities}} gives worked examples.
 }
 
 \examples{
@@ -192,5 +170,5 @@ compare_estimates(list("nec4param" = nec4param, "ecx4param" = ecx4param),
 
 }
 \seealso{
-\code{\link{bnec}}
+\code{\link{bnec}}, \code{\link{compare_posterior}}
 }

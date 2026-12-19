@@ -1,44 +1,47 @@
-#' pull_out
+#' Select equations from a model set
 #'
-#' Subsets model(s) from an existing object of class \code{\link{bayesmanecfit}}
+#' Returns the selected equations of a \code{\link{bayesmanecfit}}, with the
+#' model weights and model-averaged estimates calculated again for them.
+#' Nothing is refitted.
 #'
 #' @inheritParams bnec
-#' 
+#'
 #' @importFrom chk chk_character
 #'
 #' @param manec An object of class \code{\link{bayesmanecfit}} as returned by
-#' \code{\link{bnec}}.
-#' @param model A \code{\link[base]{character}} string indicating
-#' which model or suite of models to pull out.
+#' \code{\link{bnec}}, or a \code{\link{bayesnechurdlefit}}.
+#' @param model A character vector naming equations, groups of equations (see
+#' \code{\link{models}}) or both. A named equation that is not in the set is
+#' reported; equations of a named group that are not in the set are omitted.
 #' @param x_range,resolution,sig_val As for \code{\link{bnec}}. Each is taken
 #' from \code{manec} unless supplied.
 #' @param ... Not used. An argument supplied here is refused.
 #'
-#' @details Nothing is refitted, so the records of the set are kept. Each
-#' equation keeps its \code{\link{bnec_version}} record, the
+#' @details The equations kept are weighted with the scores and method of
+#' \code{manec}, so only the "fitting" and "report_k" elements of
+#' \code{loo_controls} are used. "weights", "leave_out" and "refit" are
+#' ignored with a message; use \code{\link{amend}} to change them. The
+#' estimates are computed with the \code{x_range}, \code{resolution},
+#' \code{sig_val} and "fitting" arguments that \code{manec} was fitted with,
+#' unless they are supplied, or with the \code{\link{bnec}} defaults where
+#' \code{manec} records none, as for an object fitted by an earlier version of
+#' \pkg{bayesnec}.
+#'
+#' Each equation keeps its \code{\link{bnec_version}} record, the
 #' \code{\link{failed_models}} record is kept unchanged, and
 #' \code{\link{bnec_record}} lists each equation not kept as excluded, with the
 #' reason "not kept by pull_out()".
 #'
-#' The estimates of the models kept are computed again with the
-#' \code{x_range}, \code{resolution}, \code{sig_val} and
-#' \code{loo_controls} "fitting" arguments \code{manec} was fitted with, unless
-#' they are supplied. The \code{\link{bnec}} defaults are used where
-#' \code{manec} records none, as an object fitted by an earlier version of
-#' \pkg{bayesnec} does not.
+#' Where none of the named equations is in the set, or every equation of the
+#' set is selected and no other setting changes, a message is printed and
+#' \code{manec} is returned unchanged. For a \code{\link{bayesnechurdlefit}},
+#' both components are reduced to the selected equations. A
+#' \code{\link{bayesnecjointfit}} is refused, because no equation or level can
+#' be removed from its single posterior without refitting.
 #'
-#' A \code{\link{bayesnecjointfit}} is refused. It fits one equation per
-#' level in one posterior, so no equation or level can be taken out of it
-#' without refitting.
-#'
-#' Of \code{loo_controls}, only "fitting" and "report_k" are used. The models
-#' kept are scored and weighted as they were in \code{manec}, so "weights",
-#' "leave_out" and "refit" are ignored, with a message; use
-#' \code{\link{amend}} to change them.
-#'
-#' @return If \code{model} is a string representing a single model, an object
-#' of class \code{\link{bayesnecfit}}; If \code{model} is instead a string
-#' depicting a suite of models, and object of class \code{\link{bayesmanecfit}}.
+#' @return A \code{\link{bayesnecfit}} for one selected equation, or a
+#' \code{\link{bayesmanecfit}} for several. For a
+#' \code{\link{bayesnechurdlefit}}, a \code{bayesnechurdlefit}.
 #'
 #' @seealso \code{\link{bnec}}, \code{\link{models}},
 #' \code{\link{pull_best}}.
@@ -48,9 +51,10 @@
 #' library(bayesnec)
 #' data(manec_example)
 #' nec4param <- pull_out(manec_example, model = "nec4param")
-#' # use "ecx" to get all ECx-containing models
-#' # (only one ["ecx4param"] in this minimal example)
+#' # "ecx" selects every ECx equation in the set; manec_example contains
+#' # ecx4param alone
 #' ecx_models <- pull_out(manec_example, model = "ecx")
+#' two_models <- pull_out(manec_example, c("nec4param", "ecx4param"))
 #' }
 #'
 #' @export
@@ -86,9 +90,6 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
     manec$survival <- do.call(pull_out, c(list(manec$survival), args))
     return(manec)
   }
-  if (length(model) > 1) {
-    stop("Argument model can only take one value. See ?pull_out and ?models.")
-  }
   old_method <- fit_weights_method(manec)
   supplied_loo <- NULL
   fits <- recover_prebayesnecfit(manec)
@@ -117,13 +118,9 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
   expand_call <- expand_args[c("x_range", "resolution", "sig_val",
                                "loo_controls")]
   existing <- names(fits)
-  msets <- names(mod_groups)
-  if (any(model %in% msets)) {
-    group_mods <- intersect(model, msets)
-    model <- union(model, unname(unlist(mod_groups[group_mods])))
-    model <- setdiff(model, msets)
-  }
-  to_go <- intersect(model, existing)
+  direct <- setdiff(model, names(mod_groups))
+  model <- expand_model_set(model)
+  to_go <- intersect(existing, model)
   if (length(to_go) == 0) {
     message("Model(s) ", paste0(model, collapse = ", "),
             " non-existent in current set of models: ",
@@ -132,8 +129,8 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
             " modelled response distribution. If needed, add desired model(s)",
             " via function amend (see ?amend).\n Returning original object.")
     return(manec)
-  } else if (!all(model %in% existing)) {
-    non_existing <- setdiff(model, existing)
+  } else if (!all(direct %in% existing)) {
+    non_existing <- setdiff(direct, existing)
     message("Model(s) ", paste0(non_existing, collapse = ", "),
             " non-existent in current set of models: ",
             paste0(existing, collapse = ", "), ".\n",

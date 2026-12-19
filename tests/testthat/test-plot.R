@@ -118,15 +118,15 @@ test_that("model and average choose the panels and their layout", {
          layout = layouts)
   }
   one <- panels(model = "nec4param")
-  expect_identical(one$labels, c("Model averaged predictions", "nec4param"))
-  expect_identical(one$layout, list(c(1, 2)))
+  expect_length(one$labels, 0)
+  expect_length(one$layout, 0)
   alone <- panels(model = "ecx4param", average = FALSE)
   expect_identical(alone$labels, "ecx4param")
   expect_identical(alone$layout, list(c(1, 1)))
-  # The equations follow the model average in the order given.
-  all3 <- panels(model = c("ecx4param", "nec4param"))
-  expect_identical(all3$labels, c("Model averaged predictions", "ecx4param",
-                                  "nec4param"))
+  # The equations follow the model average in fitted-set order.
+  all3 <- panels(model = c("ecx4param", "nec4param"), average = "add")
+  expect_identical(all3$labels, c("Model averaged predictions",
+                                  manec_example$success_models))
   expect_identical(all3$layout, list(c(2, 2)))
   # The default is the model average alone, with no layout set.
   plain <- panels()
@@ -148,14 +148,25 @@ test_that("the panels plot() draws for model are silent and restore par", {
 test_that("plot() refuses a model outside the set and an empty selection", {
   skip_on_cran()
   expect_error(pl_x_max(manec_example, model = c("nec4param", "nope")),
-               "not in this set: \"nope\"")
-  expect_error(pl_x_max(manec_example, model = NULL, average = FALSE),
-               "Nothing is selected")
+               "Unknown model equation or group")
+  expect_true(is.numeric(pl_x_max(manec_example, average = FALSE)))
+  expect_true(is.numeric(pl_x_max(manec_example, model = "nec",
+                                  average = TRUE)))
   expect_error(pl_x_max(manec_example, all_models = TRUE,
                         model = "nec4param"),
                "cannot be combined")
   expect_error(pl_x_max(manec_example, all_models = TRUE, average = FALSE),
                "cannot be combined")
+})
+
+test_that("group plots name a level without the selected equation", {
+  skip_on_cran()
+  grouped <- structure(list(
+    levels = c("a", "b"), group_var = "site",
+    fits = list(a = manec_example, b = ecx4param)
+  ), class = "bayesnecgroupfit")
+  expect_error(pl_x_max(grouped, model = "nec4param"),
+               "Level b: No selected equation")
 })
 
 test_that("add_nec and add_ec10 decide what is annotated", {

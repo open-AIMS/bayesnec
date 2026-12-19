@@ -234,7 +234,7 @@ bnec_default_family <- function(fam, keep = list()) {
 #' @param family An object of class \code{\link[stats]{family}}.
 #'
 #' @details The marker is private. It is dropped wherever the family leaves
-#' bayesnec --- into a \code{brmsfit}, or into a returned fit object --- so
+#' bayesnec – into a \code{brmsfit}, or into a returned fit object – so
 #' that it is never serialised into anything a user holds or compares.
 #'
 #' @return An object of class \code{\link[stats]{family}}.
@@ -314,7 +314,7 @@ validate_family <- function(family, link_source = "none") {
          " links, but you supplied \"", family$link, "\" for the ",
          family$family, " family. Pass family = \"", family$family,
          "\" to fit on the identity link, which is what bayesnec assigns and",
-         " what keeps top, bot and nec on the response scale.", call. = FALSE)
+         " what keeps top and bot on the response scale.", call. = FALSE)
   }
   if (!validated && identical(link_source, "symbol") &&
         !identical(family$link, "identity")) {

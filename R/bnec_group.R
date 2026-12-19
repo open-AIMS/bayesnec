@@ -1,114 +1,75 @@
-#' Fit a concentration-response model separately at each level of a factor
+#' Fit a concentration–response model separately at each level of a factor
 #'
-#' Fits the model set independently within each level of a grouping factor,
+#' Fits the model set separately within each level of a grouping factor,
 #' model-averaging within each level, and returns a
-#' \code{\link{bayesnecgroupfit}}. Crossed model weights across levels are then
-#' available from the per-level weights alone.
+#' \code{\link{bayesnecgroupfit}}. \code{\link{crossed_group_weights}} computes
+#' the model weights of every combination of per-level equations from the
+#' per-level weights.
 #'
 #' @param formula A \code{\link{bayesnecformula}}, as passed to
 #' \code{\link{bnec}}.
 #' @param data A \code{\link[base]{data.frame}} containing the data.
 #' @param group_var A \code{\link[base]{character}} string naming the column of
-#' \code{data} that carries the factor.
+#' \code{data} that contains the factor, as a character vector or a factor.
 #' @param family A \code{\link[stats]{family}} function, string, or \code{NULL}.
-#' If \code{NULL} it is chosen once from the \emph{whole} response and passed
-#' down --- see Details.
+#' If \code{NULL}, the family is chosen once from the whole response, with a
+#' message, and used at every level.
 #' @param predictor_scale The predictor-scale declaration passed to
 #' \code{\link{bnec}} for every level. It is checked against the whole predictor
 #' before any level is fitted.
 #' @param ... Further arguments passed to \code{\link{bnec}} for every level.
 #'
-#' @details \bold{Reading and pooling levels}
+#' @details Each level is fitted by \code{\link{bnec}} as a separate model, so
+#' the levels share no parameters. Where the family has a dispersion parameter
+#' (\code{sigma}, \code{shape} or \code{phi}), each level has its own, and
+#' each level's model weights are computed from its own observations.
+#' \code{\link{bnec_joint}} fits the equation with the highest weight at each
+#' level as one model, in which the dispersion parameter can be shared across
+#' levels.
+#'
+#' The family is chosen once, from the whole response, because a family chosen
+#' at each level could differ between levels, and the levels' expected log
+#' predictive densities would then not be comparable.
+#'
+#' The data are checked as a whole before any level is fitted. A numeric
+#' grouping column, a grouping column with missing values or fewer than two
+#' levels, a level with fewer than four observations, and a level observed at a
+#' single concentration are refused. A level observed at only two concentrations gives a warning,
+#' because two mean responses cannot identify an equation with more than two
+#' curve parameters. A level whose response is at a bound of the family in
+#' every observation is fitted with \code{ecxflat} alone, with a message.
 #'
 #' \code{\link{ecx}}, \code{\link{nsec}}, \code{\link{nec}} and
-#' \code{\link{ecnsec}} return one row per fitted level by default. With
-#' \code{posterior = TRUE} and \code{pool = "none"}, they return a named list
-#' of per-level draws. \code{pool = "mixture"} combines levels in proportion
-#' to their observation counts; \code{"mean_estimate"} averages their
-#' estimates and \code{"mean_curve"} reads the estimate from their weighted
-#' mean curves. A NEC parameter has no curve to average, so \code{nec()} does
-#' not accept \code{"mean_curve"}. Each level uses the control recorded at
-#' fitting, or its own lowest observed concentration if none was stated.
-#' \code{x_control = "shared"} or a
-#' number reads all levels at one concentration and warns where this lies
-#' below a level's observations.
+#' \code{\link{ecnsec}} return one row per level by default; their \code{pool}
+#' and \code{x_control} arguments combine the levels or set a common control.
+#' \code{\link{bayesnecgroupfit}} describes the returned table.
 #'
-#' \bold{Why the levels can be fitted separately}
-#'
-#' Factor levels partition the data disjointly and share no parameters, so the
-#' log likelihood is a sum over levels and the expected log predictive density
-#' is additive. For pseudo-BMA weights computed without the Bayesian bootstrap,
-#' the crossed model weights are then exactly the outer product of the
-#' per-level weight vectors, the identity \code{\link{crossed_weights}} rests
-#' on for the two blocks of a hurdle fit. The default pseudo-BMA weights use
-#' the bootstrap, which each level applies to its own observations, so for them
-#' the outer product approximates the weight of a combination scored on all
-#' levels together. See \code{\link{crossed_group_weights}}.
-#'
-#' \bold{The family is chosen once}
-#'
-#' The family chosen from each subset separately could differ between
-#' levels, which would make the levels incomparable ---
-#' their \code{elpd} contributions would not be on the same scale and the
-#' crossed weights would be meaningless. So it is chosen from the whole response
-#' and passed down.
-#'
-#' \bold{Dispersion is per level, deliberately}
-#'
-#' Separate fits give each level its own \code{sigma}/\code{shape}/\code{phi}.
-#' That is a feature, not an oversight: a shared dispersion parameter would
-#' break the factorisation the crossed weights depend on. A model with structure
-#' spanning levels --- shared dispersion, a group-level effect crossing levels,
-#' an explicit contrast --- is a different model, and is not what this function
-#' fits. The favoured combination is not refitted jointly here;
-#' \code{\link{bnec_joint}} composes the equation each level favours into one
-#' model and fits it.
-#'
-#' \bold{Fitting the levels in parallel}
-#'
-#' A grouped call has two loops that could use a \pkg{future} plan: the levels,
-#' and the models within a level. One plan drives one of them, because
+#' Under a parallel \pkg{future} plan, either the levels or the equations
+#' within each level are fitted in parallel, and a message states which.
 #' \pkg{future} evaluates a nested future sequentially unless the plan is a
-#' list, so \code{bnec_group()} decides which and says which.
+#' list, so a plan of one strategy runs only one of the two loops in parallel.
+#' With \emph{L} levels, \emph{M} equations requested and \emph{W} workers,
+#' fitting the levels in parallel takes \code{ceiling(L / W) * M} rounds of one
+#' fit, and fitting the equations in parallel takes \code{L * ceiling(M / W)}.
+#' The levels are fitted in parallel only where that takes fewer rounds. A
+#' plan that is a list, such as \code{plan(list(tweak(multisession, workers =
+#' 2), tweak(multisession, workers = I(4))))}, fits the levels under its first
+#' strategy and the equations under its second, and
+#' \code{plan(list(sequential, ...))} fits the levels one at a time. No
+#' argument of \code{bnec_group()} changes this. The article
+#' \href{https://open-aims.github.io/bayesnec/articles/example8.html}{\emph{Grouping
+#' and factor covariates}} gives an
+#' example under \emph{Fitting the levels in parallel}.
 #'
-#' The two arrangements are counted in rounds of one fit and the smaller is
-#' taken, a tie going to the models. Writing
-#' \emph{L} for the levels, \emph{M} for the equations the formula asks for and
-#' \emph{W} for the workers, the levels take \code{ceiling(L / W) * M} rounds
-#' and the models \code{L * ceiling(M / W)}. Seven levels of eleven equations
-#' over four workers is 22 against 21, so the levels stay in sequence; over
-#' eight workers it is 11 against 14, so they do not. A nested plan ---
-#' \code{plan(list(tweak(multisession, workers = 2), tweak(multisession,
-#' workers = I(4))))} --- drives both loops and is honoured without being
-#' counted, and \code{plan(list(sequential, ...))} asks for the levels in
-#' sequence explicitly.
-#'
-#' No argument turns this on or off: the plan already holds that state, as it
-#' does for \code{\link{bnec}}.
-#'
-#' A worked example, including the nested plan that drives both loops, is in
-#' the article \emph{Grouping and factor covariates}
-#' (\url{https://open-aims.github.io/bayesnec/articles/example8.html}) under
-#' \emph{Fitting the levels in parallel}.
-#'
-#' \bold{What a plan does and does not reproduce}
-#'
-#' Each level is given its own seed, realised in the calling session before the
-#' levels are dispatched and derived from \code{seed} where you passed one. The
-#' realised seed is passed to every equation fitted for that level and is
-#' reapplied when the model-averaging draw is realised. A grouped call therefore
-#' gives the same estimates whichever arrangement it took, and the worker count
-#' does not change an answer. With a \code{seed} it repeats with no
-#' \code{\link[base]{set.seed}} in the session; without one,
-#' \code{\link[base]{set.seed}} before the call fixes it.
-#'
-#' What was realised is kept: the returned object carries \code{level_seeds},
-#' one per level in the order of \code{levels}. A regenerated seed cannot be
-#' trusted to be the same one years later --- \code{sample.int()}'s algorithm
-#' changed once already, in R 3.6.0 --- and these objects are archived and
-#' reopened, so the realisation is stored rather than described.
-#' \code{\link{bnec}} describes the rest of what a plan does to a fit, and none
-#' of that changes here.
+#' Each level is fitted under its own seed, generated in the calling session
+#' before any level is fitted and derived from \code{seed} where one is passed.
+#' The level's seed is used for every equation fitted at that level and for
+#' the sampling of posterior draws that forms its model average, so the
+#' estimates do not depend on the plan or the number of workers. With
+#' \code{seed} the call is reproducible; without it, call
+#' \code{\link[base]{set.seed}} before the call. The seeds are stored in the
+#' \code{level_seeds} element of the returned object. \code{\link{bnec}}
+#' describes the other effects of a plan on a fit.
 #'
 #' @return An object of class \code{\link{bayesnecgroupfit}}.
 #'
@@ -517,104 +478,87 @@ fit_model_weights <- function(x) {
 
 #' Crossed model weights across the levels of a factor
 #'
-#' The weight of every combination of per-level models, and the two readings of
-#' that table which answer different questions.
+#' Computes the model weight of every combination of per-level equations in a
+#' \code{\link{bnec_group}} fit, the highest-weighted combination, and the
+#' weights of the equations fitted at every level. Optionally compares the
+#' grouped fit with a fit that ignores the factor.
 #'
 #' @param object An object of class \code{\link{bayesnecgroupfit}}.
-#' @param pooled Optionally, a fit of the same model set to the \emph{whole}
-#' data set, ignoring the factor, as returned by \code{\link{bnec}}. Used to
-#' answer whether the factor matters at all --- see Details.
+#' @param pooled Optionally, a fit of the same model set to the whole data set,
+#' ignoring the factor, as returned by \code{\link{bnec}}. See Details.
 #'
-#' @details Levels partition the data disjointly and share no parameters, so
-#' \code{elpd} is additive across them:
-#' \code{elpd(m_1, ..., m_G) = sum_g elpd_g(m_g)}. For pseudo-BMA weights
+#' @details The levels partition the data and share no parameters, so the
+#' expected log predictive density (elpd) of a combination of per-level
+#' equations is the sum of their per-level values. For pseudo-BMA weights
 #' computed without the Bayesian bootstrap, the crossed weight of a combination
-#' is therefore exactly proportional to the product of its per-level weights,
-#' so the whole table follows from the per-level vectors. It is returned as
-#' \code{crossed} where it has at most one million cells. With the 24
-#' equations of the default set and \emph{G} levels it has \code{24^G} cells,
-#' so that is up to four levels; beyond the limit \code{crossed} is
-#' \code{NULL}, with a message, and the other elements are computed from the
-#' per-level vectors.
+#' is therefore the product of its per-level weights. The default pseudo-BMA
+#' weights use the Bayesian bootstrap, which each level applies to its own
+#' observations, so for them the product approximates the weight of a
+#' combination scored on all levels together.
 #'
-#' The default pseudo-BMA weights use the Bayesian bootstrap, which each level
-#' applies to its own observations. A combination scored on all levels together
-#' would resample them jointly, so for the default weights the product of the
-#' per-level weights that \code{crossed_group_weights()} returns approximates
-#' that combination's weight rather than equalling it.
+#' A fit weighted by stacking, or one whose levels were weighted by different
+#' methods, is refused. Stacking weights are optimised over the whole set at
+#' once and are not the product of per-level weights, so no crossed table can
+#' be computed from them. \code{\link{crossed_weights}} has the same
+#' restriction for hurdle fits.
 #'
-#' The identity is specific to pseudo-BMA, and
-#' \code{crossed_group_weights()} enforces it rather than assuming it: a fit
-#' built with any other weighting method is refused, because there is no
-#' correct crossed table to return for one.
-#' Stacking optimises a different objective whose solution is not generally an
-#' outer product; stacked crossed weights would require the full pointwise
-#' matrix and are not computed here. The same caveat applies to
-#' \code{\link{crossed_weights}} for hurdle fits, for the same reason.
+#' \code{crossed} is returned where it has at most one million cells. With the
+#' 24 equations of \code{model = "all"} and \emph{G} levels it has \code{24^G}
+#' cells, so it is returned for up to four such levels. Above the limit,
+#' \code{crossed} is \code{NULL}, with a message, and the other elements are
+#' computed from the per-level weights.
 #'
-#' \bold{Two readings, both useful}
+#' \code{best_combination} is the equation with the highest weight at each
+#' level, chosen at each level separately, so it can name different equations
+#' at different levels. Different equations suggest that the shape of the
+#' response differs between levels, and \code{per_level} gives the weights
+#' behind each choice. \code{diagonal} contains the crossed weights of the
+#' combinations that fit the same equation at every level, rescaled to sum to
+#' one. Its highest-weighted equation is the single equation that best
+#' describes all levels. Only equations fitted at every level
+#' (\code{common_models}) are included.
 #'
-#' The \strong{unrestricted} maximum picks the best model for each level
-#' independently, and will typically assign different equations to different
-#' levels. That is the direct answer to the question this function exists for:
-#' whether the functional form of the response changes across levels.
+#' With \code{pooled}, the grouped and pooled fits are compared on the same
+#' observations. The grouped WAIC is the sum over levels of the WAIC of each
+#' level's highest-weighted equation, and \code{diff} is the pooled WAIC minus
+#' the grouped WAIC. A positive \code{diff} means the grouped fit has the lower
+#' WAIC, and a negative one that the pooled fit does. The comparison uses the
+#' highest-weighted equation of each fit, not the model-averaged predictions.
+#' \code{se_diff} requires the pointwise WAIC values, which are stored only on a
+#' single-equation fit. It is \code{NA} where any level or the pooled fit is a
+#' model set, or where the pointwise values do not align by observation, and
+#' \code{diff} is then a point estimate without a standard error.
 #'
-#' The \strong{diagonal} maximum, \code{w_m proportional to prod_g w_gm}, takes
-#' the cells of \code{crossed} that name the same equation at every level,
-#' rescaled to sum to one (\code{diagonal}). It is a comparison of
-#' \emph{common-form} models: which single equation best describes every
-#' level. \code{bayesnec} could not answer that before, and it is often
-#' the question a reader of the analysis actually has.
+#' WAIC is computed for each observation. Under a group-level term whose levels
+#' are each observed at a single concentration, it depends little on the shape
+#' of the curve (see the \code{loo_controls} argument of \code{\link{bnec}}).
+#' Where every level and the pooled fit is a model set weighted by leaving out
+#' each level of the same group-level term, the comparison uses that score
+#' instead, as LOOIC (\code{-2} times the elpd), and \code{se_diff} pairs the
+#' left-out levels by name. Where only some of the fits have that score, the
+#' comparison uses WAIC, with a warning.
 #'
-#' \bold{Does the factor matter at all?}
-#'
-#' Pass \code{pooled} --- a \code{\link{bnec}} fit of the same model set to the
-#' whole data set, with the factor ignored --- and the same additivity gives the
-#' third reading. A pooled fit is scored on exactly the same observations as the
-#' levels together are, so their information criteria are directly comparable:
-#' the grouped WAIC is the sum over levels of the best model's WAIC, and the
-#' difference against the pooled fit's is a like-for-like comparison. A negative
-#' \code{diff} favours the pooled fit, a positive one the grouped fit.
-#'
-#' The comparison is on WAIC because that is what \code{bayesnec} stores on
-#' every fit. A standard error for the difference needs the \emph{pointwise}
-#' values, and those are kept only on a single-model fit. A
-#' \code{\link{bayesmanecfit}} stores its component fits as they were before
-#' \code{expand_nec()} attached their criteria, so it carries each model's WAIC
-#' point estimate in \code{mod_stats} and none of the pointwise values.
-#'
-#' So \code{se_diff} is reported when every level, and the pooled fit, settled
-#' on a single model, and is \code{NA} whenever any of them is
-#' model-averaged --- in which case the difference is a point estimate with no
-#' uncertainty attached, which is worth remembering before reading much into a
-#' small one. Where the values are present the observations are additionally
-#' checked to line up before anything is computed.
-#'
-#' WAIC is computed for each observation, and under a group-level term whose
-#' levels are each observed at a single concentration it barely depends on the
-#' shape of the curve
-#' (see the \code{loo_controls} argument of \code{\link{bnec}}). Where every
-#' level, and the pooled fit, is a model set weighted by leaving out each level
-#' of the same grouping, the comparison is made on that score instead, as
-#' LOOIC (\code{-2} times the elpd), with the groups paired by name for
-#' \code{se_diff}. Where only some of them are, the comparison stays on WAIC,
-#' with a warning.
-#'
-#' Note this compares the \emph{best} model per level against the \emph{best}
-#' pooled model, not the model-averaged predictions of either. Model averaging
-#' is within level by construction, and the averaged predictive density is not
-#' the weighted sum of the components'.
-#'
-#' @return A \code{\link[base]{list}} with the per-level weight vectors
-#' (\code{per_level}); the crossed weight of every combination
-#' (\code{crossed}), a matrix for two levels and otherwise an array with one
-#' dimension per level, its dimensions named by level; the unrestricted best
-#' combination and its weight; the diagonal weights over the models common to
-#' every level; and --- if \code{pooled} was given --- the
-#' grouped-versus-pooled comparison. Its \code{criterion} is \code{"waic"},
-#' with \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}, or
-#' \code{"looic"}, with \code{looic_grouped}, \code{looic_pooled},
-#' \code{n_groups} and \code{group}, the grouping left out.
+#' @return A \code{\link[base]{list}} with elements:
+#' \describe{
+#'   \item{\code{per_level}}{The model weights of each level, a named list of
+#'   named vectors.}
+#'   \item{\code{crossed}}{The crossed weight of every combination: a matrix
+#'   for two levels, and otherwise an array with one dimension per level, its
+#'   dimensions named by level. \code{NULL} above one million cells.}
+#'   \item{\code{best_combination}}{The highest-weighted equation at each
+#'   level.}
+#'   \item{\code{best_weight}}{The crossed weight of that combination.}
+#'   \item{\code{common_models}}{The equations fitted at every level.}
+#'   \item{\code{diagonal}}{The rescaled weights of those equations, in
+#'   decreasing order.}
+#'   \item{\code{pooled}}{Where \code{pooled} is given, a list with
+#'   \code{grouped_models}, \code{pooled_model}, \code{criterion}, \code{diff}
+#'   and \code{se_diff}. Where \code{criterion} is \code{"waic"} it also
+#'   contains \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}; where
+#'   it is \code{"looic"}, \code{looic_grouped}, \code{looic_pooled},
+#'   \code{n_groups} and \code{group}, the group-level term whose levels were
+#'   left out.}
+#' }
 #'
 #' @seealso \code{\link{bnec_group}}, \code{\link{crossed_weights}}
 #'

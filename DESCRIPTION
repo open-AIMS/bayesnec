@@ -8,6 +8,7 @@ Depends:
     brms (>= 2.23.0),
     ggplot2
 License: GPL-2
+Copyright: file inst/COPYRIGHTS
 Encoding: UTF-8
 LazyData: true
 Biarch: true

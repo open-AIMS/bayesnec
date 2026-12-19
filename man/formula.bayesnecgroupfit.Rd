@@ -2,23 +2,27 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{formula.bayesnecgroupfit}
 \alias{formula.bayesnecgroupfit}
-\title{Formulas fitted at each grouped level}
+\title{Formulas fitted at each level of a grouped fit}
 \usage{
 \method{formula}{bayesnecgroupfit}(x, ..., level = NULL, model = NULL)
 }
 \arguments{
-\item{x}{A \code{bayesnecgroupfit}.}
+\item{x}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Passed to the level method.}
+\item{...}{Passed to the \code{formula()} method of each level's fit.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 
-\item{model}{One equation of each model-set level, or \code{NULL}.}
+\item{model}{The name of one equation, or \code{NULL} (the default) for
+every equation of a level fitted with a model set. Each level must include
+the equation named.}
 }
 \value{
-A \code{bayesnecformula} or named list by equation for one
-level, or a named list of those results by level.
+For one level, a \code{\link{bayesnecformula}}, or a named list of
+them by equation; for every level, a named list of those results.
 }
 \description{
-Formulas fitted at each grouped level
+Calls \code{formula()} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

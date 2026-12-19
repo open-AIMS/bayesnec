@@ -762,10 +762,10 @@ test_that("every audited method has a bayesnechurdlefit method or a branch", {
   # Guards against a method being added for bayesnecfit later without a
   # matching hurdle path, which is how the silent failures arose originally.
   s3 <- c("summary", "print", "plot", "autoplot", "ggbnec_data", "predict",
-          "fitted", "posterior_epred", "posterior_predict", "nsec", "nec",
-          "ecx", "ecnsec", "rhat", "check_chains", "check_priors",
-          "check_fit", "curve_params", "model.frame", "pull_brmsfit",
-          "bnec_newdata", "update", "amend", "c")
+          "fitted", "residuals", "posterior_epred", "posterior_predict",
+          "nsec", "nec", "ecx", "ecnsec", "rhat", "check_chains",
+          "check_priors", "check_fit", "curve_params", "model.frame",
+          "pull_brmsfit", "bnec_newdata", "update", "amend", "c")
   for (g in s3) {
     expect_true(!is.null(getS3method(g, "bayesnechurdlefit", optional = TRUE)),
                 label = paste0(g, ".bayesnechurdlefit"))
@@ -1053,7 +1053,7 @@ test_that("summary() and a bare ecx() agree for every curve (#412)", {
   expect_null(attr(s$ecs$survival$ec50, "censored_summary"))
 })
 
-test_that("a growth ECx above the last survivor is read as a value (D44)", {
+test_that("a growth ECx above the last survivor is read as a value", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()
   }
@@ -1089,7 +1089,7 @@ test_that("the combined ECx is read beyond the last survivor (#412)", {
                ecx(obj, ecx_val = 50, which = "survival", x_range = s_range))
 })
 
-test_that("a growth NSEC is searched over the whole series (D44)", {
+test_that("a growth NSEC is searched over the whole series", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()
   }
@@ -1156,7 +1156,7 @@ test_that("a fit-time x_range is used for every summary row", {
   }
 })
 
-test_that("exceedance() reads a growth estimate over the whole series (D44)", {
+test_that("exceedance() reads a growth estimate over the whole series", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()
   }

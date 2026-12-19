@@ -5,9 +5,8 @@ bibliography: ../bayesnec.bib
 
 ```{r setup, include = FALSE}
 stopifnot(require(knitr))
-# seed = in bnec() governs Stan's sampler only. The initial values bayesnec
-# generates are drawn in R, so a set.seed() here is required as well before the
-# vignette is reproducible. See vignette("example1").
+# seed = in bnec() fixes the seed of Stan's sampler and the initial values
+# bayesnec generates. set.seed() is also called before each fit and refit.
 set.seed(17)
 # Printed output wraps at getOption("width") before it reaches the page, so a
 # wide table breaks across lines whatever the rendered page does. 100 fits
@@ -89,7 +88,7 @@ k_of_n <- function(k, n, noun, plural = paste0(noun, "s")) {
 
 # Overview
 
-The other vignettes and articles each explain one part of `bayesnec` (e.g., what the model
+The other vignettes and articles each explain one part of `bayesnec` (e.g. what the model
 set is, what a `bayesmanecfit` is, how priors are built, and how to handle a
 two-block response). Here we run one analysis, on one plate of a bioluminescence
 toxicity test, from the data through to a reportable estimate, taking the steps
@@ -134,10 +133,10 @@ usage*](example1.html)). The ECx
 depends on this assumption less. Although it is also measured from the control
 mean, it is measured at a fixed fraction of that mean and not at a quantile of
 its posterior, so an error in the variance widens or narrows the ECx interval
-without relocating the reference it is measured from.
+without changing the control it is measured from.
 
 A single ratio statistic for the whole fit does not detect this kind of error.
-Each family with a free dispersion parameter (i.e., `gaussian`, `Gamma`,
+Each family with a free dispersion parameter (i.e. `gaussian`, `Gamma`,
 `negbinomial`, `Beta` and `beta_binomial`) estimates that parameter from the
 residuals that such a statistic summarises. The parameter therefore absorbs the
 discrepancy, so that the ratio is near 1 while the fit simulates the wrong
@@ -190,7 +189,7 @@ a fixed exposure, so the response is luminescence in relative light units
 (`?lum31` documents the columns).
 
 We use one plate of the zinc series read at 15 minutes (plate
-`Zn 23Apr24 Rep6B`). A plate is a complete test (i.e., eleven concentrations by
+`Zn 23Apr24 Rep6B`). A plate is a complete test (i.e. eleven concentrations by
 four replicate wells). Because the plate reader sets its gain for each read,
 plates are not on a common vertical scale, and taking a single plate avoids that
 difference instead of modelling it. The plate terms that model it are described
@@ -289,7 +288,7 @@ usage*](example1.html)).
 `r floor_text`
 
 A `Gamma` family with one `shape` parameter assumes a constant coefficient of
-variation (i.e., the standard deviation of a well is a fixed multiple of the
+variation (i.e. the standard deviation of a well is a fixed multiple of the
 fitted mean at each concentration). The coefficient of variation computed from
 the four wells at one concentration involves no curve, so it can be read before
 any fit:
@@ -349,7 +348,8 @@ zinc_formula <- rlu_cens | cens(censoring) ~
   crf(log(conc), model = "all") + ogl(conc_group) + disp("power")
 prior_default <- get_priors(zinc_formula, data = zn, family = gfam,
                             prior_type = "uninformative")
-names(prior_default)
+valid <- names(prior_default)
+valid
 ```
 
 We fit these `r length(prior_default)` equations first under the default
@@ -385,8 +385,9 @@ how the entries are constructed and how to compare them with the posterior.
 warmup rule the first 8,000 iterations of each chain are discarded, so 8,000
 post-warmup draws remain across the four chains. We use these defaults here and
 for the refits in steps 4 and 5, with identical data and seed. The `seed`
-argument controls Stan's sampler, whereas `set.seed()` controls the initial
-values `bayesnec` generates in R, so both are set. The precompiled article uses
+argument fixes both the seed of Stan's sampler and the initial values
+`bayesnec` generates in R, and we also call `set.seed()` before each fit and
+refit. The precompiled article uses
 the `cmdstanr` backend
 (through `options(brms.backend = "cmdstanr")`); without that option `brms` uses
 `rstan`, and the diagnostic counts below may differ.
@@ -479,9 +480,10 @@ most 0.125% of the retained draws (10 of 8,000). The Rhat and ESS cutoffs follow
 the recommendations of @Vehtari2021, whereas the divergence allowance is a `bayesnec`
 convention (Stan regards any divergence as evidence that some part of the
 posterior was not explored). A screen result is specific to the data, priors,
-sampler settings and seed. The table gives the curve parameters of each valid
-equation, its maximum Rhat, minimum ESS and number of divergent transitions
-under the default priors, and whether it failed the screen.
+sampler settings and seed. `check_sampling()` gives, for each fitted equation
+under the default priors, its maximum Rhat, its minimum ESS (also as a ratio to
+the number of draws), its number of divergent transitions (also as a proportion
+of the retained draws), and whether it failed the screen.
 
 ```{r zinc-sampling}
 round_cols <- function(x, digits = 3) {
@@ -490,22 +492,12 @@ round_cols <- function(x, digits = 3) {
   x
 }
 sampling_default <- check_sampling(fit_default)
-valid <- names(prior_default)
-curve_parameters <- lapply(valid, function(m) names(show_params(m)[[1]]$pforms))
-first_run <- sampling_default[match(valid, sampling_default$model), ]
-data.frame(
-  model = valid,
-  parameters = vapply(curve_parameters, paste, character(1), collapse = ", "),
-  max_rhat = round(first_run$max_rhat, 3),
-  min_ess = round(first_run$min_ess),
-  n_divergent = first_run$n_divergent,
-  failed = first_run$failed,
-  row.names = NULL
-)
+round_cols(sampling_default)
 ```
 
 ```{r zinc-sampling-counts, include = FALSE}
 passed <- function(tab) tab$model[!tab$failed]
+curve_parameters <- lapply(valid, function(m) names(show_params(m)[[1]]$pforms))
 bot_models <- valid[vapply(curve_parameters, function(p) "bot" %in% p,
                            logical(1))]
 n_divergence_fail <- function(tab) sum(tab$failed & tab$divergent_ratio > 0.00125)
@@ -531,10 +523,11 @@ retained_text <- function(screened, tab) {
 }
 ```
 
-A row of `NA` marks an attempted equation with no draws, which is distinct from
-a fitted equation that missed a cutoff. Under the default priors
-`r first_pass_text``r first_fail_text`. Of the `r length(bot_models)` equations
-with a `bot` parameter, `r sum(bot_models %in% passed(sampling_default))` passed,
+An attempted equation with no draws has no row in this table (`failed_models()`
+lists it), which distinguishes it from a fitted equation that missed a cutoff.
+Under the default priors `r first_pass_text``r first_fail_text`. Of the
+`r length(bot_models)` equations with a `bot` parameter
+(`r name_list(bot_models)`), `r sum(bot_models %in% passed(sampling_default))` passed,
 against
 `r sum(setdiff(valid, bot_models) %in% passed(sampling_default))` of the
 `r length(valid) - length(bot_models)` equations without one. The diagnostics do
@@ -684,7 +677,7 @@ lead_default <- weights_default$model[which.max(weights_default$uninformative)]
 The weights are the share of the model-averaged prediction assigned to each
 equation, and sum to one. `r name_list(lead_default)` has the highest weight
 (`r sprintf("%.2f", max(weights_default$uninformative))`). A small weight does
-not validate an equation that sampled poorly (e.g., an equation with many
+not validate an equation that sampled poorly (e.g. an equation with many
 divergent transitions can still be given a large weight), which is why the
 weights are read only after screening.
 
@@ -810,13 +803,19 @@ regularising priors.`r rescue_text`
 
 ## Sampler diagnostics under both prior sets
 
-The table compares the first run under each prior set, before any refit. Each
-entry gives the maximum Rhat, the minimum ESS and the number of divergent
-transitions, followed by the screen result, and "did not fit" marks an attempted
-equation with no draws.
+`check_sampling()` gives the diagnostics of the first run under the regularising
+priors, before any refit.
 
 ```{r zinc-sampling-compare}
 sampling_regular <- check_sampling(fit_regular)
+```
+
+The table sets these diagnostics beside those of the first run under the default
+priors (step 3). Each entry gives the maximum Rhat, the minimum ESS and the
+number of divergent transitions, followed by the screen result, and "did not
+fit" marks an attempted equation with no draws.
+
+```{r zinc-sampling-compare-table, echo = FALSE}
 diagnostic_label <- function(tab, model) {
   i <- match(model, tab$model)
   if (is.na(i)) return("did not fit")
@@ -973,7 +972,7 @@ and where those are also equal, the set on which the sampler spent less time,
 first run and refits together. The rule depends on the screens and the sampler
 alone, so the choice of prior set does not depend on the estimates.
 
-```{r zinc-final-set}
+```{r zinc-final-set, echo = FALSE}
 refit_seconds <- function(refit, models) {
   sum(sampling_seconds(refit)[models], na.rm = TRUE)
 }
@@ -1282,6 +1281,9 @@ inference:
 
 ```{r checkfit-model-set}
 cf_power_set <- check_fit(screened_final)
+```
+
+```{r checkfit-model-set-table, echo = FALSE}
 scale_summary <- do.call(rbind, lapply(
   split(as.data.frame(cf_power_set), cf_power_set$model),
   function(d) {
@@ -1293,10 +1295,10 @@ rownames(scale_summary) <- NULL
 round_cols(scale_summary)
 ```
 
-The table gives, for each retained equation, its weight (`wi`), the ratio of
-observed to simulated standard deviation at the control (`ctrl_ratio`) and the
-number of concentrations flagged for spread (`n_flag`). The control ratio is
-`r range_text(scale_summary$ctrl_ratio)` across the
+The table summarises `cf_power_set` for each retained equation: its weight
+(`wi`), the ratio of observed to simulated standard deviation at the control
+(`ctrl_ratio`) and the number of concentrations flagged for spread (`n_flag`).
+The control ratio is `r range_text(scale_summary$ctrl_ratio)` across the
 `r nrow(scale_summary)` equations, and `r set_tolerance_text(scale_summary)`.
 `r multi_flag_text(scale_summary)`
 
@@ -1438,8 +1440,8 @@ NSEC read off the fitted curve for each smooth equation and for any hormesis
 threshold equation retained (`nechorme` or `nechorme4`). The table gives the
 median and
 equal-tailed 95% credible interval of the EC10, EC50 and NSEC (mg/L) from this
-set, for which `nsec()` applies one control-reference definition to every
-retained equation.
+set. For each retained equation, `nsec()` derives the reference from that
+equation's control posterior.
 
 ```{r zinc-final-estimates, message = TRUE, warning = TRUE}
 zinc_estimates <- rbind(
@@ -1566,7 +1568,7 @@ and they describe one plate. A methods section should state each of these.
 
 Here we give a draft of how the analysis above might be described in a paper.
 It refers to steps 1 to 6 of this article as Supplementary Material S1 to S6
-(e.g., the sampler diagnostics table of step 3 would be Table S3). The values
+(e.g. the sampler diagnostics table of step 3 would be Table S3). The values
 are those computed above, and would update with any change to the analysis.
 
 ## Statistical analysis
@@ -1582,7 +1584,7 @@ regular_reason <- if (length(still_failed) || length(unfit_default)) {
 Concentrations of zinc that reduced the luminescence of the Lum-31 assay by 10%
 and 50% (EC10 and EC50), and the no-significant-effect concentration (NSEC;
 @fisherfox2023), were estimated for one plate read at 15 minutes using the R
-package `bayesnec` [@fisher2024], which fits concentration-response models in
+package `bayesnec` [@fisher2024], which fits concentration–response models in
 Stan through `brms` [@Burkner2017]. Luminescence (relative light units) was
 modelled as a function of log measured zinc concentration, using a gamma
 distribution with an identity link and a group-level intercept for the four

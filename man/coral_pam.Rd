@@ -5,7 +5,7 @@
 \alias{coral_pam}
 \title{Coral photosynthetic yield under diuron and three climate scenarios}
 \format{
-An object of class \code{data.frame} with 414 rows and 5 columns.
+An object of class \code{data.frame} with 414 rows and five columns.
 }
 \source{
 Flores F, Uthicke S, Patel F, Negri A, Marques J, Sarit K (2020)
@@ -23,34 +23,33 @@ and the substitute control concentration was dropped.
 Effective quantum yield of photosystem II in the reef-building coral
 \emph{Acropora millepora} exposed to the herbicide diuron, crossed with
 three climate scenarios, from the same experiment as
-\code{\link{coral_colour}}. Yield was read after 7 days of exposure.
+\code{\link{coral_colour}}. Yield was measured after 7 days of exposure.
 }
 \details{
 The design is three climate scenarios by six diuron concentrations by three
-chambers: 54 chambers. Yield was read repeatedly on the fragments in each
-chamber, so the chambers hold six to eight readings each and the rows are
-not balanced. As with \code{\link{coral_colour}} a chamber sits at one
-concentration and admits only a displacement, and 54 chambers of several
-readings is the better conditioned of the two for a
-\code{ogl(chamber)} term. The model weights leave out each chamber whole,
-as for \code{\link{coral_colour}}.
+chambers: 54 chambers. Yield was measured repeatedly on the fragments in
+each chamber, giving six to eight readings per chamber, so the rows are not
+balanced. As in \code{\link{coral_colour}}, each chamber is at one
+concentration; with more chambers, and more readings in each, these data
+give more information on an \code{ogl(chamber)} term than
+\code{\link{coral_colour}} does.
 
 Chamber was numbered 1 to 3 within each climate-by-concentration cell in the
-source records rather than across the experiment, so \code{chamber} here
-combines the three to give a unique identifier.
+source records, not across the experiment, so \code{chamber} here combines
+the three to give a unique identifier.
 
 Yield is a proportion and 63 of the 414 readings are exactly 0, all of them
 at 9.6 and 29 \eqn{\mu}g/L. They are readings at the floor of the
-fluorometer: no reading lies between 0 and the smallest positive value,
-0.007, and a fragment read twice can give one 0 and one positive reading. A
-\code{Beta} likelihood cannot represent a 0, so the article
-\emph{Comparisons and exceedance probabilities}
-(\url{https://open-aims.github.io/bayesnec/articles/example4.html}) treats
+fluorometer: no reading is between 0 and the smallest positive value,
+0.007, and a fragment measured twice can give one 0 and one positive
+reading. A \code{Beta} likelihood cannot represent a 0, so the article
+\href{https://open-aims.github.io/bayesnec/articles/example4.html}{\emph{Comparisons
+and exceedance probabilities}} treats
 these readings as left-censored at the smallest positive value.
 
-The control concentration is reported as \code{0}, and the substitution the
-source file holds for it is not shipped, for the reason given under
-\code{\link{coral_colour}}.
+The control concentration is recorded as \code{0}, and the substitute value
+that the source file gives for it is not included (see
+\code{\link{coral_colour}}).
 
 The columns are as follows:
 

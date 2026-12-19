@@ -2,21 +2,28 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{check_chains.bayesnecgroupfit}
 \alias{check_chains.bayesnecgroupfit}
-\title{Chain plots for a grouped fit}
+\title{Chain plots at each level of a grouped fit}
 \usage{
-\method{check_chains}{bayesnecgroupfit}(x, ..., level = NULL)
+\method{check_chains}{bayesnecgroupfit}(x, filename = NA, ..., level = NULL)
 }
 \arguments{
-\item{x}{A \code{bayesnecgroupfit}.}
+\item{x}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{...}{Passed to the level method.}
+\item{filename}{An optional name for the PDF file written for a level
+fitted with a model set. For one level the file is
+\code{<filename>.pdf}; where every level is plotted, each level's file is
+\code{<filename>-<level>.pdf}.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{...}{Passed to the \code{check_chains()} method of each level's fit.}
+
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-Invisibly, one plotting result for a selected level, or a named
-list of plotting results by level.
+Invisibly, for one level, the result of \code{check_chains()} on
+its fit; for every level, a named list of those results.
 }
 \description{
-Chain plots for a grouped fit
+Calls \code{\link{check_chains}} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

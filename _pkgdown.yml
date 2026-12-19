@@ -30,8 +30,7 @@ development:
 # vignette that is in the build: `data_articles_index()` aborts on either. The
 # second applies because `package_vignettes()` matches `\.[Rrq]md$` and so never
 # sees a `.Rmd.orig`, so an entry goes in with the rendered `.Rmd` rather than
-# with the source. `notes/vignette_numbering.md` rule 5 records that where a new
-# vignette's author will meet it.
+# with the source.
 #
 # example1, example2, example2b and example3 are vignettes and ship with the
 # package. The rest are pkgdown articles in vignettes/articles/, which
@@ -66,3 +65,4 @@ articles:
     contents:
       - articles/example9
       - articles/example10
+      - articles/example11

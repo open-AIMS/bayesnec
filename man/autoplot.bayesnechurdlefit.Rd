@@ -24,43 +24,45 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Not used. \code{dpar} is refused, so select a curve with
-\code{which}, and any other argument is refused as well.}
+\item{...}{Not used. \code{dpar} is refused, because \code{which} selects
+the curve, and any other argument is refused as well.}
 
-\item{which}{Which curve(s) to return. See \code{\link{plot}}.}
+\item{which}{The curve to draw: \code{"combined"} (the default),
+\code{"growth"}, \code{"survival"}, or \code{"all"} for all three in
+separate panels.}
 
-\item{CI}{Should credible intervals be drawn? Defaults to \code{TRUE}.}
+\item{CI}{Should the 95\% credible band be drawn? Defaults to \code{TRUE}.}
 
-\item{resolution}{The number of unique predictor values.}
+\item{resolution}{The number of unique predictor values. Defaults to 1000.}
 
-\item{x_range}{A range of predictor values.}
+\item{x_range}{A range of predictor values. The default, \code{NA}, is the
+range of the concentrations tested.}
 
 \item{xform}{\code{NULL}, the default, or a function to apply to the
-predictor on the scale \code{x_scale} selects. With an inline predictor
-transformation, a function on the default recorded scale gives a warning.}
+predictor on the scale \code{x_scale} selects. Where \code{crf()}
+transforms the predictor, a function applied on the default recorded scale
+gives a warning.}
 
-\item{xlab}{X axis label.}
+\item{xlab}{X axis label. Defaults to \code{"Predictor"}.}
 
 \item{ylab}{Y axis label. Defaults to \code{NULL}, which labels each panel
-by what it shows.}
+with the curve it shows.}
 
-\item{point_alpha}{The opacity factor for the observation points, a single
-number from 0 to 1. It multiplies the existing opacity of the first colour of
-the current R palette. Defaults to 0.25.}
+\item{point_alpha}{The opacity of the observation points, a single number
+from 0 to 1 that multiplies the opacity of the first colour of the current
+R palette. Defaults to 0.25.}
 
 \item{x_scale}{\code{"recorded"} (the default) or \code{"fitted"}.
-The fitted option returns the predictor on the scale transformed inside
-\code{crf()}, with breaks in attribute \code{"x_axis"} labelled in
-recorded units.}
+\code{"fitted"} draws the predictor on the scale transformed inside
+\code{crf()}, with the axis labelled in recorded units.}
 
-\item{nec}{Should the no-effect estimate and its credible limits be drawn
-on each panel? A bound is marked at the plotted range. Defaults to
-\code{TRUE}.}
+\item{nec}{Should the no-effect estimate from \code{\link{nec}} and its
+credible limits be drawn on each panel? Defaults to \code{TRUE}.}
 
-\item{ecx}{Should an ECx estimate and its credible limits be drawn on each
-panel? A bound is marked at the plotted range. Defaults to \code{FALSE}.}
+\item{ecx}{Should the ECx estimate from \code{\link{ecx}} and its credible
+limits be drawn on each panel? Defaults to \code{FALSE}.}
 
-\item{ecx_val}{The percentage effect for \code{ecx}; defaults to 10.}
+\item{ecx_val}{The percentage effect for \code{ecx}. Defaults to 10.}
 }
 \value{
 A \code{\link[ggplot2]{ggplot}} object.
@@ -69,8 +71,11 @@ A \code{\link[ggplot2]{ggplot}} object.
 Creates a \pkg{ggplot2} plot of a \code{\link{bayesnechurdlefit}}
 }
 \details{
-As for \code{\link{plot}}, the default is the combined endpoint
-alone and \code{which = "all"} facets rather than overlays, because the
-three curves are not on a common scale. Each panel carries a single series,
-so no colour encoding or legend is needed.
+The panels and the observations shown on each are those of
+\code{\link{plot.bayesnechurdlefit}}. With \code{which = "all"}, each panel
+has its own y axis, because the growth curve is in response units and the
+survival curve is a probability. An estimate is drawn as a solid vertical
+line and its credible limits as broken lines. A value censored at the end
+of the prediction range is drawn at that end and labelled \code{">="} or
+\code{"<="}.
 }

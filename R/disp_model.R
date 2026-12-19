@@ -804,7 +804,7 @@ disp_intercept_centre <- function(family, response) {
 #'
 #' @param model A \code{\link[base]{character}} string naming a bayesnec model.
 #' @param spec The output of \code{\link{parse_disp_term}}.
-#' @param dpar The dispersion parameter's name, e.g. "sigma".
+#' @param dpar The dispersion parameter's name, for example, "sigma".
 #' @param x_var The predictor column name, substituted for the generic "x".
 #' @param response A \code{\link[base]{numeric}} vector, used only to compute the
 #' centring constant.

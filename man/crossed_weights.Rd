@@ -10,27 +10,31 @@ crossed_weights(object)
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 }
 \value{
-A \code{\link[base]{matrix}} of weights, growth models in rows and
-survival models in columns.
+A \code{\link[base]{matrix}} of weights, with growth equations in
+rows and survival equations in columns.
 }
 \description{
-Returns weights over every combination of the growth and survival model sets.
+Returns a model weight for every combination of a growth equation and a
+survival equation.
 }
 \details{
-Because the hurdle likelihood factorises, the expected log
-predictive density of a crossed model is the sum of its components'
-(\code{elpd(a, b) = elpd_growth(a) + elpd_survival(b)}). Under pseudo-BMA,
-\code{w_ab} is proportional to \code{exp(elpd_a + elpd_b)}, so the crossed
-weights are exactly the outer product of the two components' weights. All
-\code{n_growth * n_survival} combinations are therefore available from the
-two fits alone.
+The table is the outer product of the two components' model
+weights. The hurdle likelihood factorises, so the expected log predictive
+density (elpd) of a combination is the sum of its components' elpd,
+\code{elpd(a, b) = elpd_growth(a) + elpd_survival(b)}. A pseudo-BMA weight
+computed without the Bayesian bootstrap is proportional to
+\code{exp(elpd)}, so the product of a growth weight and a survival weight
+is then the weight of that combination. With the Bayesian bootstrap
+(\code{BB = TRUE}, the default of \code{\link[loo]{pseudobma_weights}}),
+the product approximates it. All \code{n_growth * n_survival}
+combinations are therefore available from the two fits.
 
-Note this identity is specific to pseudo-BMA. Stacking optimises a different
-objective whose solution is not generally an outer product; obtaining stacked
-crossed weights requires building the full pointwise matrix and is not done
-here. A fit whose two blocks are both model sets weighted by another method
-is therefore refused. Where one block is a single equation, the table is the
-other block's own weights, and is returned under any method.
+The product does not give the weights of the combinations under stacking,
+which optimises a different objective. A fit whose two components are both
+model sets weighted by any method other than pseudo-BMA is therefore
+refused, as is a fit whose components were weighted by different methods.
+Where one component is a single equation, the table is the other
+component's own weights, and is returned under any method.
 }
 \examples{
 \dontrun{

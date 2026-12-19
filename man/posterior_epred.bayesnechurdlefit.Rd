@@ -2,7 +2,8 @@
 % Please edit documentation in R/bayesnechurdlefit-methods.R
 \name{posterior_epred.bayesnechurdlefit}
 \alias{posterior_epred.bayesnechurdlefit}
-\title{Generates posterior predictions for a \code{\link{bayesnechurdlefit}}}
+\title{Posterior draws of the expected response of a
+\code{\link{bayesnechurdlefit}}}
 \usage{
 \method{posterior_epred}{bayesnechurdlefit}(
   object,
@@ -17,34 +18,45 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{which}{Which curve to return: \code{"combined"} (the default),
+\item{which}{The curve to return: \code{"combined"} (the default),
 \code{"growth"} or \code{"survival"}.}
 
-\item{resolution}{The number of unique predictor values to predict over.}
+\item{resolution}{The number of unique predictor values to predict over.
+Defaults to 1000.}
 
-\item{x_range}{A range of predictor values to predict over.}
+\item{x_range}{A range of predictor values to predict over. The default,
+\code{NA}, is the range of the concentrations tested.}
 
 \item{newdata}{An optional \code{\link[base]{data.frame}} of predictor
 values. When supplied, \code{resolution} and \code{x_range} are ignored.}
 
-\item{re_formula}{Optional group-effects setting passed to both components.}
+\item{re_formula}{Passed to \code{posterior_epred()} for both components.
+The default, \code{NULL}, sets group-level effects to zero, except that
+without \code{newdata} a group term whose levels span concentrations is
+predicted as described under Details.}
 
-\item{...}{Passed to each component posterior method, including
-\code{ndraws} and \code{draw_ids}.}
+\item{...}{Passed to the \code{posterior_epred()} method of each component,
+for example \code{ndraws} or \code{draw_ids}.}
 }
 \value{
 A \code{\link[base]{matrix}} with draws as rows and predictor
 values as columns.
 }
 \description{
-Generates posterior predictions for a \code{\link{bayesnechurdlefit}}
+Posterior draws of the expected response of a
+\code{\link{bayesnechurdlefit}}
 }
 \details{
 The combined curve is the product of the growth curve and the
-probability of survival, i.e. the expected response per individual
-\emph{exposed}. Draws are paired by row, which is valid because the two
-posteriors are independent -- see \code{\link{bnec_hurdle}}.
-Without \code{newdata}, a group term spanning concentrations is predicted
-for its observed levels and mixed by their observation counts. A level
-observed at one concentration is excluded.
+probability of survival, that is, the expected response per individual
+exposed. Growth and survival draws are multiplied row by row, which is
+valid because the two components are fitted separately and their
+posteriors are independent (see \code{\link{bnec_hurdle}}). Where the
+components have different numbers of draws, both are truncated to the
+smaller number.
+
+Without \code{newdata}, a fitted group term whose levels span
+concentrations is predicted for each observed level, and the levels are
+mixed in proportion to their observation counts. A level observed at only
+one concentration is excluded.
 }

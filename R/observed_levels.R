@@ -169,7 +169,7 @@ spanning_level_spec <- function(object) {
 #' \code{a/b} fits a term for \code{a} and one for \code{a:b}, as in
 #' \pkg{brms}, so it gives two sets.
 #'
-#' @param expr The grouping expression of one term, e.g. \code{batch/plate}.
+#' @param expr The grouping expression of one term, for example, \code{batch/plate}.
 #' @return A list of character vectors, one per grouping factor.
 #' @noRd
 group_term_vars <- function(expr) {
@@ -924,7 +924,7 @@ observed_grid_posterior <- function(fit, formula, newdata, spec,
 #' @param object A single fit, model set, or joint level.
 #' @param x_vec A common prediction grid.
 #' @param x_control A number or \code{"own"}.
-#' @param type ECx reference type, for the asymptote.
+#' @param type ECx span type, for the asymptote.
 #' @param dpar Optional hurdle block.
 #' @return A curve matrix, control vector and asymptote vector.
 #' @noRd
@@ -1018,6 +1018,23 @@ member_shared_bounds <- function(object) {
   }
   c(max(observed_level_controls(object, spec)),
     min(vapply(spec$x, max, numeric(1))))
+}
+
+#' Resolve the control reference of a mean curve over levels
+#' @param fits One fit per level.
+#' @param sig_val The value supplied by the caller, or \code{NULL}.
+#' @return The supplied value; otherwise the value the levels were fitted
+#' with, or the \code{bnec()} default where no level records one.
+#' @noRd
+mean_curve_sig_val <- function(fits, sig_val) {
+  args <- recorded_expand_args(fits, sig_val = sig_val)
+  if ("sig_val" %in% attr(args, "disagree")) {
+    stop("The levels were fitted with different `sig_val` values. Supply ",
+         "`sig_val` to set the control reference of the mean curve.",
+         call. = FALSE)
+  }
+  check_sig_val(args$sig_val)
+  args$sig_val
 }
 
 #' Estimate the weighted mean of observed level curves

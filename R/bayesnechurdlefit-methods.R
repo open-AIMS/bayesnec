@@ -19,26 +19,37 @@ hurdle_no_combined <- function(what) {
          " component.")
 }
 
-#' Generates posterior predictions for a \code{\link{bayesnechurdlefit}}
+#' Posterior draws of the expected response of a
+#' \code{\link{bayesnechurdlefit}}
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param which Which curve to return: \code{"combined"} (the default),
+#' @param which The curve to return: \code{"combined"} (the default),
 #' \code{"growth"} or \code{"survival"}.
 #' @param resolution The number of unique predictor values to predict over.
-#' @param x_range A range of predictor values to predict over.
+#' Defaults to 1000.
+#' @param x_range A range of predictor values to predict over. The default,
+#' \code{NA}, is the range of the concentrations tested.
 #' @param newdata An optional \code{\link[base]{data.frame}} of predictor
 #' values. When supplied, \code{resolution} and \code{x_range} are ignored.
-#' @param re_formula Optional group-effects setting passed to both components.
-#' @param ... Passed to each component posterior method, including
-#' \code{ndraws} and \code{draw_ids}.
+#' @param re_formula Passed to \code{posterior_epred()} for both components.
+#' The default, \code{NULL}, sets group-level effects to zero, except that
+#' without \code{newdata} a group term whose levels span concentrations is
+#' predicted as described under Details.
+#' @param ... Passed to the \code{posterior_epred()} method of each component,
+#' for example \code{ndraws} or \code{draw_ids}.
 #'
 #' @details The combined curve is the product of the growth curve and the
-#' probability of survival, i.e. the expected response per individual
-#' \emph{exposed}. Draws are paired by row, which is valid because the two
-#' posteriors are independent -- see \code{\link{bnec_hurdle}}.
-#' Without \code{newdata}, a group term spanning concentrations is predicted
-#' for its observed levels and mixed by their observation counts. A level
-#' observed at one concentration is excluded.
+#' probability of survival, that is, the expected response per individual
+#' exposed. Growth and survival draws are multiplied row by row, which is
+#' valid because the two components are fitted separately and their
+#' posteriors are independent (see \code{\link{bnec_hurdle}}). Where the
+#' components have different numbers of draws, both are truncated to the
+#' smaller number.
+#'
+#' Without \code{newdata}, a fitted group term whose levels span
+#' concentrations is predicted for each observed level, and the levels are
+#' mixed in proportion to their observation counts. A level observed at only
+#' one concentration is excluded.
 #'
 #' @return A \code{\link[base]{matrix}} with draws as rows and predictor
 #' values as columns.
@@ -71,19 +82,29 @@ posterior_epred.bayesnechurdlefit <- function(object, which = "combined",
   switch(which, growth = g, survival = s, combined = g * s)
 }
 
-#' Generates mean posterior predictions for a \code{\link{bayesnechurdlefit}}
+#' Summarised expected response of a \code{\link{bayesnechurdlefit}}
+#'
+#' Summarises the draws \code{\link{posterior_epred.bayesnechurdlefit}}
+#' returns at each predictor value.
 #'
 #' @inheritParams posterior_epred.bayesnechurdlefit
 #'
-#' @param summary Should summary statistics be returned instead of the raw
-#' values? Default is \code{TRUE}.
-#' @param robust If \code{FALSE} (the default) the mean is used as the measure
-#' of central tendency and the standard deviation as the measure of
+#' @param summary Should summary statistics be returned instead of the draws?
+#' Defaults to \code{TRUE}.
+#' @param robust If \code{FALSE} (the default), the mean is used as the
+#' measure of central tendency and the standard deviation as the measure of
 #' variability. If \code{TRUE}, the median and the median absolute deviation
-#' are applied instead.
-#' @param probs The percentiles to be computed.
+#' are used instead.
+#' @param probs The probabilities of the quantiles to compute. Defaults to
+#' \code{c(0.025, 0.975)}.
+#' @param ... Passed to \code{\link{posterior_epred.bayesnechurdlefit}}, for
+#' example \code{newdata}, \code{re_formula} or \code{ndraws}.
 #'
-#' @return A \code{\link[base]{matrix}}.
+#' @return With \code{summary = TRUE}, a \code{\link[base]{matrix}} with one
+#' row per predictor value and columns \code{Estimate}, \code{Est.Error} and
+#' one per quantile, such as \code{Q2.5} and \code{Q97.5}. With
+#' \code{summary = FALSE}, the matrix of draws
+#' \code{\link{posterior_epred.bayesnechurdlefit}} returns.
 #'
 #' @importFrom brms posterior_summary
 #' @importFrom chk chk_lgl chk_numeric
@@ -109,18 +130,31 @@ fitted.bayesnechurdlefit <- function(object, which = "combined",
   out
 }
 
-#' Generates posterior draws of the response for a
+#' Posterior predictive draws of the response of a
 #' \code{\link{bayesnechurdlefit}}
 #'
 #' @inheritParams posterior_epred.bayesnechurdlefit
 #'
-#' @details For \code{which = "combined"} this simulates from the two-part
-#' process itself rather than summarising a mean curve: a survival outcome is
-#' drawn for each posterior draw and predictor value, and individuals that do
-#' not survive contribute an exact zero. The result therefore has the spike at
-#' zero that the observed data have, which the mean curve does not.
+#' @param newdata An optional \code{\link[base]{data.frame}} of predictor
+#' values. When supplied, \code{resolution} and \code{x_range} are ignored.
+#' Any other type of object is refused.
+#' @param re_formula Passed to \code{posterior_predict()} and
+#' \code{posterior_epred()} for both components. Defaults to \code{NA}, which
+#' sets group-level effects to zero.
+#' @param ... Passed to the \code{posterior_predict()} and
+#' \code{posterior_epred()} methods of each component, for example
+#' \code{ndraws} or \code{draw_ids}.
 #'
-#' @return A \code{\link[base]{matrix}}.
+#' @details With \code{which = "combined"}, a growth response is drawn from the
+#' growth component, and a survival outcome is drawn from the survival
+#' probability at the same posterior draw and predictor value. An individual
+#' that does not survive contributes an exact zero, so the draws include zeros
+#' in the proportion the model predicts, as the observed data do.
+#' \code{\link{posterior_epred.bayesnechurdlefit}} returns the mean, which has
+#' no such zeros.
+#'
+#' @return A \code{\link[base]{matrix}} with draws as rows and predictor
+#' values as columns.
 #'
 #' @importFrom brms posterior_predict posterior_epred
 #' @importFrom stats rbinom
@@ -161,11 +195,21 @@ posterior_predict.bayesnechurdlefit <- function(object, which = "combined",
   g * matrix(rbinom(length(s), 1, s), nrow = nrow(s))
 }
 
-#' Generates posterior predictions for a \code{\link{bayesnechurdlefit}}
+#' Summarised posterior predictions of the response of a
+#' \code{\link{bayesnechurdlefit}}
+#'
+#' Summarises the draws \code{\link{posterior_predict.bayesnechurdlefit}}
+#' returns at each predictor value.
 #'
 #' @inheritParams fitted.bayesnechurdlefit
 #'
-#' @return A \code{\link[base]{matrix}}.
+#' @param ... Passed to \code{\link{posterior_predict.bayesnechurdlefit}},
+#' for example \code{newdata}, \code{re_formula} or \code{ndraws}.
+#'
+#' @return With \code{summary = TRUE}, a \code{\link[base]{matrix}} with one
+#' row per predictor value and columns \code{Estimate}, \code{Est.Error} and
+#' one per quantile. With \code{summary = FALSE}, the matrix of draws
+#' \code{\link{posterior_predict.bayesnechurdlefit}} returns.
 #'
 #' @importFrom brms posterior_summary
 #' @importFrom chk chk_lgl chk_numeric
@@ -219,12 +263,20 @@ hurdle_newdata_pair <- function(object, resolution = 1000, x_range = NA) {
 
 #' Predictor grid for a \code{\link{bayesnechurdlefit}}
 #'
-#' @param x An object of class \code{\link{bayesnechurdlefit}}.
-#' @param resolution The number of unique predictor values.
-#' @param x_range A range of predictor values.
-#' @param ... Unused; other arguments are refused.
+#' Builds the grid from the survival component, which is fitted to every
+#' individual and so spans the whole concentration series. See
+#' \code{\link{bnec_newdata}}.
 #'
-#' @return A \code{\link[base]{data.frame}}.
+#' @param x An object of class \code{\link{bayesnechurdlefit}}.
+#' @param resolution The number of unique predictor values. Defaults to 100.
+#' @param x_range A range of predictor values. The default, \code{NA}, is the
+#' range of the concentrations tested.
+#' @param ... Not used; any argument supplied here is refused.
+#'
+#' @return A \code{\link[base]{data.frame}} with \code{resolution} rows. Where
+#' the formula has a \code{disp(~...)} term naming a column other than the
+#' predictor, that column is added as \code{\link{bnec_newdata}} describes,
+#' with its value taken from the survivors the growth component is fitted to.
 #'
 #' @method bnec_newdata bayesnechurdlefit
 #'
@@ -266,27 +318,33 @@ hurdle_disp_placeholders <- function(newdata, object) {
   add_disp_placeholders(newdata, growth$fit$data, object$formula)
 }
 
-#' Extracts the predicted NSEC value from a \code{\link{bayesnechurdlefit}}
+#' NSEC of a \code{\link{bayesnechurdlefit}}
+#'
+#' Estimates the NSEC of the combined, growth or survival curve of a hurdle
+#' fit. The arguments and the method are those of \code{\link{nsec}}; this
+#' page describes what differs for a hurdle fit.
 #'
 #' @inheritParams nsec
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param which Which curve to use: \code{"combined"} (the default),
+#' @param which The curve to use: \code{"combined"} (the default),
 #' \code{"growth"} or \code{"survival"}.
 #' @param posterior Should the full posterior be returned instead of a summary?
+#' Defaults to \code{FALSE}.
 #'
-#' @details Without \code{x_range}, every NSEC, growth included, is searched
-#' for over the whole concentration series, the survival component's range, and
-#' is reported as censored at its top where the curve has not reached the
-#' reference by the highest concentration tested. \code{extrapolate} extends
-#' that range. See \code{\link{ecx.bayesnechurdlefit}} for the reasoning.
-#' For a group term spanning concentrations, each observed level pairs its
-#' growth and survival predictions before the endpoint is read. A level
-#' observed at one concentration is excluded. \code{pool} and
-#' \code{x_control} use the same rules as for a single fit.
+#' @details Without \code{x_range}, the NSEC of every curve, the growth curve
+#' included, is searched for over the whole concentration series, as described
+#' in \code{\link{ecx.bayesnechurdlefit}}. Where a curve has not fallen to the
+#' reference by the highest concentration tested, the NSEC is censored at that
+#' concentration; \code{extrapolate} extends the search range.
 #'
-#' @return The NSEC estimate and credible bounds, or one value per draw
-#' with \code{posterior = TRUE}. Censored draws are \code{Inf} above the
+#' With a fitted group term whose levels span concentrations, the growth and
+#' survival predictions of each observed level are multiplied before the NSEC
+#' is calculated. \code{pool} and \code{x_control} follow the rules given in
+#' \code{\link{nsec}}.
+#'
+#' @return The NSEC estimate and its credible limits, or one value per draw
+#' with \code{posterior = TRUE}. A censored draw is \code{Inf} above the
 #' search range and \code{-Inf} below it.
 #'
 #' @importFrom stats quantile
@@ -424,41 +482,41 @@ hurdle_xform_x <- function(object, out) {
 #' Summary of a \code{\link{bayesnechurdlefit}}
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param ... Passed to \code{\link{nec}} and \code{\link{ecx}} for each
-#' component, so that \code{xform} in particular applies to every estimate in
-#' the table. \code{x_range} is the exception: it is passed to
-#' \code{\link{ecx}} only, and must be given by its full name. See Details.
+#' @param ... Passed to \code{\link{nec}} and, with \code{ecx = TRUE}, to
+#' \code{\link{ecx}} for each curve, so that an argument such as \code{xform}
+#' applies to every estimate in the table. \code{x_range} is passed to
+#' \code{\link{ecx}} only, and must be given by its full name; an
+#' abbreviation is refused.
 #' @param ecx Should ECx estimates be included? Defaults to \code{FALSE}.
-#' @param ecx_vals The ECx levels to report.
+#' @param ecx_vals The ECx levels, as percentages. Defaults to 10, 50 and 90.
 #'
-#' @details The no-effect estimate is reported for all three endpoints and
-#' labelled by type: NEC where the component's model set is entirely threshold
-#' models, NSEC where it is entirely smooth ones, and N(S)EC where it is a
-#' mixture (Fisher et al. 2023). The combined estimate is the smaller of the
-#' two component estimates per posterior draw, so it is a pure NEC only where
-#' both components are; see \code{\link{nec.bayesnechurdlefit}}.
+#' @details The no-effect estimate is given for the combined, growth and
+#' survival curves, labelled by type (Fisher et al. 2023). A component is
+#' labelled NEC where every equation in its model set is a threshold equation
+#' without hormesis, such as \code{nec3param}; NSEC where every equation is a
+#' smooth equation, such as \code{ecx4param}, or a hormesis threshold
+#' equation, such as \code{nechorme4}; and N(S)EC otherwise. The combined estimate is
+#' the smaller of the two component estimates at each posterior draw (see
+#' \code{\link{nec.bayesnechurdlefit}}), so it is labelled NEC only where both
+#' components are.
 #'
-#' With \code{ecx = TRUE}, every ECx row is read over the prediction grid
-#' stored with the survival component, which covers the whole concentration
-#' series. This is the range \code{\link{ecx.bayesnechurdlefit}} reads every
-#' curve over by default, so each row agrees with a bare \code{\link{ecx}}
-#' call for the same curve. A growth ECx above the highest concentration at
-#' which anything survived is reported as a value, as it is by
-#' \code{\link{ecx}}. Where the survival component stores no grid, the rows
-#' are read over the grid \code{\link{ecx}} builds by default. An \code{x_range}
-#' supplied in \code{...} replaces those grids for all three curves, and sets
-#' the grid of the ECx rows only. \code{x_range = NULL} leaves
-#' \code{\link{ecx}} to build its own grid, as it does where a component
-#' stores none. The argument must be given by its full name, because an
-#' abbreviation can be ignored without a message.
+#' The no-effect estimates are calculated from the posterior stored when each
+#' component was fitted, and are censored at the end of the prediction range
+#' stored then; \code{extrapolate}, passed to \code{\link{nec}}, extends that
+#' range. With \code{ecx = TRUE}, the ECx rows are calculated over the
+#' prediction range stored with the survival component, which is the whole
+#' concentration series, so each row equals \code{\link{ecx}} on the same
+#' curve with its default range. An \code{x_range} in \code{...} replaces that
+#' range for the ECx rows only, and \code{x_range = NULL} uses the range
+#' \code{\link{ecx}} builds by default.
 #'
-#' \code{x_range} is not passed to \code{\link{nec}}, because each no-effect
-#' estimate is read from the posterior stored when its component was fitted,
-#' and is censored at the bound of the prediction grid stored then. To report a
-#' no-effect estimate beyond that bound, supply \code{extrapolate}, which is
-#' passed to \code{\link{nec}}.
-#'
-#' @return An object of class \code{hurdlesummary}.
+#' @return An object of class \code{hurdlesummary}, a
+#' \code{\link[base]{list}} that \code{print()} displays. Its elements include
+#' the number of individuals exposed (\code{n_exposed}) and recorded as zero
+#' (\code{n_dead}), the growth family, the equations of each component, the
+#' no-effect estimates (\code{ne}) and their types (\code{ne_types}), the ECx
+#' estimates (\code{ecs}) where requested, and any models that failed to fit
+#' (\code{failed_models}).
 #'
 #' @references
 #' Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -622,13 +680,18 @@ hurdle_delegate <- function(object, fun, ..., .quiet = FALSE) {
   list(growth = fun(object$growth, ...), survival = fun(object$survival, ...))
 }
 
-#' Component brmsfit objects of a \code{\link{bayesnechurdlefit}}
+#' The brmsfit objects of both components of a
+#' \code{\link{bayesnechurdlefit}}
+#'
+#' Calls \code{\link{pull_brmsfit}} on the growth and the survival component.
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param ... Passed to the component method.
+#' @param ... Passed to \code{\link{pull_brmsfit}} for each component. Where
+#' a component is a model set, name the equation with \code{model}; it must
+#' have been fitted in every component that is a model set.
 #'
-#' @return A named \code{\link[base]{list}} of two
-#' \code{\link[brms]{brmsfit}} objects.
+#' @return A \code{\link[base]{list}} with elements \code{growth} and
+#' \code{survival}, each a \code{\link[brms]{brmsfit}}.
 #'
 #' @method pull_brmsfit bayesnechurdlefit
 #'
@@ -639,11 +702,15 @@ pull_brmsfit.bayesnechurdlefit <- function(object, ...) {
 
 #' Rhat values for both components of a \code{\link{bayesnechurdlefit}}
 #'
-#' @param x An object of class \code{\link{bayesnechurdlefit}}.
-#' @param ... Passed to the component method.
-#' @param rhat_cutoff A \code{\link[base]{numeric}} cut-off.
+#' Calls \code{\link{rhat}} on the growth and the survival component.
 #'
-#' @return A named \code{\link[base]{list}} of two elements.
+#' @param x An object of class \code{\link{bayesnechurdlefit}}.
+#' @param ... Passed to \code{\link{rhat}} for each component.
+#' @param rhat_cutoff The Rhat value used to test each component for
+#' convergence. Defaults to 1.01.
+#'
+#' @return A \code{\link[base]{list}} with elements \code{growth} and
+#' \code{survival}, each what \code{\link{rhat}} returns for that component.
 #'
 #' @method rhat bayesnechurdlefit
 #'
@@ -654,27 +721,49 @@ rhat.bayesnechurdlefit <- function(x, ..., rhat_cutoff = 1.01) {
 
 #' Chain plots for both components of a \code{\link{bayesnechurdlefit}}
 #'
-#' @param x An object of class \code{\link{bayesnechurdlefit}}.
-#' @param ... Passed to the component method.
+#' Calls \code{\link{check_chains}} on the growth and the survival component,
+#' with a message that the combined curve has no chains of its own.
 #'
-#' @return Invisibly, a named \code{\link[base]{list}}.
+#' @param x An object of class \code{\link{bayesnechurdlefit}}.
+#' @param filename An optional file name for the chain plots. A component
+#' fitted with a model set writes \code{<filename>-growth.pdf} or
+#' \code{<filename>-survival.pdf}. A component fitted with one equation
+#' uses the current graphics device, as do both components when
+#' \code{filename = NA} (the default).
+#' @param ... Passed to \code{\link{check_chains}} for each component.
+#'
+#' @return Invisibly, a \code{\link[base]{list}} with elements \code{growth}
+#' and \code{survival}, each what \code{\link{check_chains}} returns. Called
+#' for the plots.
 #'
 #' @method check_chains bayesnechurdlefit
 #'
 #' @export
-check_chains.bayesnechurdlefit <- function(x, ...) {
+check_chains.bayesnechurdlefit <- function(x, filename = NA, ...) {
   message(hurdle_no_combined("check_chains"))
-  invisible(hurdle_delegate(x, check_chains, ...))
+  invisible(list(
+    growth = check_chains(x$growth, plot_filename(filename, "growth"), ...),
+    survival = check_chains(x$survival, plot_filename(filename, "survival"), ...)
+  ))
 }
 
 #' Prior checks for both components of a \code{\link{bayesnechurdlefit}}
 #'
-#' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param filename Optional filename to save plots to.
-#' @param ask Should the user be prompted between plots?
-#' @param ... Unused; other arguments are refused.
+#' Calls \code{\link{check_priors}} on the growth and the survival component,
+#' with a message that the combined curve has no priors of its own.
 #'
-#' @return A named \code{\link[base]{list}}.
+#' @param object An object of class \code{\link{bayesnechurdlefit}}.
+#' @param filename An optional file name for a pdf of the plots. A component
+#' that is a model set writes \code{<filename>-growth.pdf} or
+#' \code{<filename>-survival.pdf}; a component with one equation writes no file,
+#' as \code{\link{check_priors}} describes. Defaults to \code{NA}, which
+#' writes no file.
+#' @param ask Should the user be asked to press enter before each new page?
+#' Defaults to \code{TRUE}.
+#' @param ... Not used; any argument supplied here is refused.
+#'
+#' @return A \code{\link[base]{list}} with elements \code{growth} and
+#' \code{survival}, each what \code{\link{check_priors}} returns.
 #'
 #' @method check_priors bayesnechurdlefit
 #'
@@ -683,17 +772,23 @@ check_priors.bayesnechurdlefit <- function(object, filename = NA,
                                            ask = TRUE, ...) {
   check_unused_dots(list(...), "check_priors")
   message(hurdle_no_combined("check_priors"))
-  hurdle_delegate(object, check_priors, filename = filename, ask = ask)
+  list(
+    growth = check_priors(object$growth, plot_filename(filename, "growth"),
+                          ask = ask),
+    survival = check_priors(object$survival, plot_filename(filename, "survival"),
+                            ask = ask)
+  )
 }
 
 
 #' Model frames of both components of a \code{\link{bayesnechurdlefit}}
 #'
 #' @param formula An object of class \code{\link{bayesnechurdlefit}}.
-#' @param ... Passed to the component method.
+#' @param ... Passed to the \code{model.frame()} method of each component.
 #'
-#' @return A named \code{\link[base]{list}} of two
-#' \code{\link[base]{data.frame}}s.
+#' @return A \code{\link[base]{list}} with elements \code{growth} and
+#' \code{survival}, each the model frame of that component. The growth frame
+#' contains the survivors only.
 #'
 #' @importFrom stats model.frame
 #'
@@ -705,14 +800,15 @@ model.frame.bayesnechurdlefit <- function(formula, ...) {
        survival = model.frame(formula$survival, ...))
 }
 
-#' Formulas of both hurdle components
+#' Formulas of both components of a \code{\link{bayesnechurdlefit}}
 #'
-#' @param x A \code{bayesnechurdlefit}.
-#' @param ... Passed to each component's formula method.
-#' @param model One equation in each component, or \code{NULL} for all.
-#' @return A named list with \code{growth} and \code{survival}. Each entry
-#' is a \code{bayesnecformula} for a single fit, or a named list of those
-#' formulas by equation for a model set.
+#' @param x An object of class \code{\link{bayesnechurdlefit}}.
+#' @param ... Passed to the \code{formula()} method of each component.
+#' @param model The name of one equation, to return its formula from each
+#' component, or \code{NULL} (the default) for every equation.
+#' @return A \code{\link[base]{list}} with elements \code{growth} and
+#' \code{survival}. Each is a \code{\link{bayesnecformula}} for a single
+#' fit, or a list of those formulas named by equation for a model set.
 #' @method formula bayesnechurdlefit
 #' @export
 formula.bayesnechurdlefit <- function(x, ..., model = NULL) {
@@ -742,16 +838,16 @@ hurdle_rewrap <- function(object, growth, survival) {
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #'
-#' @details Applied to both components, so that the two model sets stay in
-#' step. Where a model is valid for one component but not the other -- the
-#' survival component is 0-1 bounded and the growth component may not be --
-#' \code{\link{bnec}} will drop it from that component only, and the sets will
-#' legitimately differ.
+#' @details The same change is applied to the growth and the survival
+#' component. An equation that is not valid for the family of one component
+#' is dropped from that component only, so the two model sets can differ; for
+#' example, the survival component is bounded between 0 and 1 and the growth
+#' component may not be. If either component cannot be amended, the call
+#' stops with an error naming that component.
 #'
 #' An argument that is not supplied is taken by each component from its own
-#' fit, as \code{\link{amend}} describes. The growth component therefore keeps
-#' the whole concentration series as its \code{x_range}, which
-#' \code{\link{bnec_hurdle}} gave it.
+#' fit, as \code{\link{amend}} describes, so the growth component keeps the
+#' whole concentration series as its \code{x_range}.
 #'
 #' @return An object of class \code{\link{bayesnechurdlefit}}.
 #'
@@ -894,38 +990,46 @@ set_hurdle_growth_truncation <- function(part, truncate) {
 
 #' Updates both components of a \code{\link{bayesnechurdlefit}}
 #'
+#' Refits the growth and the survival component with
+#' \code{\link{update.bnecfit}}, growth first. This page describes what
+#' differs for a hurdle fit.
+#'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param newdata Optional new data. Split into the two component datasets the
-#' same way \code{\link{bnec_hurdle}} does, so zeros continue to denote the
-#' hurdle rather than being modelled as small responses, and checked the same
-#' way. A response that is not numeric, holds a missing or negative value, or
-#' has no zero or no value above zero is refused with the message
-#' \code{bnec_hurdle} gives, as is a row that is both zero and censored.
-#' Each component is refitted with the family it was fitted
-#' with, as \code{\link{update.bnecfit}} describes. Both components are checked
-#' against their families before either is refitted, so new data that put the
-#' growth component at a bound in every observation, such as a \code{Beta}
-#' growth component of 1 throughout, are refused, naming that component.
+#' @param newdata Optional new data, containing every individual exposed, as
+#' for \code{\link{bnec_hurdle}}. See Details.
 #' @param recompile As for \code{\link{update.bnecfit}}.
-#' @param x_range As for \code{\link{update.bnecfit}}. A \code{NULL} inherits
-#' the recorded range, or follows the whole new concentration series where
-#' \code{bnec_hurdle} was given no range.
-#' @param ... Further arguments passed to \code{\link{update.bnecfit}} for
-#' each component. A \code{family} is passed to the growth component only.
-#' The survival component is always refitted as \code{bernoulli}. The growth
-#' family is checked as \code{\link{bnec_hurdle}} checks
-#' \code{family_growth}, before either component is refitted. A family
-#' \code{bnec_hurdle} refuses for the growth component, such as
-#' \code{hurdle_gamma}, is refused. So is a family the growth component's
-#' \code{disp()} term cannot be refitted under, as \code{\link{update.bnecfit}}
-#' describes, such as \code{poisson}. A \code{poisson} or \code{negbinomial}
-#' family needs \pkg{brms} 2.23.2 or later, and the growth component is then
-#' refitted with the zero-truncated likelihood \code{bnec_hurdle} uses.
-#' An argument that is not supplied, such as \code{x_range}, is taken by each
-#' component from its own fit, as \code{\link{update.bnecfit}} describes.
-#' Where \code{newdata} is supplied and \code{bnec_hurdle} was given no
+#' @param x_range As for \code{\link{update.bnecfit}}. The default,
+#' \code{NULL}, keeps the range recorded by each component. Where
+#' \code{newdata} is supplied and \code{bnec_hurdle()} was given no
 #' \code{x_range}, the growth component is predicted over the whole
-#' concentration series of \code{newdata}, as \code{bnec_hurdle} predicts it.
+#' concentration series of \code{newdata}.
+#' @param ... Further arguments passed to \code{\link{update.bnecfit}} for
+#' each component. A \code{family} is passed to the growth component only;
+#' the survival component is always refitted as \code{bernoulli}. See
+#' Details.
+#'
+#' @details \code{newdata} is split into the growth and survival data as
+#' \code{\link{bnec_hurdle}} splits its data, so that a zero is again a death
+#' and not a small response. It is checked as \code{bnec_hurdle()} checks its
+#' data, with the same messages: \code{newdata} without the response column
+#' is refused, as is a response that is not numeric, contains a missing or
+#' negative value, or has no zero or no value above zero, and a row that is
+#' both zero and censored. Both components are
+#' then checked against their families before either is refitted, so new data
+#' that put the growth component at a bound of its family in every
+#' observation, such as a \code{Beta} growth component equal to 1 throughout,
+#' are refused with a message naming that component.
+#'
+#' Each component is refitted with the family it was fitted with unless a
+#' \code{family} is supplied. A supplied \code{family} is checked as
+#' \code{bnec_hurdle()} checks \code{family_growth}, before either component is
+#' refitted: a family \code{bnec_hurdle()} refuses, such as
+#' \code{hurdle_gamma}, is refused, as is a family that the growth
+#' component's \code{disp()} term cannot be fitted with, such as
+#' \code{poisson} (see \code{\link{update.bnecfit}}). With \code{poisson} or
+#' \code{negbinomial}, the growth component is refitted with the
+#' zero-truncated likelihood \code{bnec_hurdle()} uses, which requires
+#' \pkg{brms} 2.23.2 or later.
 #'
 #' @return An object of class \code{\link{bayesnechurdlefit}}.
 #'
@@ -1044,10 +1148,12 @@ hurdle_check_pair <- function(objects) {
 #' Combines the model sets of several \code{\link{bayesnechurdlefit}} objects
 #'
 #' @param x An object of class \code{\link{bayesnechurdlefit}}.
-#' @param ... Further objects of the same class.
+#' @param ... Further objects of class \code{\link{bayesnechurdlefit}}, with
+#' the same response variable.
 #'
-#' @details Combines component-wise: the growth sets are merged with each
-#' other, and the survival sets with each other.
+#' @details The growth components are combined with each other, and the
+#' survival components with each other, as \code{\link{c.bayesnecfit}} combines
+#' single fits and model sets. An object of any other class is refused.
 #'
 #' @return An object of class \code{\link{bayesnechurdlefit}}.
 #'
@@ -1168,35 +1274,39 @@ hurdle_ne_axis_map <- function(object, xform) {
 #'
 #' @param x An object of class \code{\link{bayesnechurdlefit}}.
 #' @param ... Further arguments to \code{\link[graphics]{plot}}.
-#' @param which Which curve to plot: \code{"combined"} (the default),
-#' \code{"growth"}, \code{"survival"}, or \code{"all"} for three panels.
-#' @param CI Should credible intervals be drawn? Defaults to \code{TRUE}.
-#' @param add_nec Should the no-effect estimate be drawn? Defaults to
-#' \code{TRUE}.
+#' @param which The curve to plot: \code{"combined"} (the default),
+#' \code{"growth"}, \code{"survival"}, or \code{"all"} for all three in
+#' separate panels.
+#' @param CI Should the 95% credible band be drawn? Defaults to \code{TRUE}.
+#' @param add_nec Should the no-effect estimate from \code{\link{nec}} be
+#' drawn? Defaults to \code{TRUE}.
 #' @param resolution The number of unique predictor values to predict over.
-#' @param x_range A range of predictor values to plot over.
+#' Defaults to 1000.
+#' @param x_range A range of predictor values to plot over. The default,
+#' \code{NA}, is the range of the concentrations tested.
 #' @param xform \code{NULL}, the default, or a function applied to the
-#' recorded predictor and no-effect line. With an inline transformation,
-#' the function gives a warning naming the inverse already applied.
-#' @param ylab Y axis label. Defaults to a label describing \code{which}.
-#' @param xlab X axis label.
+#' predictor axis and to the no-effect estimate. Where \code{crf()} transforms
+#' the predictor, a function other than \code{identity} gives a warning that
+#' it is applied to the recorded concentration.
+#' @param ylab Y axis label. Defaults to a label naming the curve.
+#' @param xlab X axis label. Defaults to \code{"Predictor"}.
 #'
-#' @details The default plots the combined endpoint only -- the expected
-#' response per individual exposed -- because that is the quantity a hurdle
-#' model exists to estimate. \code{which = "all"} adds the two components as
-#' separate panels; they are not overlaid because the growth curve is in
-#' response units and the survival curve is a probability, so sharing one pair
-#' of axes would misrepresent their relative magnitude.
+#' @details The default draws the combined curve, the expected response per
+#' individual exposed, with every observation. The growth panel shows the
+#' non-zero observations, and the survival panel the proportion of
+#' individuals surviving at each concentration. With \code{which = "all"} the
+#' three curves are drawn in separate panels, each with its own y axis,
+#' because the growth curve is in response units and the survival curve is a
+#' probability. Each curve is the posterior median with group-level effects
+#' set to zero.
 #'
-#' Where \code{crf()} transforms the predictor inline, as
-#' \code{crf(log(concentration))} does, the observed points, the curve and the
-#' no-effect line are drawn on the recorded scale, the scale the prediction
-#' grid is built on, as \code{\link{plot}} draws a \code{\link{bayesnecfit}}.
-#' The line is the estimate \code{\link{nec}} returns by default, which is on
-#' that scale. A supplied \code{xform} is applied to the recorded axis and
-#' no-effect estimate.
+#' The predictor is drawn on its recorded scale, as \code{\link{plot}} draws
+#' a \code{\link{bayesnecfit}}; the scales differ where \code{crf()}
+#' transforms the predictor, as in \code{crf(log(concentration))}. The
+#' no-effect line is the estimate \code{\link{nec}} returns by default, with
+#' its credible limits.
 #'
-#' @return A plot.
+#' @return \code{x}, invisibly. Called for the plot.
 #'
 #' @importFrom graphics abline legend lines par polygon
 #' @importFrom grDevices adjustcolor
@@ -1294,26 +1404,37 @@ hurdle_check_plot_dots <- function(dots, what) {
 
 #' Data underlying a \code{\link{bayesnechurdlefit}} plot
 #'
-#' @param x An object of class \code{\link{bayesnechurdlefit}}.
-#' @param add_nec,add_ecx \code{FALSE}, the default. The data hold no
-#' estimates, so \code{TRUE} is refused: read the estimates with
-#' \code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them
-#' with \code{autoplot()}.
-#' @param xform \code{NULL}, the default, or a function to apply to the
-#' predictor on the scale \code{x_scale} selects. With an inline predictor
-#' transformation, a function on the default recorded scale gives a warning.
-#' @param x_scale \code{"recorded"} (the default) or \code{"fitted"}.
-#' The fitted option returns the predictor on the scale transformed inside
-#' \code{crf()}, with breaks in attribute \code{"x_axis"} labelled in
-#' recorded units.
-#' @param ... Not used. \code{dpar} is refused, so select a curve with
-#' \code{which}, and any other argument is refused as well.
-#' @param which Which curve(s) to return. See \code{\link{plot}}.
-#' @param resolution The number of unique predictor values.
-#' @param x_range A range of predictor values.
+#' Returns the curves and observations that
+#' \code{\link{autoplot.bayesnechurdlefit}} draws, without the estimates.
 #'
-#' @return A \code{\link[base]{list}} of two \code{\link[base]{data.frame}}s,
-#' \code{curve} and \code{raw}, each carrying a \code{panel} column.
+#' @param x An object of class \code{\link{bayesnechurdlefit}}.
+#' @param add_nec,add_ecx \code{FALSE}, the default. \code{TRUE} is refused,
+#' because the data contain no estimates: calculate them with
+#' \code{\link{nec}} or \code{\link{ecx}} and \code{which}, or draw them with
+#' \code{\link{autoplot.bayesnechurdlefit}}.
+#' @param xform \code{NULL}, the default, or a function to apply to the
+#' predictor on the scale \code{x_scale} selects. Where \code{crf()}
+#' transforms the predictor, a function applied on the default recorded scale
+#' gives a warning.
+#' @param x_scale \code{"recorded"} (the default) or \code{"fitted"}.
+#' \code{"fitted"} returns the predictor on the scale transformed inside
+#' \code{crf()}, with axis breaks labelled in recorded units in the attribute
+#' \code{"x_axis"}.
+#' @param ... Not used. \code{dpar} is refused, because \code{which} selects
+#' the curve, and any other argument is refused as well.
+#' @param which The curve or curves to return: \code{"combined"} (the
+#' default), \code{"growth"}, \code{"survival"} or \code{"all"}. See
+#' \code{\link{plot.bayesnechurdlefit}}.
+#' @param resolution The number of unique predictor values. Defaults to 1000.
+#' @param x_range A range of predictor values. The default, \code{NA}, is the
+#' range of the concentrations tested.
+#'
+#' @return A \code{\link[base]{list}} of two \code{\link[base]{data.frame}}s.
+#' \code{curve} contains the columns \code{panel}, \code{x}, \code{y} (the
+#' posterior median), \code{lo} and \code{up} (the 95% credible limits).
+#' \code{raw} contains the observations plotted on each panel, in the columns
+#' \code{panel}, \code{x} and \code{y}. \code{panel} is a factor naming the
+#' curve.
 #'
 #' @method ggbnec_data bayesnechurdlefit
 #'
@@ -1429,24 +1550,32 @@ hurdle_estimate_data <- function(object, panels, kind, xform, ecx_val,
 #' @inheritParams ggbnec_data.bayesnechurdlefit
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param CI Should credible intervals be drawn? Defaults to \code{TRUE}.
-#' @param nec Should the no-effect estimate and its credible limits be drawn
-#' on each panel? A bound is marked at the plotted range. Defaults to
-#' \code{TRUE}.
-#' @param ecx Should an ECx estimate and its credible limits be drawn on each
-#' panel? A bound is marked at the plotted range. Defaults to \code{FALSE}.
-#' @param ecx_val The percentage effect for \code{ecx}; defaults to 10.
-#' @param xlab X axis label.
+#' @param which The curve to draw: \code{"combined"} (the default),
+#' \code{"growth"}, \code{"survival"}, or \code{"all"} for all three in
+#' separate panels.
+#' @param x_scale \code{"recorded"} (the default) or \code{"fitted"}.
+#' \code{"fitted"} draws the predictor on the scale transformed inside
+#' \code{crf()}, with the axis labelled in recorded units.
+#' @param CI Should the 95% credible band be drawn? Defaults to \code{TRUE}.
+#' @param nec Should the no-effect estimate from \code{\link{nec}} and its
+#' credible limits be drawn on each panel? Defaults to \code{TRUE}.
+#' @param ecx Should the ECx estimate from \code{\link{ecx}} and its credible
+#' limits be drawn on each panel? Defaults to \code{FALSE}.
+#' @param ecx_val The percentage effect for \code{ecx}. Defaults to 10.
+#' @param xlab X axis label. Defaults to \code{"Predictor"}.
 #' @param ylab Y axis label. Defaults to \code{NULL}, which labels each panel
-#' by what it shows.
-#' @param point_alpha The opacity factor for the observation points, a single
-#' number from 0 to 1. It multiplies the existing opacity of the first colour of
-#' the current R palette. Defaults to 0.25.
+#' with the curve it shows.
+#' @param point_alpha The opacity of the observation points, a single number
+#' from 0 to 1 that multiplies the opacity of the first colour of the current
+#' R palette. Defaults to 0.25.
 #'
-#' @details As for \code{\link{plot}}, the default is the combined endpoint
-#' alone and \code{which = "all"} facets rather than overlays, because the
-#' three curves are not on a common scale. Each panel carries a single series,
-#' so no colour encoding or legend is needed.
+#' @details The panels and the observations shown on each are those of
+#' \code{\link{plot.bayesnechurdlefit}}. With \code{which = "all"}, each panel
+#' has its own y axis, because the growth curve is in response units and the
+#' survival curve is a probability. An estimate is drawn as a solid vertical
+#' line and its credible limits as broken lines. A value censored at the end
+#' of the prediction range is drawn at that end and labelled \code{">="} or
+#' \code{"<="}.
 #'
 #' @return A \code{\link[ggplot2]{ggplot}} object.
 #'
@@ -1542,31 +1671,37 @@ autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
   p
 }
 
-#' Extracts the percent effect at each draw's own NSEC from a
-#' \code{\link{bayesnechurdlefit}}
+#' Percent effect at the NSEC of a \code{\link{bayesnechurdlefit}}
+#'
+#' Calculates the percent effect at each posterior draw's own NSEC for the
+#' combined, growth or survival curve of a hurdle fit. The arguments and the
+#' method are those of \code{\link{ecnsec}}; this page describes what differs
+#' for a hurdle fit.
 #'
 #' @inheritParams ecnsec
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
-#' @param which Which curve to use: \code{"combined"} (the default),
+#' @param which The curve to use: \code{"combined"} (the default),
 #' \code{"growth"} or \code{"survival"}.
 #' @param posterior Should the full posterior be returned instead of a summary?
+#' Defaults to \code{FALSE}.
 #'
-#' @details \code{type = "absolute"} (the default) and \code{"range"} are
-#' defined here. \code{"relative"} is refused, as it is by
-#' \code{\link{ecx}} for this class: a two-block fit has no single \code{bot}
-#' parameter to measure towards. \code{"direct"} is refused because it names a
-#' response value rather than a percentage.
+#' @details \code{type} takes \code{"absolute"} (the default) or
+#' \code{"range"}. \code{type = "relative"} is refused, as it is by
+#' \code{\link{ecx.bayesnechurdlefit}}, because the asymptote of a hurdle
+#' curve is not a single fitted parameter. \code{type = "direct"} is refused
+#' because it names a response value, not a percentage.
 #'
 #' Without \code{x_range}, every curve is searched over the whole concentration
-#' series, as in \code{\link{ecx.bayesnechurdlefit}}. The range sets the
-#' lowest predicted response that \code{type = "range"} measures towards.
-#' For a group term spanning concentrations, each observed level pairs its
-#' growth and survival predictions before the percentage is read. A level
-#' observed at one concentration is excluded. \code{pool} and
-#' \code{x_control} use the same rules as for a single fit.
+#' series, as in \code{\link{ecx.bayesnechurdlefit}}. The range also sets the
+#' lowest predicted response that \code{type = "range"} measures the effect
+#' against. With a fitted group term whose levels span concentrations, the
+#' growth and survival predictions of each observed level are multiplied
+#' before the effect is calculated. \code{pool} and \code{x_control} follow
+#' the rules given in \code{\link{nsec}}.
 #'
-#' @return A vector of estimates.
+#' @return A percentage summary or, with \code{posterior = TRUE}, one
+#' percentage per posterior draw.
 #'
 #' @method ecnsec bayesnechurdlefit
 #'

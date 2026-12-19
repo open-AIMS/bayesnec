@@ -2,23 +2,27 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{pull_brmsfit.bayesnecgroupfit}
 \alias{pull_brmsfit.bayesnecgroupfit}
-\title{Brms fits for a grouped fit}
+\title{The brmsfit objects of each level of a grouped fit}
 \usage{
 \method{pull_brmsfit}{bayesnecgroupfit}(object, model = NULL, ..., level = NULL)
 }
 \arguments{
-\item{object}{A \code{bayesnecgroupfit}.}
+\item{object}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{model}{One equation of each model-set level, or \code{NULL}.}
+\item{model}{The name of one equation, or \code{NULL} (the default) for
+every equation of a level fitted with a model set. Each level must include
+the equation named.}
 
-\item{...}{Passed to the level method.}
+\item{...}{Passed to the \code{pull_brmsfit()} method of each level's fit.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 }
 \value{
-A \code{brmsfit} or named list by equation for one level, or a
-named list of those results by level.
+For one level, a \code{brmsfit}, or a named list of them by
+equation; for every level, a named list of those results.
 }
 \description{
-Brms fits for a grouped fit
+Calls \code{\link{pull_brmsfit}} on the fit of each level of a
+\code{\link{bayesnecgroupfit}}.
 }

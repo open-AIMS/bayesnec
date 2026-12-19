@@ -104,6 +104,52 @@ test_that("grouped and joint levels retain their own control reference", {
   )))
 })
 
+test_that("the mean curve of levels reads their recorded control reference", {
+  skip_on_cran()
+  quiet <- function(x) suppressWarnings(suppressMessages(x))
+  levels_of <- function(b_record) {
+    structure(list(fits = list(a = with_expand_record(ecx4param),
+                               b = with_expand_record(nec4param, b_record)),
+                   levels = c("a", "b"), n = c(1, 1)),
+              class = c("bayesnecgroupfit", "bnecfit"))
+  }
+  group <- levels_of(expand_record())
+  # joint_split() divides the range at x = 1, which leaves the mean curve no
+  # common range; alternate rows give both levels the whole range.
+  joint <- with_expand_record(joint_split())
+  site <- factor(rep(c("low", "high"), length.out = nrow(joint$data)),
+                 levels = c("low", "high"))
+  joint$data$site <- site
+  joint$fit$data$site <- site
+  for (object in list(group, joint)) {
+    for (estimator in list(nsec, ecnsec)) {
+      inherited <- quiet(estimator(object, pool = "mean_curve",
+                                   resolution = 25, posterior = TRUE))
+      expect_identical(inherited, quiet(estimator(
+        object, pool = "mean_curve", sig_val = 0.05, resolution = 25,
+        posterior = TRUE
+      )))
+      expect_false(identical(inherited, quiet(estimator(
+        object, pool = "mean_curve", sig_val = 0.01, resolution = 25,
+        posterior = TRUE
+      ))))
+    }
+  }
+  different <- levels_of(default_expand_record())
+  for (estimator in list(nsec, ecnsec)) {
+    expect_error(quiet(estimator(different, pool = "mean_curve",
+                                 resolution = 25)),
+                 "different `sig_val` values")
+    expect_identical(
+      quiet(estimator(different, pool = "mean_curve", sig_val = 0.05,
+                      resolution = 25)),
+      quiet(estimator(group, pool = "mean_curve", resolution = 25))
+    )
+  }
+  expect_error(quiet(nsec(different, pool = "mean_curve", sig_val = 1,
+                          resolution = 25)), "sig_val")
+})
+
 test_that("hurdle estimators read the component records", {
   part <- structure(list(model = "nec3param"),
                     class = c("bayesnecfit", "bnecfit"))

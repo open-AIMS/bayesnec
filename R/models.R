@@ -1,202 +1,127 @@
-#' models
+#' List the available or fitted equations
 #'
-#' Lists the fitted or available models.
+#' Lists the concentration–response equations of a fitted object, of a group of
+#' equations, or of those suitable for a response range, with the formula and
+#' parameters of each.
 #'
-#' @param object An object of class \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}},
-#' a \code{\link[base]{character}} vector indicating the type of model set for
-#' which to list the available models, or a \code{\link[base]{numeric}} vector
-#' indicating the natural range of values which the models should be able to
-#' handle (see Details). If missing, all available models and their groups are
-#' listed when \code{max_pars} is also \code{NULL}. When \code{object} is
-#' missing and \code{max_pars} is supplied, the equations of the "all" group
-#' are considered before applying the limit.
-#' @param max_pars An optional positive whole number giving the maximum number
-#' of curve parameters an equation may contain.
+#' @param object A \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}
+#' returned by \code{\link{bnec}}; the name of a group of equations; or a
+#' \code{\link[base]{numeric}} vector giving the range of the response (see
+#' Details). Where \code{object} and \code{max_pars} are both missing, every
+#' group and its equations are listed. Where \code{object} is missing and
+#' \code{max_pars} is supplied, the limit is applied to the \code{"all"}
+#' group.
+#' @param max_pars An optional positive whole number giving the largest number
+#' of curve parameters an equation may have.
 #'
-#' @details The available models are "nec3param", "nec4param", "nechorme",
-#' "nechorme4", "necsigm", "neclin", "neclinhorme", "nechormepwr",
-#' "nechorme4pwr", "nechormepwr01", "ecxlin", "ecxexp", "ecxsigm", "ecx4param",
-#' "ecxwb1", "ecxwb2", "ecxwb1p3", "ecxwb2p3", "ecxll5", "ecxll4", "ecxll3",
-#' "ecxhormebc4", "ecxhormebc5", and "ecxflat".
+#' @details The equations are \code{"nec3param"}, \code{"nec4param"},
+#' \code{"nechorme"}, \code{"nechorme4"}, \code{"necsigm"}, \code{"neclin"},
+#' \code{"neclinhorme"}, \code{"nechormepwr"}, \code{"nechorme4pwr"},
+#' \code{"nechormepwr01"}, \code{"ecxlin"}, \code{"ecxexp"},
+#' \code{"ecxsigm"}, \code{"ecx4param"}, \code{"ecxwb1"}, \code{"ecxwb2"},
+#' \code{"ecxwb1p3"}, \code{"ecxwb2p3"}, \code{"ecxll5"}, \code{"ecxll4"},
+#' \code{"ecxll3"}, \code{"ecxhormebc4"}, \code{"ecxhormebc5"} and
+#' \code{"ecxflat"}. \code{\link{show_params}} gives the formula and
+#' parameters of one equation, and the article
+#' \href{https://open-aims.github.io/bayesnec/articles/example2b.html}{\emph{Model
+#' details}} describes each.
 #'
-#' "ecxflat" is the constant equation: its mean is its one curve parameter,
-#' "top", at every concentration, so it states that the response did not
-#' change over the range tested. Its formula is written
-#' \code{top + 0 * atan(x)} so that the fitted object keeps the predictor. The
-#' second term is exactly zero for every predictor value, an infinite one
-#' included. It has no step and no "nec" parameter, so its no-effect estimate
-#' is an NSEC. The curve of no draw reaches an ECx target, so every ECx it
-#' gives is reported as censored above the upper end of the prediction range,
-#' and so is its NSEC in every draw whose level is above the reference. It
-#' belongs to the "all", "ecx" and "decline" groups and to no other, so the
-#' default set includes it, and the model weights of a set built from one of
-#' those groups are computed with a mean that does not change with
-#' concentration among the candidates. Where its weight is appreciable, its
-#' censored draws enter the model-averaged ECx and NSEC in proportion to that
-#' weight.
-#' \code{\link{bnec}} fits it alone, whatever set was requested, to a bounded
-#' response with every observation at one bound; see the section of
-#' \code{?bnec} on a response that does not vary.
+#' The groups of equations are:
 #'
-#' To see the model formula and parameters for a specific model use the
-#' function \code{\link{show_params}}.
+#' - \code{"all"}: every equation;
+#' - \code{"nec"}: the equations with an \code{nec} parameter, whose names
+#'   begin \code{nec};
+#' - \code{"ecx"}: the equations without an \code{nec} parameter, whose
+#'   names begin \code{ecx};
+#' - \code{"hormesis"}: the equations with a hormesis term, which allow the
+#'   response to rise before it declines;
+#' - \code{"decline"}: the equations without a hormesis term, other than
+#'   \code{"necsigm"}, which is in neither this group nor
+#'   \code{"hormesis"};
+#' - \code{"zero_bounded"}: the equations whose fitted mean falls to zero;
+#' - \code{"bot_free"}: the equations without a \code{bot} parameter whose
+#'   mean changes with concentration, which are the \code{"zero_bounded"}
+#'   equations and the linear-decay equations \code{"neclin"},
+#'   \code{"neclinhorme"} and \code{"ecxlin"}, whose fitted mean has no lower
+#'   bound.
 #'
-#' To see all the models in an available set (e.g. "all", "nec" or ecx") use
-#' the function \code{\link{models}} specifying the group name.
+#' A group is a set of curve shapes, not the set of equations suitable for a
+#' response. For example, \code{"decline"} includes \code{"neclin"} and
+#' \code{"ecxlin"}, which are not suitable for a response bounded at zero.
+#' \code{\link{bnec}} drops the unsuitable equations of any set it is given,
+#' with a message. To list the equations suitable for a response, pass its
+#' range as \code{object}: \code{c(-Inf, Inf)} for a response that can take
+#' any value, \code{c(0, 1)} for one bounded on the unit interval, and
+#' \code{c(0, Inf)} for one bounded below at zero. A range with a negative
+#' lower end is taken as \code{c(-Inf, Inf)}, and any other range with an
+#' upper end above 1 and below \code{Inf} is refused. The list is produced by
+#' the check that \code{\link{bnec}} applies when it fits, which excludes:
 #'
-#' To see the model names, model formula and parameters fitted in an existing
-#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}} model object use
-#' the function \code{\link{models}} specifying the fitted object.
+#' - the \code{"zero_bounded"} equations under a \code{log} or \code{logit}
+#'   link;
+#' - \code{"neclin"}, \code{"neclinhorme"} and \code{"ecxlin"}, which decay
+#'   by subtraction, for a response bounded at zero (\code{Gamma},
+#'   \code{poisson}, \code{negbinomial} and the zero-inflated count
+#'   families) or on the unit interval
+#'   (\code{bernoulli}, \code{binomial}, \code{Beta},
+#'   \code{beta_binomial}) under the identity link, and from the second block
+#'   of a two-block family;
+#' - \code{"nechormepwr"} and \code{"nechorme4pwr"} for a response on the
+#'   unit interval under the identity link, and from the second block of a
+#'   two-block family. Their hormesis term, \code{x^(1 / (1 + exp(slope)))},
+#'   has no coefficient and approaches 1 at every positive concentration as
+#'   \code{slope} increases, so for any \code{top} above 0 the mean can exceed
+#'   1, whatever the range of the predictor. \code{"nechormepwr01"} is the
+#'   bounded form for such a response;
+#' - \code{"nechormepwr01"}, which is bounded on (0, 1), for a response
+#'   bounded at zero under the identity link;
+#' - \code{"ecxsigm"}, \code{"necsigm"}, \code{"nechormepwr"} and
+#'   \code{"nechorme4pwr"}, which raise the predictor to a fractional power,
+#'   where the predictor has a negative value on the scale it is fitted on;
+#' - \code{"ecxhormebc5"} where the predictor has a negative value and the
+#'   family requires a positive mean under the identity link, because a
+#'   valid starting point cannot be found reliably.
 #'
-#' To see what models are available for a given type of data use the function
-#' \code{\link{models}} passing a \code{\link[base]{numeric}} vector indicating
-#' the range of possible data types: \code{c(-Inf, Inf)} for a response that can
-#' take any value, \code{c(0, 1)} for one bounded on the unit interval, and
-#' \code{c(0, Inf)} for one bounded below at zero only. The list returned is
-#' produced by the same internal check \code{\link{bnec}} applies at fit time, so
-#' the two cannot disagree.
+#' The last two exclusions depend on the data, so \code{models()} does not
+#' apply them to a numeric \code{object}.
 #'
-#' Models that have an exponential decay
-#' (most models with parameter "beta") with no "bot" parameter are zero-bounded
-#' and are not suitable for the Gaussian family, or any family modelled using a
-#' logit or log link function. Models with a linear decay
-#' (containing the string "lin" in their name) are not suitable for modelling
-#' families that are zero bounded (Gamma, Poisson, Negative binomial) using an
-#' identity link, nor for families that are 0, 1 bounded (bernoulli, binomial,
-#' beta, beta_binomial) using an identity link. Note that the linear-decay
-#' restriction applies to the models containing "lin" only
-#' ("neclin", "neclinhorme", "ecxlin"); the hormesis models that also carry a
-#' "slope" parameter are retained for 0, 1 bounded families, with two
-#' exceptions. Models whose hormesis term raises the predictor to a power with
-#' no coefficient ("nechormepwr", "nechorme4pwr") are excluded for 0, 1 bounded
-#' families under an identity link. The term
-#' \code{x^(1 / (1 + exp(slope)))} contributes exactly 1 at \code{x = 1}
-#' whatever "slope" is, and below the threshold the decay factor is 1, so the
-#' fitted mean is at least \code{top + 1} at any concentration at or above 1
-#' that falls strictly below "nec". The prior on "nec" places mass across the
-#' predictor range, so every such value is one the sampler is free to propose,
-#' and each proposal is outside the likelihood's support. More generally the
-#' exponent
-#' \code{1 / (1 + exp(slope))} tends to 0 as "slope" grows, so the term tends to
-#' 1 for every concentration above 0 and the mean below the threshold tends to
-#' \code{top + 1}. For any "top" above 0 there is therefore a "slope" at which
-#' the mean exceeds 1, whatever range the predictor covers, and the term has no
-#' coefficient the fit can drive towards zero. That is why the exclusion does
-#' not depend on the predictor supplied. That is why this is
-#' an exclusion rather than a harder search for initial values: a \code{nec}
-#' below 1 does admit some initial values, but it neither stops the sampler
-#' reaching the values that do not nor keeps the mean inside (0, 1) by
-#' itself.
-#' "nechormepwr01" is the bounded hormesis form and is retained there;
-#' conversely it is excluded for the zero-bounded identity families, being
-#' bounded on (0, 1) by construction and so unable to represent a response with
-#' no upper bound. Additionally,
-#' models that raise the predictor to a fractional power ("ecxsigm",
-#' "necsigm", "nechormepwr", "nechorme4pwr") are not suitable where the
-#' predictor contains negative values. \code{"ecxhormebc5"} is also excluded
-#' for a negative predictor when an identity-linked response family requires a
-#' positive mean. Its linear hormesis term can make the mean negative there,
-#' and its additional free lower asymptote makes a valid starting point
-#' unreliable. It remains available for a non-negative predictor, an
-#' unconstrained Gaussian mean, or a link that maps the linear predictor into
-#' the response support. These restrictions do not need to be controlled by
-#' the user and a call to \code{\link{bnec}} with \code{models = "all"} will
-#' simply exclude inappropriate models.
+#' \code{"ecxflat"} is the constant equation: its mean is its one parameter,
+#' \code{top}, at every concentration, and its formula is written
+#' \code{top + 0 * atan(x)} so that the fit keeps the predictor. It has no
+#' \code{nec} parameter, so its no-effect estimate is an NSEC. No draw of its
+#' curve declines to an ECx reference, so every ECx it gives is censored above
+#' the upper end of the prediction range, and so is its NSEC in every draw
+#' whose level is above the reference. It belongs to the \code{"all"},
+#' \code{"ecx"} and \code{"decline"} groups, so a set built from one of them
+#' includes it, and in a model average its censored draws are included in the ECx and NSEC
+#' in proportion to its weight. \code{\link{bnec}} fits it alone to a
+#' bounded response with every observation at one bound.
 #'
-#' A model group names a shape, not a set of equations admissible for a given
-#' response. "decline" is the set that excludes the hormesis models, and it
-#' therefore includes "neclin" and "ecxlin", whose mean decays by subtraction
-#' and is unbounded below. Neither is admissible for a response bounded at
-#' zero. A \code{\link{bnec}} call is unaffected, because the same internal
-#' check described above drops them where the family requires it; what the
-#' group name does not do is state which equations that check will keep. Code
-#' that needs the admissible set should ask for it directly, by passing the
-#' numeric range --- \code{models(c(0, 1))} --- rather than reading a group.
+#' Set \code{max_pars} to keep only the equations with no more than that number
+#' of curve parameters. It can be used alone or with a group, a response range
+#' or a fitted object, and the result can be passed as the \code{model} of
+#' \code{crf()}, as in \code{crf(x, models("decline", max_pars = 3))}.
 #'
-#' The \code{"bot_free"} group contains fourteen of the fifteen equations of
-#' the \code{"all"} group with no \code{bot} parameter. It includes the eleven
-#' equations in \code{"zero_bounded"}, whose fitted mean falls to zero, and the
-#' three
-#' linear-decay equations \code{"neclin"}, \code{"neclinhorme"} and
-#' \code{"ecxlin"}, whose fitted mean is unbounded below. The name therefore
-#' does not mean that \code{bot} is estimated freely or that every equation in
-#' the group approaches zero. The fifteenth, \code{"ecxflat"}, is left out
-#' because its mean does not change with concentration.
+#' \code{"nec4param"} and \code{"nec3param"} are the models fitted by
+#' \code{NEC.4()} and \code{NEC.3()} of the \pkg{drc} package, with the
+#' decay rate \code{b} of \pkg{drc} equal to \code{exp(beta)}. The article
+#' \emph{Model details} compares the two packages.
 #'
-#' Set \code{max_pars} to restrict the resolved set to equations with no more
-#' than that number of curve parameters. The limit can be used by itself or
-#' combined with a model group, response range, or fitted object. The returned
-#' list can be passed directly as the \code{model} argument in a
-#' \code{\link{bayesnecformula}}, for example
-#' \code{crf(x, models("decline", max_pars = 3))}.
-#'
-#' \bold{Coming from the \code{drc} package}
-#'
-#' \code{drc}'s \code{NEC.2()}, \code{NEC.3()} and \code{NEC.4()} are
-#' wrappers around one generator that differ only in which parameters they hold
-#' fixed. Two of the three are already available here, and they are not
-#' approximations of one another: given \code{b = exp(}"beta"\code{)} the two
-#' implementations are identical to the last bit, over a grid spanning every
-#' parameter including thresholds outside the predictor range.
-#'
-#' \tabular{lll}{
-#'   \strong{drc} \tab \strong{fixes} \tab \strong{bayesnec} \cr
-#'   \code{NEC.4()} \tab nothing \tab \code{"nec4param"} \cr
-#'   \code{NEC.3()} \tab \code{c = 0} \tab \code{"nec3param"} \cr
-#'   \code{NEC.2()} \tab \code{c = 0}, \code{d = upper} \tab none, by choice
-#'                        --- see below \cr
-#' }
-#'
-#' The parameters map as \code{c = }"bot", \code{d = }"top",
-#' \code{e = }"nec" and \code{b = exp(}"beta"\code{)}. That last one is the
-#' only substantive difference between the two model families: \code{drc}
-#' estimates the decay rate directly, whereas \code{bayesnec} estimates
-#' "beta" and uses \code{exp(}"beta"\code{)}, so the decay rate is positive by
-#' construction. This is a reparameterisation of the same model over
-#' \code{b > 0}. It does mean \code{drc} can return \code{b < 0}, which is a
-#' threshold followed by unbounded exponential growth; \code{bayesnec} cannot
-#' represent that, and deliberately does not. A threshold followed by an
-#' increase is available as \code{"nec4param"} with "bot" greater than "top",
-#' which stays bounded.
-#'
-#' The reparameterisation runs in that direction and not the other. Converting
-#' a \code{drc} estimate by setting "beta" \code{= log(b)} does not recover
-#' \code{b} exactly, because \code{exp(log(b))} is not the identity in
-#' floating point; the resulting curves differ by round-off, on the order of
-#' \code{1e-15}. That is a property of the round trip rather than of either
-#' model, but it is worth knowing before concluding that two fits disagree.
-#'
-#' Note that the model given in \code{?drc::NEC} carries an additional
-#' log-logistic term, reproducing the general model of Pires et al. (2002).
-#' The function \code{drc} actually fits does not include that term, so the
-#' equivalences above are with the fitted model rather than with the
-#' documented one.
-#'
-#' \code{NEC.2()} fixes the upper asymptote at a constant, and has no
-#' \code{bayesnec} equivalent by choice. Doing so asserts that the control
-#' response is exactly that constant with no error, which is only defensible
-#' for data normalised to a control --- and normalising to an \emph{estimated}
-#' control discards the control's uncertainty and propagates none of it into
-#' the \emph{NEC}, which is the practice \code{bnec} warns about via its
-#' internal normalisation check. Where the upper bound is genuinely
-#' structural rather than estimated, use a \code{\link[brms]{constant}} prior
-#' or a tight informative prior
-#' on "top", which keeps the constraint explicit and leaves the rest of the
-#' machinery unchanged.
-#'
-#' @return A \code{\link[base]{list}} of the available or fitted models.
+#' @return With neither argument, a named \code{\link[base]{list}} of the
+#' groups, each a \code{\link[base]{character}} vector of equation names.
+#' Otherwise, a \code{\link[base]{list}} named by equation, with the formula
+#' of each equation as \code{\link{show_params}} returns it.
 #' @examples
 #' library(bayesnec)
-#' # default to all models and model groups
+#' # every group and its equations
 #' models()
-#' # single model
+#' # one equation
 #' show_params("nec3param")
-#' # group of models
+#' # a group of equations
 #' models("all")
-#' # models that are suitable for 0,1 bounded data
+#' # equations suitable for a response on the unit interval
 #' models(c(0,1))
-#' # models with no more than three curve parameters
+#' # equations with at most three curve parameters
 #' models(max_pars = 3)
 #'
 #' @export

@@ -1,6 +1,10 @@
-#' compare_posterior
+#' Compare posterior estimates between fits, components or levels
 #'
-#' Compares posterior estimates from fits, components or joint levels.
+#' Compares the posterior of a no-effect estimate, an ECx or the fitted curve
+#' between fits, between the components of a hurdle fit, between the
+#' equations of a model set, or between the levels of a grouped or joint fit.
+#' Each pair is compared through the differences between paired posterior
+#' draws, and the probability that the difference is above zero.
 #'
 #' @param x A named \code{\link[base]{list}} of \code{\link{bayesnecfit}},
 #' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} objects;
@@ -8,78 +12,105 @@
 #' \code{\link{bayesnechurdlefit}} or model set (\code{\link{bayesmanecfit}});
 #' or a single joint two-block \code{\link{bayesnecfit}}. A hurdle fit inside
 #' a named list is compared on its combined estimate.
-#' @param comparison The posterior predictions to compare, takes values of
-#' "nec", "n(s)ec", "nsec", "ecx" or "fitted".
-#' @param make_newdata Only used if \code{comparison = "fitted"}. Should the
-#' user allow the package to create \code{newdata} for predictions?
-#' If so, arguments \code{resolution} and \code{x_range} will be used. Defaults
-#' to TRUE. See details.
-#' @param ... For \code{comparison = "fitted"} only, further arguments that
-#' control posterior predictions via \code{\link[brms]{posterior_epred}}. The
-#' other comparisons refuse any argument supplied here.
-#' @param seed A \code{\link[base]{numeric}} vector of length 1. Passed to
-#' \code{\link[base]{set.seed}} before the draws of the posteriors being
-#' compared are paired, so that two calls on the same fits return the same
-#' answer. The caller's saved RNG state is restored afterwards, and a
-#' \code{\link[base]{set.seed}} in the session therefore does not change the
-#' result. A different value gives another realisation of the same Monte
-#' Carlo approximation. \code{NULL} is refused, because
-#' \code{set.seed(NULL)} re-initialises the stream from the clock.
-#' Reproducibility assumes the same RNG kind; the sampling algorithm is fixed
-#' to \code{sample.kind = "Rejection"}. The saved RNG state is restored,
-#' but the cached normal variate used by \code{normal.kind = "Box-Muller"}
-#' is not part of that state. With Box-Muller, the next normal draw can change
-#' after an odd number of preceding normal draws. Use R's default
-#' \code{normal.kind = "Inversion"} to preserve subsequent normal draws.
-#' 
-#' @param resolution The number of grid points each curve is read over.
-#' Defaults to 500 for the estimate comparisons, as in \code{\link{ecx}} and
-#' \code{\link{nsec}}, and to 50 for \code{comparison = "fitted"}.
+#' @param comparison The quantity to compare: \code{"n(s)ec"} (the default),
+#' the no-effect estimate of each fit, equation or level, which is the NEC of
+#' a monotone threshold equation, the NSEC of any other equation, and their
+#' model average for a model set in a list (see \code{\link{nec}});
+#' \code{"nec"}, the same estimate, refused for a single equation with no
+#' \code{nec} parameter; \code{"nsec"}; \code{"ecx"}; or \code{"fitted"}, the
+#' expected response over a grid of predictor values.
+#' @param make_newdata Used only for \code{comparison = "fitted"}. Where
+#' \code{TRUE} (the default), the curves are predicted over a grid built from
+#' \code{resolution} and \code{x_range}. Where \code{FALSE}, they are
+#' predicted at the rows of a \code{newdata} passed through \code{...}, or at
+#' the fitted rows where none is passed. Supplying \code{newdata} with
+#' \code{make_newdata = TRUE} is refused.
+#' @param ... For \code{comparison = "fitted"} only, further arguments to
+#' \code{\link[brms]{posterior_epred}}, such as \code{newdata}. The other
+#' comparisons refuse any argument supplied here.
+#' @param seed A \code{\link[base]{numeric}} vector of length 1, passed to
+#' \code{\link[base]{set.seed}} before the draws of the posteriors are paired,
+#' so that two calls on the same fits return the same result. Defaults to 10.
+#' The random number state of the session is restored afterwards, so a
+#' \code{\link[base]{set.seed}} in the session does not change the result. A
+#' different value gives another Monte Carlo pairing of the same posteriors.
+#' \code{NULL} is refused. The draws use \code{sample.kind = "Rejection"} and
+#' are reproducible under the same random number generator. The cached normal
+#' variate of \code{normal.kind = "Box-Muller"} is not part of the restored
+#' state, so with Box-Muller the next normal draw of the session can change;
+#' R's default, \code{normal.kind = "Inversion"}, does not have this effect.
+#'
+#' @param resolution The number of predictor values in the grid over which
+#' each curve is evaluated. Defaults to 500 for the estimate comparisons, as
+#' in \code{\link{ecx}} and \code{\link{nsec}}, and to 50 for
+#' \code{comparison = "fitted"}.
 #' @inheritParams ecx
 #' @inheritParams nsec
-#' @param sig_val The control posterior quantile used for NSEC comparisons.
-#' Unless supplied, an agreed recorded value is used. If the fits record
-#' different values, 0.01 is used and a message is given. A single joint
-#' refit uses its own record.
+#' @param x_range A \code{\link[base]{numeric}} vector of length 2 giving the
+#' range of predictor values over which the estimates are calculated or the
+#' curves predicted. Where it is \code{NA}, the default, one range covering
+#' every fit is used; for the estimates of a \code{\link{bayesnecjointfit}},
+#' each level uses its own range.
+#' @param sig_val The quantile of the control posterior used as the reference
+#' for an NSEC; see \code{\link{nsec}}. Where it is not supplied, the value
+#' recorded with the fits is used. Where the fits record different values,
+#' 0.01 is used and a message is printed. A joint refit uses its own recorded
+#' value.
 #'
-#' @details \code{type} is passed to \code{\link{ecx}} and takes the same four
-#' values, all measured from the control --- the predicted mean at the lowest
-#' concentration in the supplied predictor, per posterior draw. "absolute" (the
-#' default) measures to 0, "relative" to the equation's theoretical asymptote,
-#' "range" to the lowest response the curve predicts, and "direct" takes a
-#' response value rather than a percentage. See \code{\link{ecx}} for the full
-#' definitions.
+#' @details \code{ecx_val} and \code{type} are passed to \code{\link{ecx}},
+#' whose Details define them.
 #'
-#' The argument \code{make_newdata} is only used if
-#' \code{comparison = "fitted"}. It is relevant to those who want the package
-#' to create a data.frame from which to make predictions. This is done via
-#' \code{\link{bnec_newdata}} and uses arguments \code{resolution} and
-#' \code{x_range}. If \code{make_newdata = FALSE} and no additional
-#' \code{newdata} argument is provided (via \code{...}), then the predictions
-#' are made for the raw data. Else, to generate predictions for a specific
-#' user-specific data.frame, set \code{make_newdata = FALSE} and provide
-#' an additional data.frame via the \code{newdata} argument. For guidance
-#' on how to structure \code{newdata}, see for example
-#' \code{\link[brms]{posterior_epred}}.
+#' For a list of fits, every comparison other than \code{"fitted"} is made by
+#' \code{\link{compare_estimates}}, which describes the elements returned and
+#' the treatment of censored draws. The growth and survival components of a
+#' hurdle fit are compared in the same way, as are the equations of a model
+#' set. For a joint two-block \code{\link{bayesnecfit}}, the two components
+#' are compared at the same posterior draws of one fit. \code{comparison =
+#' "fitted"} is refused for either form of hurdle fit, because the mean
+#' growth of survivors and the probability of survival have different
+#' response scales. A \code{\link{bayesnecfit}} that is not a joint hurdle fit
+#' is refused, because it has nothing to compare.
 #'
-#' For separate fits, every comparison other than "fitted" is made by
-#' \code{\link{compare_estimates}}, which describes the elements returned.
-#' A hurdle fit compares its growth and survival components by that route.
-#' A model set compares its fitted equations after \code{\link{pull_out}}
-#' extracts each one. The equations use the same data, so the interpretation
-#' of \code{prob_diff} is described under \emph{What the comparison estimates}
-#' in \code{\link{compare_estimates}}. A joint two-block fit contrasts its
-#' component estimates at aligned draws from the one posterior.
-#' \code{comparison = "fitted"} is unavailable for either hurdle form:
-#' mean growth of survivors and probability of survival have different
-#' response scales. An ordinary single fit has no parts to compare.
-#' Joint-level estimates have the same output structure. A
-#' posterior draw that lies beyond the prediction range is not deleted from
-#' the comparison. Where the censoring leaves the sign of some paired
-#' differences unknown, \code{prob_diff} reports the probability as a lower
-#' and an upper value, \code{prob_lower} and \code{prob_upper}, with the
-#' censored fraction of each posterior, and \code{prob} is \code{NA}. See the
-#' \emph{Censored estimates} section of \code{\link{compare_estimates}}.
+#' A posterior draw beyond the prediction range is kept in the comparison.
+#' Where censoring leaves the sign of some paired differences unknown,
+#' \code{prob} in \code{prob_diff} is \code{NA}, and \code{prob_lower} and
+#' \code{prob_upper} give the lowest and highest probability consistent with
+#' the censoring; see the section on censored estimates in
+#' \code{\link{compare_estimates}}.
+#'
+#' For a \code{\link{bayesnecgroupfit}}, the levels of the grouping
+#' factor are compared, each level fitted separately. The levels share no data
+#' and no parameters, so their posteriors are independent, and no adjustment
+#' for multiple comparisons is made. \code{\link{crossed_group_weights}} gives
+#' the model weight of each equation at each level. The same equation can
+#' have the highest weight at two levels whose estimates differ.
+#'
+#' For a \code{\link{bayesnecjointfit}}, the levels are estimated in
+#' one posterior, and each difference is taken between the levels' values at
+#' the same posterior draw, which keeps any dependence between them. Each
+#' level's estimate is calculated over its own prediction range, as
+#' \code{\link{ecx}} calculates it for a joint refit. The draws in
+#' \code{posterior_list} are those that \code{\link{ecx}}, \code{\link{nsec}}
+#' or \code{\link{nec}} return for the refit with \code{posterior = TRUE}.
+#' \code{seed} has no effect on these estimate comparisons.
+#'
+#' Where a group term spans concentrations, each level's estimate is
+#' calculated from its observed group levels, as in \code{\link{ecx}}: each
+#' posterior draw is assigned to one observed group level, in proportion to
+#' its number of observations. Where a group level, such as batch
+#' \code{"b1"}, occurs in the data of more than one level, the levels are
+#' given the same group level at as many draws as their observation counts
+#' allow, so that, for example, copper and zinc tested in the same batches
+#' are compared within a batch at those draws. The remaining draws are
+#' paired at random.
+#'
+#' With \code{comparison = "fitted"}, every level is predicted over one grid
+#' covering the levels' combined range, or at the rows of \code{newdata}: at
+#' the observed group levels where a group term spans concentrations, and on
+#' the population curve otherwise. Only \code{newdata}, \code{ndraws} and
+#' \code{draw_ids} are accepted through \code{...}, and
+#' \code{make_newdata = FALSE} requires \code{newdata}. \code{seed} changes the
+#' result only where \code{ndraws} selects the draws.
 #'
 #' @inheritSection compare_estimates What the comparison estimates
 #'
@@ -87,8 +118,19 @@
 #' \code{\link{nec}} \code{\link{bnec_newdata}}
 #' \code{\link{compare_estimates}}
 #'
-#' @return A named \code{\link[base]{list}} containing posterior differences,
-#' probabilities and the draws for each fit, component or level. See Details.
+#' @return A named \code{\link[base]{list}} with elements
+#' \code{posterior_list}, the posterior draws for each fit, component or
+#' level; \code{posterior_data}, the same draws or their summaries in long
+#' format; \code{diff_list} and \code{diff_data}, the paired differences for
+#' each pair, named \code{"a-b"} for the first minus the second; and
+#' \code{prob_diff}, the probability that each difference is above zero. For
+#' the estimate comparisons the elements are as described in
+#' \code{\link{compare_estimates}}. For \code{comparison = "fitted"}, each
+#' element of \code{posterior_list} and \code{diff_list} is a matrix with one
+#' row per draw and one column per predictor value, \code{diff_data} has the
+#' columns \code{diff.Estimate}, \code{diff.Q2.5} and \code{diff.Q97.5} by
+#' predictor value \code{x}, and \code{prob_diff} gives \code{prob} by
+#' \code{x}.
 #'
 #' @examples
 #' \dontrun{
@@ -148,22 +190,6 @@ compare_posterior.default <- function(x, comparison = "n(s)ec", ecx_val = 10,
 #'
 #' @inherit compare_posterior description return examples
 #'
-#' @details For a \code{\link{bayesnecgroupfit}} the comparison is across the
-#' levels of the grouping factor: each level was fitted independently, so the
-#' per-level fits are already the named list this function takes, and the method
-#' is dispatch rather than new machinery.
-#'
-#' This is the natural companion to \code{\link{crossed_group_weights}}. That
-#' answers which \emph{equation} best describes each level; this answers whether
-#' the levels differ in the \emph{quantity being reported} --- the \emph{NEC},
-#' an ECx, or the fitted curve. A factor covariate analysis usually wants both,
-#' and they can disagree: two levels can favour the same model form while
-#' differing in where the threshold falls, and vice versa.
-#'
-#' The levels are fitted to separate data and share no parameters, so the
-#' posteriors are independent and the pairwise probabilities are read directly,
-#' with no multiple-comparison adjustment implied.
-#'
 #' @export
 compare_posterior.bayesnecgroupfit <- function(x, ...) {
   compare_posterior(x$fits, ...)
@@ -174,48 +200,6 @@ compare_posterior.bayesnecgroupfit <- function(x, ...) {
 #'
 #' @method compare_posterior bayesnecjointfit
 #' @inherit compare_posterior description return examples
-#'
-#' @details For a \code{\link{bayesnecjointfit}}, the levels are estimated in
-#' one posterior, and each difference is taken between the levels' values at
-#' the same posterior draw, so it keeps any dependence between them. Each
-#' level's estimate is computed over its own prediction range, as
-#' \code{\link{ecx}} computes it on a joint refit, whereas
-#' \code{\link{compare_estimates}} computes every fit over one range common
-#' to them all. The draws in \code{posterior_list} are those that
-#' \code{\link{ecx}}, \code{\link{nsec}} or \code{\link{nec}} return for the
-#' refit with \code{posterior = TRUE}. \code{seed} has no effect on these
-#' estimate comparisons, whose draws are paired by position.
-#'
-#' Where a group term spans concentrations, each level is read at its own
-#' observed group levels, as \code{\link{ecx}} reads it: each posterior draw
-#' is given to one observed group level, in proportion to its observation
-#' count. A group term is shared where one of its values, such as batch
-#' \code{"b1"}, occurs in the data of more than one level, and a shared term
-#' is read at the same value for every level at each draw. Where copper and
-#' zinc were tested in the same batches, for example, each draw compares them
-#' within one batch, as in a paired design. The levels are matched at every
-#' draw where their observation counts over the shared values are in the same
-#' proportions. Otherwise two levels are matched in the largest share of draws
-#' those counts allow, the sum over values of the smaller of the two levels'
-#' proportions, and the draws they cannot match are paired at random. With
-#' more than two levels, each value is matched over the levels that have it,
-#' so a level tested elsewhere does not reduce the matching of the others, but
-#' not every pair can always reach its largest share at once. Terms the levels
-#' do not share, such as plates that belong to one level, are chosen for each
-#' level independently, in proportion to its counts within the shared value.
-#'
-#' With \code{comparison = "fitted"}, every level is predicted over one grid
-#' spanning the levels' combined range, or at the rows of \code{newdata}: at
-#' the observed group levels where a group term spans concentrations, as
-#' \code{\link{ecx}} reads them, and on the population curve otherwise. The
-#' band of \code{\link{autoplot}} is the population curve in both cases. Only \code{newdata}, \code{ndraws} and \code{draw_ids} are
-#' taken through \code{...}, and \code{make_newdata = FALSE} requires
-#' \code{newdata}. \code{seed} changes the result only where \code{ndraws}
-#' selects the draws.
-#'
-#' \code{comparison = "nec"} requires a \code{nec} parameter at every level.
-#' Where a level fits a smooth equation, \code{"n(s)ec"} compares the
-#' no-effect estimate each level's equation supports.
 #'
 #' @export
 compare_posterior.bayesnecjointfit <- function(x, comparison = "n(s)ec",

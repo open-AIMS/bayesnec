@@ -46,12 +46,19 @@ compare_posterior.bayesnechurdlefit <- function(x, comparison = "n(s)ec", ...) {
                     comparison = comparison, ...)
 }
 
-#' Refuse a joint refit without separate level fits
+#' Joint refit of a fit that has no levels or components
 #'
-#' @param object A fitted ordinary or joint object.
-#' @param ... Unused.
-#' @return An error naming the supplied fit class and the required
-#' grouped or hurdle input.
+#' \code{\link{bnec_joint}} refits a \code{\link{bayesnecgroupfit}} or a
+#' \code{\link{bayesnechurdlefit}}. These methods stop with an error naming
+#' what to use instead.
+#'
+#' @param object An object of class \code{\link{bayesnecfit}},
+#' \code{\link{bayesmanecfit}} or \code{\link{bayesnecjointfit}}.
+#' @param ... Not used.
+#' @return None; each method stops with an error. For a
+#' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, the message
+#' asks for a fit from \code{\link{bnec_group}} or
+#' \code{\link{bnec_hurdle}}.
 #' @method bnec_joint bayesnecfit
 #' @export
 bnec_joint.bayesnecfit <- function(object, ...) {
@@ -61,7 +68,6 @@ bnec_joint.bayesnecfit <- function(object, ...) {
 }
 
 #' @rdname bnec_joint.bayesnecfit
-#' @return An error naming \code{bayesmanecfit}; use a grouped or hurdle fit.
 #' @method bnec_joint bayesmanecfit
 #' @export
 bnec_joint.bayesmanecfit <- function(object, ...) {
@@ -71,7 +77,7 @@ bnec_joint.bayesmanecfit <- function(object, ...) {
 }
 
 #' @rdname bnec_joint.bayesnecfit
-#' @return An error naming \code{bayesnecjointfit}; use
+#' @return For a \code{\link{bayesnecjointfit}}, the message asks for
 #' \code{update()} to refit it.
 #' @method bnec_joint bayesnecjointfit
 #' @export
@@ -80,12 +86,17 @@ bnec_joint.bayesnecjointfit <- function(object, ...) {
                     "Use update() to refit an existing joint fit.")
 }
 
-#' Refuse combination of joint refits
+#' Combining a joint refit with other fits
 #'
-#' @param x A \code{bayesnecjointfit}.
+#' \code{c()} and \code{+} stop with an error on a
+#' \code{\link{bayesnecjointfit}}, because each level of a joint refit has
+#' one equation and the refit is not a model set. To compare equations, fit
+#' the candidate sets with \code{\link{bnec_group}}, then name the equation
+#' to refit in \code{crf()} of the formula given to \code{\link{bnec_joint}}.
+#'
+#' @param x An object of class \code{\link{bayesnecjointfit}}.
 #' @param ... Other fits.
-#' @return An error naming \code{bayesnecjointfit}; fit level model sets
-#' with \code{bnec_group()} before a joint refit.
+#' @return None; each method stops with an error.
 #' @method c bayesnecjointfit
 #' @export
 c.bayesnecjointfit <- function(x, ...) {
@@ -100,32 +111,47 @@ refuse_joint_combination <- function(x, generic = "c") {
                     " crf() of the formula given to bnec_joint().")
 }
 
-#' ECNSEC for an ordinary fit
+#' Percent effect at the NSEC of a single fit or model set
 #'
-#' @param object A \code{bayesnecfit}.
-#' @param ... Estimator settings.
-#' @return A numeric summary or posterior vector for this fit.
+#' The methods of \code{\link{ecnsec}} for a \code{\link{bayesnecfit}} and a
+#' \code{\link{bayesmanecfit}}. See \code{\link{ecnsec}} for the arguments
+#' and the method.
+#'
+#' @param object An object of class \code{\link{bayesnecfit}} or
+#' \code{\link{bayesmanecfit}}.
+#' @param ... Arguments of \code{\link{ecnsec}}.
+#' @return A percentage summary or, with \code{posterior = TRUE}, one
+#' percentage per posterior draw. For a \code{\link{bayesmanecfit}}, the
+#' draws are taken from each equation in numbers proportional to its model
+#' weight.
 #' @method ecnsec bayesnecfit
 #' @export
 ecnsec.bayesnecfit <- function(object, ...) ecnsec.bnecfit(object, ...)
 
 #' @rdname ecnsec.bayesnecfit
-#' @return A numeric model-averaged summary or posterior vector.
 #' @method ecnsec bayesmanecfit
 #' @export
 ecnsec.bayesmanecfit <- function(object, ...) ecnsec.bnecfit(object, ...)
 
-#' Exceedance probabilities for an ordinary fit
+#' Exceedance probabilities of a single fit, model set or hurdle fit
 #'
-#' @param object A \code{bayesnecfit}.
-#' @param ... Threshold and estimator settings.
-#' @return A one-row exceedance table for this fit.
+#' The methods of \code{\link{exceedance}} for a \code{\link{bayesnecfit}}, a
+#' \code{\link{bayesmanecfit}} and a \code{\link{bayesnechurdlefit}}. See
+#' \code{\link{exceedance}} for the arguments and the method.
+#'
+#' @param object An object of class \code{\link{bayesnecfit}},
+#' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}}.
+#' @param ... Arguments of \code{\link{exceedance}}, including
+#' \code{threshold}.
+#' @return A \code{\link[base]{data.frame}} with one row, as described in
+#' \code{\link{exceedance}}. For a \code{\link{bayesnechurdlefit}}, the
+#' estimate compared is that of the curve selected by \code{which}, passed
+#' in \code{...}, and by default of the combined curve.
 #' @method exceedance bayesnecfit
 #' @export
 exceedance.bayesnecfit <- function(object, ...) exceedance.bnecfit(object, ...)
 
 #' @rdname exceedance.bayesnecfit
-#' @return A one-row model-averaged exceedance table.
 #' @method exceedance bayesmanecfit
 #' @export
 exceedance.bayesmanecfit <- function(object, ...) {
@@ -133,18 +159,25 @@ exceedance.bayesmanecfit <- function(object, ...) {
 }
 
 #' @rdname exceedance.bayesnecfit
-#' @return A one-row exceedance table for the combined hurdle endpoint.
 #' @method exceedance bayesnechurdlefit
 #' @export
 exceedance.bayesnechurdlefit <- function(object, ...) {
   exceedance.bnecfit(object, ...)
 }
 
-#' Failed candidate models of a fit
+#' Failed models of a single fit, model set or joint refit
 #'
-#' @param object A \code{bayesnecfit}.
-#' @param ... Unused.
-#' @return A \code{bnecfailures} list for this fit.
+#' The methods of \code{\link{failed_models}} for a
+#' \code{\link{bayesnecfit}}, a \code{\link{bayesmanecfit}} and a
+#' \code{\link{bayesnecjointfit}}. See \code{\link{failed_models}}.
+#'
+#' @param object An object of class \code{\link{bayesnecfit}},
+#' \code{\link{bayesmanecfit}} or \code{\link{bayesnecjointfit}}.
+#' @param ... Not used.
+#' @return An object of class \code{bnecfailures}, a named
+#' \code{\link[base]{list}} of the models that failed to fit, empty where
+#' every model fitted. A joint refit that fails stops with an error, so its
+#' record is always empty.
 #' @method failed_models bayesnecfit
 #' @export
 failed_models.bayesnecfit <- function(object, ...) {
@@ -152,7 +185,6 @@ failed_models.bayesnecfit <- function(object, ...) {
 }
 
 #' @rdname failed_models.bayesnecfit
-#' @return A \code{bnecfailures} list for this model set.
 #' @method failed_models bayesmanecfit
 #' @export
 failed_models.bayesmanecfit <- function(object, ...) {
@@ -160,7 +192,6 @@ failed_models.bayesmanecfit <- function(object, ...) {
 }
 
 #' @rdname failed_models.bayesnecfit
-#' @return A \code{bnecfailures} list for this joint refit.
 #' @method failed_models bayesnecjointfit
 #' @export
 failed_models.bayesnecjointfit <- function(object, ...) {
@@ -207,12 +238,17 @@ fit_add_dispatch <- function(e1, e2) {
   add_bnec_fits(e1, e2)
 }
 
-#' Add an ordinary fit to another ordinary fit or model set
+#' Add a single fit or model set to another
 #'
-#' @param e1 A \code{bayesnecfit} or \code{bayesmanecfit}.
-#' @param e2 A \code{bayesnecfit} or \code{bayesmanecfit}.
-#' @return A \code{bayesnecfit} for one equation, or a
-#' \code{bayesmanecfit} for a model set.
+#' \code{e1 + e2} combines two single fits or model sets fitted to the same
+#' data, as \code{\link{c.bayesnecfit}} does. See \code{\link{+.bnecfit}} for
+#' examples. A grouped fit, hurdle fit or joint refit on either side is
+#' refused.
+#'
+#' @param e1,e2 Objects of class \code{\link{bayesnecfit}} or
+#' \code{\link{bayesmanecfit}}.
+#' @return A \code{\link{bayesnecfit}} where one distinct equation remains, or
+#' a \code{\link{bayesmanecfit}} otherwise.
 #' @method + bayesnecfit
 #' @export
 `+.bayesnecfit` <- fit_add_dispatch
@@ -224,25 +260,35 @@ fit_add_dispatch <- function(e1, e2) {
 
 #' Combine two hurdle fits
 #'
-#' @param e1,e2 Hurdle fits to combine.
-#' @return A combined \code{bayesnechurdlefit}.
+#' \code{e1 + e2} combines the growth components with each other and the
+#' survival components with each other, as
+#' \code{\link{c.bayesnechurdlefit}} does. An object of another class on
+#' either side is refused.
+#'
+#' @param e1,e2 Objects of class \code{\link{bayesnechurdlefit}} with the
+#' same response variable.
+#' @return An object of class \code{\link{bayesnechurdlefit}}.
 #' @method + bayesnechurdlefit
 #' @export
 `+.bayesnechurdlefit` <- fit_add_dispatch
 
 #' Combine two grouped fits level by level
 #'
-#' @param e1,e2 Grouped fits on the same data and levels.
-#' @return A \code{bayesnecgroupfit} whose fit at each level is the
+#' \code{e1 + e2} combines the fits at each level, as
+#' \code{\link{c.bayesnecgroupfit}} does. An object of another class on
+#' either side is refused.
+#'
+#' @param e1,e2 Objects of class \code{\link{bayesnecgroupfit}} fitted to the
+#' same data, with the same levels.
+#' @return A \code{\link{bayesnecgroupfit}} whose fit at each level is the
 #' combined model set.
 #' @method + bayesnecgroupfit
 #' @export
 `+.bayesnecgroupfit` <- fit_add_dispatch
 
 #' @rdname c.bayesnecjointfit
-#' @param e1,e2 Fits to combine.
-#' @return An error naming \code{bayesnecjointfit}; use
-#' \code{bnec_group()} for candidate sets.
+#' @param e1,e2 Fits to combine, at least one of class
+#' \code{\link{bayesnecjointfit}}.
 #' @method + bayesnecjointfit
 #' @export
 `+.bayesnecjointfit` <- fit_add_dispatch

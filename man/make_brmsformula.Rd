@@ -7,26 +7,34 @@
 make_brmsformula(formula, data, family = NULL)
 }
 \arguments{
-\item{formula}{Either a \code{\link[base]{character}} string defining an
-R formula or an actual \code{\link[stats]{formula}} object. See details.}
+\item{formula}{A \code{\link[stats]{formula}}, or a
+\code{\link[base]{character}} string that can be coerced to one, in the
+syntax described in \code{\link{bayesnecformula}}.}
 
-\item{data}{A \code{\link[base]{data.frame}} containing the variables
-specified in \code{formula}.}
+\item{data}{A \code{\link[base]{data.frame}} containing the variables that
+\code{formula} names.}
 
-\item{family}{Optionally a \code{\link[stats]{family}} object. Only used to
-detect hurdle families, which gain a second parameter block modelling the
-hurdle probability. Defaults to \code{NULL}.}
+\item{family}{A \code{\link[stats]{family}} object, or \code{NULL} (the
+default). The family sets the parts of the formula that depend on it: the
+second parameter block of a two-block family, fitted with the equation
+that \code{crf(..., survival = )} names, the dispersion parameter a
+\code{disp()} term models, and whether the deviation of an \code{ogl()}
+term, or on \code{top} or \code{bot}, is applied multiplicatively (see
+\code{\link{bayesnecformula}}). With \code{NULL}, a \code{disp()} term and
+\code{crf(..., survival = )} are refused, deviations are added, and a
+\code{rate()} term is not checked against the family. The family is used
+as given: unlike \code{\link{bnec}}, this function does not assign the
+identity link, so pass, for example, \code{Beta(link = "identity")} to see
+the formula that \code{bnec(family = Beta())} fits.}
 }
 \value{
-A named \code{\link[base]{list}}, with each element containing the
-final \code{\link[brms]{brmsformula}} to be passed to
-\code{\link[brms]{brm}}.
+A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
+objects, one for each equation, named by equation.
 }
 \description{
-Checks the input formula according to
-\code{\link[bayesnec:bayesnec-package]{bayesnec}} requirements and
-expose the final \code{\link[brms]{brmsformula}} which is to be fitted via
-package \pkg{brms}.
+Checks a formula against the data, as \code{\link{check_formula}} does, and
+returns the \code{\link[brms]{brmsformula}} that \pkg{brms} fits for each
+equation named in \code{crf()}.
 }
 \examples{
 library(bayesnec)
@@ -40,10 +48,10 @@ data <- data.frame(x = seq(1, 20, length.out = 10), tr = 100, wght = c(1, 2),
                    group_2 = sample(c("c", "d"), 10, replace = TRUE))
 data$y <- nec3param(beta = -0.2, nec = 4, top = 100, data$x)
 
-# make one single model
+# one equation
 f_1 <- "y | trials(tr) ~ crf(sqrt(x), \"nec3param\")"
 make_brmsformula(f_1, data)
-# make an entire class of models
+# a group of equations
 f_2 <- y ~ crf(x, "ecx") + ogl(group_1) + pgl(group_2)
 make_brmsformula(f_2, data)
 

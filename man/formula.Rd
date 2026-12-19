@@ -4,7 +4,7 @@
 \alias{formula}
 \alias{formula.bayesnecfit}
 \alias{formula.bayesmanecfit}
-\title{Retrieve formulas from models fitted by \code{\link{bnec}}}
+\title{The formula of a fitted model}
 \usage{
 \method{formula}{bayesnecfit}(x, ...)
 
@@ -16,18 +16,15 @@
 
 \item{...}{Unused.}
 
-\item{model}{A valid model string.}
+\item{model}{A \code{\link[base]{character}} string naming one equation of
+the set. Required for a \code{bayesmanecfit}.}
 }
 \value{
 An object of class \code{\link{bayesnecformula}}.
-
-For a \code{bayesmanecfit}, the \code{bayesnecformula} stored
-for the named equation.
 }
 \description{
-Retrieve formulas from models fitted by \code{\link{bnec}}.
-\code{x} should be of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}}.
+Returns the \code{\link{bayesnecformula}} of a \code{\link{bayesnecfit}},
+or of one equation of a \code{\link{bayesmanecfit}}.
 }
 \examples{
 \donttest{

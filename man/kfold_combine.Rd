@@ -15,8 +15,8 @@ by an earlier call with folds still unscored may be among them.}
 Where every level of every equation has a score, one criterion of
 class \code{c("kfold", "loo")} per equation, or a named list of them for a
 model set, as \code{\link{kfold_groups}} returns. Otherwise a warning names
-the folds without a score, and a \code{kfold_groups_part} holds the scores
-and diagnostics so far. Pass it to \code{kfold_combine()} again with the
+the folds without a score, and a \code{kfold_groups_part} contains the
+scores and diagnostics so far. Pass it to \code{kfold_combine()} again with the
 parts that recompute those folds.
 }
 \description{

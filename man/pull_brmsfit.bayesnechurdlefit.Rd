@@ -2,19 +2,22 @@
 % Please edit documentation in R/bayesnechurdlefit-methods.R
 \name{pull_brmsfit.bayesnechurdlefit}
 \alias{pull_brmsfit.bayesnechurdlefit}
-\title{Component brmsfit objects of a \code{\link{bayesnechurdlefit}}}
+\title{The brmsfit objects of both components of a
+\code{\link{bayesnechurdlefit}}}
 \usage{
 \method{pull_brmsfit}{bayesnechurdlefit}(object, ...)
 }
 \arguments{
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
-\item{...}{Passed to the component method.}
+\item{...}{Passed to \code{\link{pull_brmsfit}} for each component. Where
+a component is a model set, name the equation with \code{model}; it must
+have been fitted in every component that is a model set.}
 }
 \value{
-A named \code{\link[base]{list}} of two
-\code{\link[brms]{brmsfit}} objects.
+A \code{\link[base]{list}} with elements \code{growth} and
+\code{survival}, each a \code{\link[brms]{brmsfit}}.
 }
 \description{
-Component brmsfit objects of a \code{\link{bayesnechurdlefit}}
+Calls \code{\link{pull_brmsfit}} on the growth and the survival component.
 }

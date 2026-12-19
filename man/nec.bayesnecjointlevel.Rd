@@ -2,18 +2,21 @@
 % Please edit documentation in R/bayesnecjointfit-methods.R
 \name{nec.bayesnecjointlevel}
 \alias{nec.bayesnecjointlevel}
-\title{NEC draws or summaries for one joint level}
+\title{No-effect estimate for one level of a joint refit}
 \usage{
 \method{nec}{bayesnecjointlevel}(object, ...)
 }
 \arguments{
-\item{object}{A \code{bayesnecjointlevel} adapter.}
+\item{object}{An internal object of class \code{bayesnecjointlevel},
+describing one level of a \code{\link{bayesnecjointfit}}.}
 
-\item{...}{Estimator settings.}
+\item{...}{Arguments of the estimator.}
 }
 \value{
-A numeric summary or posterior vector for this level.
+The estimate for this level, a summary or one value per posterior
+draw, as the estimator returns it for a \code{\link{bayesnecfit}}.
 }
 \description{
-NEC draws or summaries for one joint level
+An internal method: \code{\link{nec}} on a \code{\link{bayesnecjointfit}}
+calls it for each level. Call \code{nec()} on the joint refit instead.
 }

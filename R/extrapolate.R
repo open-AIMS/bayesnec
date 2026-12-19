@@ -172,7 +172,7 @@ curve_start_label <- function(object, x_control) {
 
 #' Limits for an ECx grid, which does not extend below the control
 #'
-#' Below the control a hormesis curve can lie under the ECx target, and a
+#' Below the control a hormesis curve can lie under the ECx reference, and a
 #' search begun there records the draw as censored below the range.
 #'
 #' @param lims Limits from \code{curve_extrapolate_limits()}, or \code{NULL}.

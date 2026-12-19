@@ -2,25 +2,29 @@
 % Please edit documentation in R/bayesnecgroupfit-methods.R
 \name{bnec_newdata.bayesnecgroupfit}
 \alias{bnec_newdata.bayesnecgroupfit}
-\title{Predictor grids for a grouped fit}
+\title{Prediction grids for a grouped fit}
 \usage{
 \method{bnec_newdata}{bayesnecgroupfit}(x, resolution = 100, x_range = NA, level = NULL, ...)
 }
 \arguments{
-\item{x}{A \code{bayesnecgroupfit}.}
+\item{x}{A \code{\link{bayesnecgroupfit}}.}
 
-\item{resolution}{Number of grid rows per level.}
+\item{resolution}{The number of grid rows for each level.}
 
-\item{x_range}{Optional predictor range.}
+\item{x_range}{An optional range of predictor values, applied to every
+level, as in \code{\link{bnec_newdata}}.}
 
-\item{level}{One level, or \code{NULL} for all levels.}
+\item{level}{The name of one level, or \code{NULL} (the default) for
+every level.}
 
-\item{...}{Unused; other arguments are refused.}
+\item{...}{Unused; any argument is refused.}
 }
 \value{
-A data frame for one level, or a data frame with a leading
-\code{level} column when all grids share a schema; otherwise a named list.
+For one level, a data frame. For every level, a data frame with a
+leading \code{level} column where the levels' grids have the same columns
+and column classes, and otherwise a named list of data frames.
 }
 \description{
-Predictor grids for a grouped fit
+Builds the predictor grid of each level of a \code{\link{bayesnecgroupfit}}
+with \code{\link{bnec_newdata}}.
 }
