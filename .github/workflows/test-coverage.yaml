@@ -23,7 +23,10 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::covr
+          # rstan needs the BH headers to compile the models the tests fit.
+          extra-packages: |
+            any::covr
+            any::BH
           needs: coverage
 
       - name: Test coverage
