@@ -746,5 +746,7 @@ test_that("get_priors drops the equations bnec excludes for a group-level term",
     out <- get_priors(form, data = dat, family = Beta()),
     "Dropping the model\\(s\\) ecxexp, ecxflat"
   )
-  expect_equal(names(out), "nec4param")
+  # One equation remains, so a single brmsprior is returned, not a list.
+  expect_s3_class(out, "brmsprior")
+  expect_setequal(out$nlpar, c("top", "bot", "beta", "nec"))
 })
