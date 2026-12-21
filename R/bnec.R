@@ -107,9 +107,11 @@ has_removed_survival_arg <- function(args) {
 #' without fitting, in the form this argument accepts.
 #' @param prior_type The set of default priors: \code{"uninformative"} (the
 #' default) or \code{"regularizing"}. \code{"uninformative"} gives the weakly
-#' informative priors described by Fisher et al. (2024). \code{"regularizing"}
-#' gives narrower priors: \code{top} and \code{bot} are centred on the mean
-#' response over the lowest and the highest concentrations tested, the other
+#' informative priors described by Fisher et al. (2024), except that the
+#' \code{nec} and \code{ec50} prior for a predictor on the concentration scale
+#' is a lognormal. \code{"regularizing"} gives narrower priors: \code{top} and
+#' \code{bot} are centred on the mean response over the lowest and the highest
+#' concentrations tested, the other
 #' response-scaled and group-level priors are narrower, the \code{nec} and
 #' \code{ec50} priors are set so that their central 98% covers the tested
 #' concentrations, and \code{d} and \code{f} take \code{normal(0, 1)} in place
