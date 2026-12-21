@@ -737,3 +737,14 @@ test_that("get_priors refuses a non-finite disp(~...) column as bnec() does (#44
   expect_identical(err, bnec_refusal(f, d, "gaussian"))
   expect_match(err, '"w"', fixed = TRUE)
 })
+
+test_that("get_priors drops the equations bnec excludes for a group-level term", {
+  dat <- nec_data
+  dat$cell <- factor(rep(letters[1:4], length.out = nrow(dat)))
+  form <- y ~ crf(x, model = c("nec4param", "ecxexp", "ecxflat")) + hgl(cell)
+  expect_message(
+    out <- get_priors(form, data = dat, family = Beta()),
+    "Dropping the model\\(s\\) ecxexp, ecxflat"
+  )
+  expect_equal(names(out), "nec4param")
+})
