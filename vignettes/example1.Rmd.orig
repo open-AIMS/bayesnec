@@ -461,7 +461,7 @@ c(wells = nrow(zn_plate), concentrations = dplyr::n_distinct(zn_plate$conc),
   at_the_floor = sum(zn_plate$censoring != "none"))
 ```
 
-No reading on this plate is at the floor of the instrument, so no censoring term is needed (see the Censoring section below). The mean light output is within 4 per cent of that of the control up to 0.36 mg/L, and then declines steadily to 0.2 per cent of it at the highest concentration, 22.9 mg/L, which suggests a smooth decline without a threshold. We therefore fit `ecxwb1`, a four-parameter Weibull equation with a lower asymptote, which received most of the model weight on the plate that [A complete analysis workflow][e9] analyses, with the Gamma family and its default constant dispersion.
+No reading on this plate is at the floor of the instrument, so no censoring term is needed (see the Censoring section below). The mean light output is within 4 per cent of that of the control up to 0.36 mg/L, and then declines steadily to 0.2 per cent of it at the highest concentration, 22.9 mg/L, which suggests a smooth decline without a threshold. We therefore fit `ecxwb1`, a four-parameter Weibull equation with a lower asymptote, with the Gamma family and its default constant dispersion.
 
 ```{r, warning = FALSE, results = "hide"}
 exp_4 <- bnec(rlu ~ crf(log(conc), model = "ecxwb1"), data = zn_plate,

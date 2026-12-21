@@ -977,8 +977,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   one, `ogl(conc_group)`, using `kfold_groups()` (#33, #596).
   [A complete analysis workflow](https://open-aims.github.io/bayesnec/articles/example9.html)
   takes one `lum31` zinc plate read at 15 minutes from data to estimates,
-  fitting `model = "all"` with `ogl(conc_group)` and `disp("power")` (#219,
-  #367).
+  fitting `model = "all"` with `hgl(conc_group)` and `disp("power")` (#219,
+  #367, #687).
   [Hormesis and the no-significant-effect concentration](https://open-aims.github.io/bayesnec/articles/example10.html)
   sets out the candidate no-effect estimates of a hormetic curve and fits the
   hormesis equations to `symbiont_growth` and to the lettuce series of
