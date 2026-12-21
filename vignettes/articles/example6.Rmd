@@ -1125,7 +1125,8 @@ them and what not to do:
 
 These sentences concern negative *inhibition* (growth stimulation at low
 concentrations), not negative growth rates, so they are not a ruling on this
-case. However, the reason and the remedy are both general, and both apply here:
+case. However, the reason and the recommended action are both general, and both
+apply here:
 change the function, not the values.
 
 ### The meaning of "distorts the error distribution"
@@ -1142,7 +1143,8 @@ Table: **Table 4.** The likelihood contribution of a unit whose growth was measu
 | keep `y`, on a real-line scale | `f(y; µ(x), σ)` | the true value **is** `y` – true |
 | floor to zero | `f(0; µ(x), σ)` | the true value **is** 0 – false |
 
-The first row of Table 4 is the remedy the guideline points to (i.e. keep the value, and
+The first row of Table 4 is the approach the guideline recommends (i.e. keep the
+value, and
 choose a regression function able to accommodate it). Its contribution is
 largest when `µ(x)` is near `y`, so the fitted curve is free to follow the data
 down. Flooring (the second row) replaces this with a contribution that is
