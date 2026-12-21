@@ -189,7 +189,7 @@ test_that("identical zero counts do not flag the control", {
   out$control <- TRUE
   class(out) <- c("checkfit", "data.frame")
   local_mocked_bindings(check_fit = function(x, ...) out)
-  expect_identical(control_fit_issues(list(success_models = "ecx4param"),
+  expect_identical(control_fit_issues(list(model = "ecx4param"),
                                       cutoff = 1.15),
                    list(ecx4param = FALSE))
 })
@@ -766,13 +766,24 @@ test_that("control_fit_issues() compares only the mean of a control of one", {
                  mean_ratio = c(mean_ratio, 1.5), sd_ratio = c(NA, 1.1))
     }
   }
-  x <- list(success_models = "nec3param")
+  x <- list(model = "nec3param")
   local_mocked_bindings(check_fit = ratios(1.02))
   expect_identical(control_fit_issues(x, cutoff = 1.15),
                    list(nec3param = FALSE))
   local_mocked_bindings(check_fit = ratios(1.30))
   expect_identical(control_fit_issues(x, cutoff = 1.15),
                    list(nec3param = TRUE))
+})
+
+test_that("the control check names the equation of a single fit", {
+  skip_on_cran()
+  # A cutoff this close to 1 flags any control the fit does not reproduce
+  # exactly, so the test does not depend on the posterior draws.
+  issues <- control_fit_issues(nec4param, cutoff = 1.0001)
+  expect_named(issues, "nec4param")
+  expect_true(issues$nec4param)
+  expect_message(bayesnec:::message_control_fit(nec4param, cutoff = 1.0001),
+                 "for: nec4param.", fixed = TRUE)
 })
 
 # A censored reading is recorded at its bound, while posterior_predict() does
@@ -914,7 +925,7 @@ test_that("print, plot and the control check read a censored table", {
   expect_match(p$labels$caption, "held at their censoring bound")
   expect_warning(ggplot2::ggplot_build(p), NA)
   local_mocked_bindings(check_fit = function(x, ...) out)
-  issues <- control_fit_issues(list(success_models = "ecx4param"),
+  issues <- control_fit_issues(list(model = "ecx4param"),
                                cutoff = 1.15)
   expect_named(issues, "ecx4param")
   expect_type(unlist(issues), "logical")
@@ -1178,7 +1189,7 @@ test_that("a wholly held control is not read as a discrepancy", {
   out$control <- TRUE
   class(out) <- c("checkfit", "data.frame")
   local_mocked_bindings(check_fit = function(x, ...) out)
-  expect_identical(control_fit_issues(list(success_models = "ecx4param"),
+  expect_identical(control_fit_issues(list(model = "ecx4param"),
                                       cutoff = 1.15),
                    list(ecx4param = FALSE))
 })
