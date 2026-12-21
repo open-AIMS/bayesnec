@@ -97,8 +97,9 @@ in the order in which they occur:
 1. Prepare the data, and choose the family, the dispersion structure and the
    terms the design requires.
 2. Fit the candidate set under the default priors, and read its summary.
-3. Check the sampler, refit the equations whose failure has a remedy, and screen
-   out those that still fail.
+3. Check the sampler, refit each equation that fails a check, with longer chains
+   or smaller sampler steps according to the check it failed, and screen out
+   those that still fail.
 4. Refit the set under regularising priors, check the sampler again, and choose
    the prior set used for inference.
 5. Check the fit of the retained equations, including whether the dispersion
@@ -556,7 +557,8 @@ not show which parameter is responsible for a failure.
 ## Kinds of failure
 
 The `failed` flag does not distinguish which cutoff was missed, although the
-remedy differs between them. An equation that misses the Rhat or ESS cutoff with
+approach to resolving the failure depends on which check caused it. An equation
+that misses the Rhat or ESS cutoff with
 few divergences may only have been given too few draws, and more iterations may
 raise its ESS. Divergences describe a different problem: additional draws visit
 the difficult part of the posterior more often, so increasing `iter` by itself
@@ -1008,13 +1010,15 @@ equation absent from a set is `NA`.
 
 ## The set used for inference
 
-We choose the prior set used for inference by a rule fixed before any estimate
-is read. The set whose screen retains more equations after the refits is used,
-because more of the candidate set is then available to the model average. Where
-both screens retain the same number, the set that needed fewer refits is used,
-and where those are also equal, the set on which the sampler spent less time,
-first run and refits together. The rule depends on the screens and the sampler
-alone, so the choice of prior set does not depend on the estimates.
+We use for inference the prior set whose screen retains more equations after
+the refits, because more of the candidate set is then available to the model
+average. Where both screens retain the same number, the set that needed fewer
+refits is used, and where those are also equal, the set on which the sampler
+spent less time, first run and refits together. The rule is based on the
+screens and the sampler alone, so it does not show how the choice of prior set
+changes the estimates. We therefore compare the estimates under both prior sets
+in [*The influence of the priors*](#the-influence-of-the-priors) (step 6), and a
+report of the analysis should give that comparison as well as the rule.
 
 ```{r zinc-final-set, echo = FALSE}
 refit_seconds <- function(refit, models) {
@@ -1799,8 +1803,8 @@ The diagnostic table separates inadequate effective sample size from divergent
 transitions, and both from a failure to fit. A longer run may resolve an
 ESS-only failure, whereas divergences call for examining posterior geometry,
 priors and parameterisation. An equation that does not fit has no diagnostics,
-so none of the refits of step 3 applies to it, and a change of priors is the
-remedy available. On this plate the regularising priors needed
+so none of the refits of step 3 applies to it, and the only remaining
+option is to fit it under different priors. On this plate the regularising priors needed
 `r n_of(prior_rule$refits[2], "refit")` against `r prior_rule$refits[1]` under
 the default priors, and `r min_text(prior_rule$minutes[2])` min of sampler time against
 `r min_text(prior_rule$minutes[1])`, and the rule of step 4 selected the
@@ -1826,7 +1830,7 @@ spread of the wells, the candidate set included the hormesis equations because
 the response rose above the control, one plate was analysed so that no term for
 the gain of the plate reader was needed, the horizontal cell term made the cell
 the unit of replication and excluded `ecxexp` and `ecxflat`, the prior set was
-chosen by a rule fixed before the estimates were read, and
+chosen from the results of the screens and the refits, and
 `asymptote_observed = TRUE` was kept. None of these is a result the
 workflow produces automatically, and each is a decision that the analysis needs
 to record.
