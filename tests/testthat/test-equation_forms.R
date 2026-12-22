@@ -44,6 +44,7 @@ test_that("the brms formulas stay finite where exp() of the term overflows", {
 
 test_that("steep sigmoid equations initialise where exp() would overflow", {
   skip_on_cran()
+  skip_unless_full_suite()
   skip_if_not_installed("rstan")
 
   dat <- data.frame(
