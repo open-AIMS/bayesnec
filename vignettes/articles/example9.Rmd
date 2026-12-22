@@ -579,7 +579,7 @@ the difficult part of the posterior more often, so increasing `iter` by itself
 is unlikely to remove them. A higher `adapt_delta` (set through the `control`
 argument) makes the sampler take smaller steps and may reduce them. If Stan also
 warns about maximum tree depth, `max_treedepth` is the relevant control to
-examine (see `?check_sampling`). An equation that never initialises is recorded
+examine (see Details in `?brms::brm`). An equation that never initialises is recorded
 by `failed_models()`, and has no sampler diagnostics to screen.
 
 The ESS floor is an absolute count, whereas the divergence allowance is a
