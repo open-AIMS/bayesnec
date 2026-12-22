@@ -579,7 +579,18 @@ test_that("refit_joint builds the growth disp() term into the joint model (#410)
     .package = "bayesnec"
   )
   suppressMessages(refit_joint(f$fit))
-  expect_equal(captured$family, "hurdle_gamma")
+  # The joint family keeps the growth fit's mean and shape links. A family
+  # converted from stats::Gamma() records no link_shape; brms uses its default.
+  growth_family <- pull_brmsfit(f$fit$growth)$family
+  shape_link <- growth_family$link_shape
+  if (is.null(shape_link)) {
+    shape_link <- brms::brmsfamily(growth_family$family)$link_shape
+  }
+  expect_s3_class(captured$family, "brmsfamily")
+  expect_identical(captured$family$family, "hurdle_gamma")
+  expect_identical(captured$family$link, growth_family$link)
+  expect_identical(captured$family$link_shape, shape_link)
+  expect_identical(captured$family$link_hu, "identity")
   joint <- make_brmsformula(captured$formula, captured$data,
                             family = validate_family("hurdle_gamma"))[[1]]
   expect_identical(deparse1(joint$pforms$shape[[3]]),
