@@ -381,12 +381,7 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     fam_tag = object[[1]]$fit$family$family
   )
   loo_controls <- expand_args$loo_controls
-  if (length(object) > 1 && identical(loo_controls$leave_out, "kfold")) {
-    stop("A refit replaces the fits that the exact K-fold scores were",
-         " computed from. Pass loo_controls = list(leave_out = \"group\") to",
-         " weight the refitted set by leaving out each level, then run",
-         " kfold_groups() and kfold_weights() on it.", call. = FALSE)
-  }
+  check_refit_scores(object, loo_controls)
   dot_args <- list(...)
   # Validate the family here, not in brms::update(). Beta() and
   # Beta(link = "logit") are identical objects, so the caller's intent is
@@ -479,6 +474,37 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     newdata <- joint_survivor_cens_data(object[[1]]$bayesnecformula,
                                         newdata, survivor_cens)
   }
+  object <- recover_update_args(object)
+  for (i in seq_along(object)) {
+    object[[i]] <- update_equation(object[[i]], newdata, recompile, dot_args)
+  }
+  out <- expand_updated_fits(object, expand_args)
+  # Older fits have no record. Leave it absent.
+  if (!is.null(bnec_rec)) {
+    attr(out, "bnec_record") <- bnec_rec
+  }
+  out <- attach_version(out)
+  out <- attach_expand_args(out, expand_args)
+  if (supplied_newdata) {
+    out <- retain_unused_data(out, newdata)
+  } else if (!is.null(retained_data)) {
+    out$retained_data <- retained_data
+  }
+  out
+}
+
+#' @noRd
+check_refit_scores <- function(object, loo_controls) {
+  if (length(object) > 1 && identical(loo_controls$leave_out, "kfold")) {
+    stop("A refit replaces the fits that the exact K-fold scores were",
+         " computed from. Pass loo_controls = list(leave_out = \"group\") to",
+         " weight the refitted set by leaving out each level, then run",
+         " kfold_groups() and kfold_weights() on it.", call. = FALSE)
+  }
+}
+
+#' @noRd
+recover_update_args <- function(object) {
   if (any(vapply(object, function(fit) is.null(fit$call_args), logical(1)))) {
     # Recover the shared block before a refit can leave only one equation.
     bdat <- model.frame(object[[1]]$bayesnecformula,
@@ -491,43 +517,51 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
       }
     }
   }
-  for (i in seq_along(object)) {
-    fit_i <- object[[i]]$fit
-    # Build a call rather than forward `...`, which cannot be rewritten to hold
-    # the validated family. Keep newdata a symbol: brms deparses it into the
-    # data_name attribute it prints, and do.call() would inline the value.
-    upd_call <- as.call(c(quote(update), quote(fit_i),
-                          list(formula. = NULL, newdata = quote(newdata),
-                               recompile = quote(recompile)), dot_args))
-    object[[i]]$fit <- try(
-      with_fixed_notation(eval(upd_call, environment())), silent = FALSE
+  object
+}
+
+#' @noRd
+update_equation <- function(equation, newdata, recompile, dot_args,
+                            silent = FALSE) {
+  fit_i <- equation$fit
+  # Keep newdata a symbol. brms deparses it for the printed data name.
+  upd_call <- as.call(c(quote(update), quote(fit_i),
+                        list(formula. = NULL, newdata = quote(newdata),
+                             recompile = quote(recompile)), dot_args))
+  equation$fit <- try(
+    with_fixed_notation(eval(upd_call, environment())), silent = silent
+  )
+  if (inherits(equation$fit, "try-error")) {
+    class(equation) <- "somethingwentwrong"
+  } else {
+    source_data <- if (is.null(newdata)) fit_i$data else newdata
+    equation$fit <- restore_joint_survivor_data(
+      equation$fit, source_data, equation$bayesnecformula
     )
-    if (inherits(object[[i]]$fit, "try-error")) {
-      class(object[[i]]) <- "somethingwentwrong"
-    } else {
-      source_data <- if (is.null(newdata)) fit_i$data else newdata
-      object[[i]]$fit <- restore_joint_survivor_data(
-        object[[i]]$fit, source_data, object[[i]]$bayesnecformula
-      )
-      # brms can restore the original backend with recompile = FALSE after
-      # discarding settings because the caller requested a different one.
-      old_backend <- fit_i$backend
-      if (is.null(old_backend)) old_backend <- "rstan"
-      backend <- if ("backend" %in% names(dot_args)) {
-        dot_args$backend
-      } else old_backend
-      algorithm <- if ("algorithm" %in% names(dot_args)) {
-        dot_args$algorithm
-      } else fit_i$algorithm
-      if (is.null(backend)) backend <- "rstan"
-      if (is.null(algorithm)) algorithm <- "sampling"
-      # brms accepts abbreviated backend and algorithm names.
-      inherit <- startsWith(old_backend, backend) &&
-        startsWith(fit_i$algorithm, algorithm)
-      object[[i]]$call_args <- update_call_args(object[[i]]$call_args,
-                                                dot_args, inherit = inherit)
-    }
+    # brms can restore the original backend with recompile = FALSE after
+    # discarding settings because the caller requested a different one.
+    old_backend <- fit_i$backend
+    if (is.null(old_backend)) old_backend <- "rstan"
+    backend <- if ("backend" %in% names(dot_args)) {
+      dot_args$backend
+    } else old_backend
+    algorithm <- if ("algorithm" %in% names(dot_args)) {
+      dot_args$algorithm
+    } else fit_i$algorithm
+    if (is.null(backend)) backend <- "rstan"
+    if (is.null(algorithm)) algorithm <- "sampling"
+    # brms accepts abbreviated backend and algorithm names.
+    inherit <- startsWith(old_backend, backend) &&
+      startsWith(fit_i$algorithm, algorithm)
+    equation$call_args <- update_call_args(equation$call_args,
+                                            dot_args, inherit = inherit)
   }
+  equation
+}
+
+#' @noRd
+expand_updated_fits <- function(object, expand_args) {
+  loo_controls <- expand_args$loo_controls
   formulas <- lapply(object, extract_formula)
   x_range <- expand_args$x_range
   resolution <- expand_args$resolution
@@ -536,48 +570,23 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     mod_fits <- expand_manec(object, formula = formulas, x_range = x_range,
                              resolution = resolution, sig_val = sig_val,
                              loo_controls = loo_controls)
-    # Guard on the length of the result, not of the set: where all but one
-    # model fails to refit, expand_manec() returns a one-element list that is
-    # not a bayesmanecfit. Route the survivor through expand_nec(), as bnec()
-    # and amend() do.
+    # When only one equation refits, expand_manec() returns it unexpanded.
     if (length(mod_fits) > 1) {
-      out <- allot_class(mod_fits, c("bayesmanecfit", "bnecfit"))
-    } else {
-      surviving <- names(mod_fits)
-      mod_fits <- expand_nec(mod_fits[[1]], formula = formulas[[surviving]],
-                             x_range = x_range, resolution = resolution,
-                             sig_val = sig_val, loo_controls = loo_controls,
-                             model = surviving)
-      out <- allot_class(mod_fits, c("bayesnecfit", "bnecfit"))
+      return(allot_class(mod_fits, c("bayesmanecfit", "bnecfit")))
     }
-  } else if (length(object) == 1) {
-    if (inherits(object[[1]], "somethingwentwrong")) {
-      stop("Your attempt to update the original model(s) failed. Perhaps you",
-           " specified incorrect arguments? See ?update.bnecfit")
-    }
-    mod_fits <- expand_nec(object[[1]], formula = formulas[[1]],
-                           x_range = x_range, resolution = resolution,
-                           sig_val = sig_val, loo_controls = loo_controls,
-                           model = names(object))
-    out <- allot_class(mod_fits, c("bayesnecfit", "bnecfit"))
-  } else {
-    stop("Stan failed to update your objects.")
+    object <- mod_fits
   }
-  # Re-attached rather than rebuilt: an object updated from one this version
-  # fitted keeps its record, and one updated from an older fit has none to
-  # keep, which is the documented meaning of a NULL record.
-  if (!is.null(bnec_rec)) {
-    attr(out, "bnec_record") <- bnec_rec
+  if (!length(object)) stop("Stan failed to update your objects.")
+  if (inherits(object[[1]], "somethingwentwrong")) {
+    stop("Your attempt to update the original model(s) failed. Perhaps you",
+         " specified incorrect arguments? See ?update.bnecfit")
   }
-  # update() refits every equation, so none keeps its earlier record.
-  out <- attach_version(out)
-  out <- attach_expand_args(out, expand_args)
-  if (supplied_newdata) {
-    out <- retain_unused_data(out, newdata)
-  } else if (!is.null(retained_data)) {
-    out$retained_data <- retained_data
-  }
-  out
+  model <- names(object)
+  out <- expand_nec(object[[1]], formula = formulas[[model]],
+                    x_range = x_range, resolution = resolution,
+                    sig_val = sig_val, loo_controls = loo_controls,
+                    model = model)
+  allot_class(out, c("bayesnecfit", "bnecfit"))
 }
 
 #' Bring the record of a fitting call up to date after a refit
