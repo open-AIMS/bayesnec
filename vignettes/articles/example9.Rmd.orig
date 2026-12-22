@@ -348,8 +348,7 @@ The family and the logged predictor also rule out equations before sampling, for
 example an equation that can predict a negative mean under an identity link,
 which a `Gamma` family cannot take, or one that raises a negative logged
 concentration to a fractional power. `get_priors()` returns entries only for the
-equations that remain valid for the family and the predictor ([*Model
-details*](example2b.html) gives
+equations that `bnec()` would fit ([*Model details*](example2b.html) gives
 their equations, and `?models` the model groups).
 
 ```{r zinc-priors}
@@ -362,21 +361,15 @@ names(prior_default)
 ```
 
 ```{r zinc-valid, include = FALSE}
-# bnec() drops the equations with neither nec nor ec50 under hgl(), and
-# get_priors() keeps them, so the fitted set is taken from show_params().
-shifted <- vapply(names(prior_default), function(m) {
-  any(c("nec", "ec50") %in% names(show_params(m)[[1]]$pforms))
-}, logical(1))
-valid <- names(prior_default)[shifted]
+valid <- names(prior_default)
 ```
 
-Under the horizontal term, `bnec()` excludes two more of these equations when it
-fits the set. `ecxexp` and `ecxflat` include neither a `nec` nor an `ec50`
-parameter, so the deviation of a cell would have no parameter to act on, and
-each would be fitted as one curve pooled over the cells. `bnec()` therefore
-drops both with a message, although `get_priors()` lists them, because it
-applies only the exclusions made for the family and the predictor. After the fit
-below, `bnec_record()` lists the equations excluded, with the reason for each.
+Two further equations are excluded under the horizontal term. `ecxexp` and
+`ecxflat` include neither a `nec` nor an `ec50` parameter, so the deviation of a
+cell would have no parameter to act on, and each would be fitted as one curve
+pooled over the cells. `get_priors()` and `bnec()` therefore drop both with a
+message. After the fit below, `bnec_record()` lists the equations excluded,
+with the reason for each.
 
 We fit the remaining `r length(valid)` equations first under the default
 `"uninformative"` priors (`?bnec` describes the set). Step 4 fits them again

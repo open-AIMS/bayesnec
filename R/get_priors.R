@@ -24,7 +24,8 @@
 #' generate, so that they can be inspected and edited before fitting. It
 #' makes the checks \code{\link{bnec}} makes: unless a family is supplied it
 #' is chosen from the data as \code{\link{bnec}} chooses it, equations not
-#' valid for the family are dropped with the same message, and a substituted
+#' valid for the family, or with no parameter for a group-level term of the
+#' formula to act on, are dropped with the same message, and a substituted
 #' response value is reported. It differs in two respects: it does not report
 #' a response divided by its maximum or its control mean, and where every
 #' observation of a bounded response is at one bound, a set of equations is
@@ -211,6 +212,7 @@ get_priors.formula <- function(object, data, family = NULL,
   requested <- get_model_from_formula(object)
   check_response_at_bound(bdat, family, model = requested)
   model <- check_models(requested, family, bdat)
+  model <- check_group_terms(model, object)$model
   model_survival <- check_model_survival(
     get_survival_from_formula(object), family, bdat
   )

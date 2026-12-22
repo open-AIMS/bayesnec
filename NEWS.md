@@ -429,7 +429,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   for each equation in a model set. See `?bayesnecformula` (#623).
 
 - `bnec()` excludes before fitting an equation left with no group-level term
-  on a grouping variable the formula names, and records why (#470).
+  on a grouping variable the formula names, and records why.
+  `get_priors()` leaves out the same equations (#470, #690).
 
 - For a group-level term whose levels span concentrations, `nec()`, `nsec()`,
   `ecx()` and `ecnsec()` read the curve of each observed level, including its
