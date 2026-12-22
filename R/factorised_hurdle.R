@@ -1,65 +1,67 @@
-#' Fit a factorised hurdle (or zero-inflated) concentration–response model
+#' Fitting a two-block family as two separate models
 #'
-#' Fits a two-part concentration–response model as a pair of ordinary
+#' Without a \code{by} column in \code{crf()}, \code{\link{bnec}} with
+#' \code{factorise = TRUE} fits a two-block family as a pair of ordinary
 #' \code{\link{bnec}} fits: one to the non-zero responses, and a
 #' \code{\link[brms]{bernoulli}} model to the probability that a response is
-#' non-zero. The two are returned together, so that the combined curve, the
-#' expected response per unit exposed, can be calculated from them.
+#' non-zero. The two are returned together as a
+#' \code{\link{bayesnechurdlefit}}, so that the combined curve, the expected
+#' response per unit exposed, can be calculated from them.
 #'
-#' The function also fits the zero-inflated case. \pkg{brms} names the
-#' corresponding joint families \code{hurdle_gamma} and
-#' \code{zero_inflated_beta}. A zero-inflated model differs from a hurdle model
-#' only where the distribution of the non-zero responses can itself produce a
-#' zero, which neither the Gamma nor the Beta distribution can. The Stan
-#' density \pkg{brms} generates for \code{zero_inflated_beta} is the hurdle
-#' form.
+#' The two-block families are \code{hurdle_gamma}, \code{zero_inflated_beta},
+#' \code{hurdle_poisson} and \code{hurdle_negbinomial}. A zero-inflated model
+#' differs from a hurdle model only where the distribution of the non-zero
+#' responses can itself produce a zero, which neither the Gamma nor the Beta
+#' distribution can. The Stan density \pkg{brms} generates for
+#' \code{zero_inflated_beta} is the hurdle form.
 #'
 #' The help pages call the two parts "growth" and "survival", after the case
-#' the function was written for, in which an individual that dies contributes
-#' a zero and a survivor contributes a measurement. The same model applies to
+#' the model was written for, in which an individual that dies contributes a
+#' zero and a survivor contributes a measurement. The same model applies to
 #' any response that has exact zeros alongside positive values, for example
 #' algal growth rate expressed as a proportion of a maximum, with replicates
 #' that failed entirely.
 #'
-#' @param formula Either a \code{\link[base]{character}} string defining an
-#' R formula or an actual \code{\link[stats]{formula}} object. See
-#' \code{\link{bayesnecformula}}. The response must be untransformed, and a
-#' zero is taken to mean that the individual did not survive. The survival
-#' component fits the equations named in \code{crf()}, or those named by its
-#' \code{survival} argument, as in \code{crf(x, "nec3param", survival =
-#' "ecx4param")}. A \code{cens()} term is accepted for a continuous growth
-#' family, and every other aterm is refused. See Details for these and for a
-#' \code{disp()} term.
-#' @param data A \code{\link[base]{data.frame}} containing every unit that
-#' entered the experiment, with \code{0} recorded for those that gave no
-#' response. A unit that is omitted, not recorded as zero, cannot be
-#' distinguished from one that was never tested. The response must be
-#' numeric, with no missing or negative value, at least one zero and at least
-#' one value above zero; otherwise the call is refused before fitting.
-#' @param family_growth A \code{\link[stats]{family}} for the non-zero
-#' responses. The default, \code{NULL}, chooses it from those responses as
-#' \code{\link{bnec}} would: \code{Gamma} for a positive continuous response,
-#' \code{Beta} for one bounded on (0, 1), and \code{poisson} for counts stored
-#' as integers. Whole numbers stored as numeric are given \code{Gamma}. The
-#' two-block families, such as \code{hurdle_gamma} and
-#' \code{zero_inflated_beta}, are refused, because \code{bnec_hurdle()} is
-#' itself the two-part model. \code{zero_inflated_poisson} and
+#' @section The family:
+#' \code{family} is the distribution of the whole response, as for a joint
+#' fit. The growth component is fitted with its base family, which keeps the
+#' mean link and the dispersion link: \code{Gamma} for \code{hurdle_gamma},
+#' \code{Beta} for \code{zero_inflated_beta}, \code{poisson} for
+#' \code{hurdle_poisson} and \code{negbinomial} for \code{hurdle_negbinomial}.
+#' The survival component is always fitted with
+#' \code{bernoulli(link = "identity")}, so a \code{link_hu} or \code{link_zi}
+#' other than \code{"identity"} is refused, as it is for the joint fit.
+#'
+#' Where \code{family} is not given, the growth family is chosen from the
+#' non-zero responses, as \code{\link{bnec}} would choose it, and the
+#' two-block family is reported in a message: \code{hurdle_gamma} for a
+#' positive continuous response, \code{zero_inflated_beta} for one bounded on
+#' (0, 1), and \code{hurdle_poisson} for counts stored as integers. Whole
+#' numbers stored as numeric are given \code{hurdle_gamma}.
+#'
+#' A family with one block, such as \code{Gamma}, is refused, because there is
+#' nothing to split. \code{zero_inflated_poisson} and
 #' \code{zero_inflated_negbinomial} are refused, because their zeros can come
-#' from either part, so the likelihood does not separate into the two fits;
-#' see \code{\link{bnec}}. \code{binomial} and \code{beta_binomial} are
-#' refused, because each needs a \code{trials()} term, which
-#' \code{bnec_hurdle()} does not take. With \code{poisson} or
-#' \code{negbinomial}, the non-zero responses are fitted with the
-#' zero-truncated likelihood, added internally because every row of that
-#' subset is known to be positive. This requires \pkg{brms} 2.23.2 or later.
-#' \pkg{bayesnec} calculates the expected value of the positive counts exactly
-#' from the fitted parameters, not with the finite-grid approximation of
-#' \pkg{brms}.
-#' @param predictor_scale The predictor-scale declaration passed to both
-#' \code{\link{bnec}} fits, and checked against the whole predictor before
-#' either component is fitted. Defaults to \code{"auto"}. See
-#' \code{\link{bnec}}.
-#' @param ... Further arguments passed to both \code{\link{bnec}} calls.
+#' from either part, so the likelihood does not separate into the two fits.
+#' With \code{hurdle_poisson} or \code{hurdle_negbinomial}, the non-zero
+#' responses are fitted with the zero-truncated likelihood, added internally
+#' because every row of that subset is known to be positive. This requires
+#' \pkg{brms} 2.23.2 or later. \pkg{bayesnec} calculates the expected value of
+#' the positive counts exactly from the fitted parameters, not with the
+#' finite-grid approximation of \pkg{brms}.
+#'
+#' @section The formula and data:
+#' The response must be untransformed, and a zero is taken to mean that the
+#' individual did not survive. The survival component fits the equations
+#' named in \code{crf()}, or those named by its \code{survival} argument, as
+#' in \code{crf(x, "nec3param", survival = "ecx4param")}. \code{data} must
+#' contain every unit that entered the experiment, with \code{0} recorded for
+#' those that gave no response. A unit that is omitted, not recorded as zero,
+#' cannot be distinguished from one that was never tested. The response must
+#' be numeric, with no missing or negative value, at least one zero and at
+#' least one value above zero; otherwise the call is refused before fitting.
+#' Every argument of \code{\link{bnec}} other than \code{formula}, \code{data},
+#' \code{family} and \code{factorise} is passed to both component fits.
 #'
 #' @details The hurdle log-likelihood is the sum of a Bernoulli term over all
 #' individuals and a term for the non-zero response over the survivors only:
@@ -78,12 +80,12 @@
 #' where the two components share a parameter, for example a group-level
 #' effect common to both. A group-level term in \code{formula} is fitted
 #' within each component separately, and in a joint refit by
-#' \code{\link{bnec_joint}} it applies to the response block only.
+#' \code{\link{refit_joint}} it applies to the response block only.
 #'
-#' Without an \code{x_range} in \code{...}, both components are predicted over
-#' the whole concentration series, including the growth component above the
-#' highest concentration with survivors. An \code{x_control} in \code{...}
-#' applies to both components.
+#' Without an \code{x_range}, both components are predicted over the whole
+#' concentration series, including the growth component above the highest
+#' concentration with survivors. An \code{x_control} applies to both
+#' components.
 #'
 #' \code{cens()} is the only aterm accepted on the response. It allows a
 #' survivor measured below a recording limit, which is a left-censored
@@ -91,40 +93,38 @@
 #' which is a zero of the survival component. The \code{cens()} term is
 #' passed to the growth component and dropped from the survival component,
 #' whose response is observed exactly. A row that is both zero and censored is
-#' refused. Under a \code{Gamma} growth family the censoring bound cannot be
-#' zero, because the censored likelihood there is \code{F(0) = 0}, so record
-#' the bound as the smallest resolvable value. \code{cens()} is refused with
-#' a count growth family, because \pkg{brms} does not condition its censored
-#' count likelihood on the zero truncation, which can give a likelihood
-#' contribution greater than one. \code{trials()}, \code{weights()},
-#' \code{rate()} and any other aterm are refused, each with the reason in the
-#' message; make the two \code{\link{bnec}} calls directly to use one.
+#' refused. Under a \code{hurdle_gamma} family the censoring bound cannot be
+#' zero, because the censored likelihood of the Gamma growth component there
+#' is \code{F(0) = 0}, so record the bound as the smallest resolvable value.
+#' \code{cens()} is refused with a count family, because \pkg{brms} does not
+#' condition its censored count likelihood on the zero truncation, which can
+#' give a likelihood contribution greater than one. \code{trials()},
+#' \code{weights()}, \code{rate()} and any other aterm are refused, each with
+#' the reason in the message; make the two \code{\link{bnec}} calls directly
+#' to use one.
 #'
 #' A \code{disp()} term in \code{formula} models the dispersion parameter of
 #' the growth component, as described in \code{\link{bayesnecformula}}, and
 #' is dropped from the survival component, whose Bernoulli likelihood has no
-#' dispersion parameter. The term is checked against \code{family_growth}
-#' before either component is fitted, so that a specification the family
-#' cannot take is refused before sampling: any \code{disp()} term with
-#' \code{poisson}, for example, or \code{disp("twosided")} with
-#' \code{Gamma}. For a count growth family, a variance function such as
+#' dispersion parameter. The term is checked against the growth family before
+#' either component is fitted, so that a specification the family cannot take
+#' is refused before sampling: any \code{disp()} term with
+#' \code{hurdle_poisson}, for example, or \code{disp("twosided")} with
+#' \code{hurdle_gamma}. For a count family, a variance function such as
 #' \code{disp("power")} is written in the mean of the untruncated
 #' distribution, as \pkg{brms} parameterises it, not in the mean of the
-#' positive counts that \pkg{bayesnec} returns. With a \code{negbinomial}
-#' growth family, a \code{disp(~z)} term naming a column other than the
-#' predictor is refused, because the mean of the positive counts,
+#' positive counts that \pkg{bayesnec} returns. With
+#' \code{hurdle_negbinomial}, a \code{disp(~z)} term naming a column other
+#' than the predictor is refused, because the mean of the positive counts,
 #' \code{mu / (1 - (shape / (mu + shape))^shape)}, depends on the shape
 #' parameter, so the curve and every estimate from it would depend on the
-#' value given to \code{z}. With a \code{Gamma} or \code{Beta} growth family
-#' the term is fitted, and \code{z} is set on a prediction grid as
-#' \code{\link{bayesnecformula}} describes, with its values taken from the
-#' survivors.
+#' value given to \code{z}. With \code{hurdle_gamma} or
+#' \code{zero_inflated_beta} the term is fitted, and \code{z} is set on a
+#' prediction grid as \code{\link{bayesnecformula}} describes, with its values
+#' taken from the survivors.
 #'
-#' @return An object of class \code{\link{bayesnechurdlefit}}.
-#'
-#' @seealso \code{\link{bnec}} for the equivalent joint fit via
-#' \code{family = "hurdle_gamma"} or \code{family = "zero_inflated_beta"},
-#' \code{\link{bayesnechurdlefit}}, \code{\link{crossed_weights}}
+#' @seealso \code{\link{bnec}}, \code{\link{bayesnechurdlefit}},
+#' \code{\link{crossed_weights}}, \code{\link{refit_joint}}
 #'
 #' @examples
 #' \dontrun{
@@ -132,22 +132,39 @@
 #' data(nec_data)
 #' # code a few individuals as having died
 #' nec_data$y[nec_data$x > 2.5] <- 0
-#' fit <- bnec_hurdle(y ~ crf(x, "nec3param"), data = nec_data)
+#' fit <- bnec(y ~ crf(x, "nec3param"), data = nec_data,
+#'             family = hurdle_gamma(), factorise = TRUE)
 #' nec(fit)
 #' ecx(fit, ecx_val = 10)
 #' }
 #'
-#' @export
-bnec_hurdle <- function(formula, data,
-                        family_growth = NULL, predictor_scale = "auto", ...) {
-  if (has_removed_survival_arg(...names())) {
-    stop("Name the survival equation in crf(..., survival = ) instead.",
-         call. = FALSE)
+#' @name factorised_hurdle
+NULL
+
+#' Fit the two blocks of a two-block family separately
+#'
+#' The body of \code{bnec(..., factorise = TRUE)} where \code{crf()} has no
+#' \code{by}; see \code{?factorised_hurdle}.
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#' @param data A \code{\link[base]{data.frame}}.
+#' @param family The two-block family the caller passed to \code{bnec()}, or
+#' \code{NULL}.
+#' @param predictor_scale The predictor-scale declaration.
+#' @param link_source What \code{family_link_source()} read from the caller's
+#' \code{family} argument.
+#' @param ... Further arguments passed to both \code{bnec()} calls.
+#'
+#' @return An object of class \code{\link{bayesnechurdlefit}}.
+#'
+#' @noRd
+fit_factorised_hurdle <- function(formula, data, family = NULL,
+                                  predictor_scale = "auto",
+                                  link_source = "none", ...) {
+  # Refuse a family that cannot be split before reading the data.
+  family_growth <- if (!is.null(family)) {
+    factorised_growth_family(family, link_source = link_source)
   }
-  # Read the family argument unevaluated, before `family_growth` is reassigned.
-  growth_link_source <- family_link_source(substitute(family_growth),
-                                           env = parent.frame())
-  formula <- bayesnecformula(formula, env = parent.frame())
   predictor_scale <- validate_predictor_scale(predictor_scale)
   y_var <- hurdle_response_var(formula)
   aterms <- check_hurdle_aterms(formula)
@@ -191,10 +208,12 @@ bnec_hurdle <- function(formula, data,
     family_growth <- validate_family(
       set_distribution(y[y > 0], silence_y_msgs = TRUE)
     )
+    message("Family chosen from the non-zero responses: ",
+            two_block_family_tag(family_growth$family),
+            ". Pass `family` to override.")
   } else {
-    family_growth <- validate_family(family_growth,
-                                     link_source = growth_link_source)
-    check_hurdle_growth_family(family_growth)
+    # factorised_growth_family() has applied the caller's link policy.
+    family_growth <- validate_family(family_growth, link_source = "chosen")
   }
   # Check group-level terms against each component's set after check_models()
   # has applied its family, not against the requested set, so that a refusal
@@ -351,7 +370,8 @@ check_hurdle_response <- function(y, y_var) {
   n_dead <- sum(y == 0)
   if (n_dead == 0) {
     stop("The response variable \"", y_var, "\" contains no zeros, so there",
-         " is no survival signal to model. Use bnec() directly.",
+         " is no survival signal to model. Fit it with bnec() without",
+         " factorise.",
          call. = FALSE)
   }
   if (n_dead == length(y)) {

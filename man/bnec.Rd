@@ -23,6 +23,7 @@ bnec(
   timeout = Inf,
   predictor_scale = "auto",
   x_control = NULL,
+  factorise = FALSE,
   ...
 )
 }

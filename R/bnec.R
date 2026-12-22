@@ -9,6 +9,52 @@ has_removed_survival_arg <- function(args) {
   any(nchar(args) > nchar("model") & startsWith("model_survival", args))
 }
 
+#' Refuse the arguments of the removed functions passed to bnec()
+#'
+#' @param args The names of \code{...}, or \code{NULL}.
+#'
+#' @details Refuses \code{group_var} and \code{family_growth}, and an
+#' abbreviation of either, which \code{brm()} would otherwise receive and
+#' might ignore.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+refuse_removed_factorise_args <- function(args) {
+  args <- as.character(args)
+  if (any(nchar(args) >= nchar("group") & startsWith("group_var", args))) {
+    stop("bnec() has no `group_var` argument. Name the grouping column in",
+         " crf() and fit each level separately with factorise = TRUE, as in",
+         " bnec(y ~ crf(x, \"nec3param\", by = site), data = data,",
+         " factorise = TRUE). See ?factorised_levels.", call. = FALSE)
+  }
+  if (any(nchar(args) > nchar("family") &
+            startsWith("family_growth", args))) {
+    stop("bnec() has no `family_growth` argument. `family` is the",
+         " distribution of the whole response, so give the two-block family",
+         " with factorise = TRUE, as in bnec(y ~ crf(x, \"nec3param\"),",
+         " data = data, family = hurdle_gamma(), factorise = TRUE) for a",
+         " Gamma growth component. See ?factorised_hurdle.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Refuse a formula with \code{by} where \code{factorise} is \code{FALSE}
+#'
+#' @details A formula with \code{by} describes one model with a curve per
+#' level, which \code{bnec()} does not fit directly. Called from one place,
+#' so that a direct fit can replace it.
+#'
+#' @return Does not return. Called for its error.
+#'
+#' @noRd
+refuse_direct_joint_by <- function() {
+  stop("A formula with `by` describes one model with a curve per level,",
+       " which this version does not fit directly. Add `factorise = TRUE` to",
+       " fit each level separately, and refit the favoured equations as one",
+       " model with `refit_joint()`.", call. = FALSE)
+}
+
 #' Fit concentration–response models
 #'
 #' Fits one or more of the concentration–response equations of \pkg{bayesnec}
@@ -485,24 +531,13 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
                  prior = NULL, prior_type = "uninformative",
                  asymptote_observed = TRUE,
                  timeout = Inf,
-                 predictor_scale = "auto", x_control = NULL, ...) {
+                 predictor_scale = "auto", x_control = NULL,
+                 factorise = FALSE, ...) {
   if (has_removed_survival_arg(...names())) {
     stop("Name the survival equation in crf(..., survival = ) instead.",
          call. = FALSE)
   }
-  chk_number(resolution)
-  # Refuse a bad resolution here. Left to expand_nec(), which reads a smooth
-  # equation's no-effect estimate off the grid, it would arrive only after
-  # every model had compiled and sampled.
-  check_resolution(resolution)
-  check_sig_val(sig_val)
-  check_x_range(x_range)
-  prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
-  chk_flag(asymptote_observed)
-  predictor_scale <- validate_predictor_scale(predictor_scale)
-  check_timeout(timeout)
-  check_prior_input(prior)
-
+  refuse_removed_factorise_args(...names())
   # Refuse rather than ignore: a `model` that differs from the formula's
   # equations would otherwise fit the formula's.
   mf <- match.call(expand.dots = FALSE)
@@ -516,9 +551,55 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
          " equations and any group-level terms in the formula instead, as in",
          " y ~ crf(x, \"nec3param\"). See ?bayesnecformula.", call. = FALSE)
   }
+  chk_flag(factorise, x_name = "`factorise`")
   # parent.frame() resolves a character formula's symbols where the user called
   # bnec(). A formula object keeps its own environment and ignores `env`.
   formula <- bayesnecformula(formula, env = parent.frame())
+  by <- get_by_from_formula(formula)
+  if (!is.null(by) && !factorise) {
+    refuse_direct_joint_by()
+  }
+  if (!is.null(by) || factorise) {
+    # Read the family argument unevaluated here: substitute() in the function
+    # called below would see that function's argument, not the user's call.
+    link_source <- family_link_source(substitute(list(...))[-1]$family,
+                                      env = parent.frame())
+    # Pass on only the arguments the caller supplied, unvalidated, so that
+    # each part's bnec() call receives what a direct call would.
+    called <- names(match.call())
+    forwarded <- list()
+    for (arg in c("x_range", "resolution", "sig_val", "loo_controls", "prior",
+                  "prior_type", "asymptote_observed", "timeout",
+                  "x_control")) {
+      if (arg %in% called) {
+        forwarded[arg] <- list(get(arg))
+      }
+    }
+    dots <- list(...)
+    family <- dots[["family"]]
+    dots[["family"]] <- NULL
+    route <- if (is.null(by)) "fit_factorised_hurdle" else "fit_factorised_levels"
+    lead <- list(formula = formula, data = data, family = family,
+                 predictor_scale = predictor_scale, link_source = link_source)
+    if (!is.null(by)) {
+      lead$group_var <- by
+    }
+    # Pass the function by name: given the function itself, do.call() prints
+    # its source in every error.
+    return(do.call(route, c(lead, forwarded, dots)))
+  }
+  chk_number(resolution)
+  # Refuse a bad resolution here. Left to expand_nec(), which reads a smooth
+  # equation's no-effect estimate off the grid, it would arrive only after
+  # every model had compiled and sampled.
+  check_resolution(resolution)
+  check_sig_val(sig_val)
+  check_x_range(x_range)
+  prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
+  chk_flag(asymptote_observed)
+  predictor_scale <- validate_predictor_scale(predictor_scale)
+  check_timeout(timeout)
+  check_prior_input(prior)
   # Narrow the formula's environment before the model frame is built, so that
   # the frame, the brms formula and the stored fit all hold the narrowed one. A
   # formula serialises its whole environment, which a parallel plan sends to

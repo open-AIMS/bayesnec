@@ -89,6 +89,110 @@ hurdle_mu_family <- function(family) {
          stop("No mu family defined for ", fam_tag, ".", call. = FALSE))
 }
 
+#' The two-block family whose first block is a growth family
+#'
+#' @param growth_tag The tag of a growth family, such as \code{"Gamma"} or
+#' \code{"beta"}.
+#'
+#' @return The two-block tag, such as \code{"hurdle_gamma"}, or \code{NA}
+#' where there is none.
+#'
+#' @noRd
+two_block_family_tag <- function(growth_tag) {
+  names(hurdle_mu_fams)[match(tolower(growth_tag),
+                              tolower(unname(hurdle_mu_fams)))]
+}
+
+#' The tag of a family given as a string, a constructor or an object
+#'
+#' @param family A family as \code{bnec()} accepts it.
+#'
+#' @return The tag, or \code{NA} where \code{family} is not recognisably a
+#' family.
+#'
+#' @noRd
+family_tag <- function(family) {
+  if (is.character(family) && length(family) == 1) {
+    return(canonical_fam_tag(family))
+  }
+  if (is.function(family)) {
+    family <- tryCatch(family(), error = function(e) NULL)
+  }
+  if (inherits(family, "family") && is.character(family$family)) {
+    return(canonical_fam_tag(family$family))
+  }
+  NA_character_
+}
+
+#' The growth family of a factorised hurdle fit
+#'
+#' @param family The family of the whole response, as the caller gave it.
+#' @param link_source What \code{family_link_source()} read from the caller's
+#' \code{family} argument.
+#' @param route \code{"bnec"} or \code{"update"}, which sets the remedy the
+#' refusal of a family with one block names.
+#'
+#' @details Refuses a family with one block and the zero-inflated count
+#' families, which cannot be split. The two-block family is validated under
+#' the caller's link policy, which refuses a second-block link other than
+#' identity, and its mean and dispersion links are kept on the growth family.
+#'
+#' @return An object of class \code{\link[stats]{family}}, not yet validated.
+#'
+#' @importFrom brms brmsfamily
+#'
+#' @noRd
+factorised_growth_family <- function(family, link_source = "none",
+                                     route = c("bnec", "update")) {
+  route <- match.arg(route)
+  tag <- family_tag(family)
+  if (is.na(tag)) {
+    # validate_family() names the fault in an argument that is not a family.
+    tag <- validate_family(family, link_source = link_source)$family
+  }
+  if (tag %in% c("zero_inflated_poisson", "zero_inflated_negbinomial")) {
+    stop("factorise = TRUE cannot split ", tag, " into two fits. A hurdle",
+         " treats every zero as structural, which is what lets the two",
+         " components be fitted separately. A zero-inflated count model is a",
+         " mixture, because ", sub("^zero_inflated_", "", tag), " can emit",
+         " a zero of its own: a zero is evidence about both components at",
+         " once, and the likelihood does not separate. Fit the mixture with",
+         " bnec(family = \"", tag, "\") without factorise. If every zero is",
+         " structural, pass family = ", sub("^zero_inflated_", "hurdle_", tag),
+         "() for the hurdle model on counts. See ?factorised_hurdle.",
+         call. = FALSE)
+  }
+  if (!tag %in% names(hurdle_mu_fams)) {
+    two_block <- two_block_family_tag(tag)
+    stop(if (identical(route, "update")) {
+      paste0("update() on a bayesnechurdlefit takes the family of the whole",
+             " response, a two-block family: ")
+    } else {
+      paste0("Without `by` in crf(), factorise = TRUE fits the two blocks of",
+             " a two-block family separately: ")
+    },
+    "hurdle_gamma, zero_inflated_beta, hurdle_poisson or",
+    " hurdle_negbinomial. ", tag, " has one block",
+    if (!is.na(two_block)) {
+      paste0("; pass family = ", two_block, "() for a ", tag,
+             " growth component")
+    },
+    ".",
+    if (identical(route, "bnec")) {
+      paste0(" To fit each level of a factor separately, name the factor",
+             " in crf(), as in crf(x, \"nec3param\", by = site).")
+    },
+    " See ?factorised_hurdle.", call. = FALSE)
+  }
+  two_block <- validate_family(family, link_source = link_source)
+  links <- grep("^link", names(two_block), value = TRUE)
+  links <- setdiff(links, paste0("link_", unique(hurdle_fams)))
+  links <- unclass(two_block)[links]
+  links <- links[vapply(links, function(x) is.character(x) && length(x) == 1,
+                        logical(1))]
+  do.call(brmsfamily, c(list(family = unname(hurdle_mu_fams[[tag]])), links))
+}
+
 #' Conditional mean of the positive part of a count distribution
 #'
 #' @param mu A numeric matrix of mean-parameter draws.

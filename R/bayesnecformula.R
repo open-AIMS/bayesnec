@@ -1896,6 +1896,217 @@ get_survival_from_formula <- function(formula) {
   get_model_from_formula(formula, "survival")
 }
 
+#' The column named by the \code{by} argument of \code{crf()}
+#'
+#' @param by The \code{by} argument as written, unevaluated, or \code{NULL}.
+#'
+#' @return The column name as a \code{\link[base]{character}} string, or
+#' \code{NULL} where \code{by} is absent. Anything other than a bare name is
+#' refused.
+#'
+#' @noRd
+by_column_name <- function(by) {
+  if (is.null(by)) {
+    return(NULL)
+  }
+  if (!is.name(by)) {
+    stop("The `by` argument of crf() must be a bare column name, as in",
+         " crf(x, \"nec3param\", by = toxicant); you supplied ",
+         deparse1(by), ". To fit a curve for each combination of two or",
+         " more factors, add a column holding them, for example with",
+         " interaction(), and name that column.", call. = FALSE)
+  }
+  as.character(by)
+}
+
+#' The \code{by} column of a formula's \code{crf()} term
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#'
+#' @details Reads the term without evaluating it. A formula with no
+#' \code{crf()} term, or more than one, gives \code{NULL}, so that the checks
+#' that refuse it can name the fault.
+#'
+#' @return The column name as a \code{\link[base]{character}} string, or
+#' \code{NULL}.
+#'
+#' @noRd
+get_by_from_formula <- function(formula) {
+  term <- crf_term_call(formula)
+  if (is.null(term)) {
+    return(NULL)
+  }
+  matched <- tryCatch(match.call(crf, term), error = function(e) NULL)
+  by_column_name(matched$by)
+}
+
+#' The single \code{crf()} call of a formula, without enclosing parentheses
+#'
+#' @param formula A \code{\link[stats]{formula}}.
+#'
+#' @return A call, or \code{NULL} where the formula has no \code{crf()} term
+#' or more than one.
+#'
+#' @noRd
+crf_term_call <- function(formula) {
+  x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
+  if (length(x_str) != 1) {
+    return(NULL)
+  }
+  term <- str2lang(x_str)
+  while (is.call(term) && identical(term[[1]], as.name("("))) {
+    term <- term[[2]]
+  }
+  if (!is.call(term) || !identical(term[[1]], as.name("crf"))) {
+    return(NULL)
+  }
+  term
+}
+
+#' Remove the \code{by} argument from a formula's \code{crf()} term
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#'
+#' @details Edits the call in place, so that the other terms keep their
+#' order and the formula keeps its class, environment and attributes. Each
+#' level of a factorised fit receives this formula, which must equal the
+#' formula the user would write for that level alone.
+#'
+#' @return \code{formula} without \code{by}.
+#'
+#' @noRd
+strip_by_from_formula <- function(formula) {
+  if (is.null(get_by_from_formula(formula))) {
+    return(formula)
+  }
+  strip <- function(e) {
+    if (!is.call(e)) {
+      return(e)
+    }
+    if (identical(e[[1]], as.name("crf"))) {
+      # Match the position of each argument, so that a positional `by` is
+      # found as well as a named one.
+      positions <- e
+      for (i in seq_along(e)[-1]) {
+        positions[[i]] <- i
+      }
+      at <- match.call(crf, positions)$by
+      return(if (is.null(at)) e else e[-at])
+    }
+    for (i in seq_along(e)[-1]) {
+      e[[i]] <- strip(e[[i]])
+    }
+    e
+  }
+  formula[[length(formula)]] <- strip(formula[[length(formula)]])
+  formula
+}
+
+#' Check the \code{by} column of a formula against the data
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#' @param data A \code{\link[base]{data.frame}}.
+#' @param by The column name, read from \code{formula} by default.
+#'
+#' @details Refuses a column that is missing, numeric or has a missing value,
+#' fewer than two levels, a level with fewer than four observations, and a
+#' group-level or \code{disp()} term on the same column, which has one value
+#' within each level. \code{bnec()} calls it before any level is fitted, and
+#' \code{check_formula()} calls it too.
+#'
+#' @return The column as a \code{\link[base]{factor}}, invisibly, or
+#' \code{NULL} where the formula has no \code{by}.
+#'
+#' @noRd
+check_by_formula <- function(formula, data, by = get_by_from_formula(formula)) {
+  if (is.null(by)) {
+    return(invisible(NULL))
+  }
+  if (!by %in% names(data)) {
+    stop("The `by` column \"", by, "\" named in crf() is not a column of",
+         " `data`.", call. = FALSE)
+  }
+  grp <- data[[by]]
+  if (is.numeric(grp)) {
+    stop("The `by` column \"", by, "\" is numeric. A factor covariate must",
+         " be a character or a factor, so that its levels are unambiguous; a",
+         " numeric column is almost always a predictor that belongs in the",
+         " first argument of crf() instead.", call. = FALSE)
+  }
+  # Refuse missing values rather than drop them. factor() and table() ignore
+  # NA, so a missing level would pass the checks below unnoticed.
+  if (anyNA(grp)) {
+    stop("The `by` column \"", by, "\" has ", sum(is.na(grp)),
+         " missing value(s). Every observation must belong to a known level,",
+         " because each level is fitted as a separate model; drop or impute",
+         " those rows before calling bnec().", call. = FALSE)
+  }
+  grp <- factor(grp)
+  if (nlevels(grp) < 2) {
+    stop("The `by` column \"", by, "\" has ", nlevels(grp), " level;",
+         " there is nothing to compare. Remove `by` from crf() to fit one",
+         " model to the data.", call. = FALSE)
+  }
+  counts <- table(grp)
+  if (any(counts < 4)) {
+    thin <- names(counts)[counts < 4]
+    stop("Level(s) ", paste0("\"", thin, "\"", collapse = ", "),
+         " have fewer than 4 observations. Each level is fitted as a complete",
+         " concentration-response model in its own right, so it needs enough",
+         " data to support one.", call. = FALSE)
+  }
+  on_by <- terms_on_column(formula, by)
+  if (length(on_by) > 0) {
+    stop("The term(s) ", paste(on_by, collapse = ", "), " use \"", by,
+         "\", the `by` column of crf(), as a grouping variable or a",
+         " dispersion covariate. Each level is fitted separately, so \"", by,
+         "\" has a single value within each fit, and the term has nothing to",
+         " estimate. Remove the term: each level already has its own curve",
+         " parameters and, where the family has one, its own dispersion",
+         " parameter.", call. = FALSE)
+  }
+  invisible(grp)
+}
+
+#' The group-level and \code{disp()} terms of a formula that name a column
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#' @param column A column name.
+#'
+#' @details A term counts where \code{column} is its grouping variable, as in
+#' \code{ogl(g)}, \code{pgl(g)}, \code{hgl(g)} or \code{(nec | g)}, or a
+#' variable of its \code{disp(~...)} formula. A \code{gr(plate, by = g)}
+#' grouping does not count, because \code{plate} is still the grouping
+#' variable.
+#'
+#' @return A \code{\link[base]{character}} vector of the terms as written.
+#'
+#' @noRd
+terms_on_column <- function(formula, column) {
+  calls <- rhs_term_calls(rhs(formula))
+  hits <- vapply(calls, function(term) {
+    while (is.call(term) && identical(term[[1]], as.name("("))) {
+      term <- term[[2]]
+    }
+    if (!is.call(term)) {
+      return(FALSE)
+    }
+    head <- deparse1(term[[1]])
+    if (head %in% c("pgl", "ogl", "hgl")) {
+      return(column %in% gl_term_vars(deparse1(term)))
+    }
+    if (head %in% c("|", "||")) {
+      return(column %in% all.vars(term[[3]]))
+    }
+    if (identical(head, "disp") && length(term) > 1 &&
+          is.call(term[[2]]) && identical(term[[2]][[1]], as.name("~"))) {
+      return(column %in% all.vars(term[[2]]))
+    }
+    FALSE
+  }, logical(1))
+  vapply(calls[hits], deparse1, character(1))
+}
+
 #' Refuse more than one crf() term, or one that names no equation
 #'
 #' @param x_str The \code{crf()} terms of the formula, as text.
@@ -2053,11 +2264,16 @@ formula_eval_env <- function(formula, ...) {
 }
 
 #' @noRd
-crf <- function(x, model, survival = NULL, arg_to_retrieve = "x") {
+crf <- function(x, model, survival = NULL, by = NULL,
+                arg_to_retrieve = "x") {
   mf <- match.call(expand.dots = FALSE)
   if (arg_to_retrieve == "x") {
     m <- match("x", names(mf), 0L)
     deparse(substitute(a, list(a = mf[[m]])))
+  } else if (arg_to_retrieve == "by") {
+    # Read the argument as written. Evaluating it would look up a column name
+    # in the caller's workspace.
+    by_column_name(mf$by)
   } else if (arg_to_retrieve %in% c("model", "survival")) {
     m <- match(arg_to_retrieve, names(mf), 0L)
     if (m == 0L) {
@@ -2068,7 +2284,8 @@ crf <- function(x, model, survival = NULL, arg_to_retrieve = "x") {
     # frame that inherits from the formula's environment.
     eval(mf[[m]], envir = parent.frame())
   } else {
-    stop("arg_to_retrieve must be \"x\", \"model\" or \"survival\".")
+    stop("arg_to_retrieve must be \"x\", \"model\", \"survival\" or",
+         " \"by\".")
   }
 }
 
