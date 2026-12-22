@@ -12,11 +12,12 @@
 #'   where they were fitted.
 #' @param ... Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
 #'   e.g. \code{iter}, \code{warmup}, \code{thin}, \code{control} and
-#'   \code{seed}. If you supply any arguments, the usual
+#'   \code{seed}. If you supply sampler settings, the usual
 #'   \code{\link[=update.bnecfit]{update}} defaults apply. Specify
 #'   \code{warmup} as well as \code{iter} to fix the length of warmup.
+#'   Supplying only \code{recompile} retains the defaults below.
 #'
-#' @details With no arguments in \code{...}, the number of iterations of
+#' @details With no sampler settings in \code{...}, the number of iterations of
 #' each selected equation is increased by 60% (rounded up), retaining its
 #' warmup and thinning interval. For an equation that exceeds the divergence
 #' cutoff, \code{adapt_delta} is raised to 0.99 if it was lower.
@@ -138,8 +139,8 @@ refit_selected <- function(x, plan, dots, divergence_cutoff) {
   expand_args <- plan$expand_args
   equations <- recover_update_args(plan$equations)
   recompile <- dots$recompile
-  use_defaults <- !length(dots)
   dots$recompile <- NULL
+  use_defaults <- !length(dots)
   refitted <- character()
   for (i in seq_len(nrow(selected))) {
     m <- selected$model[i]

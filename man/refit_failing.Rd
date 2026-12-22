@@ -35,9 +35,10 @@ where they were fitted.}
 
 \item{...}{Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
 e.g. \code{iter}, \code{warmup}, \code{thin}, \code{control} and
-\code{seed}. If you supply any arguments, the usual
+\code{seed}. If you supply sampler settings, the usual
 \code{\link[=update.bnecfit]{update}} defaults apply. Specify
-\code{warmup} as well as \code{iter} to fix the length of warmup.}
+\code{warmup} as well as \code{iter} to fix the length of warmup.
+Supplying only \code{recompile} retains the defaults below.}
 }
 \value{
 An object of the class of \code{x}, unchanged if no equation
@@ -51,7 +52,7 @@ prints its new diagnostics, including whether it still fails. For a grouped
 fit the equations are selected separately at each level.
 }
 \details{
-With no arguments in \code{...}, the number of iterations of
+With no sampler settings in \code{...}, the number of iterations of
 each selected equation is increased by 60\% (rounded up), retaining its
 warmup and thinning interval. For an equation that exceeds the divergence
 cutoff, \code{adapt_delta} is raised to 0.99 if it was lower.

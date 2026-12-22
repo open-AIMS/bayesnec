@@ -74,6 +74,23 @@ test_that("explicit names replace the screen and preserve the order of the set",
   expect_equal(out$mod_fits$nec4param$call_args$seed, 17)
 })
 
+test_that("recompilation alone keeps the sampler defaults", {
+  set.seed(17)
+  args <- NULL
+  local_mocked_bindings(
+    count_divergent = function(fit) 100L,
+    update = function(object, ...) {
+      args <<- list(...)
+      object
+    }, .package = "bayesnec"
+  )
+  capture.output(out <- quiet_refit(short_grid(nec4param), recompile = TRUE))
+  expect_true(args$recompile)
+  expect_equal(args$iter, 2720)
+  expect_equal(args$warmup, 500)
+  expect_equal(args$control$adapt_delta, 0.99)
+})
+
 test_that("divergence defaults and explicit settings reach a single equation", {
   set.seed(17)
   args <- NULL
