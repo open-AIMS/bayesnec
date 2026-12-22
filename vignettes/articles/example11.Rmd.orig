@@ -73,22 +73,18 @@ The one equation whose EC estimates were badly miscalibrated was `ecxexp` with n
 
 On the basis of these results, we recommend that each equation failing `check_sampling()` at its default be refitted at a higher `adapt_delta`, and that the set then be screened with a limit of 20% on the divergent share. With the refit, limits below 5% gave worse model averages in these simulations, and limits from 5% to no limit gave similar ones. A limit of 20% keeps equations that are 1–20% divergent, although the intervals of their EC estimates, taken alone, may be slightly too narrow. However, removing these equations made the model averages worse, and with limits of 2% and above the 95% intervals of the model-averaged EC10 and EC50 contained the true value in more than 95% of simulated datasets (Figure 3B). The 20% limit is a precaution against fits such as those of `ecxexp` with count data, and against the further fall in the coverage of single fits above 20%. The evidence supports a limit anywhere between about 10% and 25%; these data do not distinguish 20% from 15% or 25%. An equation fitted on its own, rather than in a model average, may have EC intervals that are slightly too narrow when more than about 1% of its draws are divergent. The study is still under peer review, so the default of `check_sampling()` and `screen_models()` remains 0.125% until that review is complete, and a limit of 20% is set with `divergence_cutoff = 0.2`.
 
-The code below applies this screening to a fit of the `"decline"` set. The refit keeps 8,000 draws, as in the first fit, so that the model weights compare leave-one-out scores from equal numbers of draws.
+For the `"decline"` set we can use `refit_failing()` to refit each equation that fails the default screen once. Here we use the sampler settings of the study (`thin = 4` retains 8,000 draws across four chains, as in the first fit). The number of draws can differ among equations because the pseudo-BMA weights are based on the leave-one-out scores for each observation.
 
 ```{r screening, eval=FALSE}
 library(bayesnec)
 fit <- bnec(y ~ crf(x, model = "decline"), data = dat, seed = 17)
 
-sampling <- check_sampling(fit)
-failing <- sampling$model[sampling$failed]
-
-refits <- lapply(failing, function(m) {
-  update(pull_out(fit, model = m), iter = 16000, warmup = 8000, thin = 4,
-         control = list(adapt_delta = 0.99, max_treedepth = 12))
-})
-# c() keeps the first copy of an equation it is given twice, so the refits
-# come first.
-fit_refit <- do.call(c, c(refits, list(fit)))
+# refit_failing() replaces equations by name, so there is no need to
+# combine the refits with the original set using c().
+fit_refit <- refit_failing(
+  fit, iter = 16000, warmup = 8000, thin = 4,
+  control = list(adapt_delta = 0.99, max_treedepth = 12)
+)
 
 check_sampling(fit_refit, divergence_cutoff = 0.2)
 fit_screened <- screen_models(fit_refit, divergence_cutoff = 0.2)
