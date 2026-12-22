@@ -176,6 +176,14 @@ get_priors.formula <- function(object, data, family = NULL,
   # forwarding the other way would recurse.
   refuse_formula_dots(...)
   object <- bayesnecformula(object, env = parent.frame())
+  if (!is.null(get_by_from_formula(object))) {
+    stop("get_priors() returns the priors of one model, and a formula with",
+         " `by` in crf() is fitted as a separate model for each level, with",
+         " priors built from that level's data. Remove `by` and pass the data",
+         " of one level, or call get_priors() on the fit from",
+         " bnec(..., factorise = TRUE), which returns the priors of every",
+         " level.", call. = FALSE)
+  }
   if (missing(data)) {
     stop("Argument `data` is required when get_priors() is given a formula:",
          " every default prior is derived from the data. See ?get_priors.",

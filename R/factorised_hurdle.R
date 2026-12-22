@@ -396,56 +396,6 @@ hurdle_growth_flat_remedy <- function() {
          " crf(x, \"ecxflat\", survival = <survival equations>).")
 }
 
-#' Refuse a growth family that is itself a two-part or mixture family
-#'
-#' @param family An object of class \code{\link[stats]{family}}.
-#'
-#' @details A two-part growth family would nest a hurdle within this one.
-#' A zero-inflated count likelihood cannot separate into these two fits. For
-#' structural count zeros, use \code{poisson} or \code{negbinomial}; growth is truncated.
-#'
-#' @return \code{invisible(NULL)}, called for its side effect.
-#'
-#' @noRd
-check_hurdle_growth_family <- function(family) {
-  fam_tag <- family$family
-  # Refuse here. Left to the growth fit, the call would ask for a trials()
-  # term, which check_hurdle_aterms() then refuses.
-  if (fam_tag %in% c("binomial", "beta_binomial")) {
-    stop("bnec_hurdle cannot use ", fam_tag, " as the growth family: it needs",
-         " the number of trials in a trials() term, and bnec_hurdle takes",
-         " none, because the survival component has no trial count. For a",
-         " proportion among the survivors, give the response as a proportion,",
-         " for which Beta is chosen. For counts of successes out of a number",
-         " of trials, use bnec() with a trials() term.", call. = FALSE)
-  }
-  if (fam_tag %in% c("zero_inflated_poisson", "zero_inflated_negbinomial")) {
-    stop("bnec_hurdle cannot use ", fam_tag, " as the growth family. A hurdle",
-         " treats every zero as structural, which is what lets the two",
-         " components be fitted separately. A zero-inflated count model is a",
-         " genuine mixture, because poisson and negbinomial can emit a zero of",
-         " their own: a zero is evidence about both components at once and the",
-         " likelihood does not factorise, so two separate fits would give you a",
-         " different model. Use bnec(family = \"", fam_tag, "\") for the",
-         " mixture. If every zero really is structural you want a hurdle on",
-         " counts. Pass family_growth = ",
-         sub("^zero_inflated_", "", fam_tag), "(); bnec_hurdle fits the",
-         " required zero-truncated likelihood for the positive subset. See",
-         " ?bnec_hurdle.",
-         call. = FALSE)
-  }
-  if (is_hurdle_family(fam_tag)) {
-    stop("bnec_hurdle cannot use ", fam_tag, " as the growth family: it is",
-         " already a two-block family, and bnec_hurdle is the two-part model.",
-         " Pass the family of the non-zero responses -- Gamma, Beta, poisson",
-         " or negbinomial -- or",
-         " leave family_growth unset and it will be chosen from them. Use",
-         " bnec(family = \"", fam_tag, "\") for the equivalent joint fit.",
-         call. = FALSE)
-  }
-  invisible(NULL)
-}
-
 #' Check that brms uses inclusive bounds throughout count truncation
 #'
 #' @param version The installed \pkg{brms} version.

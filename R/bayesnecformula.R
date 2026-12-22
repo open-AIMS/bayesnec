@@ -469,6 +469,14 @@ check_formula.bayesnecformula <- function(formula, data,
   if (!inherits(formula, "bayesnecformula")) {
     stop("Your formula must be of class bayesnecformula.")
   }
+  by <- get_by_from_formula(formula)
+  if (!is.null(by)) {
+    # Each level is fitted with the formula without `by`, so check that one.
+    check_by_formula(formula, data, by = by)
+    check_formula(strip_by_from_formula(formula), data,
+                  run_par_checks = run_par_checks)
+    return(formula)
+  }
   # First, because several checks below, split_calls() and brms read names
   # back out of deparsed text, where a name needing backticks fails as a parse
   # error naming neither the column nor the term.
@@ -905,7 +913,9 @@ model.frame.bayesnecformula <- function(formula, data, ...) {
 #' @importFrom formula.tools lhs rhs
 #' @importFrom stats as.formula terms
 simplify_formula <- function(formula, data, ...) {
-  formula <- check_formula(formula, data, ...)
+  # The by column selects the rows of each level's fit, and is not a variable
+  # of the model fitted to them.
+  formula <- strip_by_from_formula(check_formula(formula, data, ...))
   formula_lhs <- lhs(formula)
   if (length(formula_lhs) < 3) {
     y_call <- formula_lhs
@@ -2351,6 +2361,12 @@ make_brmsformula <- function(formula, data, family = NULL) {
   # parent.frame() so that a character formula resolves symbols where
   # make_brmsformula() was called from rather than in its own frame.
   formula <- bnf(formula, env = parent.frame())
+  if (!is.null(get_by_from_formula(formula))) {
+    stop("make_brmsformula() builds the brms formula of one model, and a",
+         " formula with `by` in crf() is fitted as a separate model for each",
+         " level. Remove `by` to see the brms formula each level is fitted",
+         " with.", call. = FALSE)
+  }
   # Check names before single_model_formula() rebuilds crf() from text;
   # a non-syntactic predictor would otherwise fail to parse.
   check_syntactic_names(formula)

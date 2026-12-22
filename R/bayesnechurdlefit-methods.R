@@ -946,9 +946,8 @@ hurdle_refit_growth <- function(object, family = NULL) {
     }
     return(growth)
   }
-  check_hurdle_growth_family(family)
-  # Before check_hurdle_count_growth(), the order bnec_hurdle() checks in, so
-  # that both routes refuse a disp() term on poisson with the same message.
+  # Before check_hurdle_count_growth(), the order bnec() checks in, so that
+  # both routes refuse a disp() term on poisson with the same message.
   for (m in fits) {
     check_refit_family(m$bayesnecformula, m$fit$family, family)
   }
@@ -1040,11 +1039,33 @@ set_hurdle_growth_truncation <- function(part, truncate) {
 #' @export
 update.bayesnechurdlefit <- function(object, newdata = NULL, recompile = NULL,
                                      x_range = NULL, ...) {
-  # Take `family` out of `...`, so that the growth family never reaches the
-  # survival component. Forward `...` unchanged to the growth component:
-  # update.bnecfit() reads the link the caller wrote off the unevaluated call.
+  # Read the family argument unevaluated, so that the caller's link policy
+  # applies to the growth family built from it.
+  link_source <- family_link_source(substitute(list(...))[-1]$family,
+                                    env = parent.frame())
+  # A supplied family is the two-block family of the whole response. The
+  # growth component is refitted with its base family, validated here so that
+  # update.bnecfit() keeps it as it is.
+  supplied <- if ("family" %in% ...names()) {
+    validate_family(
+      factorised_growth_family(list(...)[["family"]],
+                               link_source = link_source, route = "update"),
+      link_source = "chosen"
+    )
+  }
+  # Take `family` out of `...`: the survival component is always refitted as
+  # bernoulli, and the growth component receives the family built above.
   update_survival <- function(..., family) {
     update(object$survival, recompile = recompile, x_range = x_range, ...)
+  }
+  update_growth <- function(part, newdata, x_range, ..., family) {
+    if (is.null(supplied)) {
+      update(part, newdata = newdata, recompile = recompile,
+             x_range = x_range, ...)
+    } else {
+      update(part, newdata = newdata, recompile = recompile,
+             x_range = x_range, family = supplied, ...)
+    }
   }
   if (!is.null(newdata)) {
     y <- newdata[[object$y_var]]
@@ -1058,16 +1079,10 @@ update.bayesnechurdlefit <- function(object, newdata = NULL, recompile = NULL,
     check_hurdle_cens(check_hurdle_aterms(object$formula), newdata, y,
                       object$y_var)
   }
-  # A supplied family is the growth component's. It is read here for its tag
-  # only; update.bnecfit() validates it again, with its link.
-  supplied <- if ("family" %in% ...names()) {
-    validate_family(list(...)[["family"]])
-  }
   growth <- hurdle_refit_growth(object, supplied)
   if (is.null(newdata)) {
     return(hurdle_rewrap(
-      object, update(growth, newdata = NULL, recompile = recompile,
-                       x_range = x_range, ...),
+      object, update_growth(growth, newdata = NULL, x_range = x_range, ...),
       update_survival(newdata = NULL, ...)
     ))
   }
@@ -1091,8 +1106,8 @@ update.bayesnechurdlefit <- function(object, newdata = NULL, recompile = NULL,
   # Refit in turn, growth first, rather than inside hurdle_rewrap(), whose
   # argument evaluation would set the order.
   series <- hurdle_growth_series(object, newdata, x_range)
-  growth <- update(growth, newdata = growth_data, recompile = recompile,
-                    x_range = inherit_arg(series, x_range, NULL), ...)
+  growth <- update_growth(growth, newdata = growth_data,
+                          x_range = inherit_arg(series, x_range, NULL), ...)
   survival <- update_survival(newdata = surv_data, ...)
   out <- hurdle_rewrap(object, growth, survival)
   out$data <- newdata
