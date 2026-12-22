@@ -61,34 +61,33 @@ test_that("survival is refused for the zero-inflated count families", {
   }
 })
 
-test_that("bnec_hurdle refuses the zero-inflated count families", {
+test_that("a factorised hurdle fit refuses the zero-inflated count families", {
   dat <- data.frame(x = rep(1:4, each = 5),
                     y = as.integer(c(rep(3, 15), rep(0, 5))))
   err <- expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat,
-                family_growth = zero_inflated_poisson()),
-    "cannot use zero_inflated_poisson"
+    bnec(y ~ crf(x, "nec3param"), data = dat,
+         family = zero_inflated_poisson(), factorise = TRUE),
+    "cannot split zero_inflated_poisson into two fits"
   )
-  expect_match(conditionMessage(err), "does not factorise")
-  expect_match(conditionMessage(err), "bnec\\(family = \"zero_inflated_poisson\"\\)")
-  # An untruncated count fit is not a replacement for a count hurdle model.
-  expect_match(conditionMessage(err), "zero-truncated")
-  expect_false(grepl("leave family_growth unset --", conditionMessage(err)))
+  expect_match(conditionMessage(err), "does not separate")
+  expect_match(conditionMessage(err),
+               "bnec(family = \"zero_inflated_poisson\") without factorise",
+               fixed = TRUE)
+  # The remedy for structural zeros is the count hurdle, not an untruncated
+  # count fit.
+  expect_match(conditionMessage(err), "family = hurdle_poisson()",
+               fixed = TRUE)
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat,
-                family_growth = zero_inflated_negbinomial()),
-    "cannot use zero_inflated_negbinomial"
+    bnec(y ~ crf(x, "nec3param"), data = dat,
+         family = zero_inflated_negbinomial(), factorise = TRUE),
+    "cannot split zero_inflated_negbinomial into two fits"
   )
+  # A count family with one block is pointed to its two-block form.
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat,
-                family_growth = "hurdle_gamma"),
-    "already a two-block family"
-  )
-  # A plain count family is the hurdle-on-counts case. bnec_hurdle adds the
-  # zero truncation after it has identified the positive subset.
-  expect_error(
-    bayesnec:::check_hurdle_growth_family(validate_family("poisson")),
-    NA
+    bnec(y ~ crf(x, "nec3param"), data = dat, family = "poisson",
+         factorise = TRUE),
+    "pass family = hurdle_poisson() for a poisson growth component",
+    fixed = TRUE
   )
 })
 

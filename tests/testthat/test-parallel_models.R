@@ -578,8 +578,8 @@ test_that("a grouped call fits each level on its own rows", {
   d <- nec_data
   d$site <- rep(c("a", "b"), length.out = nrow(d))
   fit <- suppressMessages(suppressWarnings(
-    bnec_group(y ~ crf(x, model = "nec3param"), data = d, group_var = "site",
-               seed = 338, chains = 2, iter = 200, refresh = 0)
+    bnec(y ~ crf(x, model = "nec3param", by = site), data = d,
+         seed = 338, chains = 2, iter = 200, refresh = 0, factorise = TRUE)
   ))
   expect_identical(names(fit$fits), c("a", "b"))
   expect_identical(fit$levels, c("a", "b"))
@@ -637,8 +637,9 @@ test_that("a grouped call dispatches its levels under a plan", {
   local_mocked_bindings(bnec = mock_bnec, .package = "bayesnec")
   expect_message(
     out <- suppressWarnings(with_fork_plan(
-      bnec_group(y ~ crf(x, model = "nec3param"), data = d,
-                 group_var = "site", seed = 338)
+      bnec_unmocked(y ~ crf(x, model = "nec3param", by = site), data = d,
+                    seed = 338,
+                    factorise = TRUE)
     )),
     "Fitting 2 levels in parallel"
   )
@@ -845,9 +846,9 @@ test_that("the levels of a grouped call are seeded from the caller", {
   d <- nec_data
   d$site <- rep(c("a", "b"), length.out = nrow(d))
   expect_error(
-    suppressMessages(bnec_group(
-      y ~ crf(x, model = "nec3param"), data = d, group_var = "site",
-      family = "Beta", seed = "bad"
+    suppressMessages(bnec(
+      y ~ crf(x, model = "nec3param", by = site), data = d,
+      family = "Beta", seed = "bad", factorise = TRUE
     )),
     "supplied seed"
   )
@@ -932,9 +933,9 @@ test_that("a grouped call leaves the caller's stream where it found it", {
   after <- function(i) {
     set.seed(i)
     suppressMessages(suppressWarnings(try(
-      bnec_group(y ~ crf(x, model = "nec3param"), data = d,
-                 group_var = "site", seed = 1, timeout = 0.001, chains = 2,
-                 iter = 200, refresh = 0),
+      bnec(y ~ crf(x, model = "nec3param", by = site), data = d, seed = 1,
+           timeout = 0.001, chains = 2,
+           iter = 200, refresh = 0, factorise = TRUE),
       silent = TRUE
     )))
     runif(1)

@@ -203,9 +203,9 @@ test_that("the brms formula is built from a locally defined transformation", {
 })
 
 test_that("the hurdle component formulas keep the user's environment", {
-  # bnec_hurdle() splits one formula into two by rebuilding the right-hand side
-  # from its deparsed text, which drops the environment unless it is carried
-  # over.
+  # A factorised hurdle fit splits one formula into two by rebuilding the
+  # right-hand side from its deparsed text, which drops the environment unless
+  # it is carried over.
   build <- function() {
     eqs <- c("nec3param", "ecxll3")
     get_model_from_formula(swap_response(bnf(y ~ crf(x, eqs)), "y_surv"))

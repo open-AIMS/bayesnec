@@ -20,8 +20,9 @@ test_that("hurdle_response_var rejects a transformed response", {
 })
 
 test_that("hurdle_response_var reads the response past an aterm", {
-  # What bnec_hurdle needs is a bare *response*, not a bare left-hand side: an
-  # aterm alongside it does not make the zero-as-death convention ambiguous.
+  # A factorised hurdle fit needs a bare *response*, not a bare left-hand side:
+  # an aterm alongside it does not make the zero-as-death convention
+  # ambiguous.
   expect_equal(
     bayesnec:::hurdle_response_var(bnf(y | cens(cens) ~ crf(x, "nec3param"))),
     "y"
@@ -83,8 +84,8 @@ test_that("check_hurdle_aterms accepts cens and rejects everything else", {
     "\"weights\\(\\)\""
   )
   # A namespace-qualified aterm is the same aterm. The rest of the package
-  # matches on the bare name, so accepting brms::cens() keeps bnec_hurdle in
-  # step with what bnec() already takes.
+  # matches on the bare name, so accepting brms::cens() keeps the factorised
+  # hurdle fit in step with what bnec() already takes.
   expect_named(
     bayesnec:::check_hurdle_aterms(
       bnf(y | brms::cens(cens) ~ crf(x, "nec3param"))
@@ -142,38 +143,38 @@ test_that("check_hurdle_cens separates structural from censored zeros", {
   )
 })
 
-test_that("bnec_hurdle rejects a censored structural zero", {
+test_that("a factorised hurdle fit rejects a censored structural zero", {
   dat <- data.frame(x = rep(1:4, each = 5), y = c(rep(2, 15), rep(0, 5)),
                     cens = "none")
   dat$cens[dat$y == 0][1] <- "left"
   expect_error(
-    bnec_hurdle(y | cens(cens) ~ crf(x, "nec3param"), data = dat),
+    bnec(y | cens(cens) ~ crf(x, "nec3param"), data = dat, factorise = TRUE),
     "zero and also carry a censoring code"
   )
   expect_error(
-    bnec_hurdle(y | weights(x) ~ crf(x, "nec3param"), data = dat),
+    bnec(y | weights(x) ~ crf(x, "nec3param"), data = dat, factorise = TRUE),
     "only the cens\\(\\) aterm"
   )
 })
 
-test_that("bnec_hurdle refuses a binomial growth family before fitting (#459)", {
-  # Each needs a trials() term, which bnec_hurdle refuses. Left to the growth
-  # fit, the call announced the growth component and then asked for trials().
+test_that("a factorised hurdle fit refuses a binomial family before fitting (#459)", {
+  # Neither has a two-block form. Left to the growth fit, the call announced
+  # the growth component and then asked for a trials() term.
   dat <- data.frame(x = rep(1:4, each = 5),
                     y = as.integer(c(rep(3, 15), rep(0, 5))))
   for (fam in list(binomial(), "beta_binomial")) {
     msgs <- testthat::capture_messages(
       err <- expect_error(
-        bnec_hurdle(y ~ crf(x, "nec3param"), data = dat, family_growth = fam),
-        "cannot use (beta_)?binomial as the growth family"
+        bnec(y ~ crf(x, "nec3param"), data = dat, family = fam,
+             factorise = TRUE),
+        "(beta_)?binomial has one block"
       )
     )
-    expect_match(conditionMessage(err), "trials\\(\\)")
     expect_false(any(grepl("Fitting the growth component", msgs)))
   }
 })
 
-test_that("bnec_hurdle validates the full predictor before either fit (#317)", {
+test_that("a factorised hurdle fit validates the full predictor before either fit (#317)", {
   dat <- data.frame(x = c(1, 2, -1, -2), y = c(2, 1, 0, 0))
   calls <- 0L
   local_mocked_bindings(
@@ -185,14 +186,14 @@ test_that("bnec_hurdle validates the full predictor before either fit (#317)", {
   )
 
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat,
-                predictor_scale = "concentration"),
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                  predictor_scale = "concentration", factorise = TRUE),
     "requires a non-negative predictor"
   )
   expect_equal(calls, 0L)
 })
 
-test_that("bnec_hurdle passes a prior with x_control to the component fits", {
+test_that("a factorised hurdle fit passes a prior with x_control to the component fits", {
   set.seed(1)
   x <- rep(c(0.1, 0.5, 1, 2, 4, 8), each = 4)
   dat <- data.frame(x = x, y = exp(1 - 0.3 * x + stats::rnorm(24, 0, 0.2)))
@@ -202,12 +203,13 @@ test_that("bnec_hurdle passes a prior with x_control to the component fits", {
     .package = "bayesnec"
   )
   # A prior is not read as prior_type, which would stop before either fit.
-  expect_error(suppressMessages(bnec_hurdle(
-    y ~ crf(x, "nec3param"), data = dat, prior = list(), x_control = 0.5
+  expect_error(suppressMessages(bnec_unmocked(
+    y ~ crf(x, "nec3param"), data = dat, prior = list(), x_control = 0.5,
+    factorise = TRUE
   )), "reached the component fit")
 })
 
-test_that("bnec_hurdle() expands hgl() in both components", {
+test_that("a factorised hurdle fit expands hgl() in both components", {
   dat <- nec_data
   dat$y[dat$x == max(dat$x)] <- 0
   dat$tank <- factor(rep(c("a", "b"), length.out = nrow(dat)))
@@ -224,8 +226,8 @@ test_that("bnec_hurdle() expands hgl() in both components", {
     calls <- list()
     f <- bnf(paste0('y ~ crf(x, "nec3param", survival = "',
                     survival, '") + hgl(tank)'))
-    suppressMessages(bnec_hurdle(f, data = dat,
-                                  family_growth = gaussian()))
+    suppressMessages(bnec_unmocked(f, data = dat, family = zero_inflated_beta(),
+                                   factorise = TRUE))
     expect_length(calls, 2L)
     growth <- make_brmsformula(calls[[1]]$formula, calls[[1]]$data,
                                family = calls[[1]]$family)[[1]]
@@ -238,7 +240,7 @@ test_that("bnec_hurdle() expands hgl() in both components", {
   }
 })
 
-test_that("bnec_hurdle refuses a component with no equation left (#470)", {
+test_that("a factorised hurdle fit refuses a component with no equation left (#470)", {
   # Each component's bnec() call excludes such an equation. A survival set
   # with none left would otherwise be refused only after the growth component
   # had been fitted.
@@ -254,8 +256,9 @@ test_that("bnec_hurdle refuses a component with no equation left (#470)", {
     .package = "bayesnec"
   )
   expect_error(
-    suppressMessages(bnec_hurdle(y ~ crf(x, "nec3param", survival = "ecxexp") +
-                                   (nec | tank), data = dat)),
+    suppressMessages(bnec_unmocked(y ~ crf(x, "nec3param",
+                                           survival = "ecxexp") +
+                                   (nec | tank), data = dat, factorise = TRUE)),
     "ecxexp keeps no group-level term on \"tank\"", fixed = TRUE
   )
   expect_identical(calls, 0L)
@@ -264,6 +267,7 @@ test_that("bnec_hurdle refuses a component with no equation left (#470)", {
 test_that("hurdle preflight checks the survival set after family exclusions (#470)", {
   # Bernoulli drops neclin, which has nec. The remaining ecxexp has no nec,
   # so the survival component must be refused before the growth fit starts.
+  # Gamma drops neclin as well, so the growth component fits nec3param.
   dat <- data.frame(x = rep(1:4, each = 6),
                     y = c(seq(1, 3, length.out = 18), rep(0, 6)),
                     tank = rep(c("a", "b", "c"), 8))
@@ -276,16 +280,16 @@ test_that("hurdle preflight checks the survival set after family exclusions (#47
     .package = "bayesnec"
   )
   expect_error(
-    suppressMessages(bnec_hurdle(y ~ crf(x, "neclin",
-                                          survival = c("neclin", "ecxexp")) +
-                                   (nec | tank), data = dat,
-                                 family_growth = gaussian())),
+    suppressMessages(bnec_unmocked(
+      y ~ crf(x, "nec3param", survival = c("neclin", "ecxexp")) + (nec | tank),
+      data = dat, family = hurdle_gamma(), factorise = TRUE
+    )),
     "ecxexp keeps no group-level term on \"tank\"", fixed = TRUE
   )
   expect_identical(calls, 0L)
 })
 
-test_that("bnec_hurdle predicts growth over the whole concentration series", {
+test_that("a factorised hurdle fit predicts growth over the whole concentration series", {
   # Growth uses survivors, ending at concentration 3 here, but its default
   # x_range must span the full series to 4. A supplied range reaches both fits.
   dat <- data.frame(x = rep(1:4, each = 5),
@@ -298,18 +302,19 @@ test_that("bnec_hurdle predicts growth over the whole concentration series", {
     },
     .package = "bayesnec"
   )
-  suppressMessages(bnec_hurdle(y ~ crf(x, "nec3param"), data = dat))
+  suppressMessages(bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                                 factorise = TRUE))
   expect_length(calls, 2)
   expect_equal(calls[[1]]$x_range, c(1, 4))
   expect_null(calls[[2]]$x_range)
   calls <- list()
-  suppressMessages(bnec_hurdle(y ~ crf(x, "nec3param"), data = dat,
-                               x_range = c(0.5, 6)))
+  suppressMessages(bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                                 x_range = c(0.5, 6), factorise = TRUE))
   expect_equal(calls[[1]]$x_range, c(0.5, 6))
   expect_equal(calls[[2]]$x_range, c(0.5, 6))
 })
 
-test_that("bnec_hurdle bounds growth's threshold by the whole series (#483)", {
+test_that("a factorised hurdle fit bounds growth's threshold by the whole series (#483)", {
   # The survivors stop at 3 while the series runs to 4. The growth formula
   # records the series on the fitted scale, whatever x_range says.
   dat <- data.frame(x = rep(1:4, each = 5),
@@ -322,16 +327,17 @@ test_that("bnec_hurdle bounds growth's threshold by the whole series (#483)", {
     },
     .package = "bayesnec"
   )
-  suppressMessages(bnec_hurdle(y ~ crf(log(x), "nec3param"), data = dat))
+  suppressMessages(bnec_unmocked(y ~ crf(log(x), "nec3param"), data = dat,
+                                 factorise = TRUE))
   expect_equal(attr(forms[[1]], "bayesnec_tested_range"), log(c(1, 4)))
   expect_null(attr(forms[[2]], "bayesnec_tested_range"))
   forms <- list()
-  suppressMessages(bnec_hurdle(y ~ crf(log(x), "nec3param"), data = dat,
-                               x_range = c(0.5, 6)))
+  suppressMessages(bnec_unmocked(y ~ crf(log(x), "nec3param"), data = dat,
+                                 x_range = c(0.5, 6), factorise = TRUE))
   expect_equal(attr(forms[[1]], "bayesnec_tested_range"), log(c(1, 4)))
 })
 
-test_that("bnec_hurdle fits a censored response and routes it correctly", {
+test_that("a factorised hurdle fit routes a censored response correctly", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()
   }
@@ -347,9 +353,9 @@ test_that("bnec_hurdle fits a censored response and routes it correctly", {
   dat$y[is_lo] <- lod
   dat$cens[is_lo] <- "left"
   expect_gt(sum(is_lo), 0)
-  fit <- bnec_hurdle(y | cens(cens) ~ crf(x, "nec3param"), data = dat,
-                     iter = 400, warmup = 200, chains = 2, seed = 17,
-                     refresh = 0) |>
+  fit <- bnec(y | cens(cens) ~ crf(x, "nec3param"), data = dat,
+              iter = 400, warmup = 200, chains = 2, seed = 17,
+              refresh = 0, factorise = TRUE) |>
     suppressMessages() |>
     suppressWarnings()
   expect_s3_class(fit, "bayesnechurdlefit")
@@ -409,7 +415,7 @@ test_that("drop_disp_term removes the disp() term and keeps the rest (#410)", {
   expect_identical(bayesnec:::drop_disp_term(f0), f0)
 })
 
-test_that("bnec_hurdle passes a disp() term to the growth fit only (#410)", {
+test_that("a factorised hurdle fit passes a disp() term to the growth fit only (#410)", {
   dat <- data.frame(x = rep(1:4, each = 5),
                     y = c(seq(1.1, 3.9, length.out = 15), rep(0, 5)))
   seen <- list()
@@ -424,7 +430,7 @@ test_that("bnec_hurdle passes a disp() term to the growth fit only (#410)", {
   for (term in c("disp(\"power\")", "disp(~x)")) {
     seen <- list()
     f <- stats::as.formula(paste("y ~ crf(x, \"nec3param\") +", term))
-    out <- suppressMessages(bnec_hurdle(f, data = dat))
+    out <- suppressMessages(bnec_unmocked(f, data = dat, factorise = TRUE))
     expect_length(seen, 2)
     expect_equal(seen[[1]]$family, "Gamma")
     expect_equal(bayesnec:::parse_disp_term(seen[[1]]$formula),
@@ -450,13 +456,14 @@ test_that("a disp() term the growth family cannot take is refused first (#410)",
   # poisson has no dispersion parameter. Refused ahead of the count-truncation
   # check, which would otherwise answer first on a brms without the fix.
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param") + disp("power"), data = dat,
-                family_growth = poisson()),
+    bnec_unmocked(y ~ crf(x, "nec3param") + disp("power"), data = dat,
+                  family = hurdle_poisson(), factorise = TRUE),
     "Family poisson has no free dispersion parameter"
   )
   # A variance function outside the ones the growth family takes.
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param") + disp("twosided"), data = dat),
+    bnec_unmocked(y ~ crf(x, "nec3param") + disp("twosided"), data = dat,
+                  factorise = TRUE),
     "not valid for the Gamma family"
   )
   expect_equal(calls, 0L)
@@ -476,10 +483,10 @@ disp_hurdle_fixture <- local({
       g <- stats::rgamma(length(x), shape = shape, rate = shape / mu)
       dat <- data.frame(x = x, y = ifelse(alive == 1, g, 0))
       fit <- suppressWarnings(suppressMessages(
-        bnec_hurdle(y ~ crf(x, "nec3param", survival = "ecxexp") +
+        bnec(y ~ crf(x, "nec3param", survival = "ecxexp") +
                       disp("power"), data = dat,
-                    iter = 400, warmup = 200, chains = 2, seed = 410,
-                    refresh = 0)
+             iter = 400, warmup = 200, chains = 2, seed = 410,
+             refresh = 0, factorise = TRUE)
       ))
       cached <<- list(dat = dat, fit = fit)
     }
@@ -558,7 +565,7 @@ test_that("hurdle predictions forward draw and newdata settings", {
   expect_s3_class(formulas$survival, "bayesnecformula")
 })
 
-test_that("bnec_joint builds the growth disp() term into the joint model (#410)", {
+test_that("refit_joint builds the growth disp() term into the joint model (#410)", {
   skip_on_cran()
   # Mock bnec() so the joint refit builds without sampling. Its shape formula
   # must match growth, including the centring literal computed from survivors.
@@ -571,7 +578,7 @@ test_that("bnec_joint builds the growth disp() term into the joint model (#410)"
     },
     .package = "bayesnec"
   )
-  suppressMessages(bnec_joint(f$fit))
+  suppressMessages(refit_joint(f$fit))
   expect_equal(captured$family, "hurdle_gamma")
   joint <- make_brmsformula(captured$formula, captured$data,
                             family = validate_family("hurdle_gamma"))[[1]]
@@ -632,36 +639,41 @@ test_that("survival replacement retains fitting metadata", {
   expect_identical(attr(rewritten, "bayesnec_tested_range"), c(0, 4))
 })
 
-test_that("bnec_hurdle rejects inputs that break the zero-as-death convention", {
+test_that("a factorised hurdle fit rejects inputs that break the zero-as-death convention", {
   dat <- data.frame(x = rep(1:4, each = 5), y = c(rep(1, 15), rep(0, 5)))
   # no zeros: nothing died, so there is no survival component to fit
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = transform(dat, y = 1)),
+    bnec(y ~ crf(x, "nec3param"), data = transform(dat, y = 1),
+         factorise = TRUE),
     "no zeros"
   )
   # all zeros
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = transform(dat, y = 0)),
+    bnec(y ~ crf(x, "nec3param"), data = transform(dat, y = 0),
+         factorise = TRUE),
     "Every value"
   )
   # NA cannot be distinguished from a death
   na_dat <- dat; na_dat$y[1] <- NA
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = na_dat), "contains NA"
+    bnec(y ~ crf(x, "nec3param"), data = na_dat,
+         factorise = TRUE), "contains NA"
   )
   # negatives cannot be represented by a zero-bounded growth component
   neg_dat <- dat; neg_dat$y[1] <- -3
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = neg_dat), "negative values"
+    bnec(y ~ crf(x, "nec3param"), data = neg_dat,
+         factorise = TRUE), "negative values"
   )
   # response absent from data
   expect_error(
-    bnec_hurdle(z ~ crf(x, "nec3param"), data = dat), "not a column"
+    bnec(z ~ crf(x, "nec3param"), data = dat, factorise = TRUE), "not a column"
   )
   # non-numeric response
   chr_dat <- dat; chr_dat$y <- as.character(chr_dat$y)
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = chr_dat), "must be numeric"
+    bnec(y ~ crf(x, "nec3param"), data = chr_dat,
+         factorise = TRUE), "must be numeric"
   )
 })
 
@@ -679,7 +691,7 @@ test_that("a growth component at a bound is named as that component (#400)", {
     .package = "bayesnec"
   )
   err <- expect_error(suppressMessages(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat)
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat, factorise = TRUE)
   ))
   expect_match(conditionMessage(err),
                paste0("The growth component of the response \"y\" (its 15",
@@ -690,9 +702,9 @@ test_that("a growth component at a bound is named as that component (#400)", {
 })
 
 test_that("ecxflat named for the growth component is let through (#419)", {
-  # bnec_hurdle() was not given bnec()'s substitution, so a growth set holding a
-  # curve equation is still refused, and the message now names ecxflat. Named
-  # alone, ecxflat is fitted to the survivors.
+  # A factorised hurdle fit was not given bnec()'s substitution, so a growth
+  # set holding a curve equation is still refused, and the message now names
+  # ecxflat. Named alone, ecxflat is fitted to the survivors.
   dat <- data.frame(x = as.numeric(rep(1:4, each = 5)),
                     y = c(rep(1, 15), rep(0, 5)))
   calls <- 0L
@@ -704,11 +716,11 @@ test_that("ecxflat named for the growth component is let through (#419)", {
     .package = "bayesnec"
   )
   expect_error(suppressMessages(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat)
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat, factorise = TRUE)
   ), "The constant equation ecxflat", fixed = TRUE)
   expect_identical(calls, 0L)
   expect_error(suppressMessages(
-    bnec_hurdle(y ~ crf(x, "ecxflat"), data = dat)
+    bnec_unmocked(y ~ crf(x, "ecxflat"), data = dat, factorise = TRUE)
   ), "component fit reached", fixed = TRUE)
   expect_identical(calls, 1L)
 })
@@ -724,7 +736,8 @@ test_that("a group name reaches both components, ecxflat included (#485)", {
     },
     .package = "bayesnec"
   )
-  suppressMessages(bnec_hurdle(y ~ crf(x, "decline"), data = dat))
+  suppressMessages(bnec_unmocked(y ~ crf(x, "decline"), data = dat,
+                                 factorise = TRUE))
   expect_length(sets, 2)
   for (set in sets) {
     expect_identical(set, mod_groups$decline)
@@ -735,7 +748,7 @@ test_that("a group name reaches both components, ecxflat included (#485)", {
                          y = c(rep(1, 15), rep(0, 5)))
   sets <- list()
   expect_error(suppressMessages(
-    bnec_hurdle(y ~ crf(x, "decline"), data = at_bound)
+    bnec_unmocked(y ~ crf(x, "decline"), data = at_bound, factorise = TRUE)
   ), "The constant equation ecxflat", fixed = TRUE)
   expect_length(sets, 0)
 })
@@ -755,7 +768,7 @@ test_that("a missing predictor is refused before the growth bound (#400)", {
     .package = "bayesnec"
   )
   err <- expect_error(suppressMessages(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat)
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat, factorise = TRUE)
   ))
   expect_match(conditionMessage(err), "row\\(s\\) with missing values")
   expect_match(conditionMessage(err), "at row\\(s\\) 15")

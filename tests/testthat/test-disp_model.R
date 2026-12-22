@@ -679,9 +679,9 @@ test_that("the centring constant is computed without the zeros", {
 })
 
 test_that("the joint block fits the growth component's variance function", {
-  # bnec_hurdle() fits the growth component to the positive rows with the
-  # positive block's family, so the two routes must build the same dispersion
-  # sub-model, literal included.
+  # A factorised hurdle fit fits the growth component to the positive rows with
+  # the positive block's family, so the two routes must build the same
+  # dispersion sub-model, literal included.
   growth <- hurdle_dat[hurdle_dat$y > 0, ]
   for (txt in c(' + disp("power")', ' + disp("loglinear")')) {
     expect_identical(
@@ -858,7 +858,7 @@ test_that("a formula without ogl() builds what it did before (#468)", {
 
 test_that("the two-block families read the curve before ogl() (#468)", {
   # The joint route, bnec() on hurdle_gamma or zero_inflated_beta, which
-  # bnec_joint() on a hurdle fit also takes. The deviation is on the positive
+  # refit_joint() on a hurdle fit also takes. The deviation is on the positive
   # block only, and the hu or zi block is the one built without it.
   d <- hurdle_dat
   d$tank <- factor(rep(1:5, length.out = nrow(d)))
@@ -877,9 +877,9 @@ test_that("the two-block families read the curve before ogl() (#468)", {
     expect_identical(block_rhs(grouped, cs$block),
                      block_rhs(ungrouped, cs$block))
   }
-  # bnec_hurdle() fits its growth component with bnec() on the survivors and
-  # the positive block's family, keeping the ogl() term, so the factorised
-  # route builds the same sub-formula as the joint one.
+  # A factorised hurdle fit fits its growth component with bnec() on the
+  # survivors and the positive block's family, keeping the ogl() term, so the
+  # factorised route builds the same sub-formula as the joint one.
   growth <- d[d$y > 0, ]
   f_txt <- ' + ogl(tank) + disp("power")'
   expect_identical(
@@ -1090,9 +1090,9 @@ test_that("the regularizing centre falls back without replicates (#472)", {
                               rate_response = TRUE)
   expect_equal(as.numeric(ii$b_c1),
                bayesnec:::truncated_normal_mean(0, 2, 0, 1))
-  # The growth component of bnec_hurdle() keeps only positive counts and uses
-  # a zero-truncated likelihood. Its sample variance is not the ordinary
-  # negative binomial variance used by the replicate statistic.
+  # The growth component of a factorised hurdle fit keeps only positive counts
+  # and uses a zero-truncated likelihood. Its sample variance is not the
+  # ordinary negative binomial variance used by the replicate statistic.
   d <- slope_sim("negbinomial", 0.5)
   d <- d[d$y > 0, ]
   expect_gt(bayesnec:::disp_replicate_slope("negbinomial", d$x, d$y), 0.1)
@@ -1410,16 +1410,17 @@ test_that("disp(~z) is refused on a negbinomial growth component (#443)", {
   # before either component is fitted, and before the brms version check,
   # which would otherwise ask for an upgrade to fit a model that is refused
   expect_error(
-    bnec_hurdle(y ~ crf(x, "nec3param") + disp(~z), data = d,
-                family_growth = negbinomial()),
+    bnec_unmocked(y ~ crf(x, "nec3param") + disp(~z), data = d,
+                  family = hurdle_negbinomial(), factorise = TRUE),
     "cannot be fitted on a negbinomial growth component"
   )
   expect_equal(calls, 0L)
   # a Gamma growth component takes the term and reaches its fit
   d$y <- ifelse(d$y > 0, d$y + 0.5, 0)
   expect_error(
-    suppressMessages(bnec_hurdle(y ~ crf(x, "nec3param") + disp(~z),
-                                 data = d, family_growth = Gamma())),
+    suppressMessages(bnec_unmocked(y ~ crf(x, "nec3param") + disp(~z),
+                                   data = d, family = hurdle_gamma(),
+                                   factorise = TRUE)),
     "no component should be fitted"
   )
   expect_equal(calls, 1L)
