@@ -132,9 +132,14 @@ test_that("the model range table covers every model exactly once", {
 
 # Evaluate formulas over admissible parameter grids to check the range flags.
 
+# brms supplies these Stan functions when it evaluates a formula in R.
+stan_funs <- mget(c("inv_logit", "log1p_exp", "inv_cloglog"),
+                  envir = asNamespace("brms"))
+
 eval_mu <- function(model, pars, x) {
   expr <- get(paste0("bf_", model))[[1]][[3]]
-  env <- c(as.list(pars), list(x = x, step = function(z) as.numeric(z >= 0)))
+  env <- c(as.list(pars), list(x = x, step = function(z) as.numeric(z >= 0)),
+           stan_funs)
   eval(expr, envir = env)
 }
 
