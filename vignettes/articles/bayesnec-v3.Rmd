@@ -30,19 +30,19 @@ Corrected results on the NEWS page lists every correction that changed a reporte
 
 ## The functions a user calls
 
-Of the functions and classes on the main route through the package in v3 (<a href="#fig-ov-flow" class="quarto-xref">Figure 1</a>), v2 also had `bnec()`; the single-fit and model-set classes; `nec()`, `nsec()` and `ecx()`; `summary()` and `autoplot()`; and `compare_posterior()`. New in v3 are `bnec_hurdle()`; `bnec_group()`; `bnec_joint()`; the hurdle class; the grouped class; the joint class; `check_fit()`; the set-screening functions; `bnec_version()`; `ecnsec()` and `curve_params()`; and `exceedance()` and `group_level_sd()`.
+Of the functions and classes on the main route through the package in v3 (<a href="#fig-ov-flow" class="quarto-xref">Figure 1</a>), v2 also had `bnec()`; the single-fit and model-set classes; `nec()`, `nsec()` and `ecx()`; `summary()` and `autoplot()`; and `compare_posterior()`. New in v3 are the factorised hurdle fit, `bnec(factorise = TRUE)`; the fit by level, `bnec()` with `crf(by = )` and `factorise = TRUE`; `refit_joint()`; the hurdle class; the grouped class; the joint class; `check_fit()`; the set-screening functions; `bnec_version()`; `ecnsec()` and `curve_params()`; and `exceedance()` and `group_level_sd()`.
 
 <div id="fig-ov-flow">
 
 <pre class="mermaid">
 %%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 36}}}%%
 flowchart TB
-  accDescr: Flow chart from the four fitting functions to the classes they return, then to the checking, estimating and reporting functions; a box is blue where v2 had it and orange where it is new in v3.
+  accDescr: Flow chart from the fitting calls to the classes they return, then to the checking, estimating and reporting functions; a box is blue where v2 had it and orange where it is new in v3.
   subgraph Fit
     bnec["bnec()"]
-    hurdle["bnec_hurdle()"]
-    group["bnec_group()"]
-    joint["bnec_joint()"]
+    hurdle["bnec(factorise = TRUE)&lt;br/&gt;hurdle family"]
+    group["bnec(factorise = TRUE)&lt;br/&gt;crf(by = )"]
+    joint["refit_joint()"]
   end
   subgraph Objects
     nf["bayesnecfit /&lt;br/&gt;bayesmanecfit"]
@@ -82,7 +82,7 @@ flowchart TB
   class hurdle,group,joint,hf,gf,jf,cf,sm,ver,ecn,exc,key_release v_release
 </pre>
 
-<p class="caption">**Figure 1.** Main route through the package in v3, from the fitting functions to the classes they return and the functions that check, estimate from and report on them. A function or class is blue where v2 also had it and orange where it is new in v3, as in the key.</p>
+<p class="caption">**Figure 1.** Main route through the package in v3, from the fitting calls to the classes they return and the functions that check, estimate from and report on them. A function or class is blue where v2 also had it and orange where it is new in v3, as in the key.</p>
 
 </div>
 
@@ -100,7 +100,7 @@ Version 3 defines a method of each generic for each fit class it adds, and where
 
 ## The fits used in the examples {#example-fits}
 
-Most examples start from one of five fits, made with the same call under each version. `fit_nec` fits one equation to an untransformed predictor, and `fit_set` fits a model set of `nec4param`, `ecx4param` and `ecxwb1` to the same data. `fit_diuron` transforms the predictor in the formula. `fit_herb` fits diuron and atrazine at once with `bnec_group()`, which v2 did not have, so under v2 each herbicide was fitted with its own `bnec()` call. `fit_lettuce` fits a hormesis threshold equation to the lettuce shoot biomass analysed in [Hormesis and the no-significant-effect concentration](example10.html#lettuce-shoot-biomass), with a Gamma family, because v2 did not fit `nechorme` to a gaussian response ([The equations in a default set](#t3-sets)). The code of each example starts from these objects, and an example that needs another design describes it where it is used.
+Most examples start from one of five fits, made with the same call under each version. `fit_nec` fits one equation to an untransformed predictor, and `fit_set` fits a model set of `nec4param`, `ecx4param` and `ecxwb1` to the same data. `fit_diuron` transforms the predictor in the formula. `fit_herb` fits diuron and atrazine at once with `bnec()`, naming the herbicide in `crf(by = )` with `factorise = TRUE`, which v2 did not have, so under v2 each herbicide was fitted with its own `bnec()` call. `fit_lettuce` fits a hormesis threshold equation to the lettuce shoot biomass analysed in [Hormesis and the no-significant-effect concentration](example10.html#lettuce-shoot-biomass), with a Gamma family, because v2 did not fit `nechorme` to a gaussian response ([The equations in a default set](#t3-sets)). The code of each example starts from these objects, and an example that needs another design describes it where it is used.
 
 ``` r
 fit_nec <- bnec(y ~ crf(x, model = "nec4param"), data = nec_data, seed = 10)
@@ -111,8 +111,9 @@ fit_diuron <- bnec(fvfm ~ crf(log(concentration), model = "nec4param"),
                    data = diuron, seed = 10)
 herb <- droplevels(subset(herbicide, herbicide %in% c("diuron", "atrazine")))
 # v3
-fit_herb <- bnec_group(fvfm ~ crf(log(concentration), model = "nec4param"),
-                       data = herb, group_var = "herbicide", seed = 10)
+fit_herb <- bnec(fvfm ~ crf(log(concentration), model = "nec4param",
+                            by = herbicide),
+                 data = herb, factorise = TRUE, seed = 10)
 # v2: fit_diuron, and the same bnec() call on the atrazine rows
 # lettuce is installed with v3; under v2 the same 14 rows were entered directly
 lettuce <- read.csv(system.file("extdata", "hormesis_lettuce_1993.csv",
@@ -667,7 +668,7 @@ replicate(20, ecx(fit_set, ecx_val = 10)[2])
 
 ## Comparisons with `compare_posterior()` {#t3-compare}
 
-`compare_posterior()` compares the posterior estimates of fits given as a named list in both versions, and returns the draws of each fit, their paired differences and the proportion of pairs in which the first fit has the larger estimate. Version 3 adds methods for a model set, a grouped fit and a hurdle fit, which build the named list from the equations, levels or components of the object and pair their draws at random. It also adds methods for the joint refits of a grouped fit and of a hurdle fit made by `bnec_joint()`, which compare levels or components within one posterior and so pair the draws of each draw index. We called `compare_posterior(x)` with its default comparison on each kind of object, in each version that can make it (<a href="#tbl-t3-cmp-inputs" class="quarto-xref">Table 1</a>).
+`compare_posterior()` compares the posterior estimates of fits given as a named list in both versions, and returns the draws of each fit, their paired differences and the proportion of pairs in which the first fit has the larger estimate. Version 3 adds methods for a model set, a grouped fit and a hurdle fit, which build the named list from the equations, levels or components of the object and pair their draws at random. It also adds methods for the joint refits of a grouped fit and of a hurdle fit made by `refit_joint()`, which compare levels or components within one posterior and so pair the draws of each draw index. We called `compare_posterior(x)` with its default comparison on each kind of object, in each version that can make it (<a href="#tbl-t3-cmp-inputs" class="quarto-xref">Table 1</a>).
 
 <div id="tbl-t3-cmp-inputs">
 
@@ -955,23 +956,23 @@ Version 3 corrects a defect of v2, which accepted a `brms` version before 2.23.0
 
 ## The growth and survival components
 
-For a response in which a death is recorded as a zero, `bnec_hurdle()`, new in v3, fits the growth of survivors and the probability of survival as two `bnec()` fits. It returns a `bayesnechurdlefit`, whose methods take `which = "growth"`, `"survival"` or `"combined"`. The combined endpoint is the mean growth of survivors multiplied by the probability of survival. Its NEC is the smaller of the growth and survival NECs in each posterior draw, whereas its ECx and NSEC are calculated from the combined curve and so need not equal the value of either component ([Endpoints of the factorised fit](example6.html#endpoints-of-the-factorised-fit)). `crossed_weights()` gives the model weight of each pair of growth and survival equations, and `best_crossed()` names the pair with the most weight, which `bnec_joint()` refits as one model ([Model averaging](example6.html#model-averaging)). The hurdle article describes both routes and when each is needed ([The factorised route](example6.html#the-factorised-route) and [The joint route](example6.html#the-joint-route)).
+For a response in which a death is recorded as a zero, `bnec()` with `factorise = TRUE`, new in v3, fits the growth of survivors and the probability of survival as two separate fits. It returns a `bayesnechurdlefit`, whose methods take `which = "growth"`, `"survival"` or `"combined"`. The combined endpoint is the mean growth of survivors multiplied by the probability of survival. Its NEC is the smaller of the growth and survival NECs in each posterior draw, whereas its ECx and NSEC are calculated from the combined curve and so need not equal the value of either component ([Endpoints of the factorised fit](example6.html#endpoints-of-the-factorised-fit)). `crossed_weights()` gives the model weight of each pair of growth and survival equations, and `best_crossed()` names the pair with the most weight, which `refit_joint()` refits as one model ([Model averaging](example6.html#model-averaging)). The hurdle article describes both routes and when each is needed ([The factorised route](example6.html#the-factorised-route) and [The joint route](example6.html#the-joint-route)).
 
 In v2 the nearest call was `bnec()` on the response with the deaths entered as zeros, which was fitted as a Gamma response by default. We do not recommend it. One curve then describes the decline in growth and the deaths together, so its estimates belong to none of the three endpoints of a hurdle model ([Overview](example6.html#overview)). In addition, a Gamma distribution cannot represent a zero, and the shift of each zero to a small positive value that makes the fit possible is not a model of the response ([Flooring and the response distribution](example7.html#flooring-and-the-response-distribution)). Version 2 could fit growth with `bnec()` on the survivors and survival with a second `bnec()` call on a 0/1 indicator with a `bernoulli` family. However, it had no function that combines them.
 
-We simulated 30 animals at each of eight concentrations from 0 to 5, with growth drawn from a Gamma distribution about a `nec3param` curve with a NEC of 1.0, survival drawn from a Bernoulli distribution about a `nec3param` curve with a NEC of 2.0, and each death recorded as a zero. We fitted `nec3param` to these data (`fit_hurdle`) with `bnec()` in v2 and with `bnec_hurdle()` in v3, which fits the equation named in `crf()` to both components unless `survival` names another.
+We simulated 30 animals at each of eight concentrations from 0 to 5, with growth drawn from a Gamma distribution about a `nec3param` curve with a NEC of 1.0, survival drawn from a Bernoulli distribution about a `nec3param` curve with a NEC of 2.0, and each death recorded as a zero. We fitted `nec3param` to these data (`fit_hurdle`) with `bnec()` in v2 and with `bnec(factorise = TRUE)` in v3, which fits the equation named in `crf()` to both components unless `survival` names another.
 
 <div id="fig-t6-comp">
 
-<img src="v3-fig-t6-comp-1.png" alt="Simulated growth data with deaths as zeros, the curve of a single bnec() fit and the combined curve of a bnec_hurdle() fit, beside the NEC, EC10, EC50 and NSEC of each endpoint." />
+<img src="v3-fig-t6-comp-1.png" alt="Simulated growth data with deaths as zeros, the curve of a single bnec() fit and the combined curve of a factorised hurdle fit, beside the NEC, EC10, EC50 and NSEC of each endpoint." />
 
-<p class="caption">**Figure 29.** `fit_hurdle`: blue, `bnec()` with deaths as zeros in v2; orange, `bnec_hurdle()` in v3. Left, the observations (open circles are deaths) with the v2 curve and the v3 combined curve (median and 95% credible band). Right, the NEC, EC10, EC50 and NSEC of each endpoint (median and 95% credible interval); dashed lines mark the simulated NECs of growth (1.0) and survival (2.0).</p>
+<p class="caption">**Figure 29.** `fit_hurdle`: blue, `bnec()` with deaths as zeros in v2; orange, `bnec(factorise = TRUE)` in v3. Left, the observations (open circles are deaths) with the v2 curve and the v3 combined curve (median and 95% credible band). Right, the NEC, EC10, EC50 and NSEC of each endpoint (median and 95% credible interval); dashed lines mark the simulated NECs of growth (1.0) and survival (2.0).</p>
 
 </div>
 
-The `bnec_hurdle()` fit gave a growth NEC of 1.07 (0.80–1.36) and a survival NEC of 2.17 (1.89–2.57), each including its simulated value, and its combined NEC equalled the growth NEC, which was the smaller (<a href="#fig-t6-comp" class="quarto-xref">Figure 29</a>). The v2 fit gave a NEC of 1.58 (1.31–1.83), an interval that excludes both simulated values. To make that fit, v2 shifted the 77 zero responses to 0.193, a tenth of the smallest positive response, without a message. Version 3 makes this shift under a Gamma family with a message that suggests `family = hurdle_gamma()` where the zeros record deaths ([Fitting entry points and input checks](#t5)).
+The factorised fit gave a growth NEC of 1.07 (0.80–1.36) and a survival NEC of 2.17 (1.89–2.57), each including its simulated value, and its combined NEC equalled the growth NEC, which was the smaller (<a href="#fig-t6-comp" class="quarto-xref">Figure 29</a>). The v2 fit gave a NEC of 1.58 (1.31–1.83), an interval that excludes both simulated values. To make that fit, v2 shifted the 77 zero responses to 0.193, a tenth of the smallest positive response, without a message. Version 3 makes this shift under a Gamma family with a message that suggests `family = hurdle_gamma()` where the zeros record deaths ([Fitting entry points and input checks](#t5)).
 
-The combined EC10 of the `bnec_hurdle()` fit was 1.26 (1.01–1.53), equal to the growth EC10, because in every posterior draw the growth EC10 was below the survival NEC, below which the `nec3param` survival curve is flat. The combined EC50 of 2.21 (2.04–2.41) was lower than the growth EC50 of 2.32 (2.13–2.50) and the survival EC50 of 2.84 (2.58–3.10), because by that concentration both components had declined. The v2 fit gave an EC10 of 1.66 (1.39–1.90) and an NSEC of 1.72 (1.46–1.93), both higher than those of the combined endpoint, and an EC50 of 2.10 (1.87–2.32), whose interval overlaps that of the combined EC50.
+The combined EC10 of the factorised fit was 1.26 (1.01–1.53), equal to the growth EC10, because in every posterior draw the growth EC10 was below the survival NEC, below which the `nec3param` survival curve is flat. The combined EC50 of 2.21 (2.04–2.41) was lower than the growth EC50 of 2.32 (2.13–2.50) and the survival EC50 of 2.84 (2.58–3.10), because by that concentration both components had declined. The v2 fit gave an EC10 of 1.66 (1.39–1.90) and an NSEC of 1.72 (1.46–1.93), both higher than those of the combined endpoint, and an EC50 of 2.10 (1.87–2.32), whose interval overlaps that of the combined EC50.
 
 `compare_posterior()` on a hurdle fit contrasts the growth component with the survival component, and refuses `comparison = "fitted"` because the two components are on different response scales ([Comparisons with `compare_posterior()`](#t3-compare)). On `fit_hurdle`, the growth NEC exceeded the survival NEC in none of the 8,000 paired draws.
 
@@ -990,8 +991,8 @@ nec(fit_hurdle); ecx(fit_hurdle, ecx_val = 10); ecx(fit_hurdle, ecx_val = 50)
 nsec(fit_hurdle)
 
 # v3
-fit_hurdle <- bnec_hurdle(y ~ crf(x, model = "nec3param"), data = sim_dat,
-                          seed = 333)
+fit_hurdle <- bnec(y ~ crf(x, model = "nec3param"), data = sim_dat,
+                   factorise = TRUE, seed = 333)
 nec(fit_hurdle, which = "growth"); nec(fit_hurdle, which = "survival")
 nec(fit_hurdle); ecx(fit_hurdle, ecx_val = 10); ecx(fit_hurdle, ecx_val = 50)
 nsec(fit_hurdle)
@@ -1268,11 +1269,11 @@ ecx(fit_batch, ecx_val = 10, type = "range", pool = "none")
 nsec(fit_batch, pool = "none")
 ```
 
-## Per-level fits with `bnec_group()` {#t7-group}
+## Per-level fits with `crf(by = )` {#t7-group}
 
-`bnec_group()`, new in v3, fits a model set separately at each level of a factor, with a seed derived for each level, and returns a `bayesnecgroupfit`. Its estimators return one row per level, `compare_posterior()` compares the levels, `update()` refits each level, `amend()` adds or drops an equation at each level, and `c()` and `+` combine two grouped fits of the same data and levels into a model set at each level (<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a> lists the other methods). For a grouped fit of model sets, `crossed_group_weights()` gives the model weight of each combination of per-level equations ([Copper against zinc](example8.html#copper-against-zinc)). Version 2 had no such function, and its nearest result was a separate `bnec()` call for each level. The grouping article sets out when a factor is fitted with `bnec_group()` and when with a group-level term ([Types of grouping](example8.html#types-of-grouping)).
+`bnec()` with `factorise = TRUE` and a factor named in `crf(by = )`, new in v3, fits a model set separately at each level of the factor, with a seed derived for each level, and returns a `bayesnecgroupfit`. Its estimators return one row per level, `compare_posterior()` compares the levels, `update()` refits each level, `amend()` adds or drops an equation at each level, and `c()` and `+` combine two grouped fits of the same data and levels into a model set at each level (<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a> lists the other methods). For a grouped fit of model sets, `crossed_group_weights()` gives the model weight of each combination of per-level equations ([Copper against zinc](example8.html#copper-against-zinc)). Version 2 had no such function, and its nearest result was a separate `bnec()` call for each level. The grouping article sets out when a factor is named in `crf(by = )` and when it is given a group-level term ([Types of grouping](example8.html#types-of-grouping)).
 
-We compared `fit_herb` in v3 with one `bnec()` call per herbicide in v2 ([The fits used in the examples](#example-fits)). The NEC posteriors of each herbicide overlapped between the versions (<a href="#fig-t7-group" class="quarto-xref">Figure 40</a>). In µg/L, the median NEC of diuron was 0.670 under v2 and 0.670 under v3, and that of atrazine 7.50 under v2 and 7.51 under v3. `compare_posterior()` gave a probability that the atrazine NEC exceeds the diuron NEC of 1.00 under v2 and 1.00 under v3. For a single equation, `bnec_group()` therefore appears to give what separate `bnec()` calls gave in v2, with the levels held in one object.
+We compared `fit_herb` in v3 with one `bnec()` call per herbicide in v2 ([The fits used in the examples](#example-fits)). The NEC posteriors of each herbicide overlapped between the versions (<a href="#fig-t7-group" class="quarto-xref">Figure 40</a>). In µg/L, the median NEC of diuron was 0.670 under v2 and 0.670 under v3, and that of atrazine 7.50 under v2 and 7.51 under v3. `compare_posterior()` gave a probability that the atrazine NEC exceeds the diuron NEC of 1.00 under v2 and 1.00 under v3. For a single equation, `bnec(factorise = TRUE)` therefore appears to give what separate `bnec()` calls gave in v2, with the levels held in one object.
 
 <div id="fig-t7-group">
 
@@ -1298,23 +1299,23 @@ compare_posterior(fit_herb, comparison = "nec")
 
 ## The joint refit of a grouped fit {#t7-joint}
 
-`bnec_joint()`, new in v3, also has a method for a grouped fit, which refits the levels as one model with a separate value of each curve parameter for each level and returns a `bayesnecjointfit`. `compare_posterior()` on such a fit pairs the levels within each posterior draw, so that a difference includes any correlation between the estimates of the levels ([Comparisons with `compare_posterior()`](#t3-compare)). Where the levels share a group-level term, such as a batch in which both were tested, the joint refit retains the dependence between them, which separate fits do not ([Joint refit of copper and zinc](example8.html#joint-refit-of-copper-and-zinc)).
+`refit_joint()`, new in v3, also has a method for a grouped fit, which refits the levels as one model with a separate value of each curve parameter for each level and returns a `bayesnecjointfit`. `compare_posterior()` on such a fit pairs the levels within each posterior draw, so that a difference includes any correlation between the estimates of the levels ([Comparisons with `compare_posterior()`](#t3-compare)). Where the levels share a group-level term, such as a batch in which both were tested, the joint refit retains the dependence between them, which separate fits do not ([Joint refit of copper and zinc](example8.html#joint-refit-of-copper-and-zinc)).
 
-We refitted `fit_herb` with `bnec_joint()` (`fit_herb_joint`). The NEC of diuron was 0.670 (0.614–0.723) µg/L from `fit_herb` and 0.669 (0.615–0.723) µg/L from `fit_herb_joint`, and that of atrazine 7.51 (6.55–8.44) and 7.49 (6.55–8.46) µg/L (<a href="#fig-t7-joint" class="quarto-xref">Figure 41</a>); with no group-level term shared between the herbicides, the joint refit reproduced the grouped fit. `compare_posterior(fit_herb_joint, comparison = "nec")` gave a probability of 1.00 that the atrazine NEC exceeds the diuron NEC.
+We refitted `fit_herb` with `refit_joint()` (`fit_herb_joint`). The NEC of diuron was 0.670 (0.614–0.723) µg/L from `fit_herb` and 0.669 (0.615–0.723) µg/L from `fit_herb_joint`, and that of atrazine 7.51 (6.55–8.44) and 7.49 (6.55–8.46) µg/L (<a href="#fig-t7-joint" class="quarto-xref">Figure 41</a>); with no group-level term shared between the herbicides, the joint refit reproduced the grouped fit. `compare_posterior(fit_herb_joint, comparison = "nec")` gave a probability of 1.00 that the atrazine NEC exceeds the diuron NEC.
 
 <div id="fig-t7-joint">
 
-<img src="v3-fig-t7-joint-1.png" alt="Two panels, atrazine and diuron, each with the NEC interval from fit_herb and from its bnec_joint() refit in v3." />
+<img src="v3-fig-t7-joint-1.png" alt="Two panels, atrazine and diuron, each with the NEC interval from fit_herb and from its refit_joint() refit in v3." />
 
-<p class="caption">**Figure 41.** NEC of atrazine and diuron in v3 (median and 95% credible interval, µg/L) from `fit_herb` (filled points) and from its `bnec_joint()` refit `fit_herb_joint` (open points).</p>
+<p class="caption">**Figure 41.** NEC of atrazine and diuron in v3 (median and 95% credible interval, µg/L) from `fit_herb` (filled points) and from its `refit_joint()` refit `fit_herb_joint` (open points).</p>
 
 </div>
 
-A joint refit has the methods of an ordinary fit, which act on its one `brmsfit`, and a grouped fit has a method for each, which applies the ordinary method to each level or to the level named by `level`. We called each exported generic at its defaults on `fit_herb` and `fit_herb_joint` (<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a>). Each call returned a value on the grouped fit. On the joint refit, `c()`, `+`, `amend()` and `bnec_joint()` refused the class, each with a message that names what to use instead (e.g. `update()` in place of `bnec_joint()` for a refit).
+A joint refit has the methods of an ordinary fit, which act on its one `brmsfit`, and a grouped fit has a method for each, which applies the ordinary method to each level or to the level named by `level`. We called each exported generic at its defaults on `fit_herb` and `fit_herb_joint` (<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a>). Each call returned a value on the grouped fit. On the joint refit, `c()`, `+`, `amend()` and `refit_joint()` refused the class, each with a message that names what to use instead (e.g. `update()` in place of `refit_joint()` for a refit).
 
 <div id="tbl-t7-methods">
 
-<p class="caption">**Table 4.** What each exported generic returned in v3 when called at its defaults on `fit_herb` and on its `bnec_joint()` refit `fit_herb_joint`, with the calls grouped by outcome. One object is, for example, a data frame with a row per level, a plot or the fit itself. `update()`, which refits, was not called.</p>
+<p class="caption">**Table 4.** What each exported generic returned in v3 when called at its defaults on `fit_herb` and on its `refit_joint()` refit `fit_herb_joint`, with the calls grouped by outcome. One object is, for example, a data frame with a row per level, a plot or the fit itself. `update()`, which refits, was not called.</p>
 
 <div class="cell-output-display">
 
@@ -1323,7 +1324,7 @@ A joint refit has the methods of an ordinary fit, which act on its one `brmsfit`
 | one object | one object | `print()`, `autoplot()`, `plot()`, `ggbnec_data()`, `bnec_newdata()`, `model.frame()`, `check_fit()`, `check_sampling()`, `group_level_sd()`, `curve_params()`, `nec()`, `nsec()`, `ecx()`, `ecnsec()`, `epx()`, `exceedance()`, `compare_posterior()` |
 | a list with an element per level | one object | `summary()`, `fitted()`, `predict()`, `posterior_epred()`, `posterior_predict()`, `residuals()`, `check_chains()`, `get_priors()`, `pull_prior()`, `pull_brmsfit()`, `pull_best()`, `failed_models()` |
 | a list with an element per level | a list with an element per level | `pp_check()`, `formula()`, `check_priors()`, `rhat()`, `check_formula()` |
-| one object | refused, naming what to use instead | `c()`, `+`, `amend()`, `bnec_joint()` |
+| one object | refused, naming what to use instead | `c()`, `+`, `amend()`, `refit_joint()` |
 
 </div>
 
@@ -1331,7 +1332,7 @@ A joint refit has the methods of an ordinary fit, which act on its one `brmsfit`
 
 ``` r
 # v3
-fit_herb_joint <- bnec_joint(fit_herb, seed = 10)
+fit_herb_joint <- refit_joint(fit_herb, seed = 10)
 nec(fit_herb); nec(fit_herb_joint)
 compare_posterior(fit_herb_joint, comparison = "nec")
 ```
@@ -1352,7 +1353,7 @@ We simulated 12 Gamma responses at each of seven concentrations from 0.1 to 100,
 
 The two fits describe the same mean curve: their posterior medians of the fitted mean differ by at most 2.4% of the v3 median, and their credible intervals overlap at every concentration (<a href="#fig-t7-disp" class="quarto-xref">Figure 42</a>, left). The credible interval of the fitted mean at the control was 16.2–20.0 under constant dispersion and is 17.3–19.0 under `disp("power")`, and at a concentration of 100 it was 1.7–2.3 and is 1.5–2.6, because `disp("power")` gives the closely grouped control replicates more weight and the variable replicates at high concentrations less. The prediction intervals differ more (<a href="#fig-t7-disp" class="quarto-xref">Figure 42</a>, right). At the control the observations ranged from 15.1 to 21.4, and the prediction interval was 8.9–30.2 under constant dispersion in v2 and is 13.7–22.9 under `disp("power")` in v3. At a concentration of 100 the observations ranged from 0.6 to 4.4, and the intervals were 1.0–3.4 and 0.4–4.7. A single coefficient of variation therefore gave a prediction interval wider than the data at the control and narrower than the data at the highest concentration. The exponent `c1` was estimated at 1.29 (0.95–1.69), an interval that includes the simulated 1.2. The default prior bounds `c1` between 0 and 4 for a Gamma response, which admits a coefficient of variation that rises as the mean falls, as here, but not one that is highest at the control.
 
-`dispersion()` in v3 also accepts a model set, returning one row per equation, a `bayesnechurdlefit`, returning one result for each component, and a `bnec_joint()` refit. Under `summary = TRUE` it adds `P(>1)`, the posterior probability of over-dispersion. Version 2 accepted only a single fit.
+`dispersion()` in v3 also accepts a model set, returning one row per equation, a `bayesnechurdlefit`, returning one result for each component, and a joint refit made by `refit_joint()`. Under `summary = TRUE` it adds `P(>1)`, the posterior probability of over-dispersion. Version 2 accepted only a single fit.
 
 ``` r
 set.seed(333)
@@ -1489,7 +1490,7 @@ We took the exported functions of each version, and the arguments of each functi
 
 </div>
 
-Version 3 adds 22 exported functions, changes the arguments of 24 that both versions have and adds methods to one other function (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>). It removes `average_estimates()` ([Calls refused before fitting](#t5-refusals) gives the replacement). In v3 the default `sig_val` of `amend()`, `compare_estimates()`, `compare_posterior()`, `ecnsec()`, `nsec()`, `pull_out()` and `update()` is `NULL` (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>), which takes the value `bnec()` recorded on the fit: 0.01 unless the `bnec()` call gave another. In v2 the default of `amend()`, `compare_estimates()`, `compare_posterior()`, `nsec()` and `update()` was 0.01, whatever `sig_val` the fit was made with, so a fit made with another value needed it passed again.
+Version 3 adds 21 exported functions, changes the arguments of 24 that both versions have and adds methods to one other function (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>). It removes `average_estimates()` ([Calls refused before fitting](#t5-refusals) gives the replacement). In v3 the default `sig_val` of `amend()`, `compare_estimates()`, `compare_posterior()`, `ecnsec()`, `nsec()`, `pull_out()` and `update()` is `NULL` (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>), which takes the value `bnec()` recorded on the fit: 0.01 unless the `bnec()` call gave another. In v2 the default of `amend()`, `compare_estimates()`, `compare_posterior()`, `nsec()` and `update()` was 0.01, whatever `sig_val` the fit was made with, so a fit made with another value needed it passed again.
 
 The terms of the formula are not exported functions and are not in <a href="#fig-t9-api" class="quarto-xref">Figure 47</a>. In v3, `crf()` takes `survival`, which names the survival equation of a hurdle fit, as in `crf(x, model = "ecxexp", survival = "nec3param")` ([The factorised route](example6.html#the-factorised-route)), and the new terms include `hgl()` ([Horizontal deviations with `hgl()`](#t7-hgl)) and `disp()` ([Dispersion as a function of the mean](#t7-disp)). [Grouping and factor covariates](example8.html#group-level-term-syntax) describes the syntax of each group-level term.
 
@@ -1543,17 +1544,17 @@ data(package = "bayesnec")$results[, "Item"]
 
 # Vignettes and articles {#t10}
 
-Version 2 shipped all six of its sources as vignettes. In v3, only [Single model usage](example1.html), [Multi model usage](example2.html), [Model details](example2b.html) and [Priors](example3.html) ship with the package, and the others are articles on the package website, which `vignette()` does not list. `example4` and `example5` became articles, retitled [Comparisons and exceedance probabilities](example4.html) (“Comparing posterior predictions” in v2) and [Installation and setup](example5.html) (“Running `bayesnec`” in v2). The articles new in v3 are [Hurdle and zero-inflated concentration–response models](example6.html) (`example6`), [Modelling growth data and other potentially negative response values](example7.html) (`example7`), [Grouping and factor covariates](example8.html) (`example8`), [A complete analysis workflow](example9.html) (`example9`) and [Hormesis and the no-significant-effect concentration](example10.html) (`example10`). We counted the lines of each source at the commit of each version (<a href="#fig-t10" class="quarto-xref">Figure 48</a>).
+Version 2 shipped all six of its sources as vignettes. In v3, only [Single model usage](example1.html), [Multi model usage](example2.html), [Model details](example2b.html) and [Priors](example3.html) ship with the package, and the others are articles on the package website, which `vignette()` does not list. `example4` and `example5` became articles, retitled [Comparisons and exceedance probabilities](example4.html) (“Comparing posterior predictions” in v2) and [Installation and setup](example5.html) (“Running `bayesnec`” in v2). The articles new in v3 are [Hurdle and zero-inflated concentration–response models](example6.html) (`example6`), [Modelling growth data and other potentially negative response values](example7.html) (`example7`), [Grouping and factor covariates](example8.html) (`example8`), [A complete analysis workflow](example9.html) (`example9`), [Hormesis and the no-significant-effect concentration](example10.html) (`example10`) and [Divergent transitions and the screening of model averages](example11.html) (`example11`). We counted the lines of each source at the commit of each version (<a href="#fig-t10" class="quarto-xref">Figure 48</a>).
 
 <div id="fig-t10">
 
-<img src="v3-fig-t10-1.png" alt="Horizontal bars of the number of source lines of example1 to example10, a blue bar for v2 and an orange bar for v3, each source labelled with its title." />
+<img src="v3-fig-t10-1.png" alt="Horizontal bars of the number of source lines of example1 to example11, a blue bar for v2 and an orange bar for v3, each source labelled with its title." />
 
 <p class="caption">**Figure 48.** Lines of each vignette or article source in v2 (blue) and v3 (orange), labelled with its title in v3. A source marked as an article is a pkgdown article in v3 and was a vignette in v2. A source without a bar for a version did not exist there.</p>
 
 </div>
 
-The sources of v3 have 10,976 lines, against 1,445 in v2, and 7,344 of them are in the new articles. `example4` was rewritten around two published datasets in place of fits to simulated data: the seven herbicides of `herbicide`, fitted with `bnec_group()` and compared on the no-effect estimate with `compare_posterior()` and against a fixed concentration with `exceedance()`, and the three climate scenarios of `coral_colour` and `coral_pam`, compared on the EC50, the EC10 and the no-effect estimate.
+The sources of v3 have 11,223 lines, against 1,445 in v2, and 7,496 of them are in the new articles. `example4` was rewritten around two published datasets in place of fits to simulated data: the seven herbicides of `herbicide`, fitted with `bnec(factorise = TRUE)` and `crf(by = )` and compared on the no-effect estimate with `compare_posterior()` and against a fixed concentration with `exceedance()`, and the three climate scenarios of `coral_colour` and `coral_pam`, compared on the EC50, the EC10 and the no-effect estimate.
 
 ``` r
 vignette(package = "bayesnec")
@@ -1577,7 +1578,7 @@ Of the 34 combinations of fit and version, four exceed an R-hat of 1.01, fall be
 
 # Provenance {#provenance}
 
-We compared `bayesnec` v2, installed from its source package on CRAN, with v3, built from the package repository at commit `ea9984e3`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the v3 fits were sampled under earlier builds of v3; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `ea9984e3` and found identical. Every estimate and diagnostic of v3 was then extracted under the build at `ea9984e3`, except the outcome of the short fit of `ecx4param` and `ecxexp` in [Horizontal deviations with `hgl()`](#t7-hgl), which samples a model each time it runs and was recorded under the earlier build at `5b3c06ca`. The calls of <a href="#tbl-t7-methods" class="quarto-xref">Table 4</a> were made under the later build at `9bee945e`, and every call except `residuals()` gave the same outcome under the build at `ea9984e3`.
+We compared `bayesnec` v2, installed from its source package on CRAN, with v3, built from the package repository at commit `31d6093d`. Each version was installed into a library of its own, and each fit and each extraction of results was run in a fresh R process against one of the two libraries, so each result for a version comes from that version’s own functions. Some of the v3 fits were sampled under earlier builds of v3; for each of them, the arguments that `bnec()` passed to `brm()` (formula, data, family, priors, initial values, seed and sampler settings) were checked against those of the build at `31d6093d` and found identical. Every estimate and diagnostic of v3 was extracted under the earlier build at `ea9984e3`, except the outcome of the short fit of `ecx4param` and `ecxexp` in [Horizontal deviations with `hgl()`](#t7-hgl), which samples a model each time it runs and was recorded under the build at `5b3c06ca`. The calls of <a href="#tbl-t7-methods" class="quarto-xref">Table 4</a>, the method that S3 dispatch selects for each class (<a href="#fig-ov-methods" class="quarto-xref">Figure 2</a>) and the exported functions and their arguments were taken from the build at `31d6093d`.
 
 The fits used R 4.6.1, `brms` 2.23.0, `rstan` 2.32.7 and `loo` 2.8.0 on Debian Linux under WSL2, with the `rstan` backend and the seed given in each call. Unless the call of an example says otherwise, each fit used the `bnec()` sampling defaults: four chains of 10,000 iterations, of which 8,000 were warm-up, giving 8,000 posterior draws. The fits to the simulated Gamma series of [Dispersion as a function of the mean](#t7-disp) used two chains of 1,500 iterations, 750 of them warm-up. The fits of `nec3param` and `ecxll3` to `nec_data` cut at 1.6 used seed 584 and `adapt_delta = 0.95`, and `set.seed(587)` before `c()` fixed the share of draws taken from each. [Fits behind the examples](#fits) summarises the sampling of every fit. The exported functions and their arguments were taken from the installed library of each version. Counts of source files and lines, including the line counts of the vignettes, and the source file that defines each exported function, were taken from the package repository at the commit of each version (`6f6bd25d` for v2). The scripts that make each fit and extract its results, and the stored fits and results, are kept outside the package. All values in this article are taken from those stored results when the article is built, and no model is fitted then. The article was rendered with Quarto 1.10.18.
 
