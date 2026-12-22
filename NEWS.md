@@ -626,6 +626,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   [Divergent transitions and the screening of model averages](https://open-aims.github.io/bayesnec/articles/example11.html)
   on the choice of limit.
 
+- Use `refit_failing(fit)` before `screen_models()` to refit just the
+  equations that fail `check_sampling()`, separately at each level of a
+  grouped fit. The new diagnostics are printed so you can decide which
+  equations to keep (#692).
+
 - `check_priors()` and `check_chains()` no longer print a message for each
   equation of a model set. With `filename` supplied, each component of a
   hurdle fit or level of a grouped fit that contains a model set has a

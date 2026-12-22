@@ -66,3 +66,19 @@ articles:
       - articles/example9
       - articles/example10
       - articles/example11
+
+reference:
+  - title: Sampling diagnostics and changes to fitted models
+    contents:
+      - check_sampling
+      - refit_failing
+      - screen_models
+      - amend
+      - starts_with("update.")
+  - title: Other topics
+    contents:
+      - -check_sampling
+      - -refit_failing
+      - -screen_models
+      - -amend
+      - -starts_with("update.")
