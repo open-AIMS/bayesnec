@@ -252,8 +252,7 @@ The family and the logged predictor also rule out equations before sampling, for
 example an equation that can predict a negative mean under an identity link,
 which a `Gamma` family cannot take, or one that raises a negative logged
 concentration to a fractional power. `get_priors()` returns entries only for the
-equations that remain valid for the family and the predictor ([*Model
-details*](example2b.html) gives
+equations that `bnec()` would fit ([*Model details*](example2b.html) gives
 their equations, and `?models` the model groups).
 
 
@@ -264,20 +263,19 @@ zinc_formula <- rlu_cens | cens(censoring) ~
 prior_default <- get_priors(zinc_formula, data = zn, family = gfam,
                             prior_type = "uninformative")
 names(prior_default)
-#>  [1] "nec3param"   "nec4param"   "nechorme"    "nechorme4"   "ecxexp"      "ecx4param"  
-#>  [7] "ecxwb1"      "ecxwb2"      "ecxwb1p3"    "ecxwb2p3"    "ecxll5"      "ecxll4"     
-#> [13] "ecxll3"      "ecxhormebc4" "ecxflat"
+#>  [1] "nec3param"   "nec4param"   "nechorme"    "nechorme4"   "ecx4param"   "ecxwb1"     
+#>  [7] "ecxwb2"      "ecxwb1p3"    "ecxwb2p3"    "ecxll5"      "ecxll4"      "ecxll3"     
+#> [13] "ecxhormebc4"
 ```
 
 
 
-Under the horizontal term, `bnec()` excludes two more of these equations when it
-fits the set. `ecxexp` and `ecxflat` include neither a `nec` nor an `ec50`
-parameter, so the deviation of a cell would have no parameter to act on, and
-each would be fitted as one curve pooled over the cells. `bnec()` therefore
-drops both with a message, although `get_priors()` lists them, because it
-applies only the exclusions made for the family and the predictor. After the fit
-below, `bnec_record()` lists the equations excluded, with the reason for each.
+Two further equations are excluded under the horizontal term. `ecxexp` and
+`ecxflat` include neither a `nec` nor an `ec50` parameter, so the deviation of a
+cell would have no parameter to act on, and each would be fitted as one curve
+pooled over the cells. `get_priors()` and `bnec()` therefore drop both with a
+message. After the fit below, `bnec_record()` lists the equations excluded,
+with the reason for each.
 
 We fit the remaining 13 equations first under the default
 `"uninformative"` priors (`?bnec` describes the set). Step 4 fits them again
@@ -913,19 +911,19 @@ only.
 
 ```
 #>          model uninformative regularizing
-#> 1    nec3param           157          135
-#> 2    nec4param           212          167
-#> 3     nechorme           593          467
-#> 4    nechorme4           849          649
+#> 1    nec3param           159          134
+#> 2    nec4param           212          166
+#> 3     nechorme           593          468
+#> 4    nechorme4           850          648
 #> 5    ecx4param            70           56
 #> 6       ecxwb1            54           47
-#> 7       ecxwb2           113           92
+#> 7       ecxwb2           114           93
 #> 8     ecxwb1p3            65           57
 #> 9     ecxwb2p3            84           76
-#> 10      ecxll5           333          242
+#> 10      ecxll5           334          244
 #> 11      ecxll4            70           57
-#> 12      ecxll3            51           46
-#> 13 ecxhormebc4           187          175
+#> 12      ecxll3            51           45
+#> 13 ecxhormebc4           188          175
 ```
 
 
@@ -1029,7 +1027,7 @@ report of the analysis should give that comparison as well as the rule.
 
 ```
 #>      prior_type retained refits minutes
-#> 1 uninformative       13      5    79.9
+#> 1 uninformative       13      5    80.1
 #> 2  regularizing       13      3    45.6
 ```
 
