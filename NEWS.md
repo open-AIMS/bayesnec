@@ -275,12 +275,18 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   built and recorded in `w_draw_index`, so `fitted()`, `posterior_epred()`,
   `ecx()` and `nsec()` give the same result on every call (#216).
 
-- `ecxll5` no longer fails to initialise when its starting value of `f`
-  makes the powered denominator overflow; the curve is evaluated in a
-  numerically stable, equivalent form. Model weights and averages of a set
-  that previously lost `ecxll5` can change. The default priors are unchanged.
-  `update()` retains the formula stored in a saved fit, so refit a saved
-  `ecxll5` object with `bnec()` to use the new form (#600).
+- Ten equations are evaluated in numerically stable forms that compute the
+  same curves: `ecx4param`, `ecxll3`, `ecxll4`, `ecxll5`, `ecxwb1`,
+  `ecxwb1p3`, `ecxwb2`, `ecxwb2p3`, `ecxhormebc4` and `ecxhormebc5`. In
+  2.1.3.1 their `exp()` term overflowed for a steep curve, so Stan marked
+  transitions as divergent and the steepest curves consistent with the data
+  were not sampled, and `ecxll5` could fail to initialise. Where the data
+  allow a steep decline, as where it falls between two tested
+  concentrations, fits of these equations now have fewer divergent
+  transitions, so their diagnostics, model weights and estimates can change.
+  The default priors are unchanged. `update()` retains the formula stored in
+  a saved fit, so refit a saved object with `bnec()` to use the new forms
+  (#600, #701).
 
 - `bnec()` drops a parameter an equation lacks from every `(par | group)` term
   that names it. In 2.1.3.1 only the first matching term was changed, so a
