@@ -88,7 +88,7 @@ describes the main changes from 2.1.3.1, with worked examples.
   takes the set's `prior`, `prior_type`, `asymptote_observed`,
   `predictor_scale`, `control` and `seed`. `nsec()`, `ecnsec()`,
   `compare_estimates()` and `compare_posterior()` use the recorded `sig_val`
-  when none is given, including for the mean curve of a `bnec_group()` fit
+  when none is given, including for the mean curve of a grouped fit
   (`pool = "mean_curve"`). Fits recording different values are compared at
   0.01, with a message, and a mean curve over levels fitted with different
   values needs `sig_val` to be supplied. A set fitted by 2.1.3.1 records none
@@ -201,9 +201,9 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   error after a set number of redraws, and says so when it is still running
   after 20 seconds. `seed = NA` is accepted (#162, #266, #309, #310, #578).
 
-- `bnec()` and `bnec_group()` fit `ecxflat` alone, with a message, to a
-  `bernoulli`, `binomial`, `beta_binomial` or `Beta` response at one bound in
-  every observation (#400, #419, #441).
+- `bnec()` fits `ecxflat` alone, with a message, to a `bernoulli`,
+  `binomial`, `beta_binomial` or `Beta` response at one bound in every
+  observation, and to each such level of a grouped fit (#400, #419, #441).
 
 - `manec_example` is refitted with two chains of 1200 post-warmup draws,
   where the 2.1.3.1 object held two chains of 50 (#579).
@@ -340,27 +340,27 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - A `gr()` grouping in a `(par | group)` term is refused with a message
   giving the `pgl()` and `ogl()` form (#466, #550).
 
-- `bnec()`, `bnec_group()`, `bnec_hurdle()`, `get_priors()` and `update()`
-  refuse a missing value in any variable the formula names, and report the
-  rows. Apply `na.omit()` to the data first. 2.1.3.1 stopped with an
-  unrelated error on a bare column and, under an inline transformation,
-  fitted the complete rows (#278).
+- `bnec()`, including its grouped and factorised hurdle fits, `get_priors()` and
+  `update()` refuse a missing value in any variable the formula names, and
+  report the rows. Apply `na.omit()` to the data first. 2.1.3.1 stopped with an
+  unrelated error on a bare column and, under an inline transformation, fitted
+  the complete rows (#278).
 
-- `bnec()`, `bnec_group()`, `amend()` and `update()` check the data and their
-  arguments before fitting, and refuse input that 2.1.3.1 ignored or failed on
-  later. The data checks refuse a predictor or response value that is not
-  finite, a `rate()` denominator of zero or less, a predictor with a single
-  value, data with no rows, `binomial` or `beta_binomial` trials that are not
-  a positive whole number or are fewer than the response, a `poisson` or
-  `negbinomial` response with no positive value, a `Beta` response of 0 in
-  every observation, and a column named `bnecmu`, `ogl`, `topgl`, `bnectop`,
-  `botgl` or `bnecbot`. The argument checks refuse a link other than
-  identity, log or logit; a user prior on `top` or `bot` without bounds when
-  a group-level term applies to that parameter; an invalid `sig_val`,
-  `resolution`, `x_range`, equation name or `loo_controls$weights` element;
-  a second `crf()` term or one without an equation; and `x_var`, `y_var`,
-  `trials_var`, `model`, `random` and `random_vars`, removed in 2.0 (#210,
-  #211, #232, #256, #257, #294, #325, #400, #578, #583).
+- `bnec()`, including its grouped fits, `amend()` and `update()` check the data
+  and their arguments before fitting, and refuse input that 2.1.3.1 ignored or
+  failed on later. The data checks refuse a predictor or response value that is
+  not finite, a `rate()` denominator of zero or less, a predictor with a single
+  value, data with no rows, `binomial` or `beta_binomial` trials that are not a
+  positive whole number or are fewer than the response, a `poisson` or
+  `negbinomial` response with no positive value, a `Beta` response of 0 in every
+  observation, and a column named `bnecmu`, `ogl`, `topgl`, `bnectop`, `botgl`
+  or `bnecbot`. The argument checks refuse a link other than identity, log or
+  logit; a user prior on `top` or `bot` without bounds when a group-level term
+  applies to that parameter; an invalid `sig_val`, `resolution`, `x_range`,
+  equation name or `loo_controls$weights` element; a second `crf()` term or one
+  without an equation; and `x_var`, `y_var`, `trials_var`, `model`, `random` and
+  `random_vars`, removed in 2.0 (#210, #211, #232, #256, #257, #294, #325, #400,
+  #578, #583).
 
 - `nsec()`, `pull_out()` and `compare_posterior()` refuse an argument they do
   not use, such as `type` in `nsec()`, which 2.1.3.1 ignored. The estimators
@@ -380,14 +380,14 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 ## Estimates
 
-- `bnec()` gains `x_control`, a stated control concentration on the scale
-  the predictor was recorded on. It sets where the estimators read the
-  control, the lower bound of the default `nec` and `ec50` priors, the start
-  of the prediction grid and the control of the fit checks; without it the
-  control is the lowest observed concentration. A control below the lowest
-  concentration tested is reported as an extrapolation. `bnec_group()` and
-  `bnec_hurdle()` apply it to every level or component, `amend()`, `update()`
-  and `bnec_joint()` reuse it, and `c()` refuses fits with different controls
+- `bnec()` gains `x_control`, a stated control concentration on the scale the
+  predictor was recorded on. It sets where the estimators read the control, the
+  lower bound of the default `nec` and `ec50` priors, the start of the
+  prediction grid and the control of the fit checks; without it the control is
+  the lowest observed concentration. A control below the lowest concentration
+  tested is reported as an extrapolation. A grouped or factorised hurdle fit
+  applies it to every level or component, `amend()`, `update()` and
+  `refit_joint()` reuse it, and `c()` refuses fits with different controls
   (#586).
 
 - `nec()`, `nsec()`, `ecx()` and `ecnsec()` gain `extrapolate`, which widens
@@ -461,22 +461,28 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 ## Grouped fits
 
-- `bnec_group()` fits a model set separately at each level of a factor and
-  returns a `bayesnecgroupfit`. Its estimators return one row for each level,
-  with `bound_` columns marking censored entries, and take `pool` to combine
-  the levels. Its other methods return one result for each level, named by
-  level or with a `level` column, and those that read one fit accept a
-  `level` argument. `update()` refits every level, `c()` and `+` combine
-  matching grouped fits within each level, and `dispersion()` refuses it in
-  favour of a call on each level. With `family = NULL` the family is chosen
-  once from the whole response. A numeric grouping column, fewer than two
-  levels, a level with fewer than four observations and a level observed at
-  a single concentration are refused before fitting, and a level observed at
-  two concentrations gives a warning. Each level's seed is derived from
-  `seed` or from the session's random number stream, and is stored in
-  `level_seeds`. See `?bnec_group` and the article
+- `bnec(y ~ crf(x, model, by = g), factorise = TRUE)` fits a model set
+  separately at each level of the factor `g` and returns a `bayesnecgroupfit`.
+  `by` in `crf()` declares a curve for each level in one model, which `bnec()`
+  does not fit directly, so a formula with `by` is refused without
+  `factorise = TRUE`; `refit_joint()` fits that model from the grouped fit. Its
+  estimators return one row for each level, with `bound_` columns marking
+  censored entries, and take `pool` to combine the levels. Its other methods
+  return one result for each level, named by level or with a `level` column, and
+  those that read one fit accept a `level` argument. `update()` refits every
+  level, `c()` and `+` combine matching grouped fits within each level, and
+  `dispersion()` refuses it in favour of a call on each level. With
+  `family = NULL` the family is chosen once from the whole response. A `by`
+  column that is numeric or not a bare column name, fewer than two levels, a
+  level with fewer than four observations, a level observed at a single
+  concentration and a group-level or `disp()` term on the `by` column are
+  refused before fitting, and a level observed at two concentrations gives a
+  warning. Each level's seed is derived from `seed` or from the session's random
+  number stream, and is stored in `level_seeds`. `get_priors()` and
+  `make_brmsformula()` refuse a formula with `by`. See `?factorised_levels` and
+  the article
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#33, #338, #557, #578).
+  (#33, #338, #557, #578, #693).
 
 - `crossed_group_weights()` gives the model weights of each level of a
   grouped fit, the crossed weight of every combination of per-level
@@ -523,43 +529,48 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `ggbnec_data()` returns a `panel` column naming the curve of each row
   (#564, #565).
 
-- `bnec_hurdle()` fits a hurdle model as two `bnec()` fits, one for the
-  growth of the units with a non-zero response and a `bernoulli` model for
-  their survival, and returns a `bayesnechurdlefit`. Its estimators, plots
-  and predictions take `which = "combined"`, `"growth"` or `"survival"`, and
-  the combined NEC is the per-draw minimum of the two components. A `disp()`
-  term applies to the growth component, and so does a `cens()` term where the
-  growth family is continuous. `trials()`, `weights()` and the `binomial`,
-  `beta_binomial`, zero-inflated count and two-block growth families are
-  refused. `crossed_weights()` gives the weight of every growth and survival
-  pair, and requires pseudo-BMA weights where both components are model
-  sets; `best_crossed()` names the pair with the highest. See `?bnec_hurdle`
-  and the article
+- `bnec(family = hurdle_gamma(), factorise = TRUE)`, or another two-block
+  family, fits a hurdle model as two `bnec()` fits, one for the growth of the
+  units with a non-zero response with the family's base family, such as `Gamma`,
+  and a `bernoulli` model for their survival, and returns a `bayesnechurdlefit`.
+  Without `family` the two-block family is chosen from the non-zero responses,
+  with a message. `update()` on the fit takes the two-block family as well. Its
+  estimators, plots and predictions take `which = "combined"`, `"growth"` or
+  `"survival"`, and the combined NEC is the per-draw minimum of the two
+  components. A `disp()` term applies to the growth component, and so does a
+  `cens()` term where the growth family is continuous. `trials()`, `weights()`,
+  a family with one block and the zero-inflated count families are refused.
+  `crossed_weights()` gives the weight of every growth and survival pair, and
+  requires pseudo-BMA weights where both components are model sets;
+  `best_crossed()` names the pair with the highest. See `?factorised_hurdle` and
+  the article
   [Hurdle and zero-inflated concentration–response models](https://open-aims.github.io/bayesnec/articles/example6.html)
-  (#188, #249, #412, #415, #547).
+  (#188, #249, #412, #415, #547, #693).
 
-- `bnec_hurdle()` fits count survivors, with a `poisson` or `negbinomial`
-  growth family, by a zero-truncated likelihood, which needs brms 2.23.2 or
+- A factorised hurdle fit with `hurdle_poisson` or `hurdle_negbinomial` fits
+  the count survivors by a zero-truncated likelihood, which needs brms 2.23.2 or
   later. With an earlier brms it stops before fitting and names the joint
   count hurdle, `bnec(family = "hurdle_poisson")` or
   `bnec(family = "hurdle_negbinomial")`, which brms 2.23.0 fits (#249).
 
 ## Joint refits
 
-- `bnec_joint()` refits a hurdle fit or a grouped fit as one model and
-  returns a `bayesnecjointfit`. A hurdle fit is refitted with the matching
-  two-block family, using the pair `best_crossed()` names. A grouped fit is
-  refitted as one model in which every curve parameter takes a value for
+- `refit_joint()` refits a factorised hurdle fit or a grouped fit as one model,
+  and returns a `bayesnecfit` with a two-block family for a hurdle fit and a
+  `bayesnecjointfit` for a grouped fit. A hurdle fit is refitted with the
+  matching two-block family, using the pair `best_crossed()` names. A grouped
+  fit is refitted as one model in which every curve parameter takes a value for
   each level, using the equation each level favours; with
-  `disp_by_level = TRUE`, the default, the dispersion parameter does as well.
-  A supplied formula names the equation fitted at every level in `crf()`,
-  and the survival equation of a hurdle fit as `crf(..., survival = )`. Each
-  level is read over its own concentrations from its own control. The priors,
-  `prior_type`, `asymptote_observed` and `predictor_scale` of the earlier fit
-  are used unless supplied, and each chain starts from a different posterior
-  draw of that fit. See `?bnec_joint` and the article
+  `disp_by_level = TRUE`, the default, the dispersion parameter does as well. A
+  supplied formula names the equation fitted at every level in `crf()`, and the
+  survival equation of a hurdle fit as `crf(..., survival = )`. Its `by`, where
+  given, must name the grouping column of a grouped fit. Each level is read over
+  its own concentrations from its own control. The priors, `prior_type`,
+  `asymptote_observed` and `predictor_scale` of the earlier fit are used unless
+  supplied, and each chain starts from a different posterior draw of that fit.
+  See `?refit_joint` and the article
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#382, #388, #448, #500, #516, #557, #578, #632).
+  (#382, #388, #448, #500, #516, #557, #578, #632, #693).
 
 - A `bayesnecjointfit` has the methods of a fitted object. Those that report
   on a fit, such as `summary()`, `plot()`, `rhat()`, `check_fit()` and
@@ -570,7 +581,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   argument, and `amend()`, `pull_out()`, `c()` and `+` refuse the object
   (#578).
 
-- Where a `Gamma` growth fit includes a left-censored survivor, `bnec_joint()`
+- Where a `Gamma` growth fit includes a left-censored survivor, `refit_joint()`
   fits that row as an interval from zero to the recorded bound, so that the
   joint likelihood conditions on known survival. A `zero_inflated_beta`
   joint refit with such a row is refused (#544, #546).
@@ -772,7 +783,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 ## Fitting and records
 
 - `bnec()` and `amend()` fit the equations of a model set in parallel under
-  the `future` plan in force, and `bnec_group()` fits its levels or equations
+  the `future` plan in force, and a grouped fit fits its levels or equations
   in parallel. Without a plan they are fitted in sequence, as before (#184,
   #216, #338).
 
@@ -969,11 +980,13 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - New articles:
   [Hurdle and zero-inflated concentration–response models](https://open-aims.github.io/bayesnec/articles/example6.html)
-  fits `nassarius` with `bnec_hurdle()` and the two-block families (#175).
+  fits `nassarius` with the two-block families, jointly and with
+  `factorise = TRUE` (#175).
   [Modelling growth data and other potentially negative response values](https://open-aims.github.io/bayesnec/articles/example7.html)
   compares approaches on simulated growth data and then fits `alga` (#193).
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  fits `lum31` with group-level terms, `bnec_group()` and `bnec_joint()`,
+  fits `lum31` with group-level terms, `crf(by = )` with `factorise = TRUE`
+  and `refit_joint()`,
   and compares a horizontal dilution term, `hgl(conc_group)`, with a vertical
   one, `ogl(conc_group)`, using `kfold_groups()` (#33, #596).
   [A complete analysis workflow](https://open-aims.github.io/bayesnec/articles/example9.html)
