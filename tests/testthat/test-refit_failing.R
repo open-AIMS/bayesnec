@@ -165,3 +165,22 @@ test_that("no failures leave the fit unchanged and invalid calls do not sample",
                              model = "nec4param"), "K-fold")
   expect_identical(calls, 0L)
 })
+
+test_that("chain counts are checked for all selected equations before sampling", {
+  x <- manec_example
+  x$mod_fits$ecx4param$fit$fit@sim$chains <- 3L
+  calls <- 0L
+  # Only the recorded chain count changed, so read diagnostics from the source.
+  tab <- check_sampling(manec_example)
+  local_mocked_bindings(
+    check_sampling = function(...) tab,
+    update = function(...) {
+      calls <<- calls + 1L
+      stop("unexpected refit")
+    }, .package = "bayesnec"
+  )
+  expect_error(stats::update(x, chains = 2), "ecx4param")
+  expect_error(refit_failing(x, model = names(x$mod_fits), chains = 2),
+               "ecx4param")
+  expect_identical(calls, 0L)
+})

@@ -394,16 +394,7 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
     dot_args$family <- validate_family(dot_args$family,
                                        link_source = link_source)
   }
-  simdat <- extract_simdat(object[[1]])
-  if ("chains" %in% names(dot_args)) {
-    if (dot_args$chains < simdat$chains) {
-      stop(
-        "The number of specified chains (", dot_args$chains, ")",
-        " cannot be less than the number in the original model object",
-        " (", simdat$chains, ")."
-      )
-    }
-  }
+  check_refit_chains(object, dot_args[["chains"]])
   # Before the force_fit guard, because setting force_fit cannot make the
   # stored formula fit a family it does not describe.
   if (!is.null(newdata) || "family" %in% names(dot_args)) {
@@ -494,12 +485,26 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
 }
 
 #' @noRd
+check_refit_chains <- function(equations, chains) {
+  if (is.null(chains)) return(invisible(NULL))
+  # Fits combined with c() can have different numbers of chains.
+  for (m in names(equations)) {
+    original <- extract_simdat(equations[[m]])$chains
+    if (chains < original) {
+      stop("The number of specified chains (", chains, ") cannot be less",
+           " than the number in the original fit of ", m, " (", original,
+           ").", call. = FALSE)
+    }
+  }
+}
+
+#' @noRd
 check_refit_scores <- function(object, loo_controls) {
   if (length(object) > 1 && identical(loo_controls$leave_out, "kfold")) {
     stop("A refit replaces the fits that the exact K-fold scores were",
-         " computed from. Pass loo_controls = list(leave_out = \"group\") to",
-         " weight the refitted set by leaving out each level, then run",
-         " kfold_groups() and kfold_weights() on it.", call. = FALSE)
+         " computed from. Use amend(x, loo_controls = list(leave_out =",
+         " \"group\")) before refitting, then run kfold_groups() and",
+         " kfold_weights() on the refitted set.", call. = FALSE)
   }
 }
 

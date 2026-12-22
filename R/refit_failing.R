@@ -88,7 +88,8 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   }
   invalid <- intersect(names(dots), c(
     "newdata", "data", "data2", "formula", "formula.", "family", "prior",
-    "stanvars", "force_fit", "x_range", "resolution", "sig_val", "loo_controls"
+    "stanvars", "force_fit", "x_range", "resolution", "sig_val", "loo_controls",
+    "file", "fit", "testmode"
   ))
   if (length(invalid)) {
     stop("Only sampler settings can change. Use update() to change ",
@@ -101,20 +102,20 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   if (!grouped) selected$level <- ""
   changed <- which(levels %in% selected$level)
   # Check all selected levels before starting a potentially long first refit.
-  settings <- lapply(changed, function(i) {
+  plans <- lapply(changed, function(i) {
     fit <- fits[[i]]
     equations <- recover_prebayesnecfit(fit)
     args <- recorded_expand_args(list(fit), method = fit_weights_method(fit),
                                  fam_tag = equations[[1]]$fit$family$family)
     check_refit_scores(equations, args$loo_controls)
-    args
+    sel <- selected[selected$level == levels[i], , drop = FALSE]
+    check_refit_chains(equations[sel$model], dots[["chains"]])
+    list(selected = sel, equations = equations, expand_args = args)
   })
   rows <- list()
   for (j in seq_along(changed)) {
     i <- changed[j]
-    sel <- selected[selected$level == levels[i], , drop = FALSE]
-    result <- refit_selected(fits[[i]], sel, settings[[j]], dots,
-                             divergence_cutoff)
+    result <- refit_selected(fits[[i]], plans[[j]], dots, divergence_cutoff)
     if (length(result$models)) {
       fits[[i]] <- result$fit
       after <- screen(result$fit)
@@ -132,8 +133,10 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
 }
 
 #' @noRd
-refit_selected <- function(x, selected, expand_args, dots, divergence_cutoff) {
-  equations <- recover_update_args(recover_prebayesnecfit(x))
+refit_selected <- function(x, plan, dots, divergence_cutoff) {
+  selected <- plan$selected
+  expand_args <- plan$expand_args
+  equations <- recover_update_args(plan$equations)
   recompile <- dots$recompile
   use_defaults <- !length(dots)
   dots$recompile <- NULL
@@ -141,9 +144,9 @@ refit_selected <- function(x, selected, expand_args, dots, divergence_cutoff) {
   for (i in seq_len(nrow(selected))) {
     m <- selected$model[i]
     eq <- equations[[m]]
-    sim <- extract_simdat(eq)
     args <- dots
     if (use_defaults) {
+      sim <- extract_simdat(eq)
       # brms can reset warmup when iter changes.
       args <- list(iter = ceiling(1.6 * sim$iter), warmup = sim$warmup)
       if (divergence_failed(selected$divergent_ratio[i], divergence_cutoff)) {
@@ -152,13 +155,10 @@ refit_selected <- function(x, selected, expand_args, dots, divergence_cutoff) {
                                               eq$call_args$control$adapt_delta))
       }
     }
-    if (!is.null(args$chains) && args$chains < sim$chains) {
-      stop("The number of chains cannot decrease for ", m, ".", call. = FALSE)
-    }
     updated <- update_equation(eq, NULL, recompile, args, silent = TRUE)
     if (inherits(updated, "somethingwentwrong")) {
-      message("Could not refit ", m,
-              if (nzchar(selected$level[i])) paste0(" at level ", selected$level[i]),
+      level <- selected$level[i]
+      message("Could not refit ", m, if (nzchar(level)) paste0(" at level ", level),
               ". Keeping the original fit. ",
               conditionMessage(attr(updated$fit, "condition")))
     } else {
