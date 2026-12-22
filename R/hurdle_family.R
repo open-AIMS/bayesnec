@@ -164,6 +164,8 @@ factorised_growth_family <- function(family, link_source = "none",
   }
   if (!tag %in% names(hurdle_mu_fams)) {
     two_block <- two_block_family_tag(tag)
+    # brms tags Beta() as "beta"; name it as the user writes it.
+    shown <- if (identical(tag, "beta")) "Beta" else tag
     stop(if (identical(route, "update")) {
       paste0("update() on a bayesnechurdlefit takes the family of the whole",
              " response, a two-block family: ")
@@ -172,9 +174,9 @@ factorised_growth_family <- function(family, link_source = "none",
              " a two-block family separately: ")
     },
     "hurdle_gamma, zero_inflated_beta, hurdle_poisson or",
-    " hurdle_negbinomial. ", tag, " has one block",
+    " hurdle_negbinomial. ", shown, " has one block",
     if (!is.na(two_block)) {
-      paste0("; pass family = ", two_block, "() for a ", tag,
+      paste0("; pass family = ", two_block, "() for a ", shown,
              " growth component")
     },
     ".",

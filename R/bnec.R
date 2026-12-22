@@ -664,9 +664,8 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   joint_source <- brm_args[[".bayesnec_joint_source"]]
   brm_args[[".bayesnec_joint_source"]] <- NULL
   # fit_factorised_levels() passes private .bayesnec_* arguments through
-  # `...`. Remove
-  # each one here, before anything reaches brms. The seed fixes a level's
-  # model-averaging draw.
+  # `...`. Remove each one here, before anything reaches brms. The seed fixes
+  # a level's model-averaging draw.
   group_seed <- brm_args[[".bayesnec_group_seed"]]
   brm_args[[".bayesnec_group_seed"]] <- NULL
   brm_args[[".bayesnec_control_checked"]] <- NULL
