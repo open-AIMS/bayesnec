@@ -175,12 +175,12 @@ with \code{\link{refit_joint}} to change them.
 \code{\link{amend}}, \code{\link{pull_out}}, \code{c()} and \code{+}
 stop with a message, because each level of a joint refit has one equation
 and the refit is not a model set. To change the equations, amend the
-\code{\link{bnec_group}} fit and refit it with \code{\link{refit_joint}},
+grouped fit and refit it with \code{\link{refit_joint}},
 or name one equation in \code{crf()} of the formula given to
 \code{\link{refit_joint}}.
 }
 
 \seealso{
-\code{\link{refit_joint}}, \code{\link{bnec_group}},
+\code{\link{refit_joint}}, \code{\link{factorised_levels}},
 \code{\link{bayesnecgroupfit}}
 }

@@ -3,11 +3,12 @@
 \docType{class}
 \name{bayesnechurdlefit}
 \alias{bayesnechurdlefit}
-\title{Class \code{bayesnechurdlefit} of models fitted with \code{\link{bnec_hurdle}}}
+\title{Class \code{bayesnechurdlefit} of factorised hurdle models}
 \description{
 Two ordinary \pkg{bayesnec} fits, one for each component of a hurdle
 concentration–response model, from which the combined curve is
-calculated.
+calculated. Returned by \code{\link{bnec}} with a two-block family and
+\code{factorise = TRUE}; see \code{\link{factorised_hurdle}}.
 }
 \details{
 Most methods take the argument \code{which}, set to
@@ -38,5 +39,5 @@ available.
 }}
 
 \seealso{
-\code{\link{bnec_hurdle}}, \code{\link{bnec}}
+\code{\link{factorised_hurdle}}, \code{\link{bnec}}
 }

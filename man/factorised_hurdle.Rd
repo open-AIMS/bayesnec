@@ -2,7 +2,7 @@
 % Please edit documentation in R/factorised_hurdle.R
 \name{factorised_hurdle}
 \alias{factorised_hurdle}
-\title{Fitting a two-block family as two separate models}
+\title{Factorised hurdle fits}
 \description{
 Without a \code{by} column in \code{crf()}, \code{\link{bnec}} with
 \code{factorise = TRUE} fits a two-block family as a pair of ordinary
@@ -139,7 +139,7 @@ data(nec_data)
 # code a few individuals as having died
 nec_data$y[nec_data$x > 2.5] <- 0
 fit <- bnec(y ~ crf(x, "nec3param"), data = nec_data,
-            family = hurdle_gamma(), factorise = TRUE)
+            family = zero_inflated_beta(), factorise = TRUE)
 nec(fit)
 ecx(fit, ecx_val = 10)
 }

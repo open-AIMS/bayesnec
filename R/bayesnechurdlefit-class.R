@@ -1,8 +1,9 @@
-#' Class \code{bayesnechurdlefit} of models fitted with \code{\link{bnec_hurdle}}
+#' Class \code{bayesnechurdlefit} of factorised hurdle models
 #'
 #' Two ordinary \pkg{bayesnec} fits, one for each component of a hurdle
 #' concentration–response model, from which the combined curve is
-#' calculated.
+#' calculated. Returned by \code{\link{bnec}} with a two-block family and
+#' \code{factorise = TRUE}; see \code{\link{factorised_hurdle}}.
 #'
 #' @name bayesnechurdlefit
 #' @docType class
@@ -24,7 +25,7 @@
 #' @slot n_exposed The number of individuals exposed.
 #' @slot n_dead The number recorded as dead, that is, with a response of zero.
 #'
-#' @seealso \code{\link{bnec_hurdle}}, \code{\link{bnec}}
+#' @seealso \code{\link{factorised_hurdle}}, \code{\link{bnec}}
 NULL
 
 #' @noRd
@@ -570,7 +571,8 @@ ecx.bayesnechurdlefit <- function(object, ecx_val = 10, resolution = 500,
 #' data(nec_data)
 #' # code a few individuals as having died
 #' nec_data$y[nec_data$x > 2.5] <- 0
-#' fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data)
+#' fit <- bnec(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data,
+#'             family = zero_inflated_beta(), factorise = TRUE)
 #' crossed_weights(fit)
 #' }
 #'

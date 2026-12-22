@@ -7,8 +7,7 @@
 bnec_version(x)
 }
 \arguments{
-\item{x}{An object returned by \code{\link{bnec}},
-\code{\link{bnec_hurdle}}, \code{\link{bnec_group}} or
+\item{x}{An object returned by \code{\link{bnec}} or
 \code{\link{refit_joint}}.}
 }
 \value{

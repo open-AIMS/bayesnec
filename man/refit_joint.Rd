@@ -33,9 +33,9 @@ refit_joint(object, ...)
 )
 }
 \arguments{
-\item{object}{An object of class \code{\link{bayesnechurdlefit}} returned by
-\code{\link{bnec_hurdle}}, or of class \code{\link{bayesnecgroupfit}}
-returned by \code{\link{bnec_group}}.}
+\item{object}{An object of class \code{\link{bayesnechurdlefit}} or
+\code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}} with
+\code{factorise = TRUE}.}
 
 \item{...}{Further arguments passed to \code{\link[brms]{brm}}, such as
 \code{prior}, \code{init}, \code{iter} or \code{control}.}
@@ -51,7 +51,10 @@ or not \code{object} fitted it; for a hurdle fit,
 A set or group in \code{crf()} selects the highest-weighted equation among
 those of the set fitted in \code{object}. Without \code{formula}, the
 highest-weighted equation is chosen for each component or level from all
-those fitted in \code{object}.}
+those fitted in \code{object}. For a grouped fit, \code{by} in
+\code{crf()} may name the grouping column of \code{object} and is otherwise
+refused; the joint model has a curve per level of that column either way.
+For a hurdle fit, \code{by} is refused.}
 
 \item{prior_type, asymptote_observed, predictor_scale}{The arguments of
 \code{\link{bnec}} that build the default priors. Each defaults to the value
@@ -150,7 +153,8 @@ and a group-level term is refused, because the levels share no parameter
 for it to apply to; name one equation in \code{crf()} to fit such a term.
 The grouping variable must be a syntactic R name, because it is written
 into the formula; rename the column, for example with
-\code{\link[base]{make.names}}, and refit with \code{\link{bnec_group}}.
+\code{\link[base]{make.names}}, and fit the levels again with
+\code{\link{bnec}}.
 
 Under the defaults the levels of a joint refit share no parameter, so their
 estimates differ from those of the grouped fit by Monte Carlo error, except
@@ -177,8 +181,9 @@ library(bayesnec)
 data(nec_data)
 nec_data$y[nec_data$x > 2.5] <- 0
 nec_data$tank <- factor(rep(1:10, length.out = nrow(nec_data)))
-fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
-                   data = nec_data)
+fit <- bnec(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
+            data = nec_data, family = zero_inflated_beta(),
+            factorise = TRUE)
 # the pair crossed_weights() favours, refitted as one model
 fit_j <- refit_joint(fit)
 # the same pair with a group-level effect added
@@ -187,13 +192,13 @@ fit_r <- refit_joint(fit, formula = y ~ crf(x, "nec3param") + (nec | tank))
 # a grouped fit, refitted as one model with a value per level
 data(nec_data)
 nec_data$site <- factor(rep(c("a", "b"), length.out = nrow(nec_data)))
-fits <- bnec_group(y ~ crf(x, c("nec3param", "nec4param")),
-                   data = nec_data, group_var = "site")
+fits <- bnec(y ~ crf(x, c("nec3param", "nec4param"), by = site),
+            data = nec_data, factorise = TRUE)
 joint <- refit_joint(fits)
 }
 
 }
 \seealso{
-\code{\link{bnec_hurdle}}, \code{\link{bnec_group}},
+\code{\link{factorised_hurdle}}, \code{\link{factorised_levels}},
 \code{\link{crossed_weights}}, \code{\link{best_crossed}}, \code{\link{bnec}}
 }

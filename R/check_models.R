@@ -316,7 +316,7 @@ check_models <- function(model, family, data, record = FALSE) {
 #' face rather than those of the response family. Unlike \code{model}, this is
 #' a single equation: model averaging in the joint route runs over the response
 #' block, with the second block held fixed. Averaging over both is what
-#' \code{\link{bnec_hurdle}} and \code{\link{crossed_weights}} are for.
+#' \code{factorise = TRUE} and \code{\link{crossed_weights}} are for.
 #'
 #' @return A \code{\link[base]{character}} string, or \code{NULL}.
 #'
@@ -331,13 +331,15 @@ check_model_survival <- function(model_survival, family, data) {
     stop("crf(..., survival = ) only applies to the two-block families",
          " hurdle_gamma, zero_inflated_beta, hurdle_poisson and",
          " hurdle_negbinomial. For two separate fits",
-         " with a different model set on each component, see ?bnec_hurdle.",
+         " with a different model set on each component, see",
+         " ?factorised_hurdle.",
          call. = FALSE)
   }
   if (!is.character(model_survival) || length(model_survival) != 1) {
     stop("crf(..., survival = ) must name a single equation in bnec(). Model",
          " averaging over both blocks at once means fitting every pair; use",
-         " bnec_hurdle() and crossed_weights() for that.", call. = FALSE)
+         " bnec(..., factorise = TRUE) and crossed_weights() for that.",
+         call. = FALSE)
   }
   out <- check_models(model_survival, bernoulli(link = "identity"), data)
   if (length(out) == 0) {

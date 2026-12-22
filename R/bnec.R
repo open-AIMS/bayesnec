@@ -169,7 +169,8 @@ refuse_direct_joint_by <- function() {
 #' predictor value alone, whatever group-level terms the formula has. The
 #' centre is zero where fewer than three predictor values are replicated or
 #' the slope cannot be computed, and for a \code{negbinomial} response with a
-#' \code{rate()} term or as the growth component of \code{\link{bnec_hurdle}}.
+#' \code{rate()} term or as the growth component of a \code{hurdle_negbinomial}
+#' fit with \code{factorise = TRUE}.
 #' Both sets assume that the
 #' highest concentrations tested reached the lower asymptote of the curve (see
 #' \code{asymptote_observed}). The rules for each prior are given in the
@@ -230,8 +231,21 @@ refuse_direct_joint_by <- function() {
 #' \code{prior_type = "regularizing"}, the \code{top} prior is centred on the
 #' mean response over the lowest concentrations from the control upwards, and
 #' a control with no observation requires \code{prior} to supply \code{top}.
+#' @param factorise A \code{\link[base]{logical}}. \code{FALSE}, the default,
+#' fits the formula as one model. \code{TRUE} splits the data into parts and
+#' fits the formula to each part separately. Where \code{crf()} has a
+#' \code{by} column, the parts are its levels, and the result is a
+#' \code{\link{bayesnecgroupfit}}; see \code{\link{factorised_levels}}.
+#' Otherwise the family must be a two-block family, or be left to
+#' \code{bnec()} to choose one, and the parts are its two blocks, the growth of
+#' survivors and survival, fitted as a \code{\link{bayesnechurdlefit}}; see
+#' \code{\link{factorised_hurdle}}. A formula with \code{by} requires
+#' \code{factorise = TRUE}, because \code{bnec()} does not fit the model with
+#' a curve per level directly; \code{\link{refit_joint}} fits it from the
+#' factorised fit.
 #' @param ... Further arguments to \code{\link[brms]{brm}}, such as
-#' \code{family}, \code{iter} and \code{seed}.
+#' \code{family}, \code{iter} and \code{seed}. \code{family} is the
+#' distribution of the whole response.
 #'
 #' @details
 #' \code{bnec()} fits each equation named in \code{crf()} with
@@ -330,11 +344,11 @@ refuse_direct_joint_by <- function() {
 #' trials) identifies no curve. \code{bnec()} then fits \code{ecxflat} alone,
 #' whatever was requested, with a message. A \code{Beta} or
 #' \code{zero_inflated_beta} response of 0 in every observation is refused.
-#' \code{\link{bnec_group}} applies the same rule to each level.
-#' \code{\link{get_priors}}, \code{\link{amend}}, \code{update()} and
-#' \code{\link{bnec_hurdle}} refuse such a response unless \code{ecxflat} is
-#' named alone. \code{\link{models}} describes the estimates \code{ecxflat}
-#' gives.
+#' A fit with \code{by} and \code{factorise = TRUE} applies the same rule to
+#' each level. \code{\link{get_priors}}, \code{\link{amend}}, \code{update()}
+#' and the growth component of a factorised hurdle fit refuse such a response
+#' unless \code{ecxflat} is named alone. \code{\link{models}} describes the
+#' estimates \code{ecxflat} gives.
 #'
 #' A zero concentration is fitted as recorded. A transformation in
 #' \code{crf()} or \code{disp()} that is not finite at zero, such as
@@ -366,9 +380,9 @@ refuse_direct_joint_by <- function() {
 #' Where each block uses \code{nec3param}, \code{nec4param}, \code{neclin} or
 #' \code{necsigm}, \code{\link{nec}} returns the lower of the two sampled
 #' thresholds; otherwise the no-effect estimate is calculated from the
-#' combined curve. \code{\link{bnec_hurdle}} fits the two components
-#' separately, which allows the crossed comparison of
-#' \code{\link{crossed_weights}}, and
+#' combined curve. With \code{factorise = TRUE}, \code{bnec()} fits the two
+#' components separately (see \code{\link{factorised_hurdle}}), which allows the
+#' crossed comparison of \code{\link{crossed_weights}}, and
 #' \code{\link{refit_joint}} refits a selected pair jointly. The article
 #' \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
 #' and zero-inflated concentration–response models}} compares the two routes.
@@ -376,8 +390,8 @@ refuse_direct_joint_by <- function() {
 #' \code{zero_inflated_poisson} and \code{zero_inflated_negbinomial} are
 #' single-block families: the curve is fitted to \code{mu}, and \pkg{brms}
 #' estimates one constant \code{zi}. They take no survival equation,
-#' \code{disp()} is refused for them, and \code{\link{bnec_hurdle}} refuses
-#' them. Their predictions, from \code{predict}, \code{fitted},
+#' \code{disp()} is refused for them, and so is \code{factorise = TRUE}
+#' without \code{by}. Their predictions, from \code{predict}, \code{fitted},
 #' \code{autoplot} and the stored \code{pred_vals}, are of the mean of the
 #' mixture, \code{mu * (1 - zi)}, which is lower than the \code{top} and
 #' \code{bot} that \code{summary} prints on the scale of \code{mu}. The factor
@@ -477,7 +491,10 @@ refuse_direct_joint_by <- function() {
 #' @return A \code{\link{bayesnecfit}} where one equation is fitted, or where
 #' only one equation of a set fits; otherwise a \code{\link{bayesmanecfit}},
 #' which also contains the model-averaged predictions and estimates. Equations
-#' that failed are listed by \code{\link{failed_models}}.
+#' that failed are listed by \code{\link{failed_models}}. With
+#' \code{factorise = TRUE}, a \code{\link{bayesnecgroupfit}} where
+#' \code{crf()} has \code{by}, and otherwise a
+#' \code{\link{bayesnechurdlefit}}.
 #'
 #' @seealso
 #'   \code{\link{bayesnecformula}},
@@ -485,7 +502,10 @@ refuse_direct_joint_by <- function() {
 #'   \code{\link{models}},
 #'   \code{\link{show_params}},
 #'   \code{\link{get_priors}},
-#'   \code{\link{nec}}
+#'   \code{\link{nec}},
+#'   \code{\link{factorised_levels}},
+#'   \code{\link{factorised_hurdle}},
+#'   \code{\link{refit_joint}}
 #'
 #' @references
 #' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An R Package for
@@ -519,6 +539,17 @@ refuse_direct_joint_by <- function() {
 #' # Two equations
 #' exmp_b <- bnec(y ~ crf(x, model = c("nec4param", "ecx4param")),
 #'                data = nec_data, chains = 2)
+#'
+#' # Each level of a factor fitted separately
+#' nec_data$site <- rep(c("a", "b"), length.out = nrow(nec_data))
+#' exmp_c <- bnec(y ~ crf(x, "nec3param", by = site), data = nec_data,
+#'                factorise = TRUE, chains = 2)
+#' # The two blocks of a two-block family fitted separately
+#' hurdle_data <- nec_data
+#' hurdle_data$y[hurdle_data$x > 2.5] <- 0
+#' exmp_d <- bnec(y ~ crf(x, "nec3param"), data = hurdle_data,
+#'                family = zero_inflated_beta(), factorise = TRUE,
+#'                chains = 2)
 #' }
 #'
 #' @importFrom stats model.frame
@@ -632,14 +663,16 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   brm_args <- list(...)
   joint_source <- brm_args[[".bayesnec_joint_source"]]
   brm_args[[".bayesnec_joint_source"]] <- NULL
-  # bnec_group() passes private .bayesnec_* arguments through `...`. Remove
+  # fit_factorised_levels() passes private .bayesnec_* arguments through
+  # `...`. Remove
   # each one here, before anything reaches brms. The seed fixes a level's
   # model-averaging draw.
   group_seed <- brm_args[[".bayesnec_group_seed"]]
   brm_args[[".bayesnec_group_seed"]] <- NULL
   brm_args[[".bayesnec_control_checked"]] <- NULL
-  # Each flag below says that bnec_group() has already made that check or
-  # report once over every level, so this level's call does not repeat it.
+  # Each flag below says that fit_factorised_levels() has already made that
+  # check or report once over every level, so this level's call does not
+  # repeat it.
   flatness_checked <- isTRUE(brm_args[[".bayesnec_flatness_checked"]])
   brm_args[[".bayesnec_flatness_checked"]] <- NULL
   bound_reported <- isTRUE(brm_args[[".bayesnec_bound_reported"]])

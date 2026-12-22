@@ -334,10 +334,12 @@ for the whole call, is raised in `bnec()` before the model loop, and kept in
 `R/bnec.R` records the same reasoning for `check_normalisation()` and
 `check_inline_boundary()`; follow it.
 
-`bnec_group()` needs the check separately, before its level loop. It fits each
+A grouped fit (`by` in `crf()` with `factorise = TRUE`) needs the check
+separately, in `fit_factorised_levels()` before its level loop. It fits each
 level with `bnec()` in sequence, so a refusal reached at level *k* comes only
-after levels 1 to *k*-1 have compiled and sampled. `bnec_hurdle()` does not: it
-refuses an `NA` response up front with a message of its own.
+after levels 1 to *k*-1 have compiled and sampled. A factorised hurdle fit does
+not: `fit_factorised_hurdle()` refuses an `NA` response up front with a message
+of its own.
 
 Two mechanics that go with this. `stats::model.frame()` does not propagate an
 input data frame's `na.action` attribute, so telling a user to run `na.omit()`
@@ -345,7 +347,7 @@ before `bnec()` does not make the next call fail on the attribute their own
 `na.omit()` left. And on the model frame, `attr(data, "na.action")` names each
 element with the **row name** and holds the **position** as its value — report
 the names, because a position indexes whatever subset the frame was built from,
-which for one level of a `bnec_group()` call is not a row of the data the user
+which for one level of a grouped fit is not a row of the data the user
 supplied.
 
 ### Model weights are pseudo-BMA

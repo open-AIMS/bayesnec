@@ -45,8 +45,7 @@
 #' from the \code{\link[brms]{brmsfit}} of each equation, where \pkg{brms}
 #' stores them, so they are filled for such an object too.
 #'
-#' @param x An object returned by \code{\link{bnec}},
-#' \code{\link{bnec_hurdle}}, \code{\link{bnec_group}} or
+#' @param x An object returned by \code{\link{bnec}} or
 #' \code{\link{refit_joint}}.
 #'
 #' @return A \code{\link[base]{data.frame}} with one row per equation and the
@@ -84,8 +83,8 @@ bnec_version <- function(x) {
     return(add_fit_versions(rec, rep(list(x$fit), nrow(rec))))
   }
   if (!is_bayesnecfit(x) && !is_bayesmanecfit(x)) {
-    stop("bnec_version() applies to an object returned by bnec(),",
-         " bnec_hurdle(), bnec_group() or refit_joint().", call. = FALSE)
+    stop("bnec_version() applies to an object returned by bnec() or",
+         " refit_joint().", call. = FALSE)
   }
   rec <- stored_version(x)
   fits <- if (is_bayesmanecfit(x)) {

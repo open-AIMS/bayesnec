@@ -34,8 +34,9 @@ combination.
 library(bayesnec)
 data(nec_data)
 nec_data$y[nec_data$x > 2.5] <- 0
-fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
-                   data = nec_data)
+fit <- bnec(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
+            data = nec_data, family = zero_inflated_beta(),
+            factorise = TRUE)
 crossed_weights(fit)
 best_crossed(fit)
 }
@@ -43,5 +44,5 @@ best_crossed(fit)
 }
 \seealso{
 \code{\link{crossed_weights}}, \code{\link{refit_joint}},
-\code{\link{bnec_hurdle}}
+\code{\link{factorised_hurdle}}
 }

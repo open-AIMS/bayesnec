@@ -9,8 +9,7 @@ failed_models(object, ...)
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecfit}},
 \code{\link{bayesmanecfit}}, \code{\link{bayesnechurdlefit}} or
-\code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}},
-\code{\link{bnec_hurdle}} or \code{\link{bnec_group}}.}
+\code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}}.}
 
 \item{...}{Unused.}
 }

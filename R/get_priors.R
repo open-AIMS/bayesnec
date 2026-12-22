@@ -6,9 +6,9 @@
 #' fitting.
 #'
 #' @param object A \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}
-#' returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}}
-#' returned by \code{\link{bnec_hurdle}}, a \code{\link{bayesnecgroupfit}}
-#' returned by \code{\link{bnec_group}} or a \code{\link{bayesnecjointfit}}
+#' returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}} or
+#' \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec}} with
+#' \code{factorise = TRUE}, or a \code{\link{bayesnecjointfit}}
 #' returned by \code{\link{refit_joint}}; or a \code{\link{bayesnecformula}},
 #' a \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
 #' that can be coerced to one.
@@ -32,6 +32,11 @@
 #' refused, whereas \code{\link{bnec}} fits \code{"ecxflat"} alone. For the
 #' same formula, data and family, the two routes give the same priors unless a
 #' prior was supplied to the fit.
+#' A formula with \code{by} in \code{crf()} is refused, because each level is
+#' fitted as a separate model with priors built from its own data. Pass the
+#' formula without \code{by} and the data of one level, or call
+#' \code{get_priors()} on the grouped fit, which returns the priors of every
+#' level.
 #'
 #' The result includes the priors on the parameters of each equation, on the
 #' parameters \code{c0}, \code{c1} and \code{c2} of a variance function in

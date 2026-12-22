@@ -128,7 +128,7 @@ predictor.}
 two-block family (\code{"hurdle_gamma"}, \code{"zero_inflated_beta"},
 \code{"hurdle_poisson"} or \code{"hurdle_negbinomial"}), from
 \code{\link{bnec}} or from \code{\link{refit_joint}} applied to a
-\code{\link{bnec_hurdle}} fit. \code{"combined"} (the default) is the
+\code{\link{bayesnechurdlefit}}. \code{"combined"} (the default) is the
 expected response per individual exposed; \code{"growth"} is the response
 of survivors, selected by \code{dpar = "mu"} in \code{\link{ecx}};
 \code{"survival"} is the probability of a non-zero response, selected by

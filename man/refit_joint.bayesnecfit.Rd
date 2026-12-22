@@ -21,8 +21,7 @@
 \value{
 None; each method stops with an error. For a
 \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, the message
-asks for a fit from \code{\link{bnec_group}} or
-\code{\link{bnec_hurdle}}.
+asks for a fit from \code{\link{bnec}} with \code{factorise = TRUE}.
 
 For a \code{\link{bayesnecjointfit}}, the message asks for
 \code{update()} to refit it.

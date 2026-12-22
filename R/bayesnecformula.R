@@ -32,7 +32,7 @@
 #'
 #' A formula has the form
 #'
-#' \code{response | aterms ~ crf(x, model, survival = NULL) + glterms + disp()}
+#' \code{response | aterms ~ crf(x, model, survival = NULL, by = NULL) + glterms + disp()}
 #'
 #' where the addition terms \code{aterms}, the group-level terms
 #' \code{glterms} and the dispersion term \code{disp()} are optional. Any other
@@ -57,9 +57,25 @@
 #' transform the predictor in the data first.
 #'
 #' \code{survival} names the equation of the survival block of a two-block
-#' family. \code{\link{bnec}} accepts one equation and
-#' \code{\link{bnec_hurdle}} a set or a group. Without it, the survival block
-#' uses the response block's equation or set.
+#' family. \code{\link{bnec}} accepts one equation, and a set or a group with
+#' \code{factorise = TRUE} (see \code{\link{factorised_hurdle}}). Without
+#' it, the survival block uses the response block's equation or set.
+#'
+#' \code{by} names a factor column of the data, as a bare name, as in
+#' \code{crf(x, "nec3param", by = toxicant)}. It declares a curve for each
+#' level of that column, with its own value of every curve parameter, in one
+#' model: the meaning of \code{by} in \code{gr()} of \pkg{brms}.
+#' \code{\link{bnec}} does not fit that model directly, and refuses a formula
+#' with \code{by} unless \code{factorise = TRUE}, which fits each level as a
+#' separate model and returns a \code{\link{bayesnecgroupfit}} (see
+#' \code{\link{factorised_levels}}). \code{\link{refit_joint}} then fits
+#' the equations the levels favour as the one model. Where no parameter is
+#' shared across the levels and their priors are independent, the separate
+#' fits and the one model give the same posterior. A string, a call such as
+#' \code{interaction(a, b)} and a numeric column are refused; for a combination
+#' of factors, add a column holding it. A group-level or \code{disp()} term on
+#' the \code{by} column is refused, because that column has a single value
+#' within each level.
 #'
 #' The predictor is parsed as a model formula parses it. Parentheses around it
 #' and a unary plus are dropped, so \code{crf((log(x)))} is
@@ -260,8 +276,8 @@
 #' column, draw by draw, with the value of a row sampled from the data the
 #' fit was made from. A \code{newdata} without \code{z} is refused. A
 #' \code{disp(~z)} term naming a column other than the predictor is refused
-#' for \code{hurdle_negbinomial} and for a \code{negbinomial} growth component
-#' of \code{\link{bnec_hurdle}}, whose curves depend on the shape parameter.
+#' for \code{hurdle_negbinomial}, fitted jointly or with \code{factorise =
+#' TRUE}, whose curves depend on the shape parameter.
 #'
 #' The article
 #' \href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
@@ -316,7 +332,7 @@
 #' \code{zero_inflated_beta}, is refused, because the distribution has no
 #' probability beyond that bound. In a two-block fit by
 #' \code{\link{bnec}}, a left-censored row includes the possibility of a
-#' structural zero. \code{\link{bnec_hurdle}}
+#' structural zero. With \code{factorise = TRUE}, \code{\link{bnec}}
 #' records the survival of an individual measured below the bound separately,
 #' and \code{\link{refit_joint}} keeps that record for a Gamma refit and
 #' refuses a zero-inflated Beta refit with left-censored survivors.
@@ -389,7 +405,7 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' that \code{formula} names. For a fitted object, omit it to check each
 #' stored formula against its own fitting data, or supply one data frame to
 #' check every stored formula against it. For a hurdle fit, supply the
-#' response data passed to \code{bnec_hurdle()}, from which the growth and
+#' response data passed to \code{bnec()}, from which the growth and
 #' survival data are built.
 #' @param run_par_checks A \code{\link[base]{logical}}. \code{TRUE} checks
 #' each group-level term of the form \code{(par | group)} against the
@@ -408,8 +424,11 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' grouping variables of group-level terms, the \code{disp()} term, and the
 #' addition terms, of which only \code{trials()}, \code{weights()},
 #' \code{cens()} and \code{rate()} are accepted. Population-level terms other
-#' than \code{crf()} are refused. See \code{\link{bayesnecformula}} for the
-#' syntax.
+#' than \code{crf()} are refused. A formula with \code{by} in \code{crf()} has
+#' its \code{by} column checked as \code{\link{bnec}} checks it before fitting
+#' the levels, and the formula without \code{by}, with which each level is
+#' fitted, is checked against the whole data. See
+#' \code{\link{bayesnecformula}} for the syntax.
 #'
 #' @seealso
 #'   \code{\link{bnec}},
@@ -1080,7 +1099,7 @@ wrangle_model_formula <- function(model, formula, data, family = NULL,
   # Hurdle families get a second, derived parameter block for the hurdle
   # probability. Add it after the group-level terms so that those apply to the
   # response block only: a group-level effect shared by the two blocks would
-  # break the factorisation that bnec_hurdle() relies on.
+  # break the factorisation that a factorised hurdle fit relies on.
   # The second block may use a different equation, named by model_survival;
   # it defaults to the response block's.
   if (!is.null(family) && is_hurdle_family(family)) {
@@ -1793,12 +1812,12 @@ group_term_exclusions <- function(formula, models) {
 #' @param model A \code{\link[base]{character}} vector of equation names.
 #' @param formula An object of class \code{\link{bayesnecformula}}.
 #' @param report Whether to report the exclusions by message.
-#' \code{bnec_group()} reports them once for every level and sets this to
-#' \code{FALSE} for each level's \code{bnec()} call.
+#' \code{fit_factorised_levels()} reports them once for every level and sets
+#' this to \code{FALSE} for each level's \code{bnec()} call.
 #'
 #' @details Raised where the model set is fixed for the whole call: in
-#' \code{bnec()} before its model loop, in \code{bnec_group()} before its level
-#' loop, and in \code{amend()} for the equations it adds. Left to
+#' \code{bnec()} before its model loop, in \code{fit_factorised_levels()} before
+#' its level loop, and in \code{amend()} for the equations it adds. Left to
 #' \code{fit_bayesnec()}, which runs inside the \code{try()} of the model loop,
 #' a refusal would be printed once per equation and the call would end on the
 #' advice that none of the models fitted. \code{fit_bayesnec()} keeps the test
@@ -2332,6 +2351,9 @@ trials <- function(...) {
 #'
 #' @return A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
 #' objects, one for each equation, named by equation.
+#' A formula with \code{by} in \code{crf()} is refused, because each level
+#' is fitted as a separate model; remove \code{by} to see the formula each
+#' level is fitted with.
 #' 
 #' @seealso
 #'   \code{\link{bayesnecformula}},

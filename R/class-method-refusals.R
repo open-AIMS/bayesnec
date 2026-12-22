@@ -57,14 +57,13 @@ compare_posterior.bayesnechurdlefit <- function(x, comparison = "n(s)ec", ...) {
 #' @param ... Not used.
 #' @return None; each method stops with an error. For a
 #' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, the message
-#' asks for a fit from \code{\link{bnec_group}} or
-#' \code{\link{bnec_hurdle}}.
+#' asks for a fit from \code{\link{bnec}} with \code{factorise = TRUE}.
 #' @method refit_joint bayesnecfit
 #' @export
 refit_joint.bayesnecfit <- function(object, ...) {
   refuse_fit_method("refit_joint", object,
-                    "Use a bayesnecgroupfit from bnec_group() or a",
-                    " bayesnechurdlefit from bnec_hurdle().")
+                    "Use a bayesnecgroupfit or a bayesnechurdlefit, from",
+                    " bnec(..., factorise = TRUE).")
 }
 
 #' @rdname refit_joint.bayesnecfit
@@ -72,8 +71,8 @@ refit_joint.bayesnecfit <- function(object, ...) {
 #' @export
 refit_joint.bayesmanecfit <- function(object, ...) {
   refuse_fit_method("refit_joint", object,
-                    "Use a bayesnecgroupfit from bnec_group() or a",
-                    " bayesnechurdlefit from bnec_hurdle().")
+                    "Use a bayesnecgroupfit or a bayesnechurdlefit, from",
+                    " bnec(..., factorise = TRUE).")
 }
 
 #' @rdname refit_joint.bayesnecfit
@@ -91,7 +90,8 @@ refit_joint.bayesnecjointfit <- function(object, ...) {
 #' \code{c()} and \code{+} stop with an error on a
 #' \code{\link{bayesnecjointfit}}, because each level of a joint refit has
 #' one equation and the refit is not a model set. To compare equations, fit
-#' the candidate sets with \code{\link{bnec_group}}, then name the equation
+#' the candidate sets with \code{\link{bnec}} and \code{factorise = TRUE},
+#' then name the equation
 #' to refit in \code{crf()} of the formula given to \code{\link{refit_joint}}.
 #'
 #' @param x An object of class \code{\link{bayesnecjointfit}}.
@@ -107,7 +107,8 @@ c.bayesnecjointfit <- function(x, ...) {
 refuse_joint_combination <- function(x, generic = "c") {
   refuse_fit_method(generic, x,
                     "A joint refit cannot join a set. Fit candidate sets",
-                    " with bnec_group(), then name the equation to refit in",
+                    " with bnec(..., factorise = TRUE), then name the",
+                    " equation to refit in",
                     " crf() of the formula given to refit_joint().")
 }
 

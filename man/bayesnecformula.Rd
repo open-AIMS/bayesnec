@@ -44,7 +44,7 @@ class. \code{\link{check_formula}} checks a formula against the data.
 
 A formula has the form
 
-\code{response | aterms ~ crf(x, model, survival = NULL) + glterms + disp()}
+\code{response | aterms ~ crf(x, model, survival = NULL, by = NULL) + glterms + disp()}
 
 where the addition terms \code{aterms}, the group-level terms
 \code{glterms} and the dispersion term \code{disp()} are optional. Any other
@@ -68,9 +68,25 @@ corresponding Stan function is supplied through \code{stanvars}; otherwise,
 transform the predictor in the data first.
 
 \code{survival} names the equation of the survival block of a two-block
-family. \code{\link{bnec}} accepts one equation and
-\code{\link{bnec_hurdle}} a set or a group. Without it, the survival block
-uses the response block's equation or set.
+family. \code{\link{bnec}} accepts one equation, and a set or a group with
+\code{factorise = TRUE} (see \code{\link{factorised_hurdle}}). Without
+it, the survival block uses the response block's equation or set.
+
+\code{by} names a factor column of the data, as a bare name, as in
+\code{crf(x, "nec3param", by = toxicant)}. It declares a curve for each
+level of that column, with its own value of every curve parameter, in one
+model: the meaning of \code{by} in \code{gr()} of \pkg{brms}.
+\code{\link{bnec}} does not fit that model directly, and refuses a formula
+with \code{by} unless \code{factorise = TRUE}, which fits each level as a
+separate model and returns a \code{\link{bayesnecgroupfit}} (see
+\code{\link{factorised_levels}}). \code{\link{refit_joint}} then fits
+the equations the levels favour as the one model. Where no parameter is
+shared across the levels and their priors are independent, the separate
+fits and the one model give the same posterior. A string, a call such as
+\code{interaction(a, b)} and a numeric column are refused; for a combination
+of factors, add a column holding it. A group-level or \code{disp()} term on
+the \code{by} column is refused, because that column has a single value
+within each level.
 
 The predictor is parsed as a model formula parses it. Parentheses around it
 and a unary plus are dropped, so \code{crf((log(x)))} is
@@ -274,8 +290,8 @@ accepts the term does not depend on the dispersion parameter.
 column, draw by draw, with the value of a row sampled from the data the
 fit was made from. A \code{newdata} without \code{z} is refused. A
 \code{disp(~z)} term naming a column other than the predictor is refused
-for \code{hurdle_negbinomial} and for a \code{negbinomial} growth component
-of \code{\link{bnec_hurdle}}, whose curves depend on the shape parameter.
+for \code{hurdle_negbinomial}, fitted jointly or with \code{factorise =
+TRUE}, whose curves depend on the shape parameter.
 
 The article
 \href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
@@ -332,7 +348,7 @@ under \code{Gamma}, \code{beta}, \code{hurdle_gamma} or
 \code{zero_inflated_beta}, is refused, because the distribution has no
 probability beyond that bound. In a two-block fit by
 \code{\link{bnec}}, a left-censored row includes the possibility of a
-structural zero. \code{\link{bnec_hurdle}}
+structural zero. With \code{factorise = TRUE}, \code{\link{bnec}}
 records the survival of an individual measured below the bound separately,
 and \code{\link{refit_joint}} keeps that record for a Gamma refit and
 refuses a zero-inflated Beta refit with left-censored survivors.

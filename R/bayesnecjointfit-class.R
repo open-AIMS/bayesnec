@@ -120,7 +120,7 @@
 #' \code{\link{amend}}, \code{\link{pull_out}}, \code{c()} and \code{+}
 #' stop with a message, because each level of a joint refit has one equation
 #' and the refit is not a model set. To change the equations, amend the
-#' \code{\link{bnec_group}} fit and refit it with \code{\link{refit_joint}},
+#' grouped fit and refit it with \code{\link{refit_joint}},
 #' or name one equation in \code{crf()} of the formula given to
 #' \code{\link{refit_joint}}.
 #'
@@ -156,7 +156,7 @@
 #' and 1. \code{NA} where each level was fitted the equation its own weights
 #' favour, or where \code{crf()} named an equation no level fitted.
 #'
-#' @seealso \code{\link{refit_joint}}, \code{\link{bnec_group}},
+#' @seealso \code{\link{refit_joint}}, \code{\link{factorised_levels}},
 #' \code{\link{bayesnecgroupfit}}
 NULL
 

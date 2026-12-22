@@ -11,7 +11,8 @@ pull_best(object, ...)
 \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} as returned by
 \code{\link{bnec}}, or of class \code{\link{bayesnecjointfit}} as returned
 by \code{\link{refit_joint}}, or of class
-\code{\link{bayesnecgroupfit}} as returned by \code{\link{bnec_group}}.}
+\code{\link{bayesnecgroupfit}} as returned by \code{\link{bnec}} with
+\code{factorise = TRUE}.}
 
 \item{...}{Refused, except \code{level} for a grouped fit.}
 }

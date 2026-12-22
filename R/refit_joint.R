@@ -20,15 +20,16 @@
 #' \code{NA}.
 #'
 #' @seealso \code{\link{crossed_weights}}, \code{\link{refit_joint}},
-#' \code{\link{bnec_hurdle}}
+#' \code{\link{factorised_hurdle}}
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
 #' data(nec_data)
 #' nec_data$y[nec_data$x > 2.5] <- 0
-#' fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
-#'                    data = nec_data)
+#' fit <- bnec(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
+#'             data = nec_data, family = zero_inflated_beta(),
+#'             factorise = TRUE)
 #' crossed_weights(fit)
 #' best_crossed(fit)
 #' }
@@ -62,9 +63,9 @@ best_crossed <- function(object) {
 #' parameter takes a separate value per level of the grouping factor,
 #' estimated in a single posterior.
 #'
-#' @param object An object of class \code{\link{bayesnechurdlefit}} returned by
-#' \code{\link{bnec_hurdle}}, or of class \code{\link{bayesnecgroupfit}}
-#' returned by \code{\link{bnec_group}}.
+#' @param object An object of class \code{\link{bayesnechurdlefit}} or
+#' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}} with
+#' \code{factorise = TRUE}.
 #' @param formula An optional \code{\link{bayesnecformula}} to fit instead of
 #' the one stored in \code{object}, for example to add a group-level term. It
 #' must contain \code{crf()} and keep the response variable and predictor
@@ -76,7 +77,10 @@ best_crossed <- function(object) {
 #' A set or group in \code{crf()} selects the highest-weighted equation among
 #' those of the set fitted in \code{object}. Without \code{formula}, the
 #' highest-weighted equation is chosen for each component or level from all
-#' those fitted in \code{object}.
+#' those fitted in \code{object}. For a grouped fit, \code{by} in
+#' \code{crf()} may name the grouping column of \code{object} and is otherwise
+#' refused; the joint model has a curve per level of that column either way.
+#' For a hurdle fit, \code{by} is refused.
 #' @param disp_by_level A \code{\link[base]{logical}}. Should the family's
 #' dispersion parameter also take a separate value per level? Defaults to
 #' \code{TRUE}, which is refused where the formula to be fitted, whether
@@ -156,7 +160,8 @@ best_crossed <- function(object) {
 #' for it to apply to; name one equation in \code{crf()} to fit such a term.
 #' The grouping variable must be a syntactic R name, because it is written
 #' into the formula; rename the column, for example with
-#' \code{\link[base]{make.names}}, and refit with \code{\link{bnec_group}}.
+#' \code{\link[base]{make.names}}, and fit the levels again with
+#' \code{\link{bnec}}.
 #'
 #' Under the defaults the levels of a joint refit share no parameter, so their
 #' estimates differ from those of the grouped fit by Monte Carlo error, except
@@ -182,7 +187,7 @@ best_crossed <- function(object) {
 #' \code{\link{bayesnecgroupfit}}, an object of class
 #' \code{\link{bayesnecjointfit}}.
 #'
-#' @seealso \code{\link{bnec_hurdle}}, \code{\link{bnec_group}},
+#' @seealso \code{\link{factorised_hurdle}}, \code{\link{factorised_levels}},
 #' \code{\link{crossed_weights}}, \code{\link{best_crossed}}, \code{\link{bnec}}
 #'
 #' @examples
@@ -191,8 +196,9 @@ best_crossed <- function(object) {
 #' data(nec_data)
 #' nec_data$y[nec_data$x > 2.5] <- 0
 #' nec_data$tank <- factor(rep(1:10, length.out = nrow(nec_data)))
-#' fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
-#'                    data = nec_data)
+#' fit <- bnec(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
+#'             data = nec_data, family = zero_inflated_beta(),
+#'             factorise = TRUE)
 #' # the pair crossed_weights() favours, refitted as one model
 #' fit_j <- refit_joint(fit)
 #' # the same pair with a group-level effect added
@@ -201,8 +207,8 @@ best_crossed <- function(object) {
 #' # a grouped fit, refitted as one model with a value per level
 #' data(nec_data)
 #' nec_data$site <- factor(rep(c("a", "b"), length.out = nrow(nec_data)))
-#' fits <- bnec_group(y ~ crf(x, c("nec3param", "nec4param")),
-#'                    data = nec_data, group_var = "site")
+#' fits <- bnec(y ~ crf(x, c("nec3param", "nec4param"), by = site),
+#'             data = nec_data, factorise = TRUE)
 #' joint <- refit_joint(fits)
 #' }
 #'
@@ -214,9 +220,9 @@ refit_joint <- function(object, ...) {
 #' @rdname refit_joint
 #' @export
 refit_joint.default <- function(object, ...) {
-  stop("refit_joint requires an object of class bayesnechurdlefit, as",
-       " returned by bnec_hurdle(), or of class bayesnecgroupfit, as",
-       " returned by bnec_group().", call. = FALSE)
+  stop("refit_joint requires an object of class bayesnechurdlefit or",
+       " bayesnecgroupfit, as returned by bnec(..., factorise = TRUE).",
+       call. = FALSE)
 }
 
 #' @rdname refit_joint
@@ -248,7 +254,7 @@ refit_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
   # Check the formula's names before swap_crf_model() below, which rebuilds
   # the crf() term from deparsed text and fails on a non-syntactic predictor
   # with a parse error naming neither the column nor the term. A supplied
-  # formula has not passed bnec_hurdle()'s check.
+  # formula has not passed the factorised fit's check.
   supplied_formula <- !is.null(formula)
   if (!supplied_formula) {
     formula <- object$formula
@@ -392,7 +398,7 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
   formula <- strip_by_from_formula(formula)
   recorded_formula <- strip_by_from_formula(object$formula)
   # Check the formula before swap_crf_model(), as the bayesnechurdlefit method
-  # does: a supplied formula has not passed bnec_group()'s check.
+  # does: a supplied formula has not passed the grouped fit's check.
   check_syntactic_names(formula)
   check_crf_formula_operator(formula)
   if (supplied_formula) check_joint_scale(formula, recorded_formula)
@@ -414,12 +420,9 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
     share <- NA_real_
   }
   composed <- length(unique(models)) > 1
-  # Refuse a non-syntactic grouping variable for every refit. The name is
-  # written into formula text, where a name needing backticks fails to parse,
-  # wherever every level is fitted one equation or the dispersion takes a value
-  # per level. Other refits never write it, but the branch taken follows from
-  # the weights, not the call, so the rule does not depend on the branch.
-  # bnec_group() accepts the name, because its fits never write it.
+  # Refuse a non-syntactic grouping variable for every refit, whichever branch
+  # the weights select: some branches write the name into formula text, which
+  # cannot parse a name that needs backticks.
   if (!identical(object$group_var, make.names(object$group_var))) {
     stop("The grouping variable \"", object$group_var, "\" is not a",
          " syntactic R name. refit_joint() writes it into the formula it",
@@ -430,7 +433,7 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
          " accepted does not depend on which equations the levels favour.",
          " Rename the column in the data, for example with make.names(),",
          " which gives \"", make.names(object$group_var), "\", and fit the",
-         " grouped model again with bnec_group().", call. = FALSE)
+         " levels again with bnec(..., factorise = TRUE).", call. = FALSE)
   }
   family <- unmark_family(validate_family(object$family))
   if (isTRUE(disp_by_level) && has_disp_par(family)) {

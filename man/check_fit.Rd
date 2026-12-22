@@ -27,8 +27,8 @@ check_fit(x, group = NULL, ndraws = 1000, seed = 10, ...)
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}, a
-\code{\link{bayesnechurdlefit}} returned by \code{\link{bnec_hurdle}}, or
-a \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec_group}}.}
+\code{\link{bayesnechurdlefit}}, or a \code{\link{bayesnecgroupfit}}, as
+returned by \code{\link{bnec}} with \code{factorise = TRUE}.}
 
 \item{group}{A numeric, character or factor vector of the same length as the
 data giving the group each row belongs to, or a single whole number giving
@@ -38,7 +38,7 @@ predictor are the groups where every value is replicated; otherwise the
 predictor is cut into three to ten bins of about equal counts, with a
 warning.
 For a \code{bayesnecgroupfit}, an explicit vector has one value per row of
-the data passed to \code{bnec_group()}, in its original order, and is split
+the data passed to \code{bnec()}, in its original order, and is split
 by level before the checks. It groups the rows within each level and does
 not replace the levels.
 For a \code{bayesnechurdlefit}, an explicit vector has one value per exposed
@@ -176,8 +176,8 @@ nec4param <- pull_out(manec_example, model = "nec4param")
 check_fit(nec4param)
 data(nec_data)
 nec_data$site <- rep(c("a", "b"), length.out = nrow(nec_data))
-grouped <- bnec_group(y ~ crf(x, "nec3param"), data = nec_data,
-                      group_var = "site")
+grouped <- bnec(y ~ crf(x, "nec3param", by = site), data = nec_data,
+                factorise = TRUE)
 checks <- check_fit(grouped)
 plot(checks)
 }

@@ -129,8 +129,8 @@ family_tag <- function(family) {
 #' @param family The family of the whole response, as the caller gave it.
 #' @param link_source What \code{family_link_source()} read from the caller's
 #' \code{family} argument.
-#' @param route \code{"bnec"} or \code{"update"}, which sets the remedy the
-#' refusal of a family with one block names.
+#' @param route \code{"bnec"} or \code{"update"}, the function the caller
+#' called, which the refusal of a family with one block names.
 #'
 #' @details Refuses a family with one block and the zero-inflated count
 #' families, which cannot be split. The two-block family is validated under

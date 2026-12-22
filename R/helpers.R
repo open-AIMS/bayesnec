@@ -1020,7 +1020,7 @@ check_component_arg <- function(dots, object) {
     }
   } else if ("which" %in% names(dots)) {
     stop("`which` selects a component of a bayesnechurdlefit, as returned by",
-         " bnec_hurdle(). This object is a ", class(object)[1],
+         " bnec(..., factorise = TRUE). This object is a ", class(object)[1],
          ". For a joint two-block fit, name the parameter block instead:",
          " `dpar = \"mu\"` for the response block or `dpar = \"hu\"`",
          " (\"zi\" for zero-inflated families) for the survival block.",

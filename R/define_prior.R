@@ -735,7 +735,7 @@ predictor_prior <- function(predictor, prior_type = "uninformative",
 #' See \code{define_hurdle_prior()}.
 #' @param tested_range The lowest and highest predictor values tested, on the
 #' fitted scale, which bound the \code{nec} and \code{ec50} entries. Defaults
-#' to the range of \code{prior_predictor}. \code{\link{bnec_hurdle}} supplies
+#' to the range of \code{prior_predictor}. A factorised hurdle fit supplies
 #' the whole series for its growth component, which is fitted to survivors
 #' only.
 #' @param supplied_pars The curve parameters the caller's own prior sets, from

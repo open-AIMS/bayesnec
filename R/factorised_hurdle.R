@@ -1,4 +1,4 @@
-#' Fitting a two-block family as two separate models
+#' Factorised hurdle fits
 #'
 #' Without a \code{by} column in \code{crf()}, \code{\link{bnec}} with
 #' \code{factorise = TRUE} fits a two-block family as a pair of ordinary
@@ -133,7 +133,7 @@
 #' # code a few individuals as having died
 #' nec_data$y[nec_data$x > 2.5] <- 0
 #' fit <- bnec(y ~ crf(x, "nec3param"), data = nec_data,
-#'             family = hurdle_gamma(), factorise = TRUE)
+#'             family = zero_inflated_beta(), factorise = TRUE)
 #' nec(fit)
 #' ecx(fit, ecx_val = 10)
 #' }
@@ -343,8 +343,8 @@ fit_factorised_hurdle <- function(formula, data, family = NULL,
 #' @param y The response column.
 #' @param y_var The name of the response column, for the message.
 #'
-#' @details Called by \code{\link{bnec_hurdle}} and by \code{update()} on a
-#' \code{\link{bayesnechurdlefit}}, so that the same data get the same
+#' @details Called by \code{fit_factorised_hurdle()} and by \code{update()} on
+#' a \code{\link{bayesnechurdlefit}}, so that the same data get the same
 #' message on both routes.
 #'
 #' @return \code{NULL}, invisibly. Called for its error.
@@ -384,14 +384,15 @@ check_hurdle_response <- function(y, y_var) {
 #'
 #' @details Completes the sentence \code{check_response_at_bound()} builds
 #' around \code{ecxflat}. One component cannot be given its own formula
-#' through \code{update()} or \code{amend()}, so the remedy is a
-#' \code{\link{bnec_hurdle}} call.
+#' through \code{update()} or \code{amend()}, so the message names a new
+#' \code{\link{bnec}} call.
 #'
 #' @return A \code{\link[base]{character}} string.
 #'
 #' @noRd
 hurdle_growth_flat_remedy <- function() {
-  paste0("name it in the bnec_hurdle() formula, as in crf(x, \"ecxflat\"),",
+  paste0("name it in the formula given to bnec(), as in",
+         " crf(x, \"ecxflat\"),",
          " and give the survival component its equations through",
          " crf(x, \"ecxflat\", survival = <survival equations>).")
 }
@@ -432,8 +433,8 @@ is_hurdle_count_growth <- function(family) {
 #' @param formula The hurdle formula, without the truncation.
 #' @param family The validated growth family.
 #'
-#' @details Called by \code{\link{bnec_hurdle}} and by \code{update()} on a
-#' \code{\link{bayesnechurdlefit}}, so that both routes refuse the same count
+#' @details Called by \code{fit_factorised_hurdle()} and by \code{update()} on
+#' a \code{\link{bayesnechurdlefit}}, so that both routes refuse the same count
 #' growth fits with the same message. Any other family passes.
 #'
 #' @return \code{invisible(NULL)}, called for its error.
@@ -450,7 +451,8 @@ check_hurdle_count_growth <- function(formula, family) {
   }
   check_count_truncation_support()
   if ("cens" %in% names(check_hurdle_aterms(formula))) {
-    stop("bnec_hurdle cannot combine cens() with a count growth family.",
+    stop("A factorised hurdle fit cannot combine cens() with",
+         " hurdle_poisson or hurdle_negbinomial.",
          " The positive counts require trunc(lb = 1), and brms does not",
          " condition its censored count likelihood on that lower bound.",
          " Use uncensored counts, or fit a validated custom likelihood.",
@@ -514,7 +516,8 @@ hurdle_response_var <- function(formula) {
   resp_call <- hurdle_lhs_parts(lhs(formula))$response
   y_var <- all.vars(resp_call)
   if (length(y_var) != 1 || !identical(deparse1(resp_call), y_var)) {
-    stop("bnec_hurdle requires a plain, untransformed response on the left",
+    stop("A factorised hurdle fit requires a plain, untransformed response",
+         " on the left",
          " of the formula, because zero values in it are used to identify",
          " deaths. You supplied \"", deparse1(resp_call), "\".",
          call. = FALSE)
@@ -578,7 +581,7 @@ check_hurdle_aterms <- function(formula) {
                    "be split into survivors and deaths row by row"),
     weights = paste("whether a weight applies to the growth component, the",
                     "survival component or both is a modelling decision that",
-                    "bnec_hurdle will not make for you. Make the two bnec()",
+                    "bnec() will not make for you. Make the two bnec()",
                     "calls directly if you need it"),
     rate = paste("the two components measure different things and only one of",
                  "them is a count. An exposure denominator applies to the",
@@ -598,7 +601,8 @@ check_hurdle_aterms <- function(formula) {
       }
       paste0("\"", nm, "()\": ", why)
     }, character(1))
-    stop("bnec_hurdle accepts only the cens() aterm on the response.",
+    stop("A factorised hurdle fit accepts only the cens() aterm on the",
+         " response.",
          " Rejected: ", paste0(detail, collapse = "; "), ".", call. = FALSE)
   }
   aterms

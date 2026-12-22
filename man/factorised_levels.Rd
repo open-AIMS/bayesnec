@@ -2,7 +2,7 @@
 % Please edit documentation in R/factorised_levels.R
 \name{factorised_levels}
 \alias{factorised_levels}
-\title{Fitting each level of a factor separately}
+\title{Factorised fits by level of a factor}
 \description{
 With a \code{by} column in \code{crf()} and \code{factorise = TRUE},
 \code{\link{bnec}} fits the model set separately within each level of that

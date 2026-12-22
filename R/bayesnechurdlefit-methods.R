@@ -1,4 +1,4 @@
-# Methods for bayesnechurdlefit, the paired object returned by bnec_hurdle().
+# Methods for bayesnechurdlefit, the paired object of a factorised hurdle fit.
 #
 # Most methods take `which`, defaulting to "combined", to select one of the
 # three curves. Methods that describe a curve compute it from both components;
@@ -42,7 +42,7 @@ hurdle_no_combined <- function(what) {
 #' probability of survival, that is, the expected response per individual
 #' exposed. Growth and survival draws are multiplied row by row, which is
 #' valid because the two components are fitted separately and their
-#' posteriors are independent (see \code{\link{bnec_hurdle}}). Where the
+#' posteriors are independent (see \code{\link{factorised_hurdle}}). Where the
 #' components have different numbers of draws, both are truncated to the
 #' smaller number.
 #'
@@ -605,7 +605,7 @@ summary.bayesnechurdlefit <- function(object, ..., ecx = FALSE,
   }
   out <- list(
     n_exposed = object$n_exposed, n_dead = object$n_dead,
-    # brms records Gamma() as "gamma". Print the tag bnec_hurdle() reported.
+    # brms records Gamma() as "gamma". Print the tag the fit reported.
     growth_family = canonical_fam_tag(growth_fit$family$family),
     growth_models = mods(object$growth),
     survival_models = mods(object$survival),
@@ -922,13 +922,12 @@ check_refit_bound <- function(part, data, family = NULL, subject = NULL,
 #' @param family The validated family passed to \code{update()}, or
 #' \code{NULL}.
 #'
-#' @details Checks a supplied family as \code{\link{bnec_hurdle}} checks
-#' \code{family_growth}, and against the stored growth formula as
-#' \code{\link{update.bnecfit}} checks it. Gives the growth formulas
+#' @details Checks a supplied growth family against the stored growth formula
+#' as \code{\link{update.bnecfit}} checks it. Gives the growth formulas
 #' \code{trunc(lb = 1)} where it is a count family and removes it where it is
 #' not. Without a family the stored formulas are kept, and a growth component
-#' that holds the truncation still needs the \pkg{brms} version
-#' \code{bnec_hurdle} needs.
+#' that holds the truncation still needs the \pkg{brms} version the
+#' factorised fit needs.
 #'
 #' @return The growth component, a \code{\link{bayesnecfit}} or a
 #' \code{\link{bayesmanecfit}}, for \code{update()} to refit.
@@ -995,22 +994,22 @@ set_hurdle_growth_truncation <- function(part, truncate) {
 #'
 #' @param object An object of class \code{\link{bayesnechurdlefit}}.
 #' @param newdata Optional new data, containing every individual exposed, as
-#' for \code{\link{bnec_hurdle}}. See Details.
+#' for \code{\link{bnec}}. See Details.
 #' @param recompile As for \code{\link{update.bnecfit}}.
 #' @param x_range As for \code{\link{update.bnecfit}}. The default,
 #' \code{NULL}, keeps the range recorded by each component. Where
-#' \code{newdata} is supplied and \code{bnec_hurdle()} was given no
+#' \code{newdata} is supplied and \code{bnec()} was given no
 #' \code{x_range}, the growth component is predicted over the whole
 #' concentration series of \code{newdata}.
 #' @param ... Further arguments passed to \code{\link{update.bnecfit}} for
-#' each component. A \code{family} is passed to the growth component only;
-#' the survival component is always refitted as \code{bernoulli}. See
-#' Details.
+#' each component. A \code{family} is the two-block family of the whole
+#' response, and only its growth family is passed on; the survival component
+#' is always refitted as \code{bernoulli}. See Details.
 #'
 #' @details \code{newdata} is split into the growth and survival data as
-#' \code{\link{bnec_hurdle}} splits its data, so that a zero is again a death
-#' and not a small response. It is checked as \code{bnec_hurdle()} checks its
-#' data, with the same messages: \code{newdata} without the response column
+#' \code{\link{bnec}} splits its data, so that a zero is again a death and
+#' not a small response. It is checked as \code{bnec()} checks its data, with
+#' the same messages: \code{newdata} without the response column
 #' is refused, as is a response that is not numeric, contains a missing or
 #' negative value, or has no zero or no value above zero, and a row that is
 #' both zero and censored. Both components are
@@ -1020,15 +1019,19 @@ set_hurdle_growth_truncation <- function(part, truncate) {
 #' are refused with a message naming that component.
 #'
 #' Each component is refitted with the family it was fitted with unless a
-#' \code{family} is supplied. A supplied \code{family} is checked as
-#' \code{bnec_hurdle()} checks \code{family_growth}, before either component is
-#' refitted: a family \code{bnec_hurdle()} refuses, such as
-#' \code{hurdle_gamma}, is refused, as is a family that the growth
-#' component's \code{disp()} term cannot be fitted with, such as
-#' \code{poisson} (see \code{\link{update.bnecfit}}). With \code{poisson} or
-#' \code{negbinomial}, the growth component is refitted with the
-#' zero-truncated likelihood \code{bnec_hurdle()} uses, which requires
-#' \pkg{brms} 2.23.2 or later.
+#' \code{family} is supplied. A supplied \code{family} is the two-block family
+#' of the whole response, as for \code{\link{bnec}}, and the growth component
+#' is refitted with its growth family: \code{family = hurdle_gamma(link =
+#' "log")} refits it as \code{Gamma(link = "log")}. It is checked before
+#' either component is refitted. A family with one block, such as
+#' \code{Gamma}, is refused, with a message naming the two-block family to
+#' pass, as are \code{zero_inflated_poisson}, \code{zero_inflated_negbinomial}
+#' and a family that the growth component's \code{disp()} term cannot be
+#' fitted with, such as \code{hurdle_poisson} (see
+#' \code{\link{update.bnecfit}}). With \code{hurdle_poisson} or
+#' \code{hurdle_negbinomial}, the growth component is refitted with the
+#' zero-truncated likelihood of \code{\link{factorised_hurdle}} fits, which
+#' requires \pkg{brms} 2.23.2 or later.
 #'
 #' @return An object of class \code{\link{bayesnechurdlefit}}.
 #'
@@ -1074,7 +1077,7 @@ update.bayesnechurdlefit <- function(object, newdata = NULL, recompile = NULL,
            "\".", call. = FALSE)
     }
     check_hurdle_response(y, object$y_var)
-    # Check newdata for rows that are both zero and censored, as bnec_hurdle()
+    # Check newdata for rows that are both zero and censored, as bnec()
     # checks its data.
     check_hurdle_cens(check_hurdle_aterms(object$formula), newdata, y,
                       object$y_var)
@@ -1122,14 +1125,14 @@ update.bayesnechurdlefit <- function(object, newdata = NULL, recompile = NULL,
 #' @param newdata The new data, whole.
 #' @param x_range The range the caller supplied, or \code{NULL}.
 #'
-#' @details \code{\link{bnec_hurdle}} predicts the growth component over the
+#' @details A factorised hurdle fit predicts the growth component over the
 #' concentration series unless the caller supplied an \code{x_range}, which it
 #' passes to both components. The survival component's record therefore holds
 #' \code{NA} where the growth component's holds the series.
 #'
 #' @return The range of the series in \code{newdata}, on the recorded scale,
 #' or \code{NULL} where the caller passes an \code{x_range} or
-#' \code{bnec_hurdle} was given one.
+#' \code{bnec()} was given one.
 #'
 #' @importFrom stats model.frame
 #'

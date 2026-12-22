@@ -9,7 +9,8 @@
 #' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} as returned by
 #' \code{\link{bnec}}, or of class \code{\link{bayesnecjointfit}} as returned
 #' by \code{\link{refit_joint}}, or of class
-#' \code{\link{bayesnecgroupfit}} as returned by \code{\link{bnec_group}}.
+#' \code{\link{bayesnecgroupfit}} as returned by \code{\link{bnec}} with
+#' \code{factorise = TRUE}.
 #' @param ... Refused, except \code{level} for a grouped fit.
 #'
 #' @details The equation with the highest model weight contributes most to the

@@ -105,7 +105,7 @@ jobs:
       # registered S3 methods the frames of loo, rstan and ggplot2, whose
       # .last_plot holds a fitted model and its compiled Stan environments.
       # testthat serialises every warning expectation's trace to send it from
-      # a parallel worker, and after test-bnec_hurdle.R and test-bnec_joint.R
+      # a parallel worker, and after test-factorised_hurdle.R and test-refit_joint.R
       # had run in the same worker one such payload passed R's 2^31-byte limit
       # on the base64 text: "gsub: result string is too long". Measured on
       # R-devel r90591: 696.7 MB with srcrefs kept, 904 KB without. On release

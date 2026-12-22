@@ -1,4 +1,4 @@
-#' Fitting each level of a factor separately
+#' Factorised fits by level of a factor
 #'
 #' With a \code{by} column in \code{crf()} and \code{factorise = TRUE},
 #' \code{\link{bnec}} fits the model set separately within each level of that
@@ -404,7 +404,7 @@ check_level_concentrations <- function(data, group, group_name) {
          " concentration. Each level is fitted as a complete",
          " concentration-response model, which needs observations at two or",
          " more concentrations; remove those levels before calling",
-         " bnec_group().", call. = FALSE)
+         " bnec().", call. = FALSE)
   }
   pair <- names(n_conc)[n_conc == 2]
   if (length(pair) > 0) {
@@ -459,7 +459,8 @@ fit_model_weights <- function(x) {
 #' Crossed model weights across the levels of a factor
 #'
 #' Computes the model weight of every combination of per-level equations in a
-#' \code{\link{bnec_group}} fit, the highest-weighted combination, and the
+#' grouped fit (see \code{\link{factorised_levels}}), the highest-weighted
+#' combination, and the
 #' weights of the equations fitted at every level. Optionally compares the
 #' grouped fit with a fit that ignores the factor.
 #'
@@ -540,15 +541,15 @@ fit_model_weights <- function(x) {
 #'   left out.}
 #' }
 #'
-#' @seealso \code{\link{bnec_group}}, \code{\link{crossed_weights}}
+#' @seealso \code{\link{factorised_levels}}, \code{\link{crossed_weights}}
 #'
 #' @examples
 #' \dontrun{
 #' library(bayesnec)
 #' data(nec_data)
 #' nec_data$site <- rep(c("a", "b"), length.out = nrow(nec_data))
-#' fit <- bnec_group(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data,
-#'                   group_var = "site")
+#' fit <- bnec(y ~ crf(x, c("nec3param", "ecx4param"), by = site),
+#'             data = nec_data, factorise = TRUE)
 #' crossed_group_weights(fit)
 #' }
 #'
@@ -783,8 +784,8 @@ bnec_formal_names <- setdiff(names(formals(bnec)), "...")
 #' and no other formal not supplied exactly. \code{prior} is never
 #' \code{prior_type}.
 #'
-#' @param dots The dot list \code{\link{bnec_group}} or
-#' \code{\link{bnec_hurdle}} collected.
+#' @param dots The dot list \code{fit_factorised_levels()} or
+#' \code{fit_factorised_hurdle()} collected.
 #' @param name The \code{\link{bnec}} formal to read.
 #' @param default What to return where the argument was not supplied.
 #'

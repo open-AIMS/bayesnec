@@ -30,6 +30,9 @@ the formula that \code{bnec(family = Beta())} fits.}
 \value{
 A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
 objects, one for each equation, named by equation.
+A formula with \code{by} in \code{crf()} is refused, because each level
+is fitted as a separate model; remove \code{by} to see the formula each
+level is fitted with.
 }
 \description{
 Checks a formula against the data, as \code{\link{check_formula}} does, and
