@@ -23,7 +23,8 @@ test_that("a real refit replaces one equation and averages unequal draw counts",
   expect_equal(out$sample_size, 200)
   expect_length(out$w_ne_posterior, 200)
   expect_equal(sum(out$mod_stats$wi), 1)
-  expect_equal(out$mod_fits$nec4param$call_args$seed, 17)
+  expect_equal(out$mod_fits$nec4param$call_args$seed,
+               bayesnec:::group_level_seeds(2L, 17)[1])
 })
 
 test_that("a real grouped refit changes and prints only the failing level", {

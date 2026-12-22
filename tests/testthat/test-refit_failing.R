@@ -64,7 +64,8 @@ test_that("explicit names replace the screen and preserve the order of the set",
   x <- short_grid(manec_example)
   capture.output(out <- quiet_refit(
     x, model = c("ecx4param", "nec4param", "ecx4param"), iter = 100,
-    warmup = 60, thin = 2, control = list(adapt_delta = 0.95), seed = 17
+    warmup = 60, thin = 2, control = list(adapt_delta = 0.95), seed = 17,
+    init = "0", recompile = FALSE
   ))
   expect_identical(calls, 2L)
   expect_identical(names(out$mod_fits), names(x$mod_fits))
@@ -72,6 +73,8 @@ test_that("explicit names replace the screen and preserve the order of the set",
   expect_identical(attr(out$mod_fits$ecx4param$fit, "refitted"), 2L)
   expect_equal(out$mod_fits$ecx4param$call_args$control$adapt_delta, 0.95)
   expect_equal(out$mod_fits$nec4param$call_args$seed, 17)
+  expect_identical(out$mod_fits$nec4param$init, "0")
+  expect_identical(out$mod_fits$nec4param$fit$stan_args$init, "0")
 })
 
 test_that("recompilation alone keeps the sampler defaults", {
@@ -129,8 +132,12 @@ test_that("a failure at one level leaves the other level intact", {
       manec_example$mod_fits$nec4param$fit
     }, .package = "bayesnec"
   )
-  printed <- capture.output(out <- quiet_refit(x))
+  printed <- capture.output(out <- quiet_refit(x, seed = 42))
   expect_identical(calls, 1L)
+  set.seed(23)
+  capture.output(again <- quiet_refit(x, seed = 42))
+  expect_identical(out$fits$a$w_draw_seed, again$fits$a$w_draw_seed)
+  expect_identical(out$fits$a$w_draw_index, again$fits$a$w_draw_index)
   expect_true(any(grepl("a +nec4param", printed)))
   expect_identical(out$fits$b, x$fits$b)
   expect_identical(out$fits$a$mod_fits$ecx4param, x$fits$a$mod_fits$ecx4param)
@@ -279,4 +286,78 @@ test_that("only the new fit needs exact leave-one-group-out refits", {
   expect_identical(attr(updated, "refitted"), "b")
   expect_equal(unname(updated$pointwise[2, "elpd_loo"]), -3)
   expect_stored_weights(out, "logo")
+})
+
+test_that("selective refits require sampler settings and matching level names", {
+  calls <- 0L
+  local_mocked_bindings(
+    update = function(...) {
+      calls <<- calls + 1L
+      stop("unexpected refit")
+    }, .package = "bayesnec"
+  )
+  x <- refit_group(nec4param, nec4param)
+  expect_error(refit_failing(x, model = "nec4param", sample_prior = "only"),
+               "sample_prior")
+  expect_error(refit_failing(x, model = "nec4param", empty = TRUE), "empty")
+  expect_error(refit_failing(x, model = "nec4param", algorithm = "meanfield"),
+               "algorithm")
+  expect_error(refit_failing(x, model = "nec4param", cha = 1), "cha")
+  expect_error(refit_failing(x, model = "nec4param", control = list(data = 1)),
+               "control[$]data")
+  expect_error(refit_failing(x, model = "nec4param", control = list(seed = 42)),
+               "control[$]seed")
+  x$fits <- rev(x$fits)
+  expect_error(refit_failing(x, model = "nec4param"), "levels.*fits")
+  expect_identical(calls, 0L)
+})
+
+test_that("a grouped refit derives a distinct sampler seed for each level", {
+  set.seed(17)
+  local_mocked_bindings(update = function(object, ...) object,
+                        .package = "bayesnec")
+  fit <- short_grid(nec4param)
+  x <- refit_group(fit, fit)
+  capture.output(out <- quiet_refit(x, model = "nec4param", seed = 42))
+  seeds <- vapply(out$fits, function(fit) fit$call_args$seed, numeric(1))
+  expect_equal(unname(seeds), bayesnec:::group_level_seeds(2L, 42))
+  expect_null(out$level_seeds)
+})
+
+test_that("a sampler that returns no draws leaves the original fit intact", {
+  local_mocked_bindings(
+    update = function(object, ...) {
+      object$fit@sim <- list()
+      object
+    }, .package = "bayesnec"
+  )
+  x <- refit_group(nec4param, ecx4param)
+  expect_message(out <- refit_failing(x, model = "nec4param"),
+                 "Level a: .*nec4param.*no draws")
+  expect_identical(out, x)
+})
+
+test_that("an incomplete refit keeps the original chains", {
+  local_mocked_bindings(
+    update = function(object, ...) {
+      object$fit@sim$chains <- 1L
+      object
+    }, .package = "bayesnec"
+  )
+  expect_message(out <- refit_failing(nec4param, model = "nec4param"),
+                 "nec4param.*Expected 2 chains but received 1")
+  expect_identical(out, nec4param)
+  expect_message(out <- refit_failing(nec4param, model = "nec4param", chains = 3),
+                 "nec4param.*Expected 3 chains but received 1")
+  expect_identical(out, nec4param)
+})
+
+test_that("a backend change clears initial values that brms discards", {
+  eq <- manec_example$mod_fits$nec4param
+  eq$init <- eq$fit$stan_args$init <- "0"
+  local_mocked_bindings(update = function(object, ...) object,
+                        .package = "bayesnec")
+  out <- bayesnec:::update_equation(eq, NULL, FALSE, list(backend = "cmdstanr"))
+  expect_null(out$init)
+  expect_null(out$fit$stan_args$init)
 })

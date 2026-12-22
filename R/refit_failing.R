@@ -11,8 +11,14 @@
 #'   refit these equations irrespective of the diagnostics, at each level
 #'   where they were fitted.
 #' @param ... Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
-#'   e.g. \code{iter}, \code{warmup}, \code{thin}, \code{control} and
-#'   \code{seed}. If you supply sampler settings, the usual
+#'   using their full names. Accepted arguments are \code{iter}, \code{warmup},
+#'   \code{thin}, \code{chains}, \code{control}, \code{init}, \code{seed},
+#'   \code{cores}, \code{threads}, \code{opencl}, \code{future}, \code{backend},
+#'   \code{refresh}, \code{silent}, \code{stan_model_args} and \code{recompile}.
+#'   Supply \code{seed} and \code{init} directly, outside \code{control}.
+#'   For a grouped fit, a supplied \code{seed} determines a separate seed for
+#'   sampling and model averaging at each level, as in \code{\link{bnec_group}}.
+#'   If you supply sampler settings, the usual
 #'   \code{\link[=update.bnecfit]{update}} defaults apply. Specify
 #'   \code{warmup} as well as \code{iter} to fix the length of warmup.
 #'   Supplying only \code{recompile} retains the defaults below.
@@ -30,9 +36,10 @@
 #' equation with the fewest draws.
 #'
 #' Each refit starts new chains, including warmup, and replaces the previous
-#' draws. If sampling raises an error, a message names the equation and the
-#' original fit is kept. Inspect the printed rows before deciding whether to
-#' refit again or to remove any equations with \code{\link{screen_models}}.
+#' draws. If sampling raises an error, returns no draws or returns fewer chains
+#' than requested, a message names the equation and the original fit is kept.
+#' Inspect the printed rows before deciding whether to refit again or to
+#' remove any equations with \code{\link{screen_models}}.
 #'
 #' The weights and estimates are recomputed once per changed set using the
 #' recorded \code{x_range}, \code{resolution}, \code{sig_val} and
@@ -67,6 +74,8 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
     stop("Use update() for a hurdle fit or refit_failing() on its growth",
          " or survival component.", call. = FALSE)
   }
+  grouped <- is_bayesnecgroupfit(x)
+  if (grouped) group_method(x, NULL, function(fit, lev) NULL)
   screen <- function(fit) {
     check_sampling(fit, rhat_cutoff, ess_cutoff, divergence_cutoff)
   }
@@ -90,17 +99,21 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
                        anyDuplicated(names(dots)))) {
     stop("Name each sampler argument once.", call. = FALSE)
   }
-  invalid <- intersect(names(dots), c(
-    "newdata", "data", "data2", "formula", "formula.", "family", "prior",
-    "stanvars", "force_fit", "x_range", "resolution", "sig_val", "loo_controls",
-    "file", "fit", "testmode"
+  # Partial argument matching in brm() can bypass the chain count check.
+  invalid <- setdiff(names(dots), c(
+    "iter", "warmup", "thin", "chains", "control", "init", "seed",
+    "cores", "threads", "opencl", "future", "backend", "refresh", "silent",
+    "stan_model_args", "recompile"
   ))
+  # The cmdstanr backend merges control into the arguments to sample().
+  nested <- intersect(names(dots$control), c("data", "seed", "init"))
+  if (length(nested)) invalid <- c(invalid, paste0("control$", nested))
   if (length(invalid)) {
-    stop("Only sampler settings can change. Use update() to change ",
-         paste(invalid, collapse = ", "), ".", call. = FALSE)
+    stop("Unsupported refit arguments: ", paste(invalid, collapse = ", "),
+         ". See ?refit_failing for sampler settings or use update() to",
+         " change the model.", call. = FALSE)
   }
 
-  grouped <- is_bayesnecgroupfit(x)
   fits <- if (grouped) x$fits else list(x)
   levels <- if (grouped) x$levels else ""
   if (!grouped) selected$level <- ""
@@ -116,10 +129,23 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
     check_refit_chains(equations[sel$model], dots[["chains"]])
     list(selected = sel, equations = equations, expand_args = args)
   })
+  # Pooled means pair draws by position, so levels need independent streams.
+  seeds <- if (grouped && !is.null(dots$seed) && !is.na(dots$seed)) {
+    group_level_seeds(length(levels), dots$seed)
+  }
   rows <- list()
   for (j in seq_along(changed)) {
     i <- changed[j]
-    result <- refit_selected(fits[[i]], plans[[j]], dots, divergence_cutoff)
+    if (!is.null(seeds)) dots$seed <- seeds[i]
+    result <- if (grouped) {
+      group_method(x, levels[i], function(fit, lev) {
+        with_group_seed(seeds[i], refit_selected(
+          fit, plans[[j]], dots, divergence_cutoff
+        ))
+      })
+    } else {
+      refit_selected(x, plans[[j]], dots, divergence_cutoff)
+    }
     if (length(result$models)) {
       fits[[i]] <- result$fit
       after <- screen(result$fit)
@@ -160,12 +186,19 @@ refit_selected <- function(x, plan, dots, divergence_cutoff) {
                                               eq$call_args$control$adapt_delta))
       }
     }
+    chains <- args$chains
+    if (is.null(chains)) chains <- extract_simdat(eq)$chains
     updated <- update_equation(eq, NULL, recompile, args, silent = TRUE)
-    if (inherits(updated, "somethingwentwrong")) {
-      level <- selected$level[i]
-      message("Could not refit ", m, if (nzchar(level)) paste0(" at level ", level),
-              ". Keeping the original fit. ",
-              conditionMessage(attr(updated$fit, "condition")))
+    failure <- if (inherits(updated, "somethingwentwrong")) {
+      conditionMessage(attr(updated$fit, "condition"))
+    } else if (!isTRUE(ndraws(updated$fit) > 0)) {
+      "The sampler returned no draws."
+    } else if (!are_chains_correct(updated$fit, chains)) {
+      paste0("Expected ", chains, " chains but received ",
+             extract_simdat(updated)$chains, ".")
+    }
+    if (!is.null(failure)) {
+      message("Could not refit ", m, ". Keeping the original fit. ", failure)
     } else {
       equations[[m]] <- updated
       refitted <- c(refitted, m)

@@ -34,8 +34,14 @@ refit these equations irrespective of the diagnostics, at each level
 where they were fitted.}
 
 \item{...}{Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
-e.g. \code{iter}, \code{warmup}, \code{thin}, \code{control} and
-\code{seed}. If you supply sampler settings, the usual
+using their full names. Accepted arguments are \code{iter}, \code{warmup},
+\code{thin}, \code{chains}, \code{control}, \code{init}, \code{seed},
+\code{cores}, \code{threads}, \code{opencl}, \code{future}, \code{backend},
+\code{refresh}, \code{silent}, \code{stan_model_args} and \code{recompile}.
+Supply \code{seed} and \code{init} directly, outside \code{control}.
+For a grouped fit, a supplied \code{seed} determines a separate seed for
+sampling and model averaging at each level, as in \code{\link{bnec_group}}.
+If you supply sampler settings, the usual
 \code{\link[=update.bnecfit]{update}} defaults apply. Specify
 \code{warmup} as well as \code{iter} to fix the length of warmup.
 Supplying only \code{recompile} retains the defaults below.}
@@ -65,9 +71,10 @@ among equations. The size of the model-averaged sample is limited by the
 equation with the fewest draws.
 
 Each refit starts new chains, including warmup, and replaces the previous
-draws. If sampling raises an error, a message names the equation and the
-original fit is kept. Inspect the printed rows before deciding whether to
-refit again or to remove any equations with \code{\link{screen_models}}.
+draws. If sampling raises an error, returns no draws or returns fewer chains
+than requested, a message names the equation and the original fit is kept.
+Inspect the printed rows before deciding whether to refit again or to
+remove any equations with \code{\link{screen_models}}.
 
 The weights and estimates are recomputed once per changed set using the
 recorded \code{x_range}, \code{resolution}, \code{sig_val} and

@@ -558,6 +558,12 @@ update_equation <- function(equation, newdata, recompile, dot_args,
     # brms accepts abbreviated backend and algorithm names.
     inherit <- startsWith(old_backend, backend) &&
       startsWith(fit_i$algorithm, algorithm)
+    # Exact group refits read init from the equation. When reusing a compiled
+    # model, brms reads its previous stan_args without updating them.
+    if (!inherit || "init" %in% names(dot_args)) {
+      equation["init"] <- list(dot_args[["init"]])
+      equation$fit$stan_args["init"] <- equation["init"]
+    }
     equation$call_args <- update_call_args(equation$call_args,
                                             dot_args, inherit = inherit)
   }
