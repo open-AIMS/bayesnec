@@ -431,3 +431,50 @@ test_that("a formula with no (par | group) term excludes nothing (#470)", {
   expect_identical(nrow(group_term_exclusions(f, c("ecxexp", "nec3param"))),
                    0L)
 })
+
+test_that("get_priors drops the equations bnec excludes for hgl() (#690)", {
+  dat <- nec_data
+  dat$cell <- factor(rep(letters[1:4], length.out = nrow(dat)))
+  form <- y ~ crf(x, model = c("nec4param", "ecxexp", "ecxflat")) + hgl(cell)
+  expect_message(
+    out <- get_priors(form, data = dat, family = Beta()),
+    "Dropping the model\\(s\\) ecxexp, ecxflat"
+  )
+  # One equation remains, so a single brmsprior is returned, not a list.
+  expect_s3_class(out, "brmsprior")
+  expect_setequal(out$nlpar, c("top", "bot", "beta", "nec"))
+})
+
+test_that("get_priors drops the equations bnec excludes for (par | group) (#690)", {
+  dat <- nec_data
+  dat$cell <- factor(rep(letters[1:4], length.out = nrow(dat)))
+  form <- y ~ crf(x, model = c("nec3param", "ecxexp")) + (nec | cell)
+  msgs <- character()
+  out <- withCallingHandlers(
+    get_priors(form, data = dat, family = Beta()),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_true(any(grepl("Dropping the model(s) ecxexp", msgs, fixed = TRUE)))
+  expect_s3_class(out, "brmsprior")
+  expect_setequal(out$nlpar, c("top", "beta", "nec"))
+})
+
+test_that("get_priors refuses a set hgl() empties as bnec does (#690)", {
+  dat <- nec_data
+  dat$cell <- factor(rep(letters[1:4], length.out = nrow(dat)))
+  form <- y ~ crf(x, model = "ecxexp") + hgl(cell)
+  err <- tryCatch(get_priors(form, data = dat, family = Beta()),
+                  error = conditionMessage)
+  local_mocked_bindings(
+    fit_bayesnec = function(...) stop("fit reached"),
+    .package = "bayesnec"
+  )
+  bnec_err <- tryCatch(suppressMessages(bnec(form, data = dat,
+                                             family = Beta())),
+                       error = conditionMessage)
+  expect_match(err, "No equation requested can be fitted", fixed = TRUE)
+  expect_identical(err, bnec_err)
+})
