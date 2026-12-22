@@ -318,7 +318,7 @@
 #' \code{\link{bnec}}, a left-censored row includes the possibility of a
 #' structural zero. \code{\link{bnec_hurdle}}
 #' records the survival of an individual measured below the bound separately,
-#' and \code{\link{bnec_joint}} keeps that record for a Gamma refit and
+#' and \code{\link{refit_joint}} keeps that record for a Gamma refit and
 #' refuses a zero-inflated Beta refit with left-censored survivors.
 #'
 #' @return An object of class \code{\link{bayesnecformula}} and
@@ -1039,7 +1039,7 @@ brms_x_text <- function(new_x) {
 wrangle_model_formula <- function(model, formula, data, family = NULL,
                                   model_survival = NULL, level_spec = NULL) {
   # A joint refit whose levels chose different equations is composed whole,
-  # so the branches below do not apply. bnec_joint() refuses everything they
+  # so the branches below do not apply. refit_joint() refuses everything they
   # would add: a group-level term, a hurdle block or a disp() sub-model.
   if (!is.null(level_spec) && isTRUE(level_spec$composed)) {
     brms_bf <- compose_level_formula(formula, data, level_spec)
@@ -1124,7 +1124,7 @@ wrangle_model_formula <- function(model, formula, data, family = NULL,
   # Applied last of the blocks, so that the right-hand side a level term
   # replaces is the one every other route has finished with. There is no
   # user-facing syntax for a level term: level_spec is built by
-  # bnec_joint.bayesnecgroupfit() and reaches here through fit_bayesnec().
+  # refit_joint.bayesnecgroupfit() and reaches here through fit_bayesnec().
   if (!is.null(level_spec)) {
     brms_bf <- add_formula_level_terms(brms_bf, level_spec, curve_pars, family)
   }
@@ -1421,14 +1421,14 @@ add_formula_glef <- function(model, brmform, bnecform, data,
 #'
 #' @param brmform The \pkg{brms} formula being built.
 #' @param level_spec The level-term specification built by
-#' \code{\link{bnec_joint}}; see its \code{group_var}, \code{levels} and
+#' \code{\link{refit_joint}}; see its \code{group_var}, \code{levels} and
 #' \code{disp} elements.
 #' @param curve_pars The equation's own parameters, read from the formula
 #' before any block was appended to it.
 #' @param family An object of class \code{\link[stats]{family}}, or
 #' \code{NULL}.
 #'
-#' @details For a joint refit by \code{\link{bnec_joint}}. Where
+#' @details For a joint refit by \code{\link{refit_joint}}. Where
 #' \code{\link{add_formula_glef}} \emph{appends} a group-level term to a
 #' parameter's right-hand side, this \emph{replaces} the population part of
 #' it: \code{top ~ 1} becomes \code{top ~ 0 + site}, dummy coding of the
@@ -1535,7 +1535,7 @@ rename_syms <- function(e, map) {
 #' @param formula An object of class \code{\link{bayesnecformula}}.
 #' @param data The model frame, carrying the \code{bnec_pop} attribute.
 #' @param level_spec The level-term specification built by
-#' \code{\link{bnec_joint}}; see its \code{levels}, \code{models}, \code{tags},
+#' \code{\link{refit_joint}}; see its \code{levels}, \code{models}, \code{tags},
 #' \code{inds} and \code{x_ref} elements.
 #'
 #' @details The general case of a joint refit. The mean is a sum of one term
@@ -1792,7 +1792,7 @@ group_term_exclusions <- function(formula, models) {
 #' \code{fit_bayesnec()}, which runs inside the \code{try()} of the model loop,
 #' a refusal would be printed once per equation and the call would end on the
 #' advice that none of the models fitted. \code{fit_bayesnec()} keeps the test
-#' as the backstop for \code{bnec_joint()} on a \code{bayesnecgroupfit}, which
+#' as the backstop for \code{refit_joint()} on a \code{bayesnecgroupfit}, which
 #' fits through it directly. See \code{group_term_exclusions()} for the rule.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{model}, the equations

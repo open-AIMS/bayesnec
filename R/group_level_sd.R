@@ -43,7 +43,7 @@
 #' named \code{\link[base]{list}} of two such tables, \code{growth} and
 #' \code{survival}. For a \code{\link{bayesnecjointfit}}, one table for the
 #' fit, with \code{wi} 1: a group-level term of a joint refit is shared by
-#' every level, which \code{\link{bnec_joint}} allows only where every level
+#' every level, which \code{\link{refit_joint}} allows only where every level
 #' fits the same equation.
 #'
 #' @seealso \code{\link[brms]{VarCorr}}, \code{\link{check_sampling}},

@@ -23,7 +23,7 @@ weight in \code{\link{crossed_weights}}.
 \details{
 The crossed weights are the outer product of the two components'
 model weights, so the pair is the highest-weighted growth equation with the
-highest-weighted survival equation. \code{\link{bnec_joint}} refits the
+highest-weighted survival equation. \code{\link{refit_joint}} refits the
 same pair by default. A single pair leaves out the weight given to every
 other combination, which can be substantial where the weights are spread;
 the model-averaged estimates of the factorised fit include every
@@ -42,6 +42,6 @@ best_crossed(fit)
 
 }
 \seealso{
-\code{\link{crossed_weights}}, \code{\link{bnec_joint}},
+\code{\link{crossed_weights}}, \code{\link{refit_joint}},
 \code{\link{bnec_hurdle}}
 }

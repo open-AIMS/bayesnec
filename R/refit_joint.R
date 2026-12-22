@@ -7,7 +7,7 @@
 #'
 #' @details The crossed weights are the outer product of the two components'
 #' model weights, so the pair is the highest-weighted growth equation with the
-#' highest-weighted survival equation. \code{\link{bnec_joint}} refits the
+#' highest-weighted survival equation. \code{\link{refit_joint}} refits the
 #' same pair by default. A single pair leaves out the weight given to every
 #' other combination, which can be substantial where the weights are spread;
 #' the model-averaged estimates of the factorised fit include every
@@ -19,7 +19,7 @@
 #' is each component's highest-weighted equation and \code{weight} is
 #' \code{NA}.
 #'
-#' @seealso \code{\link{crossed_weights}}, \code{\link{bnec_joint}},
+#' @seealso \code{\link{crossed_weights}}, \code{\link{refit_joint}},
 #' \code{\link{bnec_hurdle}}
 #'
 #' @examples
@@ -99,7 +99,7 @@ best_crossed <- function(object) {
 #' term or \code{disp_by_level = FALSE}, which makes their posteriors
 #' dependent. In a hurdle refit a group-level term applies to the response
 #' block only, so the two blocks share no parameter. Model sets are
-#' compared and averaged in the factorised fit, because \code{bnec_joint()}
+#' compared and averaged in the factorised fit, because \code{refit_joint()}
 #' fits one equation per component or level.
 #'
 #' The response, predictor and data are taken from \code{object}. For a hurdle
@@ -194,34 +194,34 @@ best_crossed <- function(object) {
 #' fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "nec4param", "ecx4param")),
 #'                    data = nec_data)
 #' # the pair crossed_weights() favours, refitted as one model
-#' fit_j <- bnec_joint(fit)
+#' fit_j <- refit_joint(fit)
 #' # the same pair with a group-level effect added
-#' fit_r <- bnec_joint(fit, formula = y ~ crf(x, "nec3param") + (nec | tank))
+#' fit_r <- refit_joint(fit, formula = y ~ crf(x, "nec3param") + (nec | tank))
 #'
 #' # a grouped fit, refitted as one model with a value per level
 #' data(nec_data)
 #' nec_data$site <- factor(rep(c("a", "b"), length.out = nrow(nec_data)))
 #' fits <- bnec_group(y ~ crf(x, c("nec3param", "nec4param")),
 #'                    data = nec_data, group_var = "site")
-#' joint <- bnec_joint(fits)
+#' joint <- refit_joint(fits)
 #' }
 #'
 #' @export
-bnec_joint <- function(object, ...) {
-  UseMethod("bnec_joint")
+refit_joint <- function(object, ...) {
+  UseMethod("refit_joint")
 }
 
-#' @rdname bnec_joint
+#' @rdname refit_joint
 #' @export
-bnec_joint.default <- function(object, ...) {
-  stop("bnec_joint requires an object of class bayesnechurdlefit, as",
+refit_joint.default <- function(object, ...) {
+  stop("refit_joint requires an object of class bayesnechurdlefit, as",
        " returned by bnec_hurdle(), or of class bayesnecgroupfit, as",
        " returned by bnec_group().", call. = FALSE)
 }
 
-#' @rdname bnec_joint
+#' @rdname refit_joint
 #' @export
-bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
+refit_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
                                          prior_type = NULL,
                                          asymptote_observed = NULL,
                                          predictor_scale = NULL,
@@ -254,6 +254,12 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
     formula <- object$formula
   }
   formula <- bayesnecformula(formula, env = parent.frame())
+  by <- get_by_from_formula(formula)
+  if (!is.null(by)) {
+    stop("A hurdle fit has no levels, so the formula given to refit_joint()",
+         " cannot name a `by` column, and \"", by, "\" is named in crf().",
+         " Remove `by`.", call. = FALSE)
+  }
   check_syntactic_names(formula)
   # Refuse a supplied crf(x - 1) here too, before the refit is announced.
   check_crf_formula_operator(formula)
@@ -310,7 +316,7 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
       },
       error = function(e) {
         stop(conditionMessage(e), " To refit this fit jointly without the",
-             " term, pass bnec_joint() a `formula` that leaves out disp().",
+             " term, pass refit_joint() a `formula` that leaves out disp().",
              call. = FALSE)
       }
     )
@@ -342,12 +348,12 @@ bnec_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
        x_control = x_control, .bayesnec_joint_source = joint_source, ...)
 }
 
-#' @rdname bnec_joint
+#' @rdname refit_joint
 #'
 #' @importFrom chk chk_logical
 #'
 #' @export
-bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
+refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
                                         disp_by_level = TRUE, ...,
                                         prior_type = NULL,
                                         asymptote_observed = NULL,
@@ -375,11 +381,21 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
     formula <- object$formula
   }
   formula <- bayesnecformula(formula, env = parent.frame())
+  by <- get_by_from_formula(formula)
+  if (!is.null(by) && !identical(by, object$group_var)) {
+    stop("The formula names \"", by, "\" as its `by` column, but the levels",
+         " of this fit are those of \"", object$group_var, "\". Name \"",
+         object$group_var, "\" in crf(), or leave `by` out.", call. = FALSE)
+  }
+  # The joint model is built from the levels of object$group_var, so `by`
+  # adds nothing here and is removed before anything reads the formula.
+  formula <- strip_by_from_formula(formula)
+  recorded_formula <- strip_by_from_formula(object$formula)
   # Check the formula before swap_crf_model(), as the bayesnechurdlefit method
   # does: a supplied formula has not passed bnec_group()'s check.
   check_syntactic_names(formula)
   check_crf_formula_operator(formula)
-  if (supplied_formula) check_joint_scale(formula, object$formula)
+  if (supplied_formula) check_joint_scale(formula, recorded_formula)
   requested <- if (supplied_formula) get_model_from_formula(formula) else names(eq_weights)
   if (length(requested) == 1L) {
     models <- stats::setNames(rep(requested, n_lev), object$levels)
@@ -406,7 +422,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   # bnec_group() accepts the name, because its fits never write it.
   if (!identical(object$group_var, make.names(object$group_var))) {
     stop("The grouping variable \"", object$group_var, "\" is not a",
-         " syntactic R name. bnec_joint() writes it into the formula it",
+         " syntactic R name. refit_joint() writes it into the formula it",
          " builds, as `0 + ", object$group_var, "`, wherever every level is",
          " fitted one equation or the dispersion takes a value per level, and",
          " a name that has to be written in backticks cannot be parsed there.",
@@ -524,7 +540,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   prior_spec <- level_spec
   prior_spec$source_values <- stats::setNames(lapply(object$levels,
     function(level) joint_prior_values(object$fits[[level]], models[[level]],
-                                       object$formula, family)),
+                                       recorded_formula, family)),
     object$levels)
   refit <- fit_bayesnec(formula = formula, data = data, model = rep_model,
                          brm_args = brm_args, level_spec = prior_spec,
@@ -557,7 +573,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
   allot_class(out, c("bayesnecjointfit", "bnecfit"))
 }
 
-#' Refuse an argument of the other bnec_joint() method
+#' Refuse an argument of the other refit_joint() method
 #'
 #' Each method passes \code{...} to \code{\link[brms]{brm}}, which fails on
 #' an argument it does not take only after sampling.
@@ -572,7 +588,7 @@ bnec_joint.bayesnecgroupfit <- function(object, formula = NULL,
 #' @noRd
 refuse_joint_arg <- function(dots, arg, owner, this) {
   if (arg %in% names(dots)) {
-    stop("`", arg, "` applies to bnec_joint() on a ", owner, ", and this is",
+    stop("`", arg, "` applies to refit_joint() on a ", owner, ", and this is",
          " a ", this, ". Remove it.", call. = FALSE)
   }
   invisible(TRUE)
@@ -580,6 +596,12 @@ refuse_joint_arg <- function(dots, arg, owner, this) {
 
 #' @noRd
 refuse_joint_removed_args <- function(dots) {
+  # refit_joint() passes `...` to bnec(), where `factorise` would fit the
+  # factorised model again rather than the joint one.
+  if ("factorise" %in% names(dots)) {
+    stop("`factorise` is an argument of bnec(), not of refit_joint(), which",
+         " always fits one joint model. Remove it.", call. = FALSE)
+  }
   removed <- unique(vapply(names(dots), function(arg) {
     if (!nzchar(arg)) return(NA_character_)
     if (startsWith("model", arg)) return("model")
@@ -589,7 +611,7 @@ refuse_joint_removed_args <- function(dots) {
   removed <- removed[!is.na(removed)]
   if (length(removed)) {
     stop("Name the equation in crf() in `formula` instead of passing `",
-         paste(removed, collapse = "` or `"), "` to bnec_joint().",
+         paste(removed, collapse = "` or `"), "` to refit_joint().",
          call. = FALSE)
   }
   invisible(TRUE)
@@ -608,7 +630,7 @@ check_joint_scale <- function(formula, original) {
     crf_terms <- Filter(function(term) is.call(term) &&
                           identical(term[[1]], quote(crf)), terms)
     if (length(crf_terms) != 1L) {
-      stop("A supplied `formula` for bnec_joint() must contain one crf()",
+      stop("A supplied `formula` for refit_joint() must contain one crf()",
            " term naming the equation to fit.", call. = FALSE)
     }
     predictor <- match.call(crf, crf_terms[[1]])$x
@@ -621,7 +643,7 @@ check_joint_scale <- function(formula, original) {
       stop("The supplied formula changes the ", part, " from `",
            deparse1(old[[part]]), "` to `", deparse1(new[[part]]),
            "`. Fit the grouped or hurdle model again on the new scale",
-           " before calling bnec_joint().", call. = FALSE)
+           " before calling refit_joint().", call. = FALSE)
     }
   }
   invisible(TRUE)

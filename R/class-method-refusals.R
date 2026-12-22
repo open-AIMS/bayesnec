@@ -48,7 +48,7 @@ compare_posterior.bayesnechurdlefit <- function(x, comparison = "n(s)ec", ...) {
 
 #' Joint refit of a fit that has no levels or components
 #'
-#' \code{\link{bnec_joint}} refits a \code{\link{bayesnecgroupfit}} or a
+#' \code{\link{refit_joint}} refits a \code{\link{bayesnecgroupfit}} or a
 #' \code{\link{bayesnechurdlefit}}. These methods stop with an error naming
 #' what to use instead.
 #'
@@ -59,30 +59,30 @@ compare_posterior.bayesnechurdlefit <- function(x, comparison = "n(s)ec", ...) {
 #' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, the message
 #' asks for a fit from \code{\link{bnec_group}} or
 #' \code{\link{bnec_hurdle}}.
-#' @method bnec_joint bayesnecfit
+#' @method refit_joint bayesnecfit
 #' @export
-bnec_joint.bayesnecfit <- function(object, ...) {
-  refuse_fit_method("bnec_joint", object,
+refit_joint.bayesnecfit <- function(object, ...) {
+  refuse_fit_method("refit_joint", object,
                     "Use a bayesnecgroupfit from bnec_group() or a",
                     " bayesnechurdlefit from bnec_hurdle().")
 }
 
-#' @rdname bnec_joint.bayesnecfit
-#' @method bnec_joint bayesmanecfit
+#' @rdname refit_joint.bayesnecfit
+#' @method refit_joint bayesmanecfit
 #' @export
-bnec_joint.bayesmanecfit <- function(object, ...) {
-  refuse_fit_method("bnec_joint", object,
+refit_joint.bayesmanecfit <- function(object, ...) {
+  refuse_fit_method("refit_joint", object,
                     "Use a bayesnecgroupfit from bnec_group() or a",
                     " bayesnechurdlefit from bnec_hurdle().")
 }
 
-#' @rdname bnec_joint.bayesnecfit
+#' @rdname refit_joint.bayesnecfit
 #' @return For a \code{\link{bayesnecjointfit}}, the message asks for
 #' \code{update()} to refit it.
-#' @method bnec_joint bayesnecjointfit
+#' @method refit_joint bayesnecjointfit
 #' @export
-bnec_joint.bayesnecjointfit <- function(object, ...) {
-  refuse_fit_method("bnec_joint", object,
+refit_joint.bayesnecjointfit <- function(object, ...) {
+  refuse_fit_method("refit_joint", object,
                     "Use update() to refit an existing joint fit.")
 }
 
@@ -92,7 +92,7 @@ bnec_joint.bayesnecjointfit <- function(object, ...) {
 #' \code{\link{bayesnecjointfit}}, because each level of a joint refit has
 #' one equation and the refit is not a model set. To compare equations, fit
 #' the candidate sets with \code{\link{bnec_group}}, then name the equation
-#' to refit in \code{crf()} of the formula given to \code{\link{bnec_joint}}.
+#' to refit in \code{crf()} of the formula given to \code{\link{refit_joint}}.
 #'
 #' @param x An object of class \code{\link{bayesnecjointfit}}.
 #' @param ... Other fits.
@@ -108,7 +108,7 @@ refuse_joint_combination <- function(x, generic = "c") {
   refuse_fit_method(generic, x,
                     "A joint refit cannot join a set. Fit candidate sets",
                     " with bnec_group(), then name the equation to refit in",
-                    " crf() of the formula given to bnec_joint().")
+                    " crf() of the formula given to refit_joint().")
 }
 
 #' Percent effect at the NSEC of a single fit or model set

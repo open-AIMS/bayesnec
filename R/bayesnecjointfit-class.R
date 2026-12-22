@@ -1,7 +1,7 @@
 #' Class \code{bayesnecjointfit} of one model fitted across the levels of a
 #' factor
 #'
-#' Returned by \code{\link{bnec_joint}} applied to a
+#' Returned by \code{\link{refit_joint}} applied to a
 #' \code{\link{bayesnecgroupfit}}. Each level is fitted the equation its own
 #' model weights favour, and every curve parameter takes a separate value per
 #' level of the grouping factor within a single posterior.
@@ -114,15 +114,15 @@
 #'   arguments, such as \code{iter} or \code{control}, or to
 #'   \code{newdata}, which must contain rows at every level. The family, the
 #'   formula and the arguments that build the default priors are kept; refit
-#'   with \code{\link{bnec_joint}} to change them.
+#'   with \code{\link{refit_joint}} to change them.
 #' }
 #'
 #' \code{\link{amend}}, \code{\link{pull_out}}, \code{c()} and \code{+}
 #' stop with a message, because each level of a joint refit has one equation
 #' and the refit is not a model set. To change the equations, amend the
-#' \code{\link{bnec_group}} fit and refit it with \code{\link{bnec_joint}},
+#' \code{\link{bnec_group}} fit and refit it with \code{\link{refit_joint}},
 #' or name one equation in \code{crf()} of the formula given to
-#' \code{\link{bnec_joint}}.
+#' \code{\link{refit_joint}}.
 #'
 #' @slot fit The \code{\link[brms]{brmsfit}}.
 #' @slot model The equation fitted at every level, or \code{NA} where the
@@ -156,7 +156,7 @@
 #' and 1. \code{NA} where each level was fitted the equation its own weights
 #' favour, or where \code{crf()} named an equation no level fitted.
 #'
-#' @seealso \code{\link{bnec_joint}}, \code{\link{bnec_group}},
+#' @seealso \code{\link{refit_joint}}, \code{\link{bnec_group}},
 #' \code{\link{bayesnecgroupfit}}
 NULL
 

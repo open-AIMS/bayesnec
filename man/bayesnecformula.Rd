@@ -334,7 +334,7 @@ probability beyond that bound. In a two-block fit by
 \code{\link{bnec}}, a left-censored row includes the possibility of a
 structural zero. \code{\link{bnec_hurdle}}
 records the survival of an individual measured below the bound separately,
-and \code{\link{bnec_joint}} keeps that record for a Gamma refit and
+and \code{\link{refit_joint}} keeps that record for a Gamma refit and
 refuses a zero-inflated Beta refit with left-censored survivors.
 }
 }

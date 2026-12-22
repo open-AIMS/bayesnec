@@ -28,7 +28,7 @@ The objects must be fitted to the same data with the same control
 concentration, or the call is refused. Where an equation appears in more
 than one object, the first copy is kept. Grouped and hurdle fits are
 combined by their own \code{c()} methods, and a fit from
-\code{\link{bnec_joint}} cannot be combined.
+\code{\link{refit_joint}} cannot be combined.
 
 The combined set is weighted by the method that the inputs were weighted by,
 where every input that records a method names the same one. Where no input

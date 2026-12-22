@@ -25,5 +25,5 @@ None; each method stops with an error.
 \code{\link{bayesnecjointfit}}, because each level of a joint refit has
 one equation and the refit is not a model set. To compare equations, fit
 the candidate sets with \code{\link{bnec_group}}, then name the equation
-to refit in \code{crf()} of the formula given to \code{\link{bnec_joint}}.
+to refit in \code{crf()} of the formula given to \code{\link{refit_joint}}.
 }

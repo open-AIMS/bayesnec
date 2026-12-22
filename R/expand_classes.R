@@ -306,7 +306,7 @@ extract_par_order <- function() {
 #' A term whose levels each occur at one concentration is dropped from a
 #' predicted curve. Terms spanning concentrations are included for each
 #' observed level when the grid posterior is computed. A joint refit
-#' (\code{\link{bnec_joint}} on a
+#' (\code{\link{refit_joint}} on a
 #' \code{\link{bayesnecgroupfit}}) puts the factor in the population-level part
 #' of the curve, so the grid must then name a level through \code{level_spec}.
 #'

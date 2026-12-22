@@ -9,7 +9,7 @@
 #' returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}}
 #' returned by \code{\link{bnec_hurdle}}, a \code{\link{bayesnecgroupfit}}
 #' returned by \code{\link{bnec_group}} or a \code{\link{bayesnecjointfit}}
-#' returned by \code{\link{bnec_joint}}; or a \code{\link{bayesnecformula}},
+#' returned by \code{\link{refit_joint}}; or a \code{\link{bayesnecformula}},
 #' a \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
 #' that can be coerced to one.
 #' @param ... For a grouped fit, \code{level}, one level or \code{NULL} (the
@@ -73,10 +73,10 @@
 #' \code{\link{bayesnecjointfit}}, one \code{\link[brms]{brmsprior}},
 #' because the levels share one fit. Where every level was fitted with one
 #' equation, each prior covers that parameter at every level, and the object
-#' can be passed back to \code{\link{bnec_joint}} through \code{prior}.
+#' can be passed back to \code{\link{refit_joint}} through \code{prior}.
 #' Where the levels were fitted with different equations, it names the
 #' parameters of each level, as \code{print()} on the fit describes, and
-#' \code{\link{bnec_joint}} does not accept it.
+#' \code{\link{refit_joint}} does not accept it.
 #'
 #' @seealso \code{\link{bnec}}, \code{\link{pull_prior}},
 #' \code{\link{check_priors}}, \code{\link{show_params}}

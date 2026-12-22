@@ -368,7 +368,7 @@ thresholds; otherwise the no-effect estimate is calculated from the
 combined curve. \code{\link{bnec_hurdle}} fits the two components
 separately, which allows the crossed comparison of
 \code{\link{crossed_weights}}, and
-\code{\link{bnec_joint}} refits a selected pair jointly. The article
+\code{\link{refit_joint}} refits a selected pair jointly. The article
 \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
 and zero-inflated concentration–response models}} compares the two routes.
 

@@ -109,12 +109,12 @@
 #' levels of a \code{\link{bayesnecgroupfit}}, have independent posteriors, and
 #' the paired differences approximate the posterior of the difference. Two
 #' quantities from one fit that share a parameter, such as two levels of a
-#' \code{\link{bnec_joint}} refit that share a group-level term or a
+#' \code{\link{refit_joint}} refit that share a group-level term or a
 #' dispersion parameter, are dependent. \code{\link{compare_posterior}} on
 #' such a fit subtracts draw \emph{i} of one from draw \emph{i} of the other,
 #' which keeps their covariance. Random pairing removes the covariance, and the
 #' difference posterior is then wider or narrower, depending on the sign of
-#' the covariance. The levels of a \code{\link{bnec_joint}} refit that share
+#' the covariance. The levels of a \code{\link{refit_joint}} refit that share
 #' no parameter, as under its defaults, have independent posteriors.
 #'
 #' Two equations taken from one \code{\link{bayesmanecfit}} with
