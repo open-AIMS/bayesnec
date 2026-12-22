@@ -71,7 +71,10 @@ refit again or to remove any equations with \code{\link{screen_models}}.
 
 The weights and estimates are recomputed once per changed set using the
 recorded \code{x_range}, \code{resolution}, \code{sig_val} and
-\code{loo_controls}. For a set weighted by exact K-fold scores, first
+\code{loo_controls}. The weights use the stored scores of equations
+that were not refitted. With \code{loo_controls$refit = TRUE}, only
+the new fits may require further sampling to score omitted groups.
+For a set weighted by exact K-fold scores, first
 use \code{amend(x, loo_controls = list(leave_out = "group"))}, then
 recompute the K-fold scores and weights after refitting.
 Use \code{update()} for a joint fit or a whole hurdle fit.

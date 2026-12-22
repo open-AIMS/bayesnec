@@ -201,3 +201,82 @@ test_that("chain counts are checked for all selected equations before sampling",
                "ecx4param")
   expect_identical(calls, 0L)
 })
+
+expect_stored_weights <- function(out, criterion) {
+  scores <- lapply(out$mod_fits, function(eq) {
+    eq$fit$criteria[[criterion]]$pointwise[, "elpd_loo"]
+  })
+  pointwise <- do.call(cbind, scores)
+  expected <- loo::pseudobma_weights(pointwise, BB = FALSE)
+  expect_equal(out$mod_stats$elpd, unname(colSums(pointwise)))
+  expect_equal(as.numeric(out$mod_stats$wi), as.numeric(expected))
+}
+
+test_that("observation weights use the stored scores of unchanged equations", {
+  set.seed(17)
+  record <- expand_record(resolution = 50, fitting = list())
+  record$loo_controls$weights$BB <- FALSE
+  x <- with_expand_record(manec_example, record)
+  # Distinguish the stored score from one recomputed on the shipped draws.
+  held <- x$mod_fits$nec4param$fit$criteria$loo
+  held$pointwise[1, "elpd_loo"] <- held$pointwise[1, "elpd_loo"] - 2
+  held$estimates["elpd_loo", "Estimate"] <- sum(held$pointwise[, "elpd_loo"])
+  x$mod_fits$nec4param$fit$criteria$loo <- held
+  local_mocked_bindings(update = function(object, ...) object,
+                        .package = "bayesnec")
+  capture.output(out <- quiet_refit(x, model = "ecx4param"))
+  expect_identical(out$mod_fits$nec4param$fit, x$mod_fits$nec4param$fit)
+  expect_stored_weights(out, "loo")
+})
+
+test_that("only the new fit needs exact leave-one-group-out refits", {
+  set.seed(17)
+  record <- expand_record(resolution = 50, fitting = list(), refit = TRUE)
+  record$loo_controls$weights$BB <- FALSE
+  x <- with_expand_record(manec_example, record)
+  ll <- matrix(stats::rnorm(4000, -2, 0.1), 1000, 4)
+  held <- loo::loo(ll, r_eff = rep(1, 4))
+  attr(held, "group") <- "cell"
+  attr(held, "levels") <- letters[1:4]
+  held$diagnostics$pareto_k <- c(0, 0.9, 0.1, 0.2)
+  attr(held, "refitted") <- "a"
+  attr(held, "refit_failed") <- "b"
+  x$mod_fits$nec4param$fit$criteria$logo <- held
+  x$mod_fits$ecx4param$fit$criteria$logo <- held
+  approximate <- character()
+  exact <- character()
+  score <- bayesnec:::weight_criteria
+  local_mocked_bindings(
+    update = function(object, ...) {
+      object$criteria <- list()
+      object
+    },
+    weight_criteria = function(object, x, ...) {
+      # Add a grouping only for scoring. The shipped curves have no group terms.
+      cell <- rep(letters[1:4], length.out = length(x))
+      object[[1]]$fit$data$cell <- cell
+      object[[1]]$fit$ranef <- data.frame(group = "cell", coef = "Intercept",
+                                          nlpar = "ogl", dpar = "", id = 1L)
+      score(object, match(cell, letters), ...)
+    },
+    logo_criterion = function(fit, group, level) {
+      approximate <<- c(approximate, attr(fit$criteria$loo, "model_name"))
+      fresh <- held
+      attr(fresh, "refitted") <- attr(fresh, "refit_failed") <- NULL
+      fresh
+    },
+    logo_refit_level = function(base, o, group, level, g) {
+      exact <<- c(exact, paste(o$model, g))
+      list(elpd = -3, rhat = 1, fit = base)
+    },
+    .package = "bayesnec"
+  )
+  capture.output(out <- quiet_refit(x, model = "ecx4param"))
+  expect_identical(approximate, "ecx4param")
+  expect_identical(exact, "ecx4param b")
+  expect_identical(out$mod_fits$nec4param$fit, x$mod_fits$nec4param$fit)
+  updated <- out$mod_fits$ecx4param$fit$criteria$logo
+  expect_identical(attr(updated, "refitted"), "b")
+  expect_equal(unname(updated$pointwise[2, "elpd_loo"]), -3)
+  expect_stored_weights(out, "logo")
+})

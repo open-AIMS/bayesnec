@@ -36,7 +36,10 @@
 #'
 #' The weights and estimates are recomputed once per changed set using the
 #' recorded \code{x_range}, \code{resolution}, \code{sig_val} and
-#' \code{loo_controls}. For a set weighted by exact K-fold scores, first
+#' \code{loo_controls}. The weights use the stored scores of equations
+#' that were not refitted. With \code{loo_controls$refit = TRUE}, only
+#' the new fits may require further sampling to score omitted groups.
+#' For a set weighted by exact K-fold scores, first
 #' use \code{amend(x, loo_controls = list(leave_out = "group"))}, then
 #' recompute the K-fold scores and weights after refitting.
 #' Use \code{update()} for a joint fit or a whole hurdle fit.
@@ -137,14 +140,15 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
 refit_selected <- function(x, plan, dots, divergence_cutoff) {
   selected <- plan$selected
   expand_args <- plan$expand_args
-  equations <- recover_update_args(plan$equations)
+  equations <- plan$equations
+  originals <- recover_update_args(equations)
   recompile <- dots$recompile
   dots$recompile <- NULL
   use_defaults <- !length(dots)
   refitted <- character()
   for (i in seq_len(nrow(selected))) {
     m <- selected$model[i]
-    eq <- equations[[m]]
+    eq <- originals[[m]]
     args <- dots
     if (use_defaults) {
       sim <- extract_simdat(eq)
@@ -168,11 +172,10 @@ refit_selected <- function(x, plan, dots, divergence_cutoff) {
     }
   }
   if (!length(refitted)) return(list(fit = x, models = refitted))
+  # Reuse scores before weighting. Restoring them afterwards could leave
+  # weights computed from a different sample of draws.
+  attr(equations, "reuse_criteria") <- setdiff(names(equations), refitted)
   out <- expand_updated_fits(equations, expand_args)
-  # Expansion overwrites the LOO criteria even for equations we did not refit.
-  for (m in setdiff(names(equations), refitted)) {
-    out$mod_fits[[m]] <- x$mod_fits[[m]]
-  }
   previous <- stored_version(x)
   out <- attach_version(out, previous[!previous$model %in% refitted, ])
   attr(out, "bnec_record") <- bnec_record(x)
