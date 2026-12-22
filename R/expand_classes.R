@@ -545,6 +545,7 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
                    paste0(success_models, collapse = " ")))
   }
   retained_sources <- attr(object, "retained_data_sources", exact = TRUE)
+  reuse <- attr(object, "reuse_criteria", exact = TRUE)
   object <- object[success_models]
   if (is.null(retained_sources)) {
     retained_sources <- object
@@ -572,7 +573,8 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
       expand_nec(object[[i]], formula = formula[[i]],
                  x_range = x_range, resolution = resolution,
                  sig_val = sig_val, loo_controls = loo_controls,
-                 model = success_models[i])
+                 model = success_models[i],
+                 overwrite = !success_models[i] %in% reuse)
     )
   })
   for (m in success_models) {

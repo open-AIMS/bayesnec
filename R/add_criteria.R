@@ -6,20 +6,18 @@
 #' @param loo_f_controls A named \code{\link[base]{list}} containing the
 #' desired arguments to be passed on to \code{\link[brms]{loo}}.
 #'
-#' @details Criteria the fit already holds are computed again, so that they
-#' follow \code{loo_f_controls}.
+#' @param overwrite Recompute stored criteria when the fit or scoring
+#' settings may have changed. \code{FALSE} computes only missing criteria.
 #'
 #' @return An object of class \code{\link{prebayesnecfit}}
 #'
 #' @importFrom brms add_criterion
 #'
 #' @noRd
-add_criteria <- function(object, loo_f_controls, model) {
+add_criteria <- function(object, loo_f_controls, model, overwrite = TRUE) {
   fit <- object$fit
-  # A bayesnecfit keeps the criteria its last expansion computed. Without
-  # overwrite, add_criterion() keeps them whatever loo_f_controls now asks.
   local_loo_list <- list(x = fit, criterion = c("loo", "waic"),
-                         overwrite = TRUE)
+                         overwrite = overwrite)
   if (!"model_name" %in% names(loo_f_controls)) {
     loo_f_controls <- c(loo_f_controls, list(model_name = model))
   }
