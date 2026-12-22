@@ -565,7 +565,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   supplied formula names the equation fitted at every level in `crf()`, and the
   survival equation of a hurdle fit as `crf(..., survival = )`. Its `by`, where
   given, must name the grouping column of a grouped fit. Each level is read over
-  its own concentrations from its own control. The priors, `prior_type`,
+  its own concentrations from its own control. The joint refit keeps the
+  mean link of the grouped fit or the growth component. A grouped refit
+  with a `disp()` term requires one equation across levels. For a grouped
+  two-block family, use the separate fits in `object$fits`, as `refit_joint()`
+  cannot estimate a separate survival curve per level. The priors, `prior_type`,
   `asymptote_observed` and `predictor_scale` of the earlier fit are used unless
   supplied, and each chain starts from a different posterior draw of that fit.
   See `?refit_joint` and the article

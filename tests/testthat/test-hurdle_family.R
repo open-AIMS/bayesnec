@@ -551,6 +551,12 @@ test_that("the growth family takes the links of the two-block family", {
                                  family = hurdle_gamma(link = "log"),
                                  factorise = TRUE))
   expect_identical(families[[3]]$link, "log")
+  expect_error(
+    bnec_unmocked(y ~ crf(x, "ecx4param"), data = dat,
+                  family = hurdle_gamma(link_shape = "identity"),
+                  factorise = TRUE),
+    "link_shape on the Gamma family"
+  )
   # A stored family object keeps its links, and the logit hurdle link of
   # hurdle_gamma() is refused, as in bnec() without factorise.
   fam <- hurdle_gamma()

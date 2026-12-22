@@ -1,5 +1,3 @@
-skip_unless_full_suite()
-
 # Use minimal structural mocks for selection and formula checks. Tests that
 # need posterior draws use the cached fitted fixtures below.
 
@@ -115,6 +113,20 @@ capture_joint_call <- function(env = parent.frame()) {
   captured
 }
 
+test_that("a joint hurdle refit keeps the growth links", {
+  o <- mock_disp_crossed(y ~ crf(x, "ecx4param"), "Beta")
+  o$growth$mod_fits[[1]]$fit$family <- brms::Beta(
+    link = "logit", link_phi = "identity"
+  )
+  captured <- capture_joint_call()
+  suppressMessages(refit_joint(o))
+  expect_identical(captured$family$family, "zero_inflated_beta")
+  expect_identical(captured$family$link, "logit")
+  expect_identical(captured$family$link_phi, "identity")
+  expect_identical(captured$family$link_zi, "identity")
+  expect_error(refit_joint(o, fact = TRUE), "`factorise` is an argument")
+})
+
 test_that("a supplied hurdle formula selects each block by its declaration", {
   o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
   captured <- capture_joint_call()
@@ -183,18 +195,22 @@ test_that("hurdle starts map growth and survival separately", {
   expect_identical(source$route, "hurdle")
   expect_identical(source$fits$growth, growth)
   expect_identical(source$fits$survival, survival)
-  formula <- make_brmsformula(captured$formula, captured$data,
-                              family = validate_family("hurdle_gamma"))[[1]]
-  init <- rep(list(list(b_top = as.array(1), b_hutop = as.array(1))), 2)
-  mapped <- joint_start_values(init, source, formula, captured$data,
-                               validate_family("hurdle_gamma"), NULL,
-                               seed = 632)
-  for (i in seq_along(mapped$init)) {
-    draw <- mapped$record$chains[[i]]$draws
-    expect_equal(as.numeric(mapped$init[[i]]$b_top),
-                 brms::as_draws_df(growth)$b_top_Intercept[[draw[["growth"]]]])
-    expect_equal(as.numeric(mapped$init[[i]]$b_hutop),
-                 brms::as_draws_df(survival)$b_top_Intercept[[draw[["survival"]]]])
+  for (tag in c("hurdle_gamma", "zero_inflated_beta")) {
+    family <- validate_family(tag)
+    formula <- make_brmsformula(captured$formula, captured$data,
+                                family = family)[[1]]
+    top <- paste0("b_", hurdle_dpar(family), "top")
+    chain <- list(b_top = as.array(1))
+    chain[[top]] <- as.array(1)
+    mapped <- joint_start_values(rep(list(chain), 2), source, formula,
+                                 captured$data, family, NULL, seed = 632)
+    for (i in seq_along(mapped$init)) {
+      draw <- mapped$record$chains[[i]]$draws
+      expect_equal(as.numeric(mapped$init[[i]]$b_top),
+                   brms::as_draws_df(growth)$b_top_Intercept[[draw[["growth"]]]])
+      expect_equal(as.numeric(mapped$init[[i]][[top]]),
+                   brms::as_draws_df(survival)$b_top_Intercept[[draw[["survival"]]]])
+    }
   }
 })
 
@@ -253,7 +269,7 @@ test_that("refit_joint includes the growth component's disp() term (#410)", {
     o <- mock_disp_crossed(f, cs$family, cs$scale)
     captured <- capture_joint_call()
     suppressMessages(refit_joint(o))
-    expect_equal(captured$family, cs$joint)
+    expect_equal(captured$family$family, cs$joint)
     expect_false(is.null(bayesnec:::parse_disp_term(captured$formula)))
     # The joint model's dispersion sub-model is the one the growth component
     # is built with: same curve, same centring literal. ecx4param is the
@@ -332,7 +348,7 @@ test_that("refit_joint refits a negative binomial growth disp() jointly (#410)",
   ))
   captured <- capture_joint_call()
   suppressMessages(refit_joint(o))
-  expect_equal(captured$family, "hurdle_negbinomial")
+  expect_equal(captured$family$family, "hurdle_negbinomial")
   expect_equal(bayesnec:::parse_disp_term(captured$formula),
                list(route = "B", value = "power"))
   joint <- make_brmsformula(captured$formula, captured$data,
@@ -368,7 +384,7 @@ test_that("refit_joint refuses a disp(~z) column on hurdle_negbinomial up front"
   expect_null(captured$formula)
   # a term on the predictor reaches bnec()
   suppressMessages(refit_joint(o, formula = y ~ crf(x, "nec3param") + disp(~x)))
-  expect_equal(captured$family, "hurdle_negbinomial")
+  expect_equal(captured$family$family, "hurdle_negbinomial")
   expect_equal(bayesnec:::parse_disp_term(captured$formula)$route, "A")
 })
 
@@ -551,6 +567,24 @@ test_that("a supplied grouped formula fits its equation at every level", {
   )), "fit reached")
   expect_identical(unlist(captured$dots$level_spec$models),
                    c(a = "ecx4param", b = "ecx4param"))
+})
+
+test_that("a grouped joint refit keeps the mean link with either dispersion", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$family <- brms::Beta(link = "logit")
+  captured <- capture_joint_fit()
+  expect_error(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param", by = site)
+  )), "valid for a logit link")
+  for (separate in c(TRUE, FALSE)) {
+    expect_error(suppressMessages(refit_joint(
+      g, formula = y ~ crf(x, "ecx4param", by = site), disp_by_level = separate
+    )), "fit reached")
+    expect_identical(captured$brm_args$family$link, "logit")
+    expect_identical(captured$brm_args$family$link_phi,
+                     if (separate) "identity" else "log")
+  }
 })
 
 test_that("a grouped refit reads `by` only as the grouping column", {
@@ -1126,21 +1160,24 @@ test_that("level dispersion keeps the source prior on its original scale", {
   expect_false(grepl("shape = exp(shape)", code, fixed = TRUE))
 })
 
-test_that("level dispersion retains a grouped hurdle family's survival link", {
-  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
-  g$data$y <- c(2, 1, 0, 0)
-  g$family <- validate_family("hurdle_gamma")
-  captured <- new.env()
-  local_mocked_bindings(
-    fit_bayesnec = function(formula, data, model, brm_args, ...) {
-      captured$family <- brm_args$family
-      stop("fit reached")
-    },
-    .package = "bayesnec"
-  )
-  expect_error(suppressMessages(refit_joint(g)), "fit reached")
-  expect_identical(captured$family$link_shape, "identity")
-  expect_identical(captured$family$link_hu, "identity")
+test_that("grouped refits refuse terms they cannot represent", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$data$x[1] <- -1
+  expect_error(suppressMessages(refit_joint(
+    g, y ~ crf(x, "necsigm", by = site)
+  )), "negative predictor values")
+  f <- y ~ crf(x, "nec3param", survival = "ecx4param", by = site)
+  expect_error(refit_joint(g, f), "only applies to the two-block families")
+  expect_error(refit_joint(
+    g, y ~ crf(x, c("nec3param", "nec4param"), by = site) + disp(~x),
+    disp_by_level = FALSE
+  ), "requires one equation across levels")
+  for (tag in c("hurdle_gamma", "zero_inflated_beta")) {
+    g$family <- validate_family(tag)
+    expect_error(refit_joint(g), "grouped two-block fit")
+    expect_error(refit_joint(g, f), "grouped two-block fit")
+  }
 })
 
 test_that("the composed grid carries an indicator column per level", {
@@ -1295,6 +1332,8 @@ test_that("a two-block family's dispersion prior and init name one family", {
                  rep(ex$init, 2))
   }
 })
+
+skip_unless_full_suite()
 
 # Share one posterior fixture: it requires two level fits and one joint refit.
 joint_gate_fixture <- local({

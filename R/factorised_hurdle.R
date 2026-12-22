@@ -24,10 +24,13 @@
 #'
 #' @section The family:
 #' \code{family} is the distribution of the whole response, as for a joint
-#' fit. The growth component is fitted with its base family, which keeps the
-#' mean link and the dispersion link: \code{Gamma} for \code{hurdle_gamma},
+#' fit. The growth family is \code{Gamma} for \code{hurdle_gamma},
 #' \code{Beta} for \code{zero_inflated_beta}, \code{poisson} for
 #' \code{hurdle_poisson} and \code{negbinomial} for \code{hurdle_negbinomial}.
+#' The growth component retains the mean and dispersion links. A factorised
+#' \code{hurdle_gamma} fit requires the default \code{link_shape = "log"}
+#' because \code{Gamma} does not support a different shape link in
+#' \pkg{bayesnec}. Use \code{disp()} to model the dispersion.
 #' The survival component is always fitted with
 #' \code{bernoulli(link = "identity")}, so a \code{link_hu} or \code{link_zi}
 #' other than \code{"identity"} is refused, as it is for the joint fit.

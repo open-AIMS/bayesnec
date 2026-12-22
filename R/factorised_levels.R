@@ -23,6 +23,7 @@
 #' could differ between levels, and the levels' expected log predictive
 #' densities would then not be comparable. With a two-block family such as
 #' \code{hurdle_gamma}, each level is fitted as one two-block model.
+#' \code{refit_joint()} cannot combine these models across levels.
 #' \code{predictor_scale} is checked against the whole predictor before any
 #' level is fitted.
 #'

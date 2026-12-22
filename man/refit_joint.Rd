@@ -99,9 +99,12 @@ block only, so the two blocks share no parameter. Model sets are
 compared and averaged in the factorised fit, because \code{refit_joint()}
 fits one equation per component or level.
 
-The response, predictor and data are taken from \code{object}. For a hurdle
-fit, the family follows the growth component: \code{hurdle_gamma} for a
-\code{Gamma} growth component, \code{zero_inflated_beta} for a
+The response, predictor, data and mean link are taken from \code{object}.
+The dispersion link is retained unless each level has its own dispersion
+parameter, in which case the refit uses the identity link for that parameter.
+For a hurdle fit, the family follows the growth component, with
+\code{hurdle_gamma} for a \code{Gamma} growth component,
+\code{zero_inflated_beta} for a
 \code{Beta} one, and \code{hurdle_poisson} or \code{hurdle_negbinomial}
 for a count one. A left-censored survivor in a \code{Gamma} growth
 component is refitted as an interval from zero to its recorded bound, which
@@ -138,7 +141,8 @@ level or component, the elements mapped and kept, and any values excluded
 by a bound.
 
 A \code{disp()} term in the formula stored in \code{object} is kept, for a
-grouped fit only with \code{disp_by_level = FALSE}. In a hurdle refit the
+grouped fit only with \code{disp_by_level = FALSE} and one equation
+across levels. In a hurdle refit the
 joint model fits the same variance function to the dispersion parameter of
 the positive block as the growth component did. A supplied \code{formula}
 replaces the stored one, so a \code{disp()} term is fitted only where that
@@ -147,7 +151,10 @@ formula includes one.
 For a grouped fit, each level is fitted the equation its own model weights
 favour. Where every level favours the same equation, or \code{formula}
 names one equation in \code{crf()}, each curve parameter has one
-coefficient per level. Where the levels favour different equations, each
+coefficient per level. A grouped fit with a two-block family is refused
+because the joint refit cannot estimate a separate survival curve for
+each level. Use the separate two-block fits in \code{object$fits}.
+Where the levels favour different equations, each
 level's equation is fitted to that level's rows with its own parameters,
 and a group-level term is refused, because the levels share no parameter
 for it to apply to; name one equation in \code{crf()} to fit such a term.

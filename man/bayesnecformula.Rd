@@ -68,9 +68,10 @@ corresponding Stan function is supplied through \code{stanvars}; otherwise,
 transform the predictor in the data first.
 
 \code{survival} names the equation of the survival block of a two-block
-family. \code{\link{bnec}} accepts one equation, and a set or a group with
-\code{factorise = TRUE} (see \code{\link{factorised_hurdle}}). Without
-it, the survival block uses the response block's equation or set.
+family. It takes one equation. With \code{factorise = TRUE} and no
+\code{by}, it can also take a set or a group of equations (see
+\code{\link{factorised_hurdle}}). If omitted, the survival block uses
+the response block's equation or set.
 
 \code{by} names a factor column of the data, as a bare name, as in
 \code{crf(x, "nec3param", by = toxicant)}. It declares a curve for each
@@ -79,8 +80,9 @@ model: the meaning of \code{by} in \code{gr()} of \pkg{brms}.
 \code{\link{bnec}} does not fit that model directly, and refuses a formula
 with \code{by} unless \code{factorise = TRUE}, which fits each level as a
 separate model and returns a \code{\link{bayesnecgroupfit}} (see
-\code{\link{factorised_levels}}). \code{\link{refit_joint}} then fits
-the equations the levels favour as the one model. Where no parameter is
+\code{\link{factorised_levels}}). For a single-block family,
+\code{\link{refit_joint}} then fits the equations the levels favour
+as one model. Where no parameter is
 shared across the levels and their priors are independent, the separate
 fits and the one model give the same posterior. A string, a call such as
 \code{interaction(a, b)} and a numeric column are refused; for a combination

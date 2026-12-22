@@ -226,8 +226,8 @@ Otherwise the family must be a two-block family, or be left to
 survivors and survival, fitted as a \code{\link{bayesnechurdlefit}}; see
 \code{\link{factorised_hurdle}}. A formula with \code{by} requires
 \code{factorise = TRUE}, because \code{bnec()} does not fit the model with
-a curve per level directly; \code{\link{refit_joint}} fits it from the
-factorised fit.}
+a curve per level directly. For a single-block family,
+\code{\link{refit_joint}} fits it from the factorised fit.}
 
 \item{...}{Further arguments to \code{\link[brms]{brm}}, such as
 \code{family}, \code{iter} and \code{seed}. \code{family} is the

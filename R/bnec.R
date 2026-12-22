@@ -51,8 +51,8 @@ refuse_removed_factorise_args <- function(args) {
 refuse_direct_joint_by <- function() {
   stop("A formula with `by` describes one model with a curve per level,",
        " which this version does not fit directly. Add `factorise = TRUE` to",
-       " fit each level separately, and refit the favoured equations as one",
-       " model with `refit_joint()`.", call. = FALSE)
+       " fit each level separately. For a single-block family, refit the",
+       " favoured equations as one model with `refit_joint()`.", call. = FALSE)
 }
 
 #' Fit concentration–response models
@@ -241,8 +241,8 @@ refuse_direct_joint_by <- function() {
 #' survivors and survival, fitted as a \code{\link{bayesnechurdlefit}}; see
 #' \code{\link{factorised_hurdle}}. A formula with \code{by} requires
 #' \code{factorise = TRUE}, because \code{bnec()} does not fit the model with
-#' a curve per level directly; \code{\link{refit_joint}} fits it from the
-#' factorised fit.
+#' a curve per level directly. For a single-block family,
+#' \code{\link{refit_joint}} fits it from the factorised fit.
 #' @param ... Further arguments to \code{\link[brms]{brm}}, such as
 #' \code{family}, \code{iter} and \code{seed}. \code{family} is the
 #' distribution of the whole response.
