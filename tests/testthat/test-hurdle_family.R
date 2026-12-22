@@ -508,3 +508,56 @@ test_that("check_model_survival validates against the survival block", {
     "valid for a bernoulli"
   )
 })
+
+test_that("factorise = TRUE chooses the two-block family, with a message", {
+  dat <- data.frame(x = rep(1:4, each = 5),
+                    y = c(seq(1, 3, length.out = 15), rep(0, 5)))
+  families <- list()
+  local_mocked_bindings(
+    bnec = function(formula, data, family, ...) {
+      families[[length(families) + 1L]] <<- family
+      structure(list(), class = c("bayesnecfit", "bnecfit"))
+    },
+    .package = "bayesnec"
+  )
+  msgs <- testthat::capture_messages(
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat, factorise = TRUE)
+  )
+  expect_true(any(grepl(
+    "Family chosen from the non-zero responses: hurdle_gamma", msgs
+  )))
+  expect_identical(families[[1]]$family, "Gamma")
+  expect_identical(families[[1]]$link, "identity")
+  expect_identical(families[[2]]$family, "bernoulli")
+})
+
+test_that("the growth family takes the links of the two-block family", {
+  dat <- data.frame(x = rep(1:4, each = 5),
+                    y = c(seq(1, 3, length.out = 15), rep(0, 5)))
+  families <- list()
+  local_mocked_bindings(
+    bnec = function(formula, data, family, ...) {
+      families[[length(families) + 1L]] <<- family
+      structure(list(), class = c("bayesnecfit", "bnecfit"))
+    },
+    .package = "bayesnec"
+  )
+  # The family is written in each call: the link policy reads the call.
+  # ecx4param is fitted because a log link drops the zero-bounded equations.
+  suppressMessages(bnec_unmocked(y ~ crf(x, "ecx4param"), data = dat,
+                                 family = hurdle_gamma(), factorise = TRUE))
+  expect_identical(families[[1]]$link, "identity")
+  suppressMessages(bnec_unmocked(y ~ crf(x, "ecx4param"), data = dat,
+                                 family = hurdle_gamma(link = "log"),
+                                 factorise = TRUE))
+  expect_identical(families[[3]]$link, "log")
+  # A stored family object keeps its links, and the logit hurdle link of
+  # hurdle_gamma() is refused, as in bnec() without factorise.
+  fam <- hurdle_gamma()
+  expect_error(bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                             family = fam, factorise = TRUE),
+               "requires link_hu = \"identity\"")
+  expect_error(bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                             family = fam),
+               "requires link_hu = \"identity\"")
+})

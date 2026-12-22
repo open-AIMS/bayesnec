@@ -1390,7 +1390,7 @@ hurdle_count_dat <- function() {
 test_that("disp(~z) is refused on a negbinomial growth component (#443)", {
   f <- bnf(y ~ crf(x, "nec3param") + disp(~z))
   expect_error(bayesnec:::check_disp_count_truncation(f),
-               paste0("\"z\" cannot be fitted on a negbinomial growth",
+               paste0("\"z\" cannot be fitted on the negbinomial growth",
                       ".*depends on the shape parameter.*disp\\(~x\\)"))
   # a term on the predictor alone, and a variance function, are not refused
   for (ok in list(bnf(y ~ crf(x, "nec3param") + disp(~x)),
@@ -1412,7 +1412,7 @@ test_that("disp(~z) is refused on a negbinomial growth component (#443)", {
   expect_error(
     bnec_unmocked(y ~ crf(x, "nec3param") + disp(~z), data = d,
                   family = hurdle_negbinomial(), factorise = TRUE),
-    "cannot be fitted on a negbinomial growth component"
+    "cannot be fitted on the negbinomial growth component"
   )
   expect_equal(calls, 0L)
   # a Gamma growth component takes the term and reaches its fit
@@ -1436,7 +1436,7 @@ test_that("bnec() and the formula builder refuse it as backstops (#443)", {
   expect_error(
     bayesnec:::wrangle_model_formula("nec3param", tf,
                                      model.frame(tf, data = d), family = fam),
-    "cannot be fitted on a negbinomial growth component"
+    "cannot be fitted on the negbinomial growth component"
   )
   fitted <- 0L
   local_mocked_bindings(
@@ -1448,7 +1448,7 @@ test_that("bnec() and the formula builder refuse it as backstops (#443)", {
   )
   expect_error(
     suppressMessages(bnec(tf, data = d, family = fam)),
-    "cannot be fitted on a negbinomial growth component"
+    "cannot be fitted on the negbinomial growth component"
   )
   expect_equal(fitted, 0L)
   # the untruncated negbinomial of an ordinary bnec() fit has a mean free of
@@ -1571,7 +1571,7 @@ test_that("disp(~z) is refused on the joint hurdle_negbinomial (#410)", {
   )
   # the growth component keeps its own message
   expect_error(bayesnec:::check_disp_count_truncation(f),
-               "\"z\" cannot be fitted on a negbinomial growth component")
+               "\"z\" cannot be fitted on the negbinomial growth component")
   d <- nb_hurdle_dat()
   fam <- validate_family("hurdle_negbinomial")
   # the formula builder is the backstop

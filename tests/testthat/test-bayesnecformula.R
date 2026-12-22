@@ -478,3 +478,71 @@ test_that("get_priors refuses a set hgl() empties as bnec does (#690)", {
   expect_match(err, "No equation requested can be fitted", fixed = TRUE)
   expect_identical(err, bnec_err)
 })
+
+test_that("crf() records `by`, and the formula functions read or remove it", {
+  f <- bnf(y ~ crf(log(x), c("nec3param", "ecx4param"), by = site) +
+             ogl(tank))
+  expect_identical(bayesnec:::get_by_from_formula(f), "site")
+  expect_null(bayesnec:::get_by_from_formula(bnf(y ~ crf(x, "nec3param"))))
+  stripped <- bayesnec:::strip_by_from_formula(f)
+  plain <- bnf(y ~ crf(log(x), c("nec3param", "ecx4param")) + ogl(tank))
+  expect_identical(deparse1(stripped), deparse1(plain))
+  expect_s3_class(stripped, "bayesnecformula")
+  expect_identical(environment(stripped), environment(f))
+  expect_identical(names(attributes(stripped)), names(attributes(f)))
+  expect_null(bayesnec:::get_by_from_formula(stripped))
+})
+
+test_that("`by` must be a bare name of a categorical column", {
+  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
+                  site = rep(c("a", "b"), each = 10), num = rep(1:2, 10))
+  for (f in list(y ~ crf(x, "nec3param", by = "site"),
+                 y ~ crf(x, "nec3param", by = interaction(site, num)))) {
+    expect_error(check_formula(bnf(f), d), "must be a bare column name")
+  }
+  expect_error(check_formula(bnf(y ~ crf(x, "nec3param", by = num)), d),
+               "is numeric")
+  expect_error(check_formula(bnf(y ~ crf(x, "nec3param", by = nope)), d),
+               "is not a column of `data`")
+  f <- bnf(y ~ crf(x, "nec3param", by = site))
+  expect_identical(check_formula(f, d), f)
+  expect_false("site" %in% names(model.frame(f, d)))
+})
+
+test_that("a formula with `by` is refused where one model is built", {
+  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
+                  site = rep(c("a", "b"), each = 10))
+  f <- y ~ crf(x, "nec3param", by = site)
+  expect_error(make_brmsformula(f, data = d), "`by`", fixed = TRUE)
+  expect_error(get_priors(f, data = d), "`by`", fixed = TRUE)
+  expect_error(get_priors(bnf(f), data = d), "`by`", fixed = TRUE)
+})
+
+test_that("bnec() refuses `by` without factorise, naming both routes", {
+  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
+                  site = rep(c("a", "b"), each = 10), tank = rep(1:4, 5))
+  err <- expect_error(bnec(y ~ crf(x, "nec3param", by = site), data = d))
+  expect_match(conditionMessage(err), "factorise = TRUE", fixed = TRUE)
+  expect_match(conditionMessage(err), "refit_joint()", fixed = TRUE)
+  # A term on the `by` column has nothing to estimate within a level.
+  for (f in list(y ~ crf(x, "nec3param", by = site) + ogl(site),
+                 y ~ crf(x, "nec3param", by = site) + (nec | site),
+                 y ~ crf(x, "nec3param", by = site) + disp(~site))) {
+    expect_error(bnec(f, data = d, factorise = TRUE),
+                 "the `by` column of crf()", fixed = TRUE)
+  }
+})
+
+test_that("bnec() refuses the arguments of the removed functions", {
+  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
+                  site = rep(c("a", "b"), each = 10))
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d, group_var = "site"),
+               "by = site", fixed = TRUE)
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d, group = "site"),
+               "has no `group_var` argument", fixed = TRUE)
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d,
+                    family_growth = Gamma()),
+               "family = hurdle_gamma(), factorise = TRUE", fixed = TRUE)
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d, factorise = "yes"),
+               "factorise")
+})

@@ -300,6 +300,25 @@ test_that("a family supplied to a hurdle update() reaches growth only (#486)", {
   }
 })
 
+test_that("update() on a hurdle fit takes the links of the two-block family", {
+  h <- hurdle_update_fixture()
+  seen <- list()
+  local_mocked_bindings(
+    update = function(object, ...) {
+      seen[[length(seen) + 1L]] <<- list(family = list(...)$family)
+      object
+    },
+    .package = "bayesnec"
+  )
+  stats::update(h, newdata = h$data, family = hurdle_gamma(link = "log"))
+  expect_identical(seen[[1]]$family$family, "Gamma")
+  expect_identical(seen[[1]]$family$link, "log")
+  expect_null(seen[[2]]$family)
+  seen <- list()
+  stats::update(h, newdata = h$data, family = hurdle_gamma())
+  expect_identical(seen[[1]]$family$link, "identity")
+})
+
 test_that("the survival bound check reads the survival family (#486)", {
   h <- hurdle_update_fixture()
   seen <- list()
@@ -584,7 +603,9 @@ test_that("a count growth refit needs brms 2.23.2, as bnec() does (#503)", {
   expect_match(conditionMessage(from_hurdle),
                "require brms 2.23.2 or later.*Installed brms is 2.23.1")
   for (d in list(NULL, nd)) {
-    for (fam in list(hurdle_poisson(), hurdle_negbinomial())) {
+    # Named as strings: a family held in a variable keeps the logit hurdle
+    # link of its constructor, which is refused.
+    for (fam in c("hurdle_poisson", "hurdle_negbinomial")) {
       err <- expect_error(
         stats::update(h, newdata = d, family = fam, force_fit = TRUE)
       )
@@ -656,7 +677,7 @@ test_that("a count growth family is refitted with trunc(lb = 1) (#503)", {
   local_brms_version("2.23.2")
   rec <- local_refit_recorder()
   for (d in list(NULL, nd)) {
-    for (fam in list(hurdle_poisson(), hurdle_negbinomial())) {
+    for (fam in c("hurdle_poisson", "hurdle_negbinomial")) {
       rec$bnf <- list()
       rec$brms <- list()
       quiet_refit(
@@ -666,7 +687,7 @@ test_that("a count growth family is refitted with trunc(lb = 1) (#503)", {
       expect_length(rec$brms, 2)
       expect_identical(rec$brms[[1]]$lhs, "y | trunc(lb = 1)")
       expect_identical(rec$brms[[1]]$family$family,
-                       sub("^hurdle_", "", fam$family))
+                       sub("^hurdle_", "", fam))
       expect_true(isTRUE(attr(rec$bnf[[1]], "bayesnec_internal_truncation")))
       expect_match(deparse1(rec$bnf[[1]]), "y | trunc(lb = 1) ~",
                    fixed = TRUE)

@@ -230,7 +230,7 @@ test_that("factorised count hurdles refuse censoring before fitting", {
   )
   expect_error(
     bnec(y | cens(cens) ~ crf(x, "nec3param"), data = dat, factorise = TRUE),
-    "cannot combine cens\\(\\) with a count growth family.*does not condition"
+    "cannot combine cens\\(\\) with hurdle_poisson or.*does not condition"
   )
 })
 

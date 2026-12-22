@@ -553,6 +553,25 @@ test_that("a supplied grouped formula fits its equation at every level", {
                    c(a = "ecx4param", b = "ecx4param"))
 })
 
+test_that("a grouped refit reads `by` only as the grouping column", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  captured <- capture_joint_fit()
+  expect_error(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "ecx4param", by = site)
+  )), "fit reached")
+  expect_identical(unlist(captured$dots$level_spec$models),
+                   c(a = "ecx4param", b = "ecx4param"))
+  g$data$tank <- c("p", "q", "p", "q")
+  expect_error(refit_joint(g, formula = y ~ crf(x, "ecx4param", by = tank)),
+               "levels of this fit are those of \"site\"")
+  expect_error(refit_joint(mock_crossed(),
+                           formula = y ~ crf(x, "nec3param", by = site)),
+               "A hurdle fit has no levels")
+  expect_error(refit_joint(g, factorise = TRUE),
+               "`factorise` is an argument of bnec()", fixed = TRUE)
+})
+
 test_that("refit_joint() keeps hgl() in a grouped refit", {
   g <- spread_group_fit()
   g$data$tank <- factor(c("t1", "t2", "t1", "t2"))
