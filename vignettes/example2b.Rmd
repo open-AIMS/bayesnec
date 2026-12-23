@@ -134,6 +134,8 @@ Where the predictor includes negative values, **ecxsigm**, **necsigm**, **nechor
 
 # Model definitions
 
+For ten of the equations below (**ecx4param**, **ecxll3**, **ecxll4**, **ecxll5**, **ecxwb1**, **ecxwb1p3**, **ecxwb2**, **ecxwb2p3**, **ecxhormebc4** and **ecxhormebc5**), the `brmsformula` computes the curve of the equation in a form that does not overflow when the curve is steep. Written directly, $e^{z}$ with $z = e^{\beta}(x_i - \omega)$ exceeds the largest double-precision number once $z$ exceeds about 710, and Stan then cannot compute the gradient of the log density. The logistic term $1 / (1 + e^{\pm z})$ is therefore written with `inv_logit()`, and the term $\log(1 + e^{z})$ of **ecxll5** with `log1p_exp()`. In the four Weibull equations, `50 - log1p_exp(50 - z)` limits the inner exponent to 50, which changes the curve by less than double precision wherever it differs from its asymptote, and `expm1()` keeps the precision of $1 - e^{-e^{-z}}$ close to the lower asymptote.
+
 ## *EC~x~* models
 
 Figure 1 shows the shape of each equation whose name begins with `ecx`.
@@ -197,7 +199,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ top + (bot - top)/(1 + exp((ec50 - x) * exp(beta))) 
+#> y ~ top + (bot - top) * inv_logit((x - ec50) * exp(beta)) 
 #> bot ~ 1
 #> ec50 ~ 1
 #> top ~ 1
@@ -212,7 +214,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ bot + (top - bot) * exp(-exp(exp(beta) * (x - ec50))) 
+#> y ~ bot + (top - bot) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))) 
 #> bot ~ 1
 #> ec50 ~ 1
 #> top ~ 1
@@ -227,7 +229,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ 0 + (top - 0) * exp(-exp(exp(beta) * (x - ec50))) 
+#> y ~ 0 + (top - 0) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))) 
 #> ec50 ~ 1
 #> top ~ 1
 #> beta ~ 1
@@ -243,7 +245,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ bot + (top - bot) * (1 - exp(-exp(-exp(beta) * (x - ec50)))) 
+#> y ~ bot - (top - bot) * expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))) 
 #> bot ~ 1
 #> ec50 ~ 1
 #> top ~ 1
@@ -260,7 +262,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ 0 + (top - 0) * (1 - exp(-exp(-exp(beta) * (x - ec50)))) 
+#> y ~ 0 - (top - 0) * expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))) 
 #> ec50 ~ 1
 #> top ~ 1
 #> beta ~ 1
@@ -276,7 +278,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ bot + (top - bot) * exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50)))) 
+#> y ~ bot + (top - bot) * exp(-exp(f) * log1p_exp(exp(beta) * (x - ec50))) 
 #> bot ~ 1
 #> top ~ 1
 #> beta ~ 1
@@ -292,7 +294,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50))) 
+#> y ~ bot + (top - bot) * inv_logit(-exp(beta) * (x - ec50)) 
 #> bot ~ 1
 #> top ~ 1
 #> beta ~ 1
@@ -307,7 +309,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ 0 + (top - 0)/(1 + exp(exp(beta) * (x - ec50))) 
+#> y ~ 0 + (top - 0) * inv_logit(-exp(beta) * (x - ec50)) 
 #> top ~ 1
 #> beta ~ 1
 #> ec50 ~ 1
@@ -337,7 +339,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ bot + (top - bot + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50))) 
+#> y ~ bot + (top - bot + exp(slope) * x) * inv_logit(-exp(beta) * (x - ec50)) 
 #> bot ~ 1
 #> top ~ 1
 #> beta ~ 1
@@ -353,7 +355,7 @@ with the respective `brmsformula` being
 
 
 ```
-#> y ~ 0 + (top - 0 + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50))) 
+#> y ~ 0 + (top - 0 + exp(slope) * x) * inv_logit(-exp(beta) * (x - ec50)) 
 #> top ~ 1
 #> beta ~ 1
 #> ec50 ~ 1

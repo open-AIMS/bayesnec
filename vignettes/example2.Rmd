@@ -78,27 +78,27 @@ autoplot(exp_5)
 
 The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
 
-The fitted `bayesmanecfit` object contains different elements to the `bayesnecfit`. In particular, `mod_stats` contains the table of model fit statistics for all the fitted models. This includes the model name, the WAIC (as returned from `brms`), wi (the model weight, currently defaulting to `"pseudobma"` using Bayesian bootstrap from `loo`), and the dispersion estimates (only reported if response is modelled with a Poisson or Binomial distribution, otherwise NA).
+The fitted `bayesmanecfit` object contains different elements to the `bayesnecfit`. In particular, `mod_stats` contains the table of model fit statistics for all the fitted models. This includes the model name, elpd (the expected log predictive density estimated by cross-validation with `loo`, from which the weights are calculated), wi (the model weight, currently defaulting to `"pseudobma"` using Bayesian bootstrap from `loo`), and the dispersion estimates (only reported if response is modelled with a Poisson or Binomial distribution, otherwise NA).
 
 
 ``` r
 exp_5$mod_stats
-#>               model      waic       elpd           wi dispersion_Estimate dispersion_Q2.5 dispersion_Q97.5
-#> nec3param nec3param -71.91139   35.94439 1.667277e-02                  NA              NA               NA
-#> nec4param nec4param -84.36852   42.16429 2.375896e-01                  NA              NA               NA
-#> neclin       neclin -52.47779   26.23004 1.573153e-03                  NA              NA               NA
-#> ecxlin       ecxlin -26.23462   13.11211 5.666899e-04                  NA              NA               NA
-#> ecxexp       ecxexp  65.87446  -32.94126 1.174460e-19                  NA              NA               NA
-#> ecxsigm     ecxsigm -77.58640   38.78340 3.324128e-02                  NA              NA               NA
-#> ecx4param ecx4param -81.42070   40.69474 7.471969e-02                  NA              NA               NA
-#> ecxwb1       ecxwb1 -75.54813   37.75939 1.419990e-02                  NA              NA               NA
-#> ecxwb2       ecxwb2 -84.82428   42.39727 2.231770e-01                  NA              NA               NA
-#> ecxwb1p3   ecxwb1p3 -74.74867   37.36356 1.533057e-02                  NA              NA               NA
-#> ecxwb2p3   ecxwb2p3 -76.95821   38.46720 3.980990e-02                  NA              NA               NA
-#> ecxll5       ecxll5 -84.68959   42.33158 2.199875e-01                  NA              NA               NA
-#> ecxll4       ecxll4 -81.73725   40.85562 8.707292e-02                  NA              NA               NA
-#> ecxll3       ecxll3 -77.50909   38.74614 3.605899e-02                  NA              NA               NA
-#> ecxflat     ecxflat 260.88247 -130.44360 6.442231e-58                  NA              NA               NA
+#>               model       elpd           wi dispersion_Estimate dispersion_Q2.5 dispersion_Q97.5
+#> nec3param nec3param   35.94439 1.559918e-02                  NA              NA               NA
+#> nec4param nec4param   42.16429 2.559139e-01                  NA              NA               NA
+#> neclin       neclin   26.23004 1.030524e-03                  NA              NA               NA
+#> ecxlin       ecxlin   13.11211 1.132809e-06                  NA              NA               NA
+#> ecxexp       ecxexp  -32.94126 6.244811e-25                  NA              NA               NA
+#> ecxsigm     ecxsigm   38.78340 3.222389e-02                  NA              NA               NA
+#> ecx4param ecx4param   40.69474 7.639550e-02                  NA              NA               NA
+#> ecxwb1       ecxwb1   37.75939 1.327785e-02                  NA              NA               NA
+#> ecxwb2       ecxwb2   42.39727 2.239314e-01                  NA              NA               NA
+#> ecxwb1p3   ecxwb1p3   37.36356 1.428300e-02                  NA              NA               NA
+#> ecxwb2p3   ecxwb2p3   38.49648 4.066634e-02                  NA              NA               NA
+#> ecxll5       ecxll5   42.19413 2.030943e-01                  NA              NA               NA
+#> ecxll4       ecxll4   40.85562 8.886169e-02                  NA              NA               NA
+#> ecxll3       ecxll3   38.74614 3.472136e-02                  NA              NA               NA
+#> ecxflat     ecxflat -130.44360 4.300645e-65                  NA              NA               NA
 #>           dispersion_P_over_1
 #> nec3param                  NA
 #> nec4param                  NA
@@ -121,7 +121,7 @@ We can obtain a neater summary of the model fit by using the `summary` method fo
 
 
 
-The summary also gives the number of divergent transitions after warmup for each model, and includes a warning for any model with divergent transitions in more than 0.125% of its retained draws (the cutoff used by `check_sampling()`), which here is 4 of the 3,200 draws. One of the 15 equations fails at least one of the sampler diagnostics. The functions `check_sampling()` and `screen_models()`, described below, identify this equation and remove it from the set.
+The summary also gives the number of divergent transitions after warmup for each model, and includes a warning for any model with divergent transitions in more than 0.125% of its retained draws (the cutoff used by `check_sampling()`), which here is 4 of the 3,200 draws. All 15 equations pass the sampler diagnostics that `check_sampling()` and `screen_models()`, described below, apply.
 
 
 ``` r
@@ -134,29 +134,29 @@ summary(exp_5)
 #> Number of draws in model average:  3200
 #> 
 #> Model weights (Method: pseudobma_bb_weights; each observation left out):
-#>             waic    elpd   wi
-#> nec3param -71.91   35.94 0.02
-#> nec4param -84.37   42.16 0.24
-#> neclin    -52.48   26.23 0.00
-#> ecxlin    -26.23   13.11 0.00
-#> ecxexp     65.87  -32.94 0.00
-#> ecxsigm   -77.59   38.78 0.03
-#> ecx4param -81.42   40.69 0.07
-#> ecxwb1    -75.55   37.76 0.01
-#> ecxwb2    -84.82   42.40 0.22
-#> ecxwb1p3  -74.75   37.36 0.02
-#> ecxwb2p3  -76.96   38.47 0.04
-#> ecxll5    -84.69   42.33 0.22
-#> ecxll4    -81.74   40.86 0.09
-#> ecxll3    -77.51   38.75 0.04
-#> ecxflat   260.88 -130.44 0.00
+#>              elpd   wi
+#> nec3param   35.94 0.02
+#> nec4param   42.16 0.26
+#> neclin      26.23 0.00
+#> ecxlin      13.11 0.00
+#> ecxexp     -32.94 0.00
+#> ecxsigm     38.78 0.03
+#> ecx4param   40.69 0.08
+#> ecxwb1      37.76 0.01
+#> ecxwb2      42.40 0.22
+#> ecxwb1p3    37.36 0.01
+#> ecxwb2p3    38.50 0.04
+#> ecxll5      42.19 0.20
+#> ecxll4      40.86 0.09
+#> ecxll3      38.75 0.03
+#> ecxflat   -130.44 0.00
 #> 
 #> 
 #> Summary of weighted N(S)EC posterior estimates:
 #> NB: Model set combines sampled NEC and curve-read NSEC
 #>     estimates in proportion to model weight.
 #>        Estimate Q2.5 Q97.5
-#> N(S)EC     3.33 2.00  4.00
+#> N(S)EC     3.34 1.91  4.00
 #> 
 #> 
 #> Bayesian R2 estimates:
@@ -191,7 +191,7 @@ summary(exp_5)
 #> ecxwb2              0
 #> ecxwb1p3            0
 #> ecxwb2p3            0
-#> ecxll5            471
+#> ecxll5              0
 #> ecxll4              0
 #> ecxll3              0
 #> ecxflat             0
@@ -275,7 +275,7 @@ rhat(exp_5) |>
 #> nec3param nec4param    neclin    ecxlin    ecxexp   ecxsigm ecx4param    ecxwb1    ecxwb2  ecxwb1p3  ecxwb2p3 
 #>     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE 
 #>    ecxll5    ecxll4    ecxll3   ecxflat 
-#>      TRUE     FALSE     FALSE     FALSE
+#>     FALSE     FALSE     FALSE     FALSE
 ```
 
 The default cut off is 1.01, following the recommendation of @Vehtari2021 that Rhat should not exceed 1.01 at convergence. Any model returning `TRUE` here did not converge, and should be dropped before the set is averaged. Note that we have also used far fewer than the default `bayesnec` `iter` (10,000) here, which makes convergence harder than it would usually be.
@@ -298,21 +298,21 @@ The `rhat()` function returns only Rhat, whereas `check_sampling()` returns all 
 ``` r
 check_sampling(exp_5)
 #>        model max_rhat   min_ess min_ess_ratio n_divergent divergent_ratio failed
-#> 1  nec3param 1.003317  910.7498     0.2846093           0       0.0000000  FALSE
-#> 2  nec4param 1.002925  742.4587     0.2320183           0       0.0000000  FALSE
-#> 3     neclin 1.004963 1045.7672     0.3268023           0       0.0000000  FALSE
-#> 4     ecxlin 1.005121 1131.9471     0.3537335           0       0.0000000  FALSE
-#> 5     ecxexp 1.002144 1377.8794     0.4305873           0       0.0000000  FALSE
-#> 6    ecxsigm 1.004586 1126.2277     0.3519462           0       0.0000000  FALSE
-#> 7  ecx4param 1.004332 1182.1355     0.3694173           0       0.0000000  FALSE
-#> 8     ecxwb1 1.002308 1071.4290     0.3348215           0       0.0000000  FALSE
-#> 9     ecxwb2 1.004509 1288.4360     0.4026363           0       0.0000000  FALSE
-#> 10  ecxwb1p3 1.004588 1188.6970     0.3714678           0       0.0000000  FALSE
-#> 11  ecxwb2p3 1.002222 1456.3633     0.4551135           0       0.0000000  FALSE
-#> 12    ecxll5 1.010215  412.0955     0.1287798         471       0.1471875   TRUE
-#> 13    ecxll4 1.003526 1347.5013     0.4210942           0       0.0000000  FALSE
-#> 14    ecxll3 1.005347 1308.2426     0.4088258           0       0.0000000  FALSE
-#> 15   ecxflat 1.005368 1004.6148     0.3139421           0       0.0000000  FALSE
+#> 1  nec3param 1.003317  910.7498     0.2846093           0               0  FALSE
+#> 2  nec4param 1.002925  742.4587     0.2320183           0               0  FALSE
+#> 3     neclin 1.004963 1045.7672     0.3268023           0               0  FALSE
+#> 4     ecxlin 1.005121 1131.9471     0.3537335           0               0  FALSE
+#> 5     ecxexp 1.002144 1377.8794     0.4305873           0               0  FALSE
+#> 6    ecxsigm 1.004586 1126.2277     0.3519462           0               0  FALSE
+#> 7  ecx4param 1.004332 1182.1355     0.3694173           0               0  FALSE
+#> 8     ecxwb1 1.002308 1071.4290     0.3348215           0               0  FALSE
+#> 9     ecxwb2 1.004509 1288.4360     0.4026363           0               0  FALSE
+#> 10  ecxwb1p3 1.004588 1188.6970     0.3714678           0               0  FALSE
+#> 11  ecxwb2p3 1.003916 1505.1923     0.4703726           0               0  FALSE
+#> 12    ecxll5 1.003340  563.3661     0.1760519           0               0  FALSE
+#> 13    ecxll4 1.003526 1347.5013     0.4210942           0               0  FALSE
+#> 14    ecxll3 1.005347 1308.2426     0.4088258           0               0  FALSE
+#> 15   ecxflat 1.005368 1004.6148     0.3139421           0               0  FALSE
 ```
 
 The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming each model dropped and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
@@ -320,15 +320,12 @@ The `screen_models()` function screens the candidate models on these three diagn
 
 ``` r
 exp_5_screened <- screen_models(exp_5)
-#> Dropping 1 of 15 candidate models that failed the sampler screen:
-#>   -  ecxll5: Rhat 1.01, 471 divergent transitions (15% of 3200 draws)
-#> Fitted models are: nec3param nec4param neclin ecxlin ecxexp ecxsigm ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat
-#> The ecxflat NSEC is censored above 10, the upper bound of the prediction range: 3168 of 3200 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.
+#> All 15 candidate models passed the sampler screen (Rhat <= 1.01, ESS >= 400, divergent draws <= 0.125%).
 ```
 
 
 
-Here `screen_models()` dropped 1 of the 15 candidates, and its message names it and the diagnostic it failed. The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
+Here `screen_models()` dropped none of the 15 candidates. The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
 
 ### Extracting toxicity values
 
@@ -353,7 +350,7 @@ ECx10 <- ecx(exp_5, ecx_val = 10)
 ECx50 <- ecx(exp_5, ecx_val = 50)
 ECx10
 #>      Q50     Q2.5    Q97.5 
-#> 3.612746 2.725986 4.170395 
+#> 3.625854 2.735809 4.173896 
 #> attr(,"resolution")
 #> [1] 500
 #> attr(,"ecx_val")
@@ -362,7 +359,7 @@ ECx10
 #> [1] "ecx"
 ECx50
 #>      Q50     Q2.5    Q97.5 
-#> 5.086766 4.840059 5.337166 
+#> 5.085792 4.833652 5.348787 
 #> attr(,"resolution")
 #> [1] 500
 #> attr(,"ecx_val")
@@ -378,7 +375,7 @@ The weighted *NEC* estimates can be extracted directly from the *NEC* model set 
 NECvals <- exp_5_nec$w_ne
 NECvals
 #> Estimate     Q2.5    Q97.5 
-#> 3.517458 3.102772 4.122331
+#> 3.517624 3.106529 4.130679
 ```
 
 Note that the new *NEC* estimates from the **nec**-containing model fits are slightly higher than those reported in the summary output of all the fitted models. This can happen for smooth curves, which is what was used as the underlying data generation model in the simulations here, and is explored in more detail in the [Comparisons and exceedance probabilities][e4] article.
@@ -488,7 +485,7 @@ This fits five models at a time with four chains each, so that twenty chains are
 
 Given a `seed`, each model fitted under a parallel plan is identical to that model fitted in sequence, although this does not happen automatically. `future` gives each worker its own random number generator, and the initial-value search in `bnec()` seeds itself with `set.seed`, which does not restore the generator *kind* (the algorithm used to generate the random numbers). Without a correction, one seed would therefore produce different starting values in a worker than in the parent session. To prevent this, the generator kind of the parent session is restored in each worker before fitting, and a test in the package checks this equality.
 
-The model weights and the model-averaged quantities are the exception, because both are computed from the random number stream of the session once the models are fitted. The pseudo-BMA weights are calculated by a Bayesian bootstrap, which draws from that stream, and `bnec()` then draws a seed from the same stream to decide which posterior draws each model contributes to the averaged estimate. A sequential run has advanced that stream through the `set.seed` call in each initial-value search, whereas a parallel run leaves the stream unchanged, so that models fitted in workers cannot disturb whatever the session was doing. The model weights, the averaged `nec`, its credible interval and the stored prediction grid therefore differ between sequential and parallel runs. Both results are valid, as the two runs apply the same weighting procedure to identical fitted models and differ only in the random numbers that procedure uses. Calling `set.seed` in your own session before `bnec()` fixes the weights and the averaging draw under a plan, and two parallel runs then agree.
+The model weights and the model-averaged quantities are computed once the models are fitted, and both use random numbers. The pseudo-BMA weights are calculated by a Bayesian bootstrap, and `bnec()` then draws a seed to decide which posterior draws each model contributes to the averaged estimate. Given a `seed`, `bnec()` takes both from that seed, so the model weights, the averaged `nec`, its credible interval and the stored prediction grid are the same in sequential and parallel runs. Without a `seed`, both are taken from the random number stream of the session. A sequential run has advanced that stream through the initial-value search of each model, whereas a parallel run leaves it unchanged, so that models fitted in workers cannot disturb whatever the session was doing, and the two runs then give different weights and averaged estimates. Both results are valid, as the two runs apply the same weighting procedure to identical fitted models and differ only in the random numbers that procedure uses. Calling `set.seed` in your own session before `bnec()` makes either run repeat.
 
 ### Memory
 
