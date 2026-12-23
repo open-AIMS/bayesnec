@@ -11,7 +11,9 @@
 #' document or a call wrapped in \code{\link[base]{suppressMessages}}.
 #'
 #' @param x An object of class \code{\link{bayesnecfit}} or
-#' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.
+#' \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}, or a
+#' \code{\link{bayesnecjointfit}}. For a joint fit the equations are in
+#' level order and each substitution identifies the level affected.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{requested} and
 #' \code{attempted}, both \code{\link[base]{character}} vectors of equation

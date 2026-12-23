@@ -39,22 +39,6 @@ refuse_removed_factorise_args <- function(args) {
   invisible(NULL)
 }
 
-#' Refuse a formula with \code{by} where \code{factorise} is \code{FALSE}
-#'
-#' @details A formula with \code{by} describes one model with a curve per
-#' level, which \code{bnec()} does not fit directly. Called from one place,
-#' so that a direct fit can replace it.
-#'
-#' @return Does not return. Called for its error.
-#'
-#' @noRd
-refuse_direct_joint_by <- function() {
-  stop("A formula with `by` describes one model with a curve per level,",
-       " which this version does not fit directly. Add `factorise = TRUE` to",
-       " fit each level separately. For a single-block family, refit the",
-       " favoured equations as one model with `refit_joint()`.", call. = FALSE)
-}
-
 #' Fit concentration–response models
 #'
 #' Fits one or more of the concentration–response equations of \pkg{bayesnec}
@@ -239,10 +223,22 @@ refuse_direct_joint_by <- function() {
 #' Otherwise the family must be a two-block family, or be left to
 #' \code{bnec()} to choose one, and the parts are its two blocks, the growth of
 #' survivors and survival, fitted as a \code{\link{bayesnechurdlefit}}; see
-#' \code{\link{factorised_hurdle}}. A formula with \code{by} requires
-#' \code{factorise = TRUE}, because \code{bnec()} does not fit the model with
-#' a curve per level directly. For a single-block family,
-#' \code{\link{refit_joint}} fits it from the factorised fit.
+#' \code{\link{factorised_hurdle}}.
+#'
+#' With \code{by} and \code{factorise = FALSE}, specify one equation per
+#' level, either a common equation or a named list (see
+#' \code{\link{bayesnecformula}}). The direct joint fit uses each level's
+#' data for its curve priors and initial values. For each non-constant
+#' curve, the search adds 128 prior draws per chain to the usual starting
+#' values, checks them against the same limits and keeps the curves closest
+#' to that level's observations. It uses Gamma deviance for a Gamma family
+#' with an identity link and squared errors on the link scale otherwise.
+#' This choice affects only the initial values. Check that the chains agree,
+#' particularly where group-level terms and dispersion are shared.
+#' Use \code{factorise = TRUE} to average equations within levels or to fit
+#' a two-block family by level.
+#' For a single-block family, \code{\link{refit_joint}} can then use posterior
+#' draws from the separate fits to initialise the joint model.
 #' @param ... Further arguments to \code{\link[brms]{brm}}, such as
 #' \code{family}, \code{iter} and \code{seed}. \code{family} is the
 #' distribution of the whole response.
@@ -488,7 +484,9 @@ refuse_direct_joint_by <- function() {
 #' model usage}}
 #' describes the choice of plan and Stan backend, run times and memory.
 #'
-#' @return A \code{\link{bayesnecfit}} where one equation is fitted, or where
+#' @return With \code{by} and \code{factorise = FALSE}, a
+#' \code{\link{bayesnecjointfit}}. Without \code{by} or factorisation,
+#' a \code{\link{bayesnecfit}} where one equation is fitted, or where
 #' only one equation of a set fits; otherwise a \code{\link{bayesmanecfit}},
 #' which also contains the model-averaged predictions and estimates. Equations
 #' that failed are listed by \code{\link{failed_models}}. With
@@ -587,10 +585,7 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   # bnec(). A formula object keeps its own environment and ignores `env`.
   formula <- bayesnecformula(formula, env = parent.frame())
   by <- get_by_from_formula(formula)
-  if (!is.null(by) && !factorise) {
-    refuse_direct_joint_by()
-  }
-  if (!is.null(by) || factorise) {
+  if (factorise) {
     # Read the family argument unevaluated here: substitute() in the function
     # called below would see that function's argument, not the user's call.
     link_source <- family_link_source(substitute(list(...))[-1]$family,
@@ -631,6 +626,19 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   predictor_scale <- validate_predictor_scale(predictor_scale)
   check_timeout(timeout)
   check_prior_input(prior)
+  if (!is.null(by)) {
+    link_source <- family_link_source(substitute(list(...))[-1]$family,
+                                      env = parent.frame())
+    args <- list(...)
+    if (!is.null(prior)) args$prior <- prior
+    out <- direct_joint(formula, data, args, link_source, prior_type,
+                        asymptote_observed, predictor_scale, x_control,
+                        timeout = timeout, x_range = x_range)
+    return(attach_expand_args(out, list(
+      x_range = x_range, resolution = resolution, sig_val = sig_val,
+      loo_controls = if (!missing(loo_controls)) loo_controls
+    )))
+  }
   # Narrow the formula's environment before the model frame is built, so that
   # the frame, the brms formula and the stored fit all hold the narrowed one. A
   # formula serialises its whole environment, which a parallel plan sends to

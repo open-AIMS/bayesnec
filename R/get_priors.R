@@ -9,8 +9,9 @@
 #' returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}} or
 #' \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec}} with
 #' \code{factorise = TRUE}, or a \code{\link{bayesnecjointfit}}
-#' returned by \code{\link{refit_joint}}; or a \code{\link{bayesnecformula}},
-#' a \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
+#' returned by \code{\link{bnec}} or \code{\link{refit_joint}}. To inspect
+#' priors before fitting, supply a \code{\link{bayesnecformula}}, a
+#' \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
 #' that can be coerced to one.
 #' @param ... For a grouped fit, \code{level}, one level or \code{NULL} (the
 #' default) for every level. Any other argument is refused.
@@ -32,11 +33,15 @@
 #' refused, whereas \code{\link{bnec}} fits \code{"ecxflat"} alone. For the
 #' same formula, data and family, the two routes give the same priors unless a
 #' prior was supplied to the fit.
-#' A formula with \code{by} in \code{crf()} is refused, because each level is
-#' fitted as a separate model with priors built from its own data. Pass the
-#' formula without \code{by} and the data of one level, or call
-#' \code{get_priors()} on the grouped fit, which returns the priors of every
-#' level.
+#'
+#' For a formula with \code{by}, specify one equation per level to obtain
+#' the joint priors. Curve priors use each level's data. Priors on shared
+#' terms use the pooled data. Where the levels use a common equation,
+#' each curve parameter has one coefficient per level. Where the family
+#' has a separate dispersion parameter per level, its priors have class
+#' \code{"b"}, with \code{coef} naming the level coefficient and
+#' \code{dpar} the dispersion parameter. For the priors of separate fits, call
+#' \code{get_priors()} on the \code{\link{bayesnecgroupfit}}.
 #'
 #' The result includes the priors on the parameters of each equation, on the
 #' parameters \code{c0}, \code{c1} and \code{c2} of a variance function in
@@ -56,9 +61,9 @@
 #' including the \pkg{brms} defaults and the duplicated rows that \pkg{brms}
 #' adds, which \code{\link{bnec}} does not accept back through \code{prior}.
 #'
-#' The priors apply to the formula \code{\link{bnec}} generates, in which each
-#' non-linear parameter has one coefficient, its intercept, and a prior naming
-#' the parameter and no coefficient applies to it. In a formula passed
+#' In a single curve without \code{by}, each curve parameter has one
+#' coefficient, its intercept. A prior naming the parameter and no
+#' coefficient applies to that intercept. In a formula passed
 #' directly to \code{\link[brms]{brm}} with a parameter extended, as in
 #' \code{top ~ treatment}, the same prior applies to the intercept and to each
 #' treatment contrast, although a contrast need not have the range of
@@ -76,12 +81,8 @@
 #' \code{survival}. For a \code{\link{bayesnecgroupfit}}, the result for one
 #' level, or a named list of the results by level. For a
 #' \code{\link{bayesnecjointfit}}, one \code{\link[brms]{brmsprior}},
-#' because the levels share one fit. Where every level was fitted with one
-#' equation, each prior covers that parameter at every level, and the object
-#' can be passed back to \code{\link{refit_joint}} through \code{prior}.
-#' Where the levels were fitted with different equations, it names the
-#' parameters of each level, as \code{print()} on the fit describes, and
-#' \code{\link{refit_joint}} does not accept it.
+#' because the levels share one fit. Where equations differ, each level's
+#' curve parameters have a suffix as described in \code{\link{bayesnecjointfit}}.
 #'
 #' @seealso \code{\link{bnec}}, \code{\link{pull_prior}},
 #' \code{\link{check_priors}}, \code{\link{show_params}}
@@ -118,7 +119,7 @@ get_priors.bayesnecfit <- function(object, ...) {
 #' @export
 get_priors.bayesnecjointfit <- function(object, ...) {
   refuse_fit_dots(...)
-  usable_prior(object$fit$prior)
+  usable_prior(object$fit$prior, joint = TRUE)
 }
 
 #' @noRd
@@ -181,14 +182,6 @@ get_priors.formula <- function(object, data, family = NULL,
   # forwarding the other way would recurse.
   refuse_formula_dots(...)
   object <- bayesnecformula(object, env = parent.frame())
-  if (!is.null(get_by_from_formula(object))) {
-    stop("get_priors() returns the priors of one model, and a formula with",
-         " `by` in crf() is fitted as a separate model for each level, with",
-         " priors built from that level's data. Remove `by` and pass the data",
-         " of one level, or call get_priors() on the fit from",
-         " bnec(..., factorise = TRUE), which returns the priors of every",
-         " level.", call. = FALSE)
-  }
   if (missing(data)) {
     stop("Argument `data` is required when get_priors() is given a formula:",
          " every default prior is derived from the data. See ?get_priors.",
@@ -197,6 +190,13 @@ get_priors.formula <- function(object, data, family = NULL,
   prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
   chk_flag(asymptote_observed)
   predictor_scale <- validate_predictor_scale(predictor_scale)
+  if (!is.null(get_by_from_formula(object))) {
+    link_source <- family_link_source(substitute(family), env = parent.frame())
+    args <- if (is.null(family)) list() else list(family = family)
+    return(direct_joint(object, data, args, link_source, prior_type,
+                        asymptote_observed, predictor_scale, x_control,
+                        prepare = "priors"))
+  }
   bdat <- model.frame(object, data = data, run_par_checks = TRUE)
   # Check for missing values immediately after the model frame, as bnec()
   # does, so that no check below reads a frame with rows already dropped.
@@ -353,6 +353,8 @@ dots_label <- function(...) {
 #'
 #' @param prior The \code{\link[brms]{brmsprior}} stored in a
 #' \code{\link[brms]{brmsfit}}.
+#' @param joint Whether to retain the priors on individual coefficients of a
+#' joint fit. These describe the curve and dispersion parameters at each level.
 #'
 #' @details \pkg{brms} stores more than was supplied: a duplicated
 #' \code{coef = "Intercept"} row for each population-level prior, and its own
@@ -367,14 +369,16 @@ dots_label <- function(...) {
 #' @return An object of class \code{\link[brms]{brmsprior}}.
 #'
 #' @noRd
-usable_prior <- function(prior) {
+usable_prior <- function(prior, joint = FALSE) {
   if (is.null(prior) || nrow(prior) == 0) {
     return(prior)
   }
   # Keep class "b", which holds the curve's parameters and those of a
   # variance-function disp() term, and the auxiliary classes, so that a user
   # prior on any of them round trips. A prior brms chose itself is dropped.
-  keep <- prior$source == "user" & prior$coef == "" &
+  coef <- prior$coef == "" |
+    (joint & prior$class == "b" & prior$coef != "Intercept")
+  keep <- prior$source == "user" & coef &
     (prior$class == "b" | prior$class %in% auxiliary_classes())
   out <- prior[keep, , drop = FALSE]
   for (bound in c("lb", "ub")) {

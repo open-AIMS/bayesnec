@@ -49,7 +49,9 @@ level of a grouped fit, or in the growth component of a hurdle fit, whether
 or not \code{object} fitted it; for a hurdle fit,
 \code{crf(..., survival = )} names the survival equation in the same way.
 A set or group in \code{crf()} selects the highest-weighted equation among
-those of the set fitted in \code{object}. Without \code{formula}, the
+those of the set fitted in \code{object}. With \code{by}, a named list
+can specify a different equation or set for each observed level.
+Without \code{formula}, the
 highest-weighted equation is chosen for each component or level from all
 those fitted in \code{object}. For a grouped fit, \code{by} in
 \code{crf()} may name the grouping column of \code{object} and is otherwise
@@ -141,8 +143,8 @@ level or component, the elements mapped and kept, and any values excluded
 by a bound.
 
 A \code{disp()} term in the formula stored in \code{object} is kept, for a
-grouped fit only with \code{disp_by_level = FALSE} and one equation
-across levels. In a hurdle refit the
+grouped fit with \code{disp_by_level = FALSE}, including when the
+equations differ. In a hurdle refit the
 joint model fits the same variance function to the dispersion parameter of
 the positive block as the growth component did. A supplied \code{formula}
 replaces the stored one, so a \code{disp()} term is fitted only where that
@@ -155,17 +157,17 @@ coefficient per level. A grouped fit with a two-block family is refused
 because the joint refit cannot estimate a separate survival curve for
 each level. Use the separate two-block fits in \code{object$fits}.
 Where the levels favour different equations, each
-level's equation is fitted to that level's rows with its own parameters,
-and a group-level term is refused, because the levels share no parameter
-for it to apply to; name one equation in \code{crf()} to fit such a term.
+level has its own curve parameters. The levels can share horizontal
+deviations, offsets and deviations on compatible named parameters (see
+\code{\link{bayesnecformula}}).
 The grouping variable must be a syntactic R name, because it is written
 into the formula; rename the column, for example with
 \code{\link[base]{make.names}}, and fit the levels again with
 \code{\link{bnec}}.
 
-Under the defaults the levels of a joint refit share no parameter, so their
-estimates differ from those of the grouped fit by Monte Carlo error, except
-that where every level fits the same equation each curve parameter is
+With no shared terms and matching priors, the joint estimates differ
+from those of the selected separate fits by Monte Carlo error. Where
+all levels use one equation, however, each curve parameter is
 bounded by the union of the levels' bounds, because \pkg{brms} cannot
 bound one coefficient at a time. Where the levels share a parameter,
 \code{\link{compare_posterior}} contrasts two levels between draws from the

@@ -224,17 +224,31 @@ fits the formula to each part separately. Where \code{crf()} has a
 Otherwise the family must be a two-block family, or be left to
 \code{bnec()} to choose one, and the parts are its two blocks, the growth of
 survivors and survival, fitted as a \code{\link{bayesnechurdlefit}}; see
-\code{\link{factorised_hurdle}}. A formula with \code{by} requires
-\code{factorise = TRUE}, because \code{bnec()} does not fit the model with
-a curve per level directly. For a single-block family,
-\code{\link{refit_joint}} fits it from the factorised fit.}
+\code{\link{factorised_hurdle}}.
+
+With \code{by} and \code{factorise = FALSE}, specify one equation per
+level, either a common equation or a named list (see
+\code{\link{bayesnecformula}}). The direct joint fit uses each level's
+data for its curve priors and initial values. For each non-constant
+curve, the search adds 128 prior draws per chain to the usual starting
+values, checks them against the same limits and keeps the curves closest
+to that level's observations. It uses Gamma deviance for a Gamma family
+with an identity link and squared errors on the link scale otherwise.
+This choice affects only the initial values. Check that the chains agree,
+particularly where group-level terms and dispersion are shared.
+Use \code{factorise = TRUE} to average equations within levels or to fit
+a two-block family by level.
+For a single-block family, \code{\link{refit_joint}} can then use posterior
+draws from the separate fits to initialise the joint model.}
 
 \item{...}{Further arguments to \code{\link[brms]{brm}}, such as
 \code{family}, \code{iter} and \code{seed}. \code{family} is the
 distribution of the whole response.}
 }
 \value{
-A \code{\link{bayesnecfit}} where one equation is fitted, or where
+With \code{by} and \code{factorise = FALSE}, a
+\code{\link{bayesnecjointfit}}. Without \code{by} or factorisation,
+a \code{\link{bayesnecfit}} where one equation is fitted, or where
 only one equation of a set fits; otherwise a \code{\link{bayesmanecfit}},
 which also contains the model-averaged predictions and estimates. Equations
 that failed are listed by \code{\link{failed_models}}. With

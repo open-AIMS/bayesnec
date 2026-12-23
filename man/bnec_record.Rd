@@ -8,7 +8,9 @@ bnec_record(x)
 }
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
+\code{\link{bayesmanecfit}} returned by \code{\link{bnec}}, or a
+\code{\link{bayesnecjointfit}}. For a joint fit the equations are in
+level order and each substitution identifies the level affected.}
 }
 \value{
 A \code{\link[base]{list}} with elements \code{requested} and

@@ -42,9 +42,9 @@ the same table with a leading \code{level} column; each weight is from that
 level's own model set. For a \code{\link{bayesnechurdlefit}}, a
 named \code{\link[base]{list}} of two such tables, \code{growth} and
 \code{survival}. For a \code{\link{bayesnecjointfit}}, one table for the
-fit, with \code{wi} 1: a group-level term of a joint refit is shared by
-every level, which \code{\link{refit_joint}} allows only where every level
-fits the same equation.
+fit, with \code{wi} 1. Where equations differ, \code{model} is
+\code{NA} and a shared horizontal deviation is named for the concentration
+parameter of the first level.
 }
 \description{
 Tabulates the group-level standard deviations of every equation of a fit,

@@ -7,10 +7,13 @@
 \title{Class \code{bayesnecjointfit} of one model fitted across the levels of a
 factor}
 \description{
-Returned by \code{\link{refit_joint}} applied to a
-\code{\link{bayesnecgroupfit}}. Each level is fitted the equation its own
-model weights favour, and every curve parameter takes a separate value per
-level of the grouping factor within a single posterior.
+Returned by \code{\link{bnec}} with \code{by} and
+\code{factorise = FALSE}, or by \code{\link{refit_joint}} applied to a
+\code{\link{bayesnecgroupfit}}. Each level has its own curve parameters
+within one posterior. In a direct fit, the equations are specified in
+\code{crf()} and \code{init_source}, \code{level_weights} and
+\code{model_weights} are \code{NULL}. The \code{model_weight_share}
+is \code{NA}.
 }
 \details{
 The coefficients for the levels are population-level terms, so
@@ -96,7 +99,7 @@ given a value per level.}
 
 \item{\code{data}}{The \code{\link[base]{data.frame}} fitted, all levels.}
 
-\item{\code{family}}{The family of the grouped fit.}
+\item{\code{family}}{The response family of the joint model.}
 
 \item{\code{x_control}}{The control concentration, or \code{NULL} where none was
 recorded.}
@@ -169,14 +172,13 @@ refit that fails stops with an error.
 arguments, such as \code{iter} or \code{control}, or to
 \code{newdata}, which must contain rows at every level. The family, the
 formula and the arguments that build the default priors are kept; refit
-with \code{\link{refit_joint}} to change them.
+with \code{\link{bnec}} or \code{\link{refit_joint}} to change them.
 }
 
 \code{\link{amend}}, \code{\link{pull_out}}, \code{c()} and \code{+}
 stop with a message, because each level of a joint refit has one equation
-and the refit is not a model set. To change the equations, amend the
-grouped fit and refit it with \code{\link{refit_joint}},
-or name one equation in \code{crf()} of the formula given to
+and the fit is not a model set. To change the equations, specify the new
+choices in \code{crf()} when calling \code{\link{bnec}} or
 \code{\link{refit_joint}}.
 }
 

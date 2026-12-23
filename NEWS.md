@@ -461,12 +461,19 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 ## Grouped fits
 
-- `bnec(y ~ crf(x, model, by = g), factorise = TRUE)` fits a model set
-  separately at each level of the factor `g` and returns a `bayesnecgroupfit`.
-  `by` in `crf()` declares a curve for each level in one model, which `bnec()`
-  does not fit directly, so a formula with `by` is refused without
-  `factorise = TRUE`; `refit_joint()` fits that model from the grouped fit. Its
-  estimators return one row for each level, with `bound_` columns marking
+- `bnec(y ~ crf(x, model, by = g))` fits one joint model with a curve for
+  each observed level of `g` and returns a `bayesnecjointfit`. Supply one
+  equation for every level or a named list with one equation per level.
+  For example, `list(Cu = "nec4param", Zn = "ecxll5")` gives copper and
+  zinc different equations. Each curve takes its default priors from its
+  own observations. `get_priors()` and `make_brmsformula()` accept the same
+  formula. Direct joint fitting requires a single-block family (#700).
+
+- With `factorise = TRUE`, `bnec()` fits each level of `g` separately and
+  returns a `bayesnecgroupfit`. Each entry in a named list can be an
+  equation, a vector of equations or a model group. Model averaging uses
+  the equations specified for that level. The estimators return one row
+  for each level, with `bound_` columns marking
   censored entries, and take `pool` to combine the levels. Its other methods
   return one result for each level, named by level or with a `level` column, and
   those that read one fit accept a `level` argument. `update()` refits every
@@ -478,11 +485,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   concentration and a group-level or `disp()` term on the `by` column are
   refused before fitting, and a level observed at two concentrations gives a
   warning. Each level's seed is derived from `seed` or from the session's random
-  number stream, and is stored in `level_seeds`. `get_priors()` and
-  `make_brmsformula()` refuse a formula with `by`. See `?factorised_levels` and
+  number stream, and is stored in `level_seeds`. See `?factorised_levels` and
   the article
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#33, #338, #557, #578, #693).
+  (#33, #338, #557, #578, #693, #700).
 
 - `crossed_group_weights()` gives the model weights of each level of a
   grouped fit, the crossed weight of every combination of per-level
@@ -555,6 +561,14 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 ## Joint refits
 
+- A joint fit or refit can share a `disp()` model and group-level terms
+  across different equations. With `refit_joint()`, set `disp_by_level =
+  FALSE` when the formula includes `disp()`. A horizontal deviation
+  (`hgl()`) shifts `nec` or `ec50` according to the equation at each level.
+  A vertical deviation (`ogl()`) requires a common offset scale. Where the
+  equations differ, name the parameters to vary explicitly in place of
+  `pgl()` (#700).
+
 - `refit_joint()` refits a factorised hurdle fit or a grouped fit as one model,
   and returns a `bayesnecfit` with a two-block family for a hurdle fit and a
   `bayesnecjointfit` for a grouped fit. A hurdle fit is refitted with the
@@ -562,12 +576,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   fit is refitted as one model in which every curve parameter takes a value for
   each level, using the equation each level favours; with
   `disp_by_level = TRUE`, the default, the dispersion parameter does as well. A
-  supplied formula names the equation fitted at every level in `crf()`, and the
+  supplied formula can name an equation for each level in `crf()`, and the
   survival equation of a hurdle fit as `crf(..., survival = )`. Its `by`, where
   given, must name the grouping column of a grouped fit. Each level is read over
   its own concentrations from its own control. The joint refit keeps the
-  mean link of the grouped fit or the growth component. A grouped refit
-  with a `disp()` term requires one equation across levels. For a grouped
+  mean link of the grouped fit or the growth component. For a grouped
   two-block family, use the separate fits in `object$fits`, as `refit_joint()`
   cannot estimate a separate survival curve per level. The priors, `prior_type`,
   `asymptote_observed` and `predictor_scale` of the earlier fit are used unless

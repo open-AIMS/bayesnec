@@ -497,19 +497,6 @@ test_that("levels that agree take the dummy-coded form, not a composition", {
   expect_false(grepl("composing", msg))
 })
 
-test_that("a group-level term is refused where the equations differ", {
-  g <- spread_group_fit()
-  g$formula <- bnf(y ~ crf(x, "nec3param") + ogl(tank))
-  expect_error(refit_joint(g), "group-level term cannot be written")
-  expect_error(refit_joint(g), "one equation in crf()")
-  # and is accepted once one equation is forced at every level
-  expect_false(grepl("group-level term cannot be written",
-                     paste(capture_messages(try(
-                       refit_joint(g, formula = y ~ crf(x, "nec3param") +
-                                     ogl(tank)), silent = TRUE)),
-                       collapse = "")))
-})
-
 test_that("a composed refit accepts tagged priors but refuses init", {
   g <- spread_group_fit()
   g$data$y <- c(0.9, 0.8, 0.5, 0.3)
@@ -557,6 +544,57 @@ capture_joint_fit <- function(env = parent.frame()) {
   )
   captured
 }
+
+test_that("a composed refit shares an offset and a dispersion formula", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$data$tank <- rep(c("a", "b"), 2)
+  captured <- capture_joint_fit()
+  f <- y ~ crf(x, list(b = "nec4param", a = "nec3param"), by = site) +
+    ogl(tank) + disp(~x)
+  expect_error(suppressMessages(refit_joint(g, f, disp_by_level = FALSE)),
+               "fit reached")
+  expect_identical(unlist(captured$dots$level_spec$models),
+                   c(a = "nec3param", b = "nec4param"))
+  expect_false(captured$dots$level_spec$disp)
+  expect_true(parse_group_terms(captured$formula, "nec3param")$ogl)
+  expect_identical(parse_disp_term(captured$formula)$route, "A")
+  expect_error(refit_joint(g, f), "already has a disp", fixed = TRUE)
+  expect_error(refit_joint(g, y ~ crf(x, "nec3param") + ogl(site)),
+               "the `by` column")
+  g$formula <- bnf(y ~ crf(x, "nec3param") + pgl(tank))
+  expect_error(refit_joint(g), "pgl()", fixed = TRUE)
+})
+
+test_that("a shared horizontal shift reads the source parameter by level", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$data$tank <- rep(c("a", "b"), 2)
+  captured <- capture_joint_fit()
+  f <- y ~ crf(x, list(a = "nec3param", b = "ecxll5"), by = site) +
+    hgl(tank)
+  expect_error(suppressMessages(refit_joint(g, f)), "fit reached")
+  source <- captured$dots$joint_source
+  expect_identical(joint_source_parameter(source, "nec", "a"), "nec")
+  expect_identical(joint_source_parameter(source, "nec", "b"), "ec50")
+  expect_identical(joint_source_parameter(source, "top", "b"), "top")
+})
+
+test_that("different equations need one prior with level-specific names", {
+  d <- rbind(transform(nec_data, site = "a"), transform(nec_data, site = "b"))
+  f <- y ~ crf(x, list(a = "nec3param", b = "ecxll5"), by = site)
+  expect_error(make_brmsformula(f, transform(d, topaLv1 = 1), family = "beta"),
+               "topaLv1")
+  prior <- get_priors(f, d, family = "beta")
+  expect_error(suppressMessages(bnec(f, d, family = "beta",
+                                     prior = list(nec3param = prior))),
+               "one brmsprior")
+  local_mocked_bindings(brm = function(...) stop("sampler reached"),
+                        .package = "bayesnec")
+  expect_no_warning(expect_error(suppressMessages(
+    bnec(f, d, family = "beta", prior = prior, chains = 1, seed = 17)
+  ), "sampler reached"))
+})
 
 test_that("a supplied grouped formula fits its equation at every level", {
   g <- spread_group_fit()
@@ -1171,8 +1209,8 @@ test_that("grouped refits refuse terms they cannot represent", {
   expect_error(refit_joint(g, f), "only applies to the two-block families")
   expect_error(refit_joint(
     g, y ~ crf(x, c("nec3param", "nec4param"), by = site) + disp(~x),
-    disp_by_level = FALSE
-  ), "requires one equation across levels")
+    disp_by_level = TRUE
+  ), "already has a disp", fixed = TRUE)
   for (tag in c("hurdle_gamma", "zero_inflated_beta")) {
     g$family <- validate_family(tag)
     expect_error(refit_joint(g), "grouped two-block fit")

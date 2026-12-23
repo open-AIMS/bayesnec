@@ -1448,9 +1448,11 @@ add_brm_defaults <- function(
   # mu_confined_by_pars(), not ogl_transform_kind(), which misses the hormesis
   # equations on (0, Inf). An ogl term is the exception: ogl is untransformed
   # where ogl_transform_kind() refuses, so its answer decides.
-  group_is_bounded <- mu_confined_by_pars(model) &&
-    (!isTRUE(group_spec$ogl) ||
-       !identical(ogl_transform_kind(model, family), "none"))
+  equations <- if (isTRUE(level_spec$composed)) level_spec$models else model
+  group_is_bounded <- all(vapply(equations, function(m) {
+    mu_confined_by_pars(m) &&
+      (!isTRUE(group_spec$ogl) || !identical(ogl_transform_kind(m, family), "none"))
+  }, logical(1)))
   if (!is.null(group_spec) && mu_is_constrained(family) && !group_is_bounded) {
     ctrl <- if ("control" %in% names(brm_args)) brm_args$control else list()
     if (!("adapt_delta" %in% names(ctrl))) {
@@ -1485,11 +1487,21 @@ add_brm_defaults <- function(
     # A failure to build the defaults must not block a user's own prior. Use
     # the user's set as supplied, without a warning: without the defaults
     # there is no way to tell whether it is incomplete.
-    default_priors <- try(build_defaults(supplied_curve_pars(priors)),
-                          silent = TRUE)
+    supplied <- supplied_curve_pars(priors)
+    if (isTRUE(level_spec$composed)) {
+      supplied <- supplied_curve_pars(level_spec$overrides[[1L]])
+    }
+    default_priors <- try(build_defaults(supplied), silent = TRUE)
     brm_args$prior <- if (inherits(default_priors, "try-error")) {
       priors
     } else {
+      if (isTRUE(level_spec$composed)) {
+        # add_level_defaults() supplies the curve priors under their tagged
+        # names. Only shared terms can be missing from these pooled defaults.
+        curve <- names(get(paste0("bf_", model))[[2]])
+        default_priors <- default_priors[
+          !(default_priors$class == "b" & default_priors$nlpar %in% curve), ]
+      }
       fill_missing_priors(priors, default_priors, model)
     }
   }
@@ -1500,10 +1512,15 @@ add_brm_defaults <- function(
       x_control_fitted, tested_range, priors, brms_formula, model_data,
       group_spec)
   }
-  check_transformed_par_bounds(brm_args$prior, group_spec, family)
+  # level_curve_starts() checks these bounds after resolving each level's
+  # overrides, including where the caller supplied starting values.
+  if (!isTRUE(level_spec$direct) && !isTRUE(level_spec$composed)) {
+    check_transformed_par_bounds(brm_args$prior, group_spec, family)
+  }
   # Search only where no `init` was supplied, whatever skip_check says: the
   # search result would overwrite the caller's values.
-  if (!("init" %in% names(brm_args)) && !isTRUE(level_spec$composed)) {
+  if (!("init" %in% names(brm_args)) && !isTRUE(level_spec$composed) &&
+      !isTRUE(level_spec$direct)) {
     # amend() passes the family stored in the fit, which records Gamma as gamma.
     msg_tag <- canonical_fam_tag(family)
     model_tag <- if (is.null(model_survival) || identical(model_survival,
@@ -1606,6 +1623,10 @@ add_brm_defaults <- function(
                                    predictor = predictor,
                                    prior_type = prior_type,
                                    predictor_scale = predictor_scale,
+                                   group_spec = group_spec,
+                                   disp_spec = disp_spec,
+                                   rate_response = rate_response,
+                                   truncated_response = truncated_response,
                                    init_supplied = init_supplied,
                                    prior_supplied = prior_supplied,
                                    user_prior = priors,
