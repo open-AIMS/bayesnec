@@ -100,11 +100,12 @@ prior_samplers <- function() {
 #' Look up the generator for one prior distribution
 #'
 #' @param dist A \code{\link[base]{character}} string naming the distribution.
+#' @param prior_row For initial values, the prior row with its bounds.
 #'
 #' @return A \code{\link[base]{function}}.
 #'
 #' @noRd
-prior_sampler <- function(dist) {
+prior_sampler <- function(dist, prior_row = NULL) {
   fcts <- prior_samplers()
   # The name is parsed out of a prior string, and a string a user wrote by hand
   # can carry surrounding whitespace that prior_string() would not produce.
@@ -115,6 +116,15 @@ prior_sampler <- function(dist) {
          paste(names(fcts), collapse = ", "),
          ". Supply the prior on one of those distributions, or fit with",
          " brms directly.", call. = FALSE)
+  }
+  # A large concentration gap can put the upper bound on beta so far into
+  # the lower tail that rejection sampling exhausts the redraw limit.
+  if (dist == "normal" && !is.null(prior_row$ub)) {
+    upper <- suppressWarnings(as.numeric(prior_row$ub))
+    lower <- suppressWarnings(as.numeric(prior_row$lb))
+    if (is.finite(upper) && (length(lower) == 0 || is.na(lower))) {
+      return(function(n, v1, v2) rnorm_upper(n, v1, v2, upper))
+    }
   }
   fcts[[dist]]
 }
@@ -178,7 +188,7 @@ make_inits <- function(model, fct_args, priors, chains, max_redraws = 1e6) {
       } else {
         bits <- gsub("\\(|\\)", ",", priors$prior[j])
         bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
-        fct_i <- prior_sampler(bits[1])
+        fct_i <- prior_sampler(bits[1], priors[j, ])
         v1 <- as.numeric(bits[2])
         v2 <- as.numeric(bits[3])
         out[[i]][[j]] <- fct_i(1, v1, v2)
@@ -353,7 +363,7 @@ refine_inits <- function(init, x, pred_fct, fct_args, limits,
     if (is_constant_prior(priors$prior[pr_row])) next
     bits <- gsub("\\(|\\)", ",", priors$prior[pr_row])
     bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
-    fct_i <- prior_sampler(bits[1])
+    fct_i <- prior_sampler(bits[1], priors[pr_row, ])
     v1 <- as.numeric(bits[2])
     v2 <- as.numeric(bits[3])
     # Read the bounds once: indexing the data frame for every candidate is

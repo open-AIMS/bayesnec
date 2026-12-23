@@ -146,6 +146,9 @@ draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row) {
                   uniform = qunif, lognormal = qlnorm)
   lower <- if (is.na(bounds[1])) -Inf else min(bounds, na.rm = TRUE)
   upper <- if (is.na(bounds[2])) Inf else max(bounds, na.rm = TRUE)
+  if (dist == "normal" && lower == -Inf && is.finite(upper)) {
+    return(rnorm_upper(n_samples, v1, v2, upper))
+  }
   p_lower <- p_fun(lower, v1, v2)
   p_upper <- p_fun(upper, v1, v2)
   if (!(p_upper > p_lower)) {
@@ -160,4 +163,11 @@ draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row) {
   # Rounding in the quantile function can place a draw on the wrong side of a
   # bound by one unit in the last place.
   pmin(pmax(draws, lower), upper)
+}
+
+# At a sufficiently negative steepness bound, pnorm() rounds to zero
+# even though the truncated normal has finite quantiles.
+rnorm_upper <- function(n, mean, sd, upper) {
+  log_p <- pnorm(upper, mean, sd, log.p = TRUE) + log(runif(n))
+  pmin(qnorm(log_p, mean, sd, log.p = TRUE), upper)
 }

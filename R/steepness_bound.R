@@ -31,8 +31,12 @@ ecxll5_f_max <- 2
 #'
 #' @noRd
 ecxll5_span_constant <- function(f) {
-  big_f <- exp(f)
-  log(0.1^(-1 / big_f) - 1) - log(0.9^(-1 / big_f) - 1)
+  # log(exp(t) - 1) overflows at small f and loses precision at large f.
+  at <- function(p) {
+    t <- -log(p) * exp(-f)
+    t + log(-expm1(-t))
+  }
+  at(0.1) - at(0.9)
 }
 
 #' The span constant of \code{ecxhormebc4} and \code{ecxhormebc5}
@@ -123,7 +127,8 @@ smallest_tested_gap <- function(levels, log_scale = FALSE) {
     # Compare each pair before taking logs so a change of units has no effect.
     lower <- x[-length(x)]
     d <- diff(x)
-    distinct <- d > .Machine$double.eps * pmax(abs(lower), abs(x[-1]))
+    tolerance <- 4 * .Machine$double.eps * pmax(abs(lower), abs(x[-1]))
+    distinct <- d > tolerance
     if (log_scale) {
       # Use log1p for close pairs and avoid an overflowing ratio for wide ones.
       d <- ifelse(d < lower, log1p(d / lower), diff(log(x)))
@@ -154,7 +159,7 @@ smallest_tested_gap <- function(levels, log_scale = FALSE) {
 #' @noRd
 steepness_bounds <- function(model, tested_levels) {
   out <- c(beta = NA_real_, d = NA_real_, f = NA_real_)
-  if (identical(model, "ecxll5")) {
+  if (model == "ecxll5") {
     out[["f"]] <- ecxll5_f_max
   }
   rule <- steepness_rule(model)

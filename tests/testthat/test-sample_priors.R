@@ -138,3 +138,15 @@ test_that("a tightly bounded prior returns new draws inside its bounds", {
     expect_true(all(out[[j]] <= ub[j]), info = names(out)[j])
   }
 })
+
+test_that("an upper bound far into the normal tail gives finite prior draws", {
+  p <- prior_string("normal(0, 5)", nlpar = "beta", ub = -225)
+  draws <- sample_priors(p, n_samples = 100, plot = NA, seed = 706)$b_beta
+  expect_true(all(is.finite(draws) & draws < -225))
+  expect_length(unique(draws), 100)
+  # At a moderate bound the direct draws agree with inversion on the usual scale.
+  set.seed(706)
+  expected <- qnorm(runif(20, max = pnorm(-1)))
+  set.seed(706)
+  expect_equal(bayesnec:::rnorm_upper(20, 0, 1, -1), expected)
+})

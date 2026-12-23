@@ -40,8 +40,9 @@ span_90_10 <- function(curve, lo, hi, n = 1e5) {
 test_that("the span constants match the curves they describe", {
   expect_equal(bayesnec:::ecxll5_span_constant(2), 3.237115, tolerance = 1e-6)
   # K(f) falls with f, so f <= 2 keeps the span at or above K(2) / exp(beta).
-  f <- seq(-4, 2, by = 0.01)
+  f <- seq(-10, 2, by = 0.01)
   expect_true(all(diff(bayesnec:::ecxll5_span_constant(f)) < 0))
+  expect_equal(bayesnec:::ecxll5_span_constant(-10), log(9) * exp(10))
   # The hormesis constant is the span of v * exp(-v) past its peak.
   expect_equal(span_90_10(function(v) v * exp(-v), 0, 40),
                bayesnec:::hormesis_span_constant(), tolerance = 1e-6)
@@ -210,7 +211,11 @@ test_that("the smallest gap follows the stated rules", {
 
 test_that("the smallest gap is local to the adjacent concentrations", {
   x <- c(0, 1e-9, 1, 2, 4, 8)
-  for (scale in c(1, 1e6)) {
+  for (scale in c(0.1, 1, 1e6)) {
+    rounded <- c(0, 0.3, 0.1 + 0.2, 1) * scale
+    expect_equal(bayesnec:::smallest_tested_gap(rounded) / scale, 0.3)
+    expect_equal(bayesnec:::smallest_tested_gap(rounded, log_scale = TRUE),
+                 -log(0.3))
     pr <- regularizing_prior("ecxll4", x = rep(x * scale, each = 3))
     expect_equal(shape_ub(pr, "beta"), log(log(81) / (0.1 * 1e-9 * scale)))
     gap <- bayesnec:::smallest_tested_gap(c(0, 1, 1 + 1e-9, 2) * scale,
@@ -232,6 +237,11 @@ test_that("both blocks of a hurdle fit take the gap of the whole design", {
   expected <- log(log(81) / (bound_rho * 0.5))
   expect_equal(shape_ub(pr, "beta"), expected, tolerance = 1e-6)
   expect_equal(shape_ub(pr, "hubeta"), expected, tolerance = 1e-6)
+  named <- get_priors(
+    y ~ crf(x, "ecx4param", survival = c(block = "ecxll5")),
+    data = data.frame(x, y), family = "hurdle_gamma", prior_type = "regularizing"
+  )
+  expect_equal(shape_ub(as.data.frame(named), "huf"), 2)
 })
 
 test_that("a factorised hurdle fit bounds growth using the whole series", {
@@ -299,6 +309,26 @@ test_that("initial values are drawn inside the steepness bounds", {
     expect_true(is.list(searched[[1]]), info = model)
     expect_true(all(vapply(searched, function(i) i$b_beta < ub_beta,
                            logical(1))), info = model)
+  }
+})
+
+test_that("large concentration units allow direct draws below the beta bound", {
+  set.seed(706)
+  for (scale in c(1e12, 1e100)) {
+    x <- (0:5) * scale
+    ub <- bayesnec:::steepness_bounds("nec3param", x)[["beta"]]
+    pr <- prior_string("normal(0, 5)", nlpar = "beta", ub = ub)
+    drawn <- bayesnec:::make_inits("nec3param", "b_beta", pr, chains = 4,
+                                   max_redraws = 2)
+    starts <- vapply(drawn, function(i) as.numeric(i$b_beta), numeric(1))
+    expect_true(all(is.finite(starts) & starts < ub))
+    expect_length(unique(starts), 4)
+    init <- list(b_top = 1, b_nec = scale, b_beta = 0)
+    refined <- bayesnec:::refine_inits(
+      init, x, bayesnec:::pred_nec3param, names(init), limits = c(-1, 2),
+      priors = as.data.frame(pr), n_sub = 10
+    )
+    expect_lt(as.numeric(refined$b_beta), ub)
   }
 })
 
