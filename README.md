@@ -41,7 +41,8 @@ Major updates
 Version 3.0.0 is a major release with breaking changes. It adds grouped,
 hurdle and joint fits: `bnec(..., factorise = TRUE)` fits each level of a
 factor, or each block of a hurdle family, separately, and `refit_joint()` refits
-those separate fits as one model.
+those separate fits as one model. Without `factorise`, a factor named as `by`
+in `crf()` gives one joint model with a curve for each level.
 Where `crf()` transforms the concentration, as in `crf(log(x))`, estimates are
 now returned on the scale the concentration was recorded on. A family object
 written in the call, such as `Beta()` or `Gamma()`, is now fitted on the
