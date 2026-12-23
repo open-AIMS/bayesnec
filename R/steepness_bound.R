@@ -1,0 +1,163 @@
+#' The share of the smallest tested gap that a decline must span
+#'
+#' Under \code{prior_type = "regularizing"} the steepness of each equation is
+#' bounded so that its curve falls from 90\% to 10\% of its range over no less
+#' than \code{steepness_rho} times the smallest gap between adjacent tested
+#' predictor values. See \code{steepness_bounds()}.
+#'
+#' @noRd
+steepness_rho <- 0.1
+
+#' The upper bound on \code{f} of \code{ecxll5} in the "regularizing" set
+#'
+#' The 90-to-10\% span of \code{ecxll5} falls as \code{f} grows, so the bound
+#' on \code{beta} uses the span constant at this value. See
+#' \code{ecxll5_span_constant()}.
+#'
+#' @noRd
+ecxll5_f_max <- 2
+
+#' The span constant of \code{ecxll5}
+#'
+#' @param f The asymmetry parameter \code{f}.
+#'
+#' @details The curve falls from 90\% to 10\% of its range over
+#' \code{K(f) / exp(beta)}, where
+#' \code{K(f) = log(0.1^(-1/F) - 1) - log(0.9^(-1/F) - 1)} and
+#' \code{F = exp(f)}. \code{K(f)} decreases with \code{f} towards the
+#' \code{ecxwb1} constant, \code{log(log(10) / log(10/9))}.
+#'
+#' @return A \code{\link[base]{numeric}} value.
+#'
+#' @noRd
+ecxll5_span_constant <- function(f) {
+  big_f <- exp(f)
+  log(0.1^(-1 / big_f) - 1) - log(0.9^(-1 / big_f) - 1)
+}
+
+#' The span constant of \code{ecxhormebc4} and \code{ecxhormebc5}
+#'
+#' @details Above \code{bot}, both curves are \code{(k + u) / (1 + exp(u))}
+#' up to a scale, with \code{u = exp(beta) * (x - ec50)} and \code{k} set by
+#' \code{top}, \code{bot}, \code{slope} and \code{ec50}. Their 90-to-10\% span
+#' times \code{exp(beta)} rises with \code{k} from this constant, the span of
+#' \code{v * exp(-v)} past its peak, to the logistic \code{log(81)}.
+#'
+#' @return A \code{\link[base]{numeric}} value, about 3.358.
+#'
+#' @importFrom stats uniroot
+#'
+#' @noRd
+hormesis_span_constant <- function() {
+  # log(v * exp(-v)) - log(exp(-1)) = log(p), solved past the peak at v = 1.
+  past_peak <- function(p) {
+    uniroot(function(v) log(v) - v + 1 - log(p), c(1, 50),
+            tol = .Machine$double.eps^0.5)$root
+  }
+  past_peak(0.1) - past_peak(0.9)
+}
+
+#' The parameter an equation's steepness bound applies to, and its constant
+#'
+#' @param model The name of one equation.
+#'
+#' @details For each equation listed, the curve falls from 90\% to 10\% of
+#' its range over at least \code{constant / exp(par)}, on the fitted predictor
+#' scale where \code{axis = "fitted"} and on its log where
+#' \code{axis = "log"}. A hormesis term widens the span, so the hormesis
+#' equations take the smallest span over their \code{slope}.
+#'
+#' \code{necsigm} and \code{neclinhorme} have no bound: no constant bound on
+#' one parameter gives the span of \code{necsigm}, and the line of
+#' \code{neclinhorme} has no lower asymptote.
+#'
+#' @return A \code{\link[base]{list}} with elements \code{par},
+#' \code{constant} and \code{axis}, or \code{NULL} for an equation with no
+#' steepness bound.
+#'
+#' @noRd
+steepness_rule <- function(model) {
+  weibull <- log(log(10) / log(10 / 9))
+  rule <- function(constant, par = "beta", axis = "fitted") {
+    list(par = par, constant = constant, axis = axis)
+  }
+  switch(
+    model,
+    nec3param = , nec4param = , ecxexp = , nechorme = , nechorme4 = ,
+    nechormepwr = , nechorme4pwr = , nechormepwr01 = rule(log(9)),
+    ecx4param = , ecxll3 = , ecxll4 = rule(log(81)),
+    ecxwb1 = , ecxwb2 = , ecxwb1p3 = , ecxwb2p3 = rule(weibull),
+    ecxll5 = rule(ecxll5_span_constant(ecxll5_f_max)),
+    ecxhormebc4 = , ecxhormebc5 = rule(hormesis_span_constant()),
+    ecxsigm = rule(weibull, par = "d", axis = "log"),
+    NULL
+  )
+}
+
+#' The smallest gap between adjacent tested predictor values
+#'
+#' @param levels A \code{\link[base]{numeric}} vector of predictor values, or
+#' a \code{\link[base]{list}} of them, one per level of a joint fit.
+#'
+#' @details Values that are not finite are dropped. Values closer than
+#' rounding error, relative to the range of the series, count as one value.
+#' For a list, the gap is the smallest over the levels.
+#'
+#' @return A \code{\link[base]{numeric}} value, or \code{NA} where no series
+#' has two distinct values.
+#'
+#' @noRd
+smallest_tested_gap <- function(levels) {
+  if (!is.list(levels)) {
+    levels <- list(levels)
+  }
+  gaps <- vapply(levels, function(x) {
+    x <- sort(unique(x[is.finite(x)]))
+    if (length(x) < 2) {
+      return(NA_real_)
+    }
+    d <- diff(x)
+    d <- d[d > sqrt(.Machine$double.eps) * (x[length(x)] - x[1])]
+    if (length(d)) min(d) else NA_real_
+  }, numeric(1))
+  if (all(is.na(gaps))) NA_real_ else min(gaps, na.rm = TRUE)
+}
+
+#' Upper bounds on the shape parameters in the "regularizing" set
+#'
+#' @param model The name of one equation.
+#' @param tested_levels The tested predictor values on the fitted scale, as
+#' \code{smallest_tested_gap()} takes them.
+#'
+#' @details The bound is \code{log(constant / (steepness_rho * g))}, with the
+#' constant from \code{steepness_rule()} and \code{g} the smallest gap between
+#' tested values on the rule's axis. The control is included on the fitted
+#' axis and dropped on the log axis, where only positive values have a
+#' position. Where no gap exists the bound is \code{NA}. \code{f} of
+#' \code{ecxll5} is bounded at \code{ecxll5_f_max} whatever the gap.
+#'
+#' @return A named \code{\link[base]{numeric}} vector with elements
+#' \code{beta}, \code{d} and \code{f}, \code{NA} where a parameter is
+#' unbounded.
+#'
+#' @noRd
+steepness_bounds <- function(model, tested_levels) {
+  out <- c(beta = NA_real_, d = NA_real_, f = NA_real_)
+  if (identical(model, "ecxll5")) {
+    out[["f"]] <- ecxll5_f_max
+  }
+  rule <- steepness_rule(model)
+  if (is.null(rule)) {
+    return(out)
+  }
+  if (identical(rule$axis, "log")) {
+    series <- if (is.list(tested_levels)) tested_levels else
+      list(tested_levels)
+    tested_levels <- lapply(series, function(x) log(x[x > 0]))
+  }
+  g <- smallest_tested_gap(tested_levels)
+  if (is.finite(g)) {
+    out[[rule$par]] <- log(rule$constant / (steepness_rho * g))
+  }
+  out
+}
