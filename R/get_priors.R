@@ -193,9 +193,11 @@ get_priors.formula <- function(object, data, family = NULL,
   if (!is.null(get_by_from_formula(object))) {
     link_source <- family_link_source(substitute(family), env = parent.frame())
     args <- if (is.null(family)) list() else list(family = family)
-    return(direct_joint(object, data, args, link_source, prior_type,
+    out <- direct_joint(object, data, args, link_source, prior_type,
                         asymptote_observed, predictor_scale, x_control,
-                        prepare = "priors"))
+                        prepare = "priors")
+    rownames(out) <- NULL
+    return(out)
   }
   bdat <- model.frame(object, data = data, run_par_checks = TRUE)
   # Check for missing values immediately after the model frame, as bnec()

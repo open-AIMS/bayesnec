@@ -146,7 +146,7 @@
 #' @slot group_var The name of the grouping column.
 #' @slot levels The factor levels, in the order of their coefficients.
 #' @slot disp_by_level Whether the family's dispersion parameter was also
-#' given a value per level.
+#' given a value per level; \code{FALSE} for a family without one.
 #' @slot data The \code{\link[base]{data.frame}} fitted, all levels.
 #' @slot family The response family of the joint model.
 #' @slot x_control The control concentration, or \code{NULL} where none was
@@ -161,6 +161,21 @@
 #' @seealso \code{\link{refit_joint}}, \code{\link{factorised_levels}},
 #' \code{\link{bayesnecgroupfit}}
 NULL
+
+#' How the dispersion of a joint fit is described in print() and summary()
+#'
+#' @param x A \code{\link{bayesnecjointfit}} or its summary, with
+#' \code{family} and \code{disp_by_level}.
+#'
+#' @return \code{"none"} for a family without a dispersion parameter,
+#' otherwise \code{"per level"} or \code{"shared"}.
+#' @noRd
+joint_disp_label <- function(x) {
+  if (!is.null(x$family) && !has_disp_par(x$family)) {
+    return("none")
+  }
+  if (isTRUE(x$disp_by_level)) "per level" else "shared"
+}
 
 #' @noRd
 is_bayesnecjointfit <- function(x) {
@@ -182,8 +197,7 @@ print.bayesnecjointfit <- function(x, ...) {
   cat("  levels            :", paste0(x$levels, collapse = ", "), "\n")
   cat("  family            :", x$family$family,
       paste0("(link = ", x$family$link, ")"), "\n")
-  cat("  dispersion        :",
-      if (isTRUE(x$disp_by_level)) "per level" else "shared", "\n")
+  cat("  dispersion        :", joint_disp_label(x), "\n")
   if (!is.na(x$model_weight_share)) {
     cat("  summed weight     :", signif(x$model_weight_share, 3),
         "of the available weight across levels\n")

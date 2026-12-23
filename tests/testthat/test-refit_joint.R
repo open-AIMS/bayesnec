@@ -1371,6 +1371,28 @@ test_that("a two-block family's dispersion prior and init name one family", {
   }
 })
 
+test_that("update() shifts the new data of a joint fit by level", {
+  d <- data.frame(
+    x = rep(c(0.1, 0.5, 1, 2, 4, 8), 2),
+    y = c(0.9, 0.8, 0.6, 0.4, 0.3, 0, 0.5, 0.3, 0.2, 0.1, 0.05, 0),
+    site = factor(rep(c("low", "high"), each = 6), levels = c("low", "high"))
+  )
+  j <- allot_class(
+    list(fit = list(family = brms::Beta(link = "identity")), data = d,
+         group_var = "site", levels = c("low", "high"),
+         models = c(low = "nec4param", high = "ecxll4"),
+         bayesnecformula = bnf(y ~ crf(x, "nec4param"))),
+    c("bayesnecjointfit", "bnecfit")
+  )
+  attr(j, "bnec_record") <- list(substitutions = NULL)
+  msg <- capture_messages(out <- joint_update_data(j, d))
+  # A pooled shift would give both levels a tenth of 0.05.
+  expect_equal(out$data$y[d$site == "low" & d$y == 0], 0.03)
+  expect_equal(out$data$y[d$site == "high" & d$y == 0], 0.005)
+  expect_identical(out$substitutions$level, c("low", "high"))
+  expect_match(msg, "At level \"high\" of site", fixed = TRUE, all = FALSE)
+})
+
 skip_unless_full_suite()
 
 # Share one posterior fixture: it requires two level fits and one joint refit.
@@ -2364,28 +2386,6 @@ test_that("a joint newdata names its level, and update() keeps the model", {
                fixed = TRUE)
 })
 
-test_that("update() shifts the new data of a joint fit by level", {
-  d <- data.frame(
-    x = rep(c(0.1, 0.5, 1, 2, 4, 8), 2),
-    y = c(0.9, 0.8, 0.6, 0.4, 0.3, 0, 0.5, 0.3, 0.2, 0.1, 0.05, 0),
-    site = factor(rep(c("low", "high"), each = 6), levels = c("low", "high"))
-  )
-  j <- allot_class(
-    list(fit = list(family = brms::Beta(link = "identity")), data = d,
-         group_var = "site", levels = c("low", "high"),
-         models = c(low = "nec4param", high = "ecxll4"),
-         bayesnecformula = bnf(y ~ crf(x, "nec4param"))),
-    c("bayesnecjointfit", "bnecfit")
-  )
-  attr(j, "bnec_record") <- list(substitutions = NULL)
-  msg <- capture_messages(out <- joint_update_data(j, d))
-  # A pooled shift would give both levels a tenth of 0.05.
-  expect_equal(out$data$y[d$site == "low" & d$y == 0], 0.03)
-  expect_equal(out$data$y[d$site == "high" & d$y == 0], 0.005)
-  expect_identical(out$substitutions$level, c("low", "high"))
-  expect_match(msg, "At level \"high\" of site", fixed = TRUE, all = FALSE)
-})
-
 test_that("`which` on a joint refit is refused by the joint class", {
   # Refused before any level is read, so that the message names the joint
   # class rather than the internal class of one level.
@@ -2430,6 +2430,9 @@ test_that("print() on a joint refit reports its equations and weights", {
   expect_match(out, "dispersion        : per level", fixed = TRUE)
   expect_match(out, "low = lowLv2, high = highLv1", fixed = TRUE)
   expect_no_match(out, "summed weight", fixed = TRUE)
+  j$family <- brms::brmsfamily("binomial", link = "identity")
+  out <- paste(capture.output(print(j)), collapse = "\n")
+  expect_match(out, "dispersion        : none", fixed = TRUE)
 })
 
 # The methods a joint refit shares with a bayesnecfit, on the fitted refits.

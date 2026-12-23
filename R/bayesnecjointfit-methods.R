@@ -1552,8 +1552,7 @@ print.jointsummary <- function(x, ...) {
   cat("  grouping variable :", x$group_var, "\n")
   cat("  family            :", x$family$family,
       paste0("(link = ", x$family$link, ")"), "\n")
-  cat("  dispersion        :",
-      if (isTRUE(x$disp_by_level)) "per level" else "shared", "\n\n")
+  cat("  dispersion        :", joint_disp_label(x), "\n\n")
   print(x$brmssummary)
   cat("\nDivergent transitions after warmup: ", x$divergences, "\n", sep = "")
   cat("\n\nNo-effect toxicity estimates\n")

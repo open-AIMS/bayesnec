@@ -38,7 +38,9 @@ test_that("a direct joint fit uses the priors of the individual levels", {
   expect_equal(args$x_range, c(0.25, 10))
   prior <- get_priors(f, d, family = "Gamma")
   expect_s3_class(prior, "brmsprior")
-  expect_equal(as.data.frame(prior), as.data.frame(fit$fit$prior))
+  expect_identical(rownames(prior), as.character(seq_len(nrow(prior))))
+  expect_equal(as.data.frame(prior), as.data.frame(fit$fit$prior),
+               ignore_attr = "row.names")
   expect_equal(get_priors(fit)$prior, prior$prior)
   for (level in fit$levels) {
     own <- get_priors(y ~ crf(x, "nec3param"),
@@ -140,7 +142,8 @@ test_that("a list assigns each level its equation, priors and rows by name", {
                    paste0("bnecnec", tag))
   expect_identical(observed_curve_parameter(level, "bot"), paste0("bot", tag))
   prior <- get_priors(f, d, family = "Gamma")
-  expect_equal(as.data.frame(prior), as.data.frame(fit$fit$prior))
+  expect_equal(as.data.frame(prior), as.data.frame(fit$fit$prior),
+               ignore_attr = "row.names")
   bf <- make_brmsformula(f, d, family = "Gamma")
   for (metal in fit$levels) {
     rows <- d$metal == metal
@@ -178,6 +181,18 @@ test_that("the flatness check pools a gaussian dispersion as the fit does", {
   expect_identical(pooled, c(TRUE, FALSE))
 })
 
+test_that("a family without a dispersion parameter reports none", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  d$n <- 20
+  d$k <- round(20 * d$y / max(d$y))
+  fit <- suppressMessages(bnec(k | trials(n) ~ crf(x, "nec3param", by = metal),
+                               d, family = "binomial", chains = 1, seed = 5))
+  expect_false(fit$disp_by_level)
+  expect_match(paste(capture.output(print(fit)), collapse = "\n"),
+               "dispersion        : none", fixed = TRUE)
+})
+
 test_that("unsupported joint candidates fail before sampling", {
   local_mocked_bindings(brm = function(...) stop("sampling started"),
                         .package = "bayesnec")
@@ -191,6 +206,8 @@ test_that("unsupported joint candidates fail before sampling", {
   }
   f <- y ~ crf(x, "nec3param", by = metal)
   expect_error(bnec(f, d, family = "hurdle_gamma"), "two-block")
+  expect_error(bnec(f, d, family = "Gamma", loo_controls = list()),
+               "`loo_controls`.*factorise = TRUE")
   expect_error(bnec(f, transform(d, metal = as.numeric(metal))), "numeric")
   d$metal[3] <- NA
   expect_error(bnec(f, d), "missing value")

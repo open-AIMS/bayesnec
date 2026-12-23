@@ -1135,8 +1135,9 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
 #'
 #' @details \pkg{brms} declares a constant-prior coefficient as a transformed
 #' parameter. Where only some coefficients of a vector are fixed, it declares
-#' each free one as a scalar named \code{par_b_<nlpar>_<position>}, and the
-#' starts must use those names.
+#' each free one as a scalar named \code{par_b_<name>_<position>}, where
+#' \code{<name>} is the \code{nlpar} of a curve parameter or the
+#' \code{dpar} of a dispersion, and the starts must use those names.
 #'
 #' @return \code{init} with the names \pkg{brms} declares as parameters.
 #'

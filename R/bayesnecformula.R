@@ -2294,8 +2294,8 @@ check_by_terms <- function(formula, by) {
     stop("The term(s) ", paste(on_by, collapse = ", "), " use \"", by,
          "\", the `by` column of crf(), as a grouping variable or a",
          " dispersion covariate. Remove the term. Each level already has",
-         " its own curve parameters and, where the family has one, its own",
-         " dispersion parameter.", call. = FALSE)
+         " its own curve parameters and, without a disp() term, its own",
+         " dispersion parameter where the family has one.", call. = FALSE)
   }
   invisible(NULL)
 }

@@ -95,7 +95,7 @@ values excluded by a bound of the joint model.}
 \item{\code{levels}}{The factor levels, in the order of their coefficients.}
 
 \item{\code{disp_by_level}}{Whether the family's dispersion parameter was also
-given a value per level.}
+given a value per level; \code{FALSE} for a family without one.}
 
 \item{\code{data}}{The \code{\link[base]{data.frame}} fitted, all levels.}
 

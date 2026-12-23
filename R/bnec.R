@@ -234,7 +234,8 @@ refuse_removed_factorise_args <- function(args) {
 #' to that level's observations. It uses Gamma deviance for a Gamma family
 #' with an identity link and squared errors on the link scale otherwise.
 #' This choice affects only the initial values. Check that the chains agree,
-#' particularly where group-level terms and dispersion are shared.
+#' particularly where group-level terms and dispersion are shared. The joint
+#' model has no model weights, so \code{loo_controls} is refused.
 #' Use \code{factorise = TRUE} to average equations within levels or to fit
 #' a two-block family by level.
 #' For a single-block family, \code{\link{refit_joint}} can then use posterior
@@ -627,6 +628,12 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   check_timeout(timeout)
   check_prior_input(prior)
   if (!is.null(by)) {
+    if (!missing(loo_controls)) {
+      stop("`loo_controls` sets how the model weights of a set are computed,",
+           " and a formula with `by` fits one joint model, which has no",
+           " weights. Drop it, or add `factorise = TRUE` to fit and weight a",
+           " set at each level.", call. = FALSE)
+    }
     link_source <- family_link_source(substitute(list(...))[-1]$family,
                                       env = parent.frame())
     args <- list(...)
@@ -636,7 +643,7 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
                         timeout = timeout, x_range = x_range)
     return(attach_expand_args(out, list(
       x_range = x_range, resolution = resolution, sig_val = sig_val,
-      loo_controls = if (!missing(loo_controls)) loo_controls
+      loo_controls = NULL
     )))
   }
   # Narrow the formula's environment before the model frame is built, so that

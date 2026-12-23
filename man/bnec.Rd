@@ -235,7 +235,8 @@ values, checks them against the same limits and keeps the curves closest
 to that level's observations. It uses Gamma deviance for a Gamma family
 with an identity link and squared errors on the link scale otherwise.
 This choice affects only the initial values. Check that the chains agree,
-particularly where group-level terms and dispersion are shared.
+particularly where group-level terms and dispersion are shared. The joint
+model has no model weights, so \code{loo_controls} is refused.
 Use \code{factorise = TRUE} to average equations within levels or to fit
 a two-block family by level.
 For a single-block family, \code{\link{refit_joint}} can then use posterior
