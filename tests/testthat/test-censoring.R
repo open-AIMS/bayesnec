@@ -210,7 +210,9 @@ test_that("the estimators under xform = exp return what they did before #440", {
   n <- length(logged$ne_posterior)
   # Counts are given as fractions of the draws, so that they do not depend on
   # how many draws the packaged fit holds. The values are those of the
-  # release, which the refitted fit reproduces within Monte Carlo error.
+  # release, which the refitted fit reproduces within Monte Carlo error. The
+  # manec_example counts follow its model weights: update them when it is
+  # refitted.
   same <- function(got, value, bound = NULL, ends = NULL, counts = NULL,
                    tolerance = 0.05) {
     expect_equal(unname(as.numeric(got)), value, tolerance = tolerance)
@@ -242,7 +244,7 @@ test_that("the estimators under xform = exp return what they did before #440", {
   same(q(nsec(manec_example, xform = exp, x_range = c(0.0324, 1.2),
               resolution = 200)),
        c(3.3201169227, 2.0703283968, 3.3201169227), c(">=", "", ">="),
-       c(3.3201169227, 1.0329305949), c(0.82, 0.01))
+       c(3.3201169227, 1.0329305949), c(0.759, 0.012))
   same(q(nec(logged, xform = exp, x_scale = "fitted")),
        c(4.3104239685, 3.8995850141, 4.6079795245))
   # The per-draw records keep their ends and are not swapped.

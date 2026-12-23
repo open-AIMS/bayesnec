@@ -106,11 +106,13 @@ test_that("a draw the record does not account for is left out", {
 })
 
 test_that("a posterior without a record is compared by its values", {
-  # The no-effect posterior of manec_example has no beyond-range draw, so it
-  # carries no record and every draw is compared by value.
-  post <- suppressMessages(nec(manec_example, posterior = TRUE))
+  # A fit saved before records were kept has none, and every draw is then
+  # compared by value.
+  unrecorded <- manec_example
+  attr(unrecorded$w_ne_posterior, "censored") <- NULL
+  post <- suppressMessages(nec(unrecorded, posterior = TRUE))
   expect_null(attr(post, "censored"))
-  out <- quiet_exceedance(manec_example, threshold = 1.5)
+  out <- quiet_exceedance(unrecorded, threshold = 1.5)
   expect_equal(out$prob, mean(as.numeric(post) > 1.5))
   expect_equal(c(out$n_above, out$n_below, out$n_draws),
                c(0, 0, length(post)))

@@ -171,8 +171,8 @@ test_that("nec says how many draws are censored, on either class", {
   censored_manec$w_ne_posterior[1] <- NA_real_
   expect_warning(
     suppressMessages(nec(censored_manec)),
-    paste0("not identified for 1 of ", length(censored_manec$w_ne_posterior),
-           " draws")
+    paste0("could not be computed for 1 of ",
+           length(censored_manec$w_ne_posterior), " draws")
   )
 })
 
