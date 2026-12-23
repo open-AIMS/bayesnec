@@ -221,8 +221,8 @@ with_expand_record <- function(x, record = expand_record()) {
 }
 
 # The model set manec_example rebuilt with a record's arguments. Compare a
-# rebuilt elpd with this, not with the stored one: the stored LOO was computed
-# under earlier dependency versions.
+# rebuilt elpd with this, not with the stored one, which a LOO computed now
+# does not reproduce exactly.
 expanded_manec <- function(record) {
   fits <- manec_example$mod_fits
   suppressWarnings(suppressMessages(expand_manec(

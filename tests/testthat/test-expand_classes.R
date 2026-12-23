@@ -22,6 +22,32 @@ test_that("expand_nec defaults work for nec model", {
   expect_equal(range(nec_fit$pred_vals$data$x), c(0.03234801, 3.22051966))
 })
 
+test_that("only posterior's ESS cap warning is silenced", {
+  seen <- collect_warnings(bayesnec:::without_ess_cap_warning({
+    warning(structure(
+      class = c("posterior_warning_ess_capped", "posterior_warning", "warning",
+                "condition"),
+      list(message = "The ESS has been capped to avoid unstable estimates.",
+           call = NULL)
+    ))
+    warning("another warning")
+  }))
+  expect_identical(seen$warnings, "another warning")
+})
+
+test_that("computing the LOO criterion gives no ESS cap warning", {
+  if (Sys.getenv("NOT_CRAN") == "") {
+    skip_on_cran()
+  }
+  # Scored on 50 draws, ecx4param has observations whose ESS posterior caps.
+  suppressWarnings(expect_no_warning(
+    suppressMessages(expand_nec(fit2, fit2$bayesnecformula,
+                                model = "ecx4param", resolution = 20,
+                                loo_controls = expand_record()$loo_controls)),
+    class = "posterior_warning_ess_capped"
+  ))
+})
+
 test_that("expand_nec arguments work for nec model", {
   if (Sys.getenv("NOT_CRAN") == "") {
     skip_on_cran()

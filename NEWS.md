@@ -605,6 +605,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   least 0.01 of the model weight, the number of Pareto *k* values at or above
   0.7 among the scores behind its weights (#536, #553).
 
+- Computing a LOO score no longer prints the posterior package's warning
+  "The ESS has been capped to avoid unstable estimates", which is common
+  when the score uses few draws and calls for no action. The Pareto *k*
+  diagnostics still flag an unreliable score (#709).
+
 - `mod_stats` gains `elpd`, the score the weights were computed from, and
   `summary()` prints what the score left out. A set fitted by 2.1.3.1 keeps
   its score when `amend()`, `pull_out()`, `c()` or `update()` rebuilds it;

@@ -22,7 +22,7 @@ add_criteria <- function(object, loo_f_controls, model, overwrite = TRUE) {
     loo_f_controls <- c(loo_f_controls, list(model_name = model))
   }
   loo_args <- c(local_loo_list, loo_f_controls)
-  fit <- do.call(add_criterion, loo_args)
+  fit <- without_ess_cap_warning(do.call(add_criterion, loo_args))
   object$fit <- fit
   object
 }

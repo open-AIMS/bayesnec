@@ -304,9 +304,9 @@ logo_criterion <- function(fit, group, level, chunk = 1000) {
   # likelihood underflows, and the relative efficiency does not depend on scale.
   lik <- exp(sweep(ll, 2, apply(ll, 2, max)))
   chain <- rep(seq_len(nchains(fit)), each = ndraws(fit) / nchains(fit))
-  out <- without_pareto_k_warning(
+  out <- without_pareto_k_warning(without_ess_cap_warning(
     loo(ll, r_eff = relative_eff(lik, chain_id = chain))
-  )
+  ))
   attr(out, "group") <- group
   attr(out, "levels") <- levels(level)
   out
@@ -576,6 +576,25 @@ without_pareto_k_warning <- function(expr) {
     if (grepl("pareto[_ -]?k", conditionMessage(w), ignore.case = TRUE)) {
       invokeRestart("muffleWarning")
     }
+  })
+}
+
+#' Suppress posterior's warning that it capped an effective sample size
+#'
+#' @param expr An expression that computes a relative efficiency, as
+#' \code{\link[loo]{loo}} does for PSIS.
+#'
+#' @details \code{\link[loo]{relative_eff}} calls
+#' \code{\link[posterior]{ess_mean}} for each observation, which caps the
+#' effective sample size at \eqn{S \log_{10} S} for \eqn{S} draws and warns
+#' each time it does. The user can do nothing about the cap, and the Pareto k
+#' diagnostics still flag an unreliable score. Other warnings pass through.
+#'
+#' @return The value of \code{expr}.
+#' @noRd
+without_ess_cap_warning <- function(expr) {
+  withCallingHandlers(expr, posterior_warning_ess_capped = function(w) {
+    invokeRestart("muffleWarning")
   })
 }
 
