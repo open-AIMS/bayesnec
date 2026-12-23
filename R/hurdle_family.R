@@ -398,6 +398,7 @@ block_epred <- function(fit, formula, newdata, re_formula = NA, dpar = NULL,
 #'
 #' @param model A \code{\link[base]{character}} string naming a bayesnec model.
 #' @param dpar The second block's name, "hu" or "zi".
+#' @param rhs An earlier expression to match against a saved fit.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{nlf} (the block's
 #' formula), \code{lf} (the parameter formula) and \code{pars}.
@@ -405,10 +406,10 @@ block_epred <- function(fit, formula, newdata, re_formula = NA, dpar = NULL,
 #' @importFrom stats as.formula
 #'
 #' @noRd
-make_hu_block <- function(model, dpar) {
+make_hu_block <- function(model, dpar, rhs = NULL) {
   bf_obj <- get(paste0("bf_", model))
   pars <- names(bf_obj$pforms)
-  rhs <- deparse1(bf_obj$formula[[3]])
+  if (is.null(rhs)) rhs <- deparse1(bf_obj$formula[[3]])
   # Longest name first, so that "top" inside an already-substituted "hutop" is
   # never rewritten a second time. Word boundaries alone are not enough,
   # because bayesnec parameter names are substrings of one another (bot/top).
@@ -419,6 +420,39 @@ make_hu_block <- function(model, dpar) {
   list(nlf = as.formula(paste0(dpar, " ~ 1 - (", rhs, ")")),
        lf = as.formula(paste0(paste0(dpar, pars, collapse = " + "), " ~ 1")),
        pars = paste0(dpar, pars))
+}
+
+# Match the fitted expressions, since several equations share parameters.
+# Saved fits retain the formula in use when they were sampled.
+match_hu_models <- function(forms, x_var, dpar) {
+  target <- vapply(forms, function(form) {
+    if (length(form) < 3L) NA_character_ else deparse1(form[[3]])
+  }, character(1))
+  out <- rep(NA_character_, length(target))
+  match_rhs <- function(model, rhs = NULL) {
+    block <- make_hu_block(model, dpar, rhs)
+    substitute_x_in_formula(x_var, deparse1(block$nlf[[3]]))
+  }
+  for (model in mod_groups$all) {
+    out[which(target == match_rhs(model))] <- model
+    if (!anyNA(out)) return(out)
+  }
+  legacy <- c(
+    ecx4param = "top + (bot - top)/(1 + exp((ec50 - x) * exp(beta)))",
+    ecxll3 = "0 + (top - 0)/(1 + exp(exp(beta) * (x - ec50)))",
+    ecxll4 = "bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50)))",
+    ecxll5 = "bot + (top - bot) * exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50))))",
+    ecxwb1 = "bot + (top - bot) * exp(-exp(exp(beta) * (x - ec50)))",
+    ecxwb1p3 = "0 + (top - 0) * exp(-exp(exp(beta) * (x - ec50)))",
+    ecxwb2 = "bot + (top - bot) * (1 - exp(-exp(-exp(beta) * (x - ec50))))",
+    ecxwb2p3 = "0 + (top - 0) * (1 - exp(-exp(-exp(beta) * (x - ec50))))",
+    ecxhormebc4 = "0 + (top - 0 + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50)))",
+    ecxhormebc5 = "bot + (top - bot + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50)))"
+  )
+  for (model in names(legacy)) {
+    out[which(target == match_rhs(model, legacy[[model]]))] <- model
+  }
+  out
 }
 
 #' Append the zero-probability block to a brms formula

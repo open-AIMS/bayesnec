@@ -8,6 +8,13 @@ test_that("is_hurdle_family recognises tags and family objects", {
   expect_false(bayesnec:::is_hurdle_family(brms::bernoulli()))
 })
 
+test_that("a saved zero-inflation block must match a known curve", {
+  forms <- list(zi ~ 1 - (0 + (zitop - 0)/(1 + exp(exp(zibeta) * (x - ziec50)))),
+                zi ~ 1 - (zitop * x), NULL)
+  expect_identical(bayesnec:::match_hu_models(forms, "x", "zi"),
+                   c("ecxll3", NA_character_, NA_character_))
+})
+
 test_that("make_hu_block prefixes every parameter and inverts the curve", {
   hb <- bayesnec:::make_hu_block("nec3param", "hu")
   expect_equal(sort(hb$pars), sort(c("hutop", "hubeta", "hunec")))

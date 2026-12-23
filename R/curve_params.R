@@ -429,7 +429,6 @@ identify_dpar_model <- function(object, dpar) {
   if (is.null(form) || length(form) < 3) {
     return(NA_character_)
   }
-  target <- deparse1(form[[3]])
   # The predictor name as wrangle_model_formula() substituted it: the model
   # frame's column name, which for an inline transformation is "log(x)" and
   # not the "x" that attr(, "bnec_pop") records.
@@ -443,15 +442,7 @@ identify_dpar_model <- function(object, dpar) {
     return(NA_character_)
   }
   new_x <- names(bdat)[x_pos]
-  for (m in models()$all) {
-    candidate <- substitute_x_in_formula(
-      new_x, deparse1(make_hu_block(m, dpar)$nlf[[3]])
-    )
-    if (identical(candidate, target)) {
-      return(m)
-    }
-  }
-  NA_character_
+  match_hu_models(list(form), new_x, dpar)[[1]]
 }
 
 #' The link a given distributional parameter is on
