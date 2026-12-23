@@ -267,7 +267,8 @@ get_priors.formula <- function(object, data, family = NULL,
                  rate_response = !is.null(checked$mod_dat$denom),
                  truncated_response = isTRUE(attr(
                    single_form, "bayesnec_internal_truncation")),
-                 tested_range = attr(single_form, "bayesnec_tested_range"))
+                 tested_range = attr(single_form, "bayesnec_tested_range"),
+                 tested_levels = attr(single_form, "bayesnec_tested_levels"))
   })
   names(out) <- model
   if (length(out) == 1) {

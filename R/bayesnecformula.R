@@ -1142,10 +1142,12 @@ single_model_formula <- function(formula, model) {
   # update() drops attributes, so carry the internal ones across by hand.
   internal_truncation <- attr(formula, "bayesnec_internal_truncation")
   tested_range <- attr(formula, "bayesnec_tested_range")
+  tested_levels <- attr(formula, "bayesnec_tested_levels")
   survivor_cens <- attr(formula, "bayesnec_survivor_cens")
   formula <- swap_crf_model(formula, model)
   attr(formula, "bayesnec_internal_truncation") <- internal_truncation
   attr(formula, "bayesnec_tested_range") <- tested_range
+  attr(formula, "bayesnec_tested_levels") <- tested_levels
   attr(formula, "bayesnec_survivor_cens") <- survivor_cens
   bayesnecformula(formula)
 }

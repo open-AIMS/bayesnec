@@ -250,11 +250,11 @@ bnec_hurdle <- function(formula, data,
     growth_formula <- add_hurdle_truncation(growth_formula)
   }
   # Bound the growth nec and ec50 priors to the whole series, on the fitted
-  # scale, not to the survivors' range. The stored formula keeps it for
-  # amend().
-  attr(growth_formula, "bayesnec_tested_range") <- range(
-    retrieve_var(full_frame, "x_var", error = TRUE)
-  )
+  # scale, not to the survivors' range, and take the steepness bound's gap
+  # from it too. The stored formula keeps both for amend().
+  full_x <- retrieve_var(full_frame, "x_var", error = TRUE)
+  attr(growth_formula, "bayesnec_tested_range") <- range(full_x)
+  attr(growth_formula, "bayesnec_tested_levels") <- sort(unique(full_x))
   # The survivors can all sit at a bound of the growth family, such as a Beta
   # growth component of 1 throughout. Check here so that the message names the
   # growth component, not the whole response column. A growth set of ecxflat
@@ -787,7 +787,7 @@ replace_crf_argument <- function(formula, argument, value) {
                     deparse1(matched), ")")
   out <- bayesnecformula(eval(parse(text = to_eval)))
   for (name in c("bayesnec_internal_truncation", "bayesnec_tested_range",
-                 "bayesnec_survivor_cens")) {
+                 "bayesnec_tested_levels", "bayesnec_survivor_cens")) {
     attr(out, name) <- attr(formula, name)
   }
   out

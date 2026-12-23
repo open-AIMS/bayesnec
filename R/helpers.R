@@ -1419,7 +1419,8 @@ add_brm_defaults <- function(
   tested_range = NULL,
   joint_source = NULL,
   brms_formula = NULL,
-  model_data = NULL
+  model_data = NULL,
+  tested_levels = NULL
 ) {
   # Recorded before anything below fills them in. A composed joint refit
   # rebuilds both from the per-level equations, and it must not overwrite a set
@@ -1458,6 +1459,13 @@ add_brm_defaults <- function(
       brm_args$control <- ctrl
     }
   }
+  # One bound covers a coefficient vector across the levels of a joint fit,
+  # and the initial values drawn here must fall inside it. Take the smallest
+  # gap over the levels, which gives the bound add_level_defaults() sets.
+  if (is.null(tested_levels) && !is.null(level_spec) &&
+        length(level_spec$groups) == length(predictor)) {
+    tested_levels <- joint_level_predictors(level_spec, predictor)
+  }
   build_defaults <- function(supplied_pars = character(0)) {
     define_prior(
       model,
@@ -1475,7 +1483,8 @@ add_brm_defaults <- function(
       rate_response = rate_response,
       truncated_response = truncated_response,
       tested_range = tested_range,
-      supplied_pars = supplied_pars
+      supplied_pars = supplied_pars,
+      tested_levels = tested_levels
     )
   }
   priors <- validate_priors(brm_args$prior, model)
@@ -1498,7 +1507,7 @@ add_brm_defaults <- function(
       brm_args$prior, joint_source, family, predictor, response,
       prior_type, asymptote_observed, predictor_scale, x_control,
       x_control_fitted, tested_range, priors, brms_formula, model_data,
-      group_spec)
+      group_spec, tested_levels = tested_levels)
   }
   check_transformed_par_bounds(brm_args$prior, group_spec, family)
   # Search only where no `init` was supplied, whatever skip_check says: the

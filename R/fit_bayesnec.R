@@ -114,6 +114,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                                  formula, "bayesnec_internal_truncation")),
                                tested_range = attr(formula,
                                                    "bayesnec_tested_range"),
+                               tested_levels = attr(formula,
+                                                    "bayesnec_tested_levels"),
                                joint_source = joint_source,
                                brms_formula = brms_bf,
                                model_data = data)
