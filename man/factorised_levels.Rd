@@ -12,7 +12,14 @@ the model weights of every combination of per-level equations from the
 per-level weights.
 }
 \details{
-Each level is fitted by \code{\link{bnec}} as a separate model, so
+Specify a common candidate set or match equations and sets
+to observed levels by name. For example,
+\code{crf(x, list(Cu = "ecxll5", Zn = c("nec3param", "nec4param")), by = toxicant)}
+fits one equation for copper and averages over two for zinc. With
+\code{factorise = FALSE}, specify one equation per level for a joint
+model (see \code{\link{bayesnecjointfit}}).
+
+With \code{factorise = TRUE} each level is fitted separately, so
 the levels share no parameters. Where the family has a dispersion parameter
 (\code{sigma}, \code{shape} or \code{phi}), each level has its own, and
 each level's model weights are computed from its own observations.
@@ -51,10 +58,11 @@ Under a parallel \pkg{future} plan, either the levels or the equations
 within each level are fitted in parallel, and a message states which.
 \pkg{future} evaluates a nested future sequentially unless the plan is a
 list, so a plan of one strategy runs only one of the two loops in parallel.
-With \emph{L} levels, \emph{M} equations requested and \emph{W} workers,
-fitting the levels in parallel takes \code{ceiling(L / W) * M} rounds of one
-fit, and fitting the equations in parallel takes \code{L * ceiling(M / W)}.
-The levels are fitted in parallel only where that takes fewer rounds. A
+With \emph{L} levels, at most \emph{M} equations per level and \emph{W}
+workers, fitting levels in parallel takes up to \code{ceiling(L / W) * M}
+rounds of one fit, and fitting equations in parallel takes up to
+\code{L * ceiling(M / W)}. The levels are fitted in parallel only where
+the upper bound is lower for that arrangement. A
 plan that is a list, such as \code{plan(list(tweak(multisession, workers =
 2), tweak(multisession, workers = I(4))))}, fits the levels under its first
 strategy and the equations under its second, and

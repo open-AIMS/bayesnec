@@ -58,12 +58,13 @@ batches, or for several chemicals. Ignoring that structure treats observations
 as independent when they are not, and may change both an estimate and its
 uncertainty.
 
-`bayesnec` provides three routes for such data: a group-level term (random
-effects) in the model formula, a separate model set for each level, fitted by
-naming the factor as `by` in `crf()` with `factorise = TRUE`, and a joint refit
-of those separate fits by `refit_joint()`.
-Which route applies depends on the kind of grouping (Table 1), and here we apply
-all three to the `lum31` bioluminescence data of @luter2025.
+A group-level term (random effect) describes variation among vessels, plates
+or batches. For treatments of interest such as copper and zinc, `by` in
+`crf()` gives each treatment its own curve. We can fit these curves jointly
+in `bnec()` or fit them separately with `factorise = TRUE` and use
+`refit_joint()` to fit a joint model once we have chosen the equations.
+Table 1 summarises the choices for the `lum31` bioluminescence data of
+@luter2025.
 
 ```{r libraries}
 library(bayesnec)
@@ -96,7 +97,7 @@ as fixed effects).
 | Replicate vessels at one concentration (e.g. tanks, chambers, or one dilution read in several wells) | No | A sample of possible vessels | `ogl()`, `hgl()` or `(par \| group)` on the vessel, after what its observations share | `hgl(conc_group)` |
 | Repeated runs of the whole test (e.g. plates, batches, genotypes drawn from a population) | Yes | A sample of possible runs | `ogl()`, `hgl()`, `(par \| group)` or `pgl()` on the run | `pgl(plate)` |
 | Treatments of interest (e.g. chemicals, species, exposure times) | Yes | Fixed, chosen by the investigator | `crf(by = )` with `factorise = TRUE`, a model set per level | `toxicant` |
-| Treatments to be contrasted in one posterior, or sharing a group-level term | Yes | Fixed | `refit_joint()` on the factorised fit | copper and zinc with a shared `(ec50 \| batch)` |
+| Treatments to be contrasted in one posterior, or sharing a group-level term | Yes | Fixed | `crf(by = )` in `bnec()` or `refit_joint()` after separate fits | copper and zinc with a shared `(ec50 \| batch)` |
 
 Table: **Table 1.** The route for each kind of grouping, by whether each level spans the concentration series and whether the levels are a sample or fixed by the investigator. The last column gives the term or grouping variable used for `lum31` in this article.
 
@@ -1162,7 +1163,35 @@ metal's own equations. They show instead which combination of equations the
 weights of copper and zinc favour together. That combination may pair a
 different equation with each metal`r if (best_same) paste0(", although for these data it pairs ", eq(best_eq), " with itself") else ""`.
 
-# Joint refit of copper and zinc
+# Fitting copper and zinc jointly
+
+Where we know which equation to use for each metal, we can fit the two
+curves jointly in one call to `bnec()`. For example, suppose we want a
+threshold for copper and a smooth decline for zinc. The following call
+illustrates how to specify those equations and a shared batch effect.
+
+```r
+bnec(
+  rlu_cens | cens(censoring) ~
+    crf(log(conc), list(Cu = "nec4param", Zn = "ecxll5"), by = toxicant) +
+    hgl(batch) + disp("power"),
+  data = zn_cu_15, family = gfam
+)
+```
+
+The names in the list match the observed levels of `toxicant`, so the
+order of the entries does not matter. Each batch shifts copper's `nec`
+and zinc's `ec50` by the same amount on the log concentration scale. On
+the original scale, both concentrations change by the same factor.
+The two metals share a relationship between the fitted mean and the
+dispersion. Without `disp()`, each metal has its own dispersion parameter.
+
+With `factorise = TRUE`, each metal can also have its own set of equations.
+For example, `list(Cu = "nec4param", Zn = c("ecxll4", "ecxll5"))` fits
+one equation to copper and averages over two for zinc. The batch effects
+and dispersion models are then estimated separately for each metal.
+
+## Joint refit after choosing the equations
 
 Each of the five batches includes plates of both metals (two to five of each),
 which were dosed and read on one date, and Figure 3 shows the 1Oct24 plates of each metal displaced to higher concentrations, the
@@ -1174,12 +1203,9 @@ twice and independently. `refit_joint()` refits the levels of a grouped fit as
 one model, in which each level keeps its own curve parameters and a group-level
 term can span the levels (see `?refit_joint`).
 
-Where its formula names a set of equations, or no formula is given,
-`refit_joint()` fits each level the equation its own weights favour, which may
-differ between levels. However, `refit_joint()` accepts a group-level term only
-where one equation is fitted to each level, because levels fitted with
-different equations share no parameter on which the term could be written, so
-the `crf()` of the formula below names one equation for both metals. We use
+With no formula, `refit_joint()` takes the equation with the highest
+weight at each level. These equations can differ. A shared
+`(ec50 | batch)` term requires an `ec50` in both equations. Here we use
 `ecxll5`, the equation given the most weight at both levels
 (`r sprintf("%.2f", level_weights[["Cu"]]["ecxll5"])` for copper and
 `r sprintf("%.2f", level_weights[["Zn"]]["ecxll5"])` for zinc). The

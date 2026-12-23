@@ -542,9 +542,7 @@ ecx_asymptote <- function(object, type, dpar = NULL) {
   limit_par <- if (object$model %in% constant_equations()) "top" else "bot"
   limit_draws <- offset <- NULL
   if (!is.null(object$observed_group)) {
-    fitted_par <- if (paste0("bnec", limit_par) %in% pforms) {
-      paste0("bnec", limit_par)
-    } else limit_par
+    fitted_par <- observed_curve_parameter(object, limit_par)
     nd <- newdata_eval(object, resolution = 2,
                        x_range = NA)$newdata[1, , drop = FALSE]
     read_par <- function(par) as.numeric(brms::posterior_linpred(

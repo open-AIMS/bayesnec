@@ -140,8 +140,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
         for (m in seq_len(n_terms)) {
           labels <- joint_group_sources(source, fits, meta$by_labels[[j]],
                                         meta$parameters[[m]], meta$by_var)
-          p <- joint_source_parameter(source, meta$parameters[[m]])
           candidates <- vapply(labels, function(label) {
+            p <- joint_source_parameter(source, meta$parameters[[m]], label)
             joint_group_sd(fits[[label]], draws[[label]], meta$group, p)
           }, numeric(1))
           candidates <- candidates[is.finite(candidates) & candidates > 0]
@@ -169,8 +169,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
           source_labels <- joint_group_sources(source, fits, by,
                                                meta$parameters[[m]],
                                                meta$by_var)
-          p <- joint_source_parameter(source, meta$parameters[[m]])
           candidates <- vapply(source_labels, function(src) {
+            p <- joint_source_parameter(source, meta$parameters[[m]], src)
             joint_group_effect(fits[[src]], draws[[src]], meta$group,
                                label, p)
           }, numeric(1))
@@ -242,7 +242,12 @@ joint_draw_value <- function(fit, draw, parameter) {
   as.numeric(fit$draws[[found[[1]]]][[draw]])
 }
 
-joint_source_parameter <- function(source, parameter) {
+joint_source_parameter <- function(source, parameter, level = NULL) {
+  # The shared horizontal deviation may shift nec at one level and ec50
+  # at another. Read the parameter that the source fit used for that level.
+  if (!is.null(level) && !is.null(source$shared[[parameter]])) {
+    return(source$shared[[parameter]][[level]])
+  }
   if (identical(source$route, "hurdle") && grepl("^(hu|zi)", parameter)) {
     substring(parameter, 3)
   } else {
@@ -439,7 +444,7 @@ joint_group_cholesky <- function(source, fits, draws, meta, n_terms) {
     cor <- fits[[label]]$variation[[meta$group]]$cor
     if (is.null(cor)) next
     pars <- vapply(meta$parameters, function(p) {
-      joint_source_parameter(source, p)
+      joint_source_parameter(source, p, label)
     }, character(1))
     terms <- paste0(pars, "_Intercept")
     if (!all(terms %in% dimnames(cor)[[2]])) next

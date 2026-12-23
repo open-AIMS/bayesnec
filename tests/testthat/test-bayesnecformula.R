@@ -509,27 +509,22 @@ test_that("`by` must be a bare name of a categorical column", {
   expect_false("site" %in% names(model.frame(f, d)))
 })
 
-test_that("a formula with `by` is refused where one model is built", {
-  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
+test_that("a joint formula requires one equation per level", {
+  d <- data.frame(x = rep(as.numeric(1:5), 4), y = seq(0.9, 0.1, length.out = 20),
                   site = rep(c("a", "b"), each = 10))
-  f <- y ~ crf(x, "nec3param", by = site)
-  expect_error(make_brmsformula(f, data = d), "`by`", fixed = TRUE)
-  expect_error(get_priors(f, data = d), "`by`", fixed = TRUE)
-  expect_error(get_priors(bnf(f), data = d), "`by`", fixed = TRUE)
-})
-
-test_that("bnec() refuses `by` without factorise, naming both routes", {
-  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
-                  site = rep(c("a", "b"), each = 10), tank = rep(1:4, 5))
-  err <- expect_error(bnec(y ~ crf(x, "nec3param", by = site), data = d))
-  expect_match(conditionMessage(err), "factorise = TRUE", fixed = TRUE)
+  f <- y ~ crf(x, "decline", by = site)
+  expect_error(make_brmsformula(f, d), "one equation per level")
+  expect_error(get_priors(f, d), "one equation per level")
+  expect_error(get_priors(bnf(f), d), "one equation per level")
+  err <- expect_error(bnec(f, d), "factorise = TRUE", fixed = TRUE)
   expect_match(conditionMessage(err), "refit_joint()", fixed = TRUE)
-  # A term on the `by` column has nothing to estimate within a level.
   for (f in list(y ~ crf(x, "nec3param", by = site) + ogl(site),
                  y ~ crf(x, "nec3param", by = site) + (nec | site),
                  y ~ crf(x, "nec3param", by = site) + disp(~site))) {
-    expect_error(bnec(f, data = d, factorise = TRUE),
-                 "the `by` column of crf()", fixed = TRUE)
+    for (separate in c(TRUE, FALSE)) {
+      expect_error(bnec(f, data = d, factorise = separate),
+                   "the `by` column of crf()", fixed = TRUE)
+    }
   }
 })
 

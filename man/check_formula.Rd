@@ -43,9 +43,8 @@ grouping variables of group-level terms, the \code{disp()} term, and the
 addition terms, of which only \code{trials()}, \code{weights()},
 \code{cens()} and \code{rate()} are accepted. Population-level terms other
 than \code{crf()} are refused. A formula with \code{by} in \code{crf()} has
-its \code{by} column checked as \code{\link{bnec}} checks it before fitting
-the levels, and the formula without \code{by}, with which each level is
-fitted, is checked against the whole data. See
+its grouping column and the names of any list of equations checked
+against the observed levels. See
 \code{\link{bayesnecformula}} for the syntax.
 }
 \examples{

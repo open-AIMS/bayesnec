@@ -1,10 +1,13 @@
 #' Class \code{bayesnecjointfit} of one model fitted across the levels of a
 #' factor
 #'
-#' Returned by \code{\link{refit_joint}} applied to a
-#' \code{\link{bayesnecgroupfit}}. Each level is fitted the equation its own
-#' model weights favour, and every curve parameter takes a separate value per
-#' level of the grouping factor within a single posterior.
+#' Returned by \code{\link{bnec}} with \code{by} and
+#' \code{factorise = FALSE}, or by \code{\link{refit_joint}} applied to a
+#' \code{\link{bayesnecgroupfit}}. Each level has its own curve parameters
+#' within one posterior. In a direct fit, the equations are specified in
+#' \code{crf()} and \code{init_source}, \code{level_weights} and
+#' \code{model_weights} are \code{NULL}. The \code{model_weight_share}
+#' is \code{NA}.
 #'
 #' @name bayesnecjointfit-class
 #' @aliases bayesnecjointfit bayesnecjointfit-class
@@ -114,14 +117,13 @@
 #'   arguments, such as \code{iter} or \code{control}, or to
 #'   \code{newdata}, which must contain rows at every level. The family, the
 #'   formula and the arguments that build the default priors are kept; refit
-#'   with \code{\link{refit_joint}} to change them.
+#'   with \code{\link{bnec}} or \code{\link{refit_joint}} to change them.
 #' }
 #'
 #' \code{\link{amend}}, \code{\link{pull_out}}, \code{c()} and \code{+}
 #' stop with a message, because each level of a joint refit has one equation
-#' and the refit is not a model set. To change the equations, amend the
-#' grouped fit and refit it with \code{\link{refit_joint}},
-#' or name one equation in \code{crf()} of the formula given to
+#' and the fit is not a model set. To change the equations, specify the new
+#' choices in \code{crf()} when calling \code{\link{bnec}} or
 #' \code{\link{refit_joint}}.
 #'
 #' @slot fit The \code{\link[brms]{brmsfit}}.
@@ -144,9 +146,9 @@
 #' @slot group_var The name of the grouping column.
 #' @slot levels The factor levels, in the order of their coefficients.
 #' @slot disp_by_level Whether the family's dispersion parameter was also
-#' given a value per level.
+#' given a value per level; \code{FALSE} for a family without one.
 #' @slot data The \code{\link[base]{data.frame}} fitted, all levels.
-#' @slot family The family of the grouped fit.
+#' @slot family The response family of the joint model.
 #' @slot x_control The control concentration, or \code{NULL} where none was
 #' recorded.
 #' @slot model_weights The summed model weight of every equation across the
@@ -159,6 +161,21 @@
 #' @seealso \code{\link{refit_joint}}, \code{\link{factorised_levels}},
 #' \code{\link{bayesnecgroupfit}}
 NULL
+
+#' How the dispersion of a joint fit is described in print() and summary()
+#'
+#' @param x A \code{\link{bayesnecjointfit}} or its summary, with
+#' \code{family} and \code{disp_by_level}.
+#'
+#' @return \code{"none"} for a family without a dispersion parameter,
+#' otherwise \code{"per level"} or \code{"shared"}.
+#' @noRd
+joint_disp_label <- function(x) {
+  if (!is.null(x$family) && !has_disp_par(x$family)) {
+    return("none")
+  }
+  if (isTRUE(x$disp_by_level)) "per level" else "shared"
+}
 
 #' @noRd
 is_bayesnecjointfit <- function(x) {
@@ -180,15 +197,16 @@ print.bayesnecjointfit <- function(x, ...) {
   cat("  levels            :", paste0(x$levels, collapse = ", "), "\n")
   cat("  family            :", x$family$family,
       paste0("(link = ", x$family$link, ")"), "\n")
-  cat("  dispersion        :",
-      if (isTRUE(x$disp_by_level)) "per level" else "shared", "\n")
+  cat("  dispersion        :", joint_disp_label(x), "\n")
   if (!is.na(x$model_weight_share)) {
     cat("  summed weight     :", signif(x$model_weight_share, 3),
         "of the available weight across levels\n")
   }
-  cat("  weight at level   :",
-      paste0(x$levels, " ", signif(unname(x$level_weights), 3),
-             collapse = ", "), "\n")
+  if (!is.null(x$level_weights)) {
+    cat("  weight at level   :",
+        paste0(x$levels, " ", signif(unname(x$level_weights), 3),
+               collapse = ", "), "\n")
+  }
   cat("  fitted by         :",
       describe_version(bnec_version(x)[1, , drop = FALSE]), "\n")
   if (length(unique(x$models)) == 1) {

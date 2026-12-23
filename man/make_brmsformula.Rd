@@ -20,7 +20,9 @@ second parameter block of a two-block family, fitted with the equation
 that \code{crf(..., survival = )} names, the dispersion parameter a
 \code{disp()} term models, and whether the deviation of an \code{ogl()}
 term, or on \code{top} or \code{bot}, is applied multiplicatively (see
-\code{\link{bayesnecformula}}). With \code{NULL}, a \code{disp()} term and
+\code{\link{bayesnecformula}}). With \code{by}, the family and links are
+chosen as in \code{\link{bnec}}. Without \code{by} the following rules
+apply. With \code{NULL}, a \code{disp()} term and
 \code{crf(..., survival = )} are refused, deviations are added, and a
 \code{rate()} term is not checked against the family. The family is used
 as given: unlike \code{\link{bnec}}, this function does not assign the
@@ -30,9 +32,11 @@ the formula that \code{bnec(family = Beta())} fits.}
 \value{
 A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
 objects, one for each equation, named by equation.
-A formula with \code{by} in \code{crf()} is refused, because each level
-is fitted as a separate model; remove \code{by} to see the formula each
-level is fitted with.
+With \code{by}, a list with one element named \code{joint}, which
+\code{print()} shows without its attributes. Use
+\code{attr(result, "data")} and \code{attr(result, "family")} with
+\code{result$joint} to include any indicator columns and adjusted
+dispersion link needed by the joint model.
 }
 \description{
 Checks a formula against the data, as \code{\link{check_formula}} does, and

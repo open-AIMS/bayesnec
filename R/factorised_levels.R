@@ -7,7 +7,14 @@
 #' the model weights of every combination of per-level equations from the
 #' per-level weights.
 #'
-#' @details Each level is fitted by \code{\link{bnec}} as a separate model, so
+#' @details Specify a common candidate set or match equations and sets
+#' to observed levels by name. For example,
+#' \code{crf(x, list(Cu = "ecxll5", Zn = c("nec3param", "nec4param")), by = toxicant)}
+#' fits one equation for copper and averages over two for zinc. With
+#' \code{factorise = FALSE}, specify one equation per level for a joint
+#' model (see \code{\link{bayesnecjointfit}}).
+#'
+#' With \code{factorise = TRUE} each level is fitted separately, so
 #' the levels share no parameters. Where the family has a dispersion parameter
 #' (\code{sigma}, \code{shape} or \code{phi}), each level has its own, and
 #' each level's model weights are computed from its own observations.
@@ -46,10 +53,11 @@
 #' within each level are fitted in parallel, and a message states which.
 #' \pkg{future} evaluates a nested future sequentially unless the plan is a
 #' list, so a plan of one strategy runs only one of the two loops in parallel.
-#' With \emph{L} levels, \emph{M} equations requested and \emph{W} workers,
-#' fitting the levels in parallel takes \code{ceiling(L / W) * M} rounds of one
-#' fit, and fitting the equations in parallel takes \code{L * ceiling(M / W)}.
-#' The levels are fitted in parallel only where that takes fewer rounds. A
+#' With \emph{L} levels, at most \emph{M} equations per level and \emph{W}
+#' workers, fitting levels in parallel takes up to \code{ceiling(L / W) * M}
+#' rounds of one fit, and fitting equations in parallel takes up to
+#' \code{L * ceiling(M / W)}. The levels are fitted in parallel only where
+#' the upper bound is lower for that arrangement. A
 #' plan that is a list, such as \code{plan(list(tweak(multisession, workers =
 #' 2), tweak(multisession, workers = I(4))))}, fits the levels under its first
 #' strategy and the equations under its second, and
@@ -115,10 +123,16 @@ fit_factorised_levels <- function(formula, data, group_var, family = NULL,
   formula <- narrow_formula_environment(formula, data)
   grp <- check_by_formula(formula, data, by = group_var)
   recorded_formula <- formula
-  # Fit and check each level with the formula a direct call for that level
-  # would give, so that nothing below routes back to this function.
-  formula <- strip_by_from_formula(formula)
   levs <- levels(grp)
+  formula <- strip_by_from_formula(formula)
+  check_syntactic_names(formula)
+  check_crf_formula_operator(formula)
+  requested_models <- level_model_sets(recorded_formula, levs)
+  level_formulas <- lapply(requested_models, function(models) {
+    swap_crf_model(formula, models)
+  })
+  # The response, predictor and additional terms are common to all levels.
+  formula <- level_formulas[[1]]
   counts <- table(grp)
   # Check missing values on the whole data before fitting any level. Left to a
   # level's bnec() call, a refusal would arrive after earlier levels had
@@ -163,111 +177,102 @@ fit_factorised_levels <- function(formula, data, group_var, family = NULL,
   # which they cannot do without it.
   check_trials_term(mod_dat, family)
   check_trials_values(mod_dat, family)
-  # A level with every observation at a bound is fitted with ecxflat alone, and
-  # the other levels with the requested set. constant_fallback_levels() reports
-  # those levels and refuses a level ecxflat cannot fit either. It must run
-  # before the flatness report, which reads the set each level will fit.
-  requested_models <- try(get_model_from_formula(formula), silent = TRUE)
+  # Report any constant substitutions before checking the remaining models.
   flat_levels <- constant_fallback_levels(
-    mod_dat, family, grp, group_var,
-    model = if (inherits(requested_models, "try-error")) {
-      NULL
-    } else {
-      requested_models
-    }
+    mod_dat, family, grp, group_var, model = requested_models
   )
   dots[[".bayesnec_bound_reported"]] <- TRUE
-  # bnec() removes the private .bayesnec_* markers before brms sees them.
-  # Read the equation set per level, because check_models() can drop an
-  # equation in one level and keep it in another. Where the set cannot be
-  # read, report nothing here and let bnec() raise the error.
-  level_sets <- character(0)
-  level_survival <- NULL
-  if (!inherits(requested_models, "try-error")) {
-    # A level at a bound fits ecxflat alone, which has no bot, nec or ec50
-    # prior and no lower asymptote, so use that set for it here.
-    level_models <- setNames(lapply(levs, function(level) {
-      level_set <- if (level %in% flat_levels) {
-        constant_equations()
-      } else {
-        requested_models
-      }
-      suppressMessages(
-        check_models(level_set, family,
-                     mod_dat[grp == level, , drop = FALSE])
-      )
-    }), levs)
-    # Exclude here, for every level, an equation that keeps no group-level
-    # term on a grouping variable, and report it once. Each level's bnec() call
-    # still makes and records the exclusion; the marker set below silences only
-    # its report. This must precede the flatness report.
-    group_excluded <- NULL
-    for (level in levs) {
-      level_excluded <- group_term_exclusions(formula, level_models[[level]])
-      level_kept <- setdiff(level_models[[level]], level_excluded$model)
-      if (length(level_kept) == 0 && nrow(level_excluded) > 0) {
+  # Validate all levels before sampling. Pass their original sets to bnec()
+  # below so it records each exclusion on the appropriate fit.
+  level_models <- setNames(lapply(levs, function(level) {
+    level_set <- if (level %in% flat_levels) {
+      constant_equations()
+    } else {
+      requested_models[[level]]
+    }
+    kept <- tryCatch(
+      suppressMessages(check_models(level_set, family,
+                                    mod_dat[grp == level, , drop = FALSE])),
+      error = function(e) {
         stop("At level \"", level, "\" of \"", group_var, "\": ",
-             group_terms_refusal(level_excluded), call. = FALSE)
+             conditionMessage(e), call. = FALSE)
       }
-      level_models[[level]] <- level_kept
-      group_excluded <- rbind(group_excluded, level_excluded)
-    }
-    if (!is.null(group_excluded) && nrow(group_excluded) > 0) {
-      message(group_terms_report(unique(group_excluded)))
-    }
-    dots[[".bayesnec_group_terms_reported"]] <- TRUE
-    level_survival <- suppressMessages(
-      check_model_survival(get_survival_from_formula(formula), family, mod_dat)
     )
-    stated_control <- dots_arg(dots, "x_control")
-    for (level in levs) {
-      level_frame <- mod_dat[grp == level, , drop = FALSE]
-      attr(level_frame, "bnec_pop") <- attr(mod_dat, "bnec_pop")
-      check_fit_x_control(stated_control, formula,
-                          retrieve_var(level_frame, "x_var", error = TRUE),
-                          dots_arg(dots, "x_range", NA), predictor_scale,
-                          report = FALSE)
-      check_control_top_prior(
-        level_frame, family, level_models[[level]], dots_arg(dots, "prior"),
-        dots_arg(dots, "prior_type", "uninformative"), stated_control,
-        formula, model_survival = level_survival
-      )
+    if (!length(kept)) {
+      stop("At level \"", level, "\" of \"", group_var, "\": no requested",
+           " equation is valid for negative predictor values.", call. = FALSE)
     }
-    if (!is.null(stated_control)) {
-      at <- fitted_x_control(stated_control, formula)
-      lows <- vapply(levs, function(level) min(retrieve_var(
-        mod_dat[grp == level, , drop = FALSE], "x_var", error = TRUE
-      )), numeric(1))
-      if (any(at < lows)) {
-        message("The control at ", signif(stated_control, 3),
-                " is below the lowest observed concentration in ",
-                sum(at < lows), " group level(s); those curves",
-                " are extrapolated from the control to the data.")
-      }
-      dots[[".bayesnec_control_checked"]] <- TRUE
+    kept
+  }), levs)
+  # Exclude here, for every level, an equation that keeps no group-level
+  # term on a grouping variable, and report it once. Each level's bnec() call
+  # still makes and records the exclusion; the marker set below silences only
+  # its report. This must precede the flatness report.
+  group_excluded <- NULL
+  for (level in levs) {
+    level_excluded <- group_term_exclusions(formula, level_models[[level]])
+    level_kept <- setdiff(level_models[[level]], level_excluded$model)
+    if (length(level_kept) == 0 && nrow(level_excluded) > 0) {
+      stop("At level \"", level, "\" of \"", group_var, "\": ",
+           group_terms_refusal(level_excluded), call. = FALSE)
     }
-    sensitive_blocks <- lapply(level_models, function(models) {
-      uses_response_range_defaults(dots_arg(dots, "prior"), models, family,
-                                   level_survival)
-    })
-    if (any(unlist(sensitive_blocks, use.names = FALSE))) {
-      check_response_flattened(
-        mod_dat, family, group = grp,
-        blocks = lapply(sensitive_blocks, function(blocks) {
-          names(blocks)[blocks]
-        }),
-        pool_dispersion = is.null(parse_disp_term(formula)),
-        asymptote_observed = declared,
-        x_control = fitted_x_control(stated_control, formula)
-      )
-    }
-    # The union of the per-level sets: every equation some level will fit.
-    level_sets <- unique(unlist(level_models, use.names = FALSE))
+    level_models[[level]] <- level_kept
+    group_excluded <- rbind(group_excluded, level_excluded)
   }
+  if (!is.null(group_excluded) && nrow(group_excluded) > 0) {
+    message(group_terms_report(unique(group_excluded)))
+  }
+  dots[[".bayesnec_group_terms_reported"]] <- TRUE
+  level_survival <- suppressMessages(
+    check_model_survival(get_survival_from_formula(formula), family, mod_dat)
+  )
+  stated_control <- dots_arg(dots, "x_control")
+  for (level in levs) {
+    level_frame <- mod_dat[grp == level, , drop = FALSE]
+    attr(level_frame, "bnec_pop") <- attr(mod_dat, "bnec_pop")
+    check_fit_x_control(stated_control, formula,
+                        retrieve_var(level_frame, "x_var", error = TRUE),
+                        dots_arg(dots, "x_range", NA), predictor_scale,
+                        report = FALSE)
+    check_control_top_prior(
+      level_frame, family, level_models[[level]], dots_arg(dots, "prior"),
+      dots_arg(dots, "prior_type", "uninformative"), stated_control,
+      formula, model_survival = level_survival
+    )
+  }
+  if (!is.null(stated_control)) {
+    at <- fitted_x_control(stated_control, formula)
+    lows <- vapply(levs, function(level) min(retrieve_var(
+      mod_dat[grp == level, , drop = FALSE], "x_var", error = TRUE
+    )), numeric(1))
+    if (any(at < lows)) {
+      message("The control at ", signif(stated_control, 3),
+              " is below the lowest observed concentration in ",
+              sum(at < lows), " group level(s); those curves",
+              " are extrapolated from the control to the data.")
+    }
+    dots[[".bayesnec_control_checked"]] <- TRUE
+  }
+  sensitive_blocks <- lapply(level_models, function(models) {
+    uses_response_range_defaults(dots_arg(dots, "prior"), models, family,
+                                 level_survival)
+  })
+  if (any(unlist(sensitive_blocks, use.names = FALSE))) {
+    check_response_flattened(
+      mod_dat, family, group = grp,
+      blocks = lapply(sensitive_blocks, function(blocks) {
+        names(blocks)[blocks]
+      }),
+      pool_dispersion = is.null(parse_disp_term(formula)),
+      asymptote_observed = declared,
+      x_control = fitted_x_control(stated_control, formula)
+    )
+  }
+  # The union of the per-level sets: every equation some level will fit.
+  level_sets <- unique(unlist(level_models, use.names = FALSE))
   dots[[".bayesnec_flatness_checked"]] <- TRUE
   # Use the whole response: it decides whether a floor can be derived, and that
-  # cannot differ by level. Where the set could not be read, level_sets is
-  # empty and only the refusal can be raised.
+  # cannot differ by level.
   check_asymptote_declaration(mod_dat, family, level_sets,
                               asymptote_observed = declared,
                               prior = dots_arg(dots, "prior"),
@@ -280,11 +285,8 @@ fit_factorised_levels <- function(formula, data, group_var, family = NULL,
   if (is.null(wt_method)) {
     wt_method <- "pseudobma"
   }
-  # Count the equations the formula asks for, an upper bound on what each level
-  # fits. Where the set cannot be read, n_models is NA, the levels run in
-  # sequence, and bnec() raises the error.
-  models <- try(get_model_from_formula(formula), silent = TRUE)
-  n_models <- if (inherits(models, "try-error")) NA_integer_ else length(models)
+  # The longest requested set gives an upper bound for both arrangements.
+  n_models <- max(lengths(requested_models))
   level_plan <- plan_group_levels(length(levs), n_models)
   # Read the option here, not in the worker: future does not export options,
   # so a multisession worker would see it unset.
@@ -304,7 +306,7 @@ fit_factorised_levels <- function(formula, data, group_var, family = NULL,
   # function's globals with every future, so each level would receive all of
   # `data`. split() orders the pieces by levels(grp), the order of `levs`.
   parts <- Map(
-    function(i, d) list(i = i, data = d),
+    function(i, d) list(i = i, data = d, formula = level_formulas[[i]]),
     seq_along(levs), unname(split(data, grp))
   )
   concurrent <- level_plan$concurrent
@@ -329,11 +331,11 @@ fit_factorised_levels <- function(formula, data, group_var, family = NULL,
       level_dots <- dots
       level_dots[["seed"]] <- level_seeds[i]
       level_dots[[".bayesnec_group_seed"]] <- level_seeds[i]
-      do.call("bnec", c(list(formula, data = part$data, family = family,
+      do.call("bnec", c(list(part$formula, data = part$data, family = family,
                              predictor_scale = predictor_scale),
                         level_dots))
     },
-    list(formula = formula, family = family, dots = dots,
+    list(family = family, dots = dots,
          predictor_scale = predictor_scale,
          concurrent = concurrent, cache_root = cache_root,
          level_seeds = level_seeds)
