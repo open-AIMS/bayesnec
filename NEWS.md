@@ -330,9 +330,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `bnec()` no longer computes WAIC, so a fit no longer prints the warning
   that p_waic estimates are greater than 0.4. No model weight was computed
-  from WAIC: the weights use the LOO score in `mod_stats$elpd`. `mod_stats`
-  and the weights table of `summary()` no longer have a `waic` column. For
-  the WAIC of one equation, call
+  from WAIC. The weights use the cross-validation scores summarised in
+  `mod_stats$elpd`. Neither `mod_stats` nor the weights table of `summary()`
+  includes a `waic` column. For the WAIC of one equation, call
   `brms::waic(pull_brmsfit(fit, model = "nec4param"))`. Objects saved by
   2.1.3.1 keep the column (#709).
 
@@ -497,9 +497,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   equations as a table where it has at most one million cells, the best
   combination with its weight, and the weights of the equations common to
   every level. Given a pooled fit as well, it compares the grouped and
-  pooled fits on the leave-one-group-out score where that was computed for
-  every fit over the same levels, and otherwise on LOO with each observation
-  left out. It refuses a set weighted by stacking (#33, #531, #709).
+  pooled fits on the leave-one-group-out score where every fit was weighted
+  by leaving out the same groups, and otherwise on LOO with each observation
+  left out. Keep the row names when reordering data so that observations
+  can be paired for the standard error. The function refuses a set weighted
+  by stacking (#33, #531, #709).
 
 - `nec()` and `exceedance()` on a grouped fit or joint refit return `NA`,
   with one message naming the levels, for a level fitted with a smooth

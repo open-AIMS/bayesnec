@@ -23,15 +23,23 @@ test_that("expand_nec defaults work for nec model", {
 })
 
 test_that("only posterior's ESS cap warning is silenced", {
-  seen <- collect_warnings(bayesnec:::without_ess_cap_warning({
-    warning(structure(
-      class = c("posterior_warning_ess_capped", "posterior_warning", "warning",
-                "condition"),
-      list(message = "The ESS has been capped to avoid unstable estimates.",
-           call = NULL)
-    ))
+  warn <- function(...) {
+    warning(warningCondition("ESS capped", class = "posterior_warning_ess_capped"))
     warning("another warning")
-  }))
+    1
+  }
+  local_mocked_bindings(
+    add_criterion = warn, relative_eff = warn,
+    logo_slot = function(...) list(slots = 1L),
+    prepare_predictions = function(...) NULL,
+    logo_integrate_slots = function(...) matrix(0, 2, 2),
+    loo = function(...) list()
+  )
+  seen <- collect_warnings(bayesnec:::add_criteria(fit1, list(), "nec4param"))
+  expect_identical(seen$warnings, "another warning")
+  seen <- collect_warnings(bayesnec:::logo_criterion(
+    fit1$fit, "site", factor(c("a", "b")), chunk = 5000
+  ))
   expect_identical(seen$warnings, "another warning")
 })
 

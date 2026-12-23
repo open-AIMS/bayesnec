@@ -81,9 +81,16 @@ of each level's highest-weighted equation, and \code{diff} is the pooled
 LOOIC minus the grouped LOOIC. A positive \code{diff} means the grouped fit
 has the lower LOOIC, and a negative one that the pooled fit does. The
 comparison uses the highest-weighted equation of each fit, not the
-model-averaged predictions. \code{se_diff} pairs the pointwise values by
-observation. It is \code{NA} where they do not align, and \code{diff} is
-then a point estimate without a standard error.
+model-averaged predictions. The comparison requires a stored pointwise
+LOO score for every selected equation. Refit an older model set if it
+lacks these scores.
+
+To compute \code{se_diff}, the observations scored in the pooled fit are
+matched by row name to the rows of the grouped data. Keep the row names
+if you reorder the data, including any \code{newdata} passed through
+\code{loo_controls$fitting}. Where the rows cannot be paired or the
+columns used for scoring differ, \code{se_diff} and \code{n_obs} are
+\code{NA}. Compare the totals only for fits of the same observations.
 
 Under a group-level term whose levels are each observed at a single
 concentration, a score computed with each observation left out depends

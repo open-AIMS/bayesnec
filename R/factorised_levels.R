@@ -507,9 +507,16 @@ fit_model_weights <- function(x) {
 #' LOOIC minus the grouped LOOIC. A positive \code{diff} means the grouped fit
 #' has the lower LOOIC, and a negative one that the pooled fit does. The
 #' comparison uses the highest-weighted equation of each fit, not the
-#' model-averaged predictions. \code{se_diff} pairs the pointwise values by
-#' observation. It is \code{NA} where they do not align, and \code{diff} is
-#' then a point estimate without a standard error.
+#' model-averaged predictions. The comparison requires a stored pointwise
+#' LOO score for every selected equation. Refit an older model set if it
+#' lacks these scores.
+#'
+#' To compute \code{se_diff}, the observations scored in the pooled fit are
+#' matched by row name to the rows of the grouped data. Keep the row names
+#' if you reorder the data, including any \code{newdata} passed through
+#' \code{loo_controls$fitting}. Where the rows cannot be paired or the
+#' columns used for scoring differ, \code{se_diff} and \code{n_obs} are
+#' \code{NA}. Compare the totals only for fits of the same observations.
 #'
 #' Under a group-level term whose levels are each observed at a single
 #' concentration, a score computed with each observation left out depends
@@ -628,26 +635,48 @@ crossed_group_weights <- function(object, pooled = NULL) {
   out
 }
 
-#' The LOO criterion of the best model of one fit
+#' Pooled row indices in the order of the level fits
 #'
-#' @param x A fit for one level, or the pooled fit.
-#' @param model The model to read, or NULL for the best-weighted one.
+#' @param object A \code{\link{bayesnecgroupfit}}.
+#' @param scores The pointwise scores and data for each level, in level order.
+#' @param pooled The corresponding scores and data for the pooled fit.
 #'
-#' @return A \code{\link[base]{list}} of \code{model} and \code{loo}, the
-#' criterion computed with each observation left out.
+#' @return Row indices, or \code{NULL} if the observations do not match.
 #'
 #' @noRd
-fit_best_loo <- function(x, model = NULL) {
-  if (inherits(x, "bayesmanecfit")) {
-    if (is.null(model)) {
-      model <- rownames(x$mod_stats)[which.max(x$mod_stats$wi)]
-    }
-    brmfit <- x$mod_fits[[model]]$fit
-  } else {
-    model <- x$model
-    brmfit <- x$fit
+pooled_rows <- function(object, scores, pooled) {
+  n <- nrow(object$data)
+  if (length(pooled$looic) != n || !identical(nrow(pooled$data), n)) {
+    return(NULL)
   }
-  list(model = model, loo = brmfit$criteria$loo)
+  # split() preserves order within each level but can reset tibble row names.
+  grp <- factor(object$data[[object$group_var]], levels = object$levels)
+  if (length(grp) != n || anyNA(grp)) return(NULL)
+  ids <- split(rownames(object$data), grp)
+  if (!identical(unname(lengths(ids)), as.integer(object$n))) return(NULL)
+  rows <- vector("list", length(scores))
+  for (i in seq_along(scores)) {
+    data <- scores[[i]]$data
+    if (length(scores[[i]]$looic) != length(ids[[i]]) ||
+          !identical(nrow(data), length(ids[[i]]))) return(NULL)
+    # brms scores newdata in the supplied order, independently of fit$data.
+    if (scores[[i]]$newdata) {
+      if (!setequal(rownames(data), ids[[i]])) return(NULL)
+      ids[[i]] <- rownames(data)
+    }
+    rows[[i]] <- match(ids[[i]], rownames(pooled$data))
+    if (anyNA(rows[[i]])) return(NULL)
+    # Reordering can reset row names. Check the observations themselves,
+    # allowing factors to omit levels absent from a subset.
+    cols <- names(data)
+    if (!length(cols) || !setequal(cols, names(pooled$data))) return(NULL)
+    same <- vapply(cols, function(col) {
+      identical(as.vector(data[[col]]),
+                as.vector(pooled$data[[col]][rows[[i]]]))
+    }, logical(1))
+    if (!all(same)) return(NULL)
+  }
+  unlist(rows, use.names = FALSE)
 }
 
 #' Grouped versus pooled, on the same observations
@@ -665,49 +694,49 @@ compare_pooled <- function(object, pooled, best) {
          " bnec() on the whole data set with the factor ignored.",
          call. = FALSE)
   }
-  per_level <- lapply(seq_along(object$levels), function(i) {
-    fit_best_loo(object$fits[[i]], best[[object$levels[i]]])
-  })
-  names(per_level) <- object$levels
-  pooled_l <- fit_best_loo(pooled)
-  by_group <- compare_pooled_logo(object, pooled, best, pooled_l$model)
+  weights <- fit_model_weights(pooled)
+  pooled_model <- names(weights)[which.max(weights)]
+  by_group <- compare_pooled_logo(object, pooled, best, pooled_model)
   if (!is.null(by_group)) {
-    return(c(list(grouped_models = best, pooled_model = pooled_l$model),
+    return(c(list(grouped_models = best, pooled_model = pooled_model),
              by_group))
   }
-  # A model set saved by 2.1.3.1 stores no criterion for its equations.
-  if (is.null(pooled_l$loo)) {
-    stop("The pooled fit stores no LOO criterion for ", pooled_l$model,
-         ", as for a model set saved by an earlier version of bayesnec.",
-         " Refit it with this version.", call. = FALSE)
+  score <- function(x, model, label) {
+    fit <- pull_brmsfit(x, model = model)
+    pw <- fit$criteria[["loo"]]$pointwise
+    if (!"elpd_loo" %in% colnames(pw) || !nrow(pw)) {
+      stop(label, " stores no LOO criterion with pointwise scores for ",
+           model, ". Refit it with this version.", call. = FALSE)
+    }
+    # brms accepts partial names for newdata, including newd.
+    fitting <- attr(x, "bnec_expand_args")$loo_controls$fitting
+    i <- match(1L, pmatch(names(fitting), "newdata"))
+    newdata <- if (!is.na(i)) fitting[[i]]
+    data <- fit$data
+    if (!is.null(newdata)) {
+      newdata <- as.data.frame(newdata)
+      cols <- names(data)
+      data <- if (all(cols %in% names(newdata))) newdata[cols]
+    }
+    list(looic = -2 * pw[, "elpd_loo"], newdata = !is.null(newdata),
+         data = data)
   }
-  looic <- function(l) -2 * l$pointwise[, "elpd_loo"]
-  grouped_pw <- lapply(per_level, function(z) looic(z$loo))
-  pooled_pw <- looic(pooled_l$loo)
-  looic_grouped <- sum(unlist(grouped_pw))
-  diff <- sum(pooled_pw) - looic_grouped
-  # The checks below guard the standard error only. Where the pointwise values
-  # do not line up by observation, se_diff stays NA.
-  se_diff <- NA_real_
-  n_obs <- NA_integer_
-  n_level <- lengths(grouped_pw)
-  if (identical(as.integer(n_level), as.integer(object$n)) &&
-        length(pooled_pw) == sum(n_level) &&
-        nrow(object$data) == sum(n_level)) {
-    # The grouped values are in level order, so put the pooled values in
-    # level order too before pairing them.
-    grp <- factor(object$data[[object$group_var]], levels = object$levels)
-    d <- pooled_pw[order(grp)] - unlist(grouped_pw, use.names = FALSE)
-    n_obs <- length(d)
-    se_diff <- sqrt(n_obs) * sd(d)
-  }
+  pooled_score <- score(pooled, pooled_model, "The pooled fit")
+  scores <- Map(score, object$fits[object$levels], best[object$levels],
+                paste0('The fit for level "', object$levels, '"'))
+  grouped <- unlist(lapply(scores, `[[`, "looic"), use.names = FALSE)
+  pooled_pw <- pooled_score$looic
+  rows <- pooled_rows(object, scores, pooled_score)
+  n_obs <- if (is.null(rows)) NA_integer_ else length(rows)
+  se_diff <- if (is.null(rows)) NA_real_ else
+    sqrt(n_obs) * sd(pooled_pw[rows] - grouped)
   list(grouped_models = best,
-       pooled_model = pooled_l$model,
+       pooled_model = pooled_model,
        criterion = "looic",
        group = "observation",
-       looic_grouped = looic_grouped,
+       looic_grouped = sum(grouped),
        looic_pooled = sum(pooled_pw),
-       diff = diff,
+       diff = sum(pooled_pw) - sum(grouped),
        se_diff = se_diff,
        n_obs = n_obs)
 }
@@ -725,11 +754,11 @@ compare_pooled <- function(object, pooled, best) {
 #'
 #' @noRd
 compare_pooled_logo <- function(object, pooled, best, pooled_model) {
-  fits <- c(object$fits, list(pooled))
+  fits <- c(object$fits[object$levels], list(pooled))
   models <- c(unname(best[object$levels]), pooled_model)
   logo <- Map(function(x, m) {
     if (!inherits(x, "bayesmanecfit") ||
-          identical(weights_leave_out(x), "observation")) {
+          weights_leave_out(x) %in% c("observation", "kfold")) {
       return(NULL)
     }
     x$mod_fits[[m]]$fit$criteria$logo
