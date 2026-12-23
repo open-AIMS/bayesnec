@@ -345,8 +345,8 @@ refuse_removed_factorise_args <- function(args) {
 #' each level. \code{\link{get_priors}}, \code{\link{amend}}, \code{update()}
 #' and the growth component of a factorised hurdle fit refuse such a response
 #' unless \code{ecxflat} is named alone. A joint fit with \code{by} and
-#' \code{factorise = FALSE} refuses a level with such a response unless
-#' \code{ecxflat} is named for that level. \code{\link{models}} describes the
+#' \code{factorise = FALSE} refuses a level whose response is entirely at
+#' one bound unless \code{ecxflat} is named for that level. \code{\link{models}} describes the
 #' estimates \code{ecxflat} gives.
 #'
 #' A zero concentration is fitted as recorded. A transformation in
