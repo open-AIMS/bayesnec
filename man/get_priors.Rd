@@ -23,8 +23,9 @@ get_priors(object, ...)
 returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}} or
 \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec}} with
 \code{factorise = TRUE}, or a \code{\link{bayesnecjointfit}}
-returned by \code{\link{refit_joint}}; or a \code{\link{bayesnecformula}},
-a \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
+returned by \code{\link{bnec}} or \code{\link{refit_joint}}. To inspect
+priors before fitting, supply a \code{\link{bayesnecformula}}, a
+\code{\link[stats]{formula}} or a \code{\link[base]{character}} string
 that can be coerced to one.}
 
 \item{...}{For a grouped fit, \code{level}, one level or \code{NULL} (the
@@ -66,13 +67,8 @@ set, a \code{\link[base]{list}} of them named by equation, in the form
 \code{survival}. For a \code{\link{bayesnecgroupfit}}, the result for one
 level, or a named list of the results by level. For a
 \code{\link{bayesnecjointfit}}, one \code{\link[brms]{brmsprior}},
-because the levels share one fit. Where every level was fitted with one
-equation, the result includes the distributions for each level and
-the bounds they share. It can be passed back to \code{\link{refit_joint}}
-through \code{prior}.
-Where the levels were fitted with different equations, it names the
-parameters of each level, as \code{print()} on the fit describes, and
-\code{\link{refit_joint}} does not accept it.
+because the levels share one fit. Where equations differ, each level's
+curve parameters have a suffix as described in \code{\link{bayesnecjointfit}}.
 }
 \description{
 Returns priors in the form that \code{\link{bnec}} accepts through its
@@ -98,11 +94,15 @@ observation of a bounded response is at one bound, a set of equations is
 refused, whereas \code{\link{bnec}} fits \code{"ecxflat"} alone. For the
 same formula, data and family, the two routes give the same priors unless a
 prior was supplied to the fit.
-A formula with \code{by} in \code{crf()} is refused, because each level is
-fitted as a separate model with priors built from its own data. Pass the
-formula without \code{by} and the data of one level, or call
-\code{get_priors()} on the grouped fit, which returns the priors of every
-level.
+
+For a formula with \code{by}, specify one equation per level to obtain
+the joint priors. Curve priors use each level's data. Priors on shared
+terms use the pooled data. Where the levels use a common equation,
+each curve parameter has one coefficient per level. Where the family
+has a separate dispersion parameter per level, its priors have class
+\code{"b"}, with \code{coef} naming the level coefficient and
+\code{dpar} the dispersion parameter. For the priors of separate fits, call
+\code{get_priors()} on the \code{\link{bayesnecgroupfit}}.
 
 The result includes the priors on the parameters of each equation, on the
 parameters \code{c0}, \code{c1} and \code{c2} of a variance function in
@@ -122,9 +122,9 @@ refused.
 including the \pkg{brms} defaults and the duplicated rows that \pkg{brms}
 adds, which \code{\link{bnec}} does not accept back through \code{prior}.
 
-The priors apply to the formula \code{\link{bnec}} generates, in which each
-non-linear parameter has one coefficient, its intercept, and a prior naming
-the parameter and no coefficient applies to it. In a formula passed
+In a single curve without \code{by}, each curve parameter has one
+coefficient, its intercept. A prior naming the parameter and no
+coefficient applies to that intercept. In a formula passed
 directly to \code{\link[brms]{brm}} with a parameter extended, as in
 \code{top ~ treatment}, the same prior applies to the intercept and to each
 treatment contrast, although a contrast need not have the range of

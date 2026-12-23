@@ -358,8 +358,8 @@ observed_level_fit <- function(object, spec, i, with_ne = FALSE) {
     nd <- newdata_eval(out, resolution = 2, x_range = NA)$newdata[1, ,
                                                                  drop = FALSE]
     ne <- as.numeric(brms::posterior_linpred(
-      out$fit, newdata = nd, nlpar = "nec", re_formula = spec$re_formula,
-      transform = TRUE
+      out$fit, newdata = nd, nlpar = observed_curve_parameter(out, "nec"),
+      re_formula = spec$re_formula, transform = TRUE
     )[, 1])
     if (!is.null(out$hurdle) &&
         identical(out$hurdle$ne_type, "NEC")) {
@@ -378,6 +378,17 @@ observed_level_fit <- function(object, spec, i, with_ne = FALSE) {
     out$ne_posterior <- ne
   }
   out
+}
+
+#' @noRd
+observed_curve_parameter <- function(object, par) {
+  # A shared deviation may be named nec even when it shifts ec50. Read
+  # the level's complete parameter, including the deviation where fitted.
+  if (inherits(object, "bayesnecjointlevel")) {
+    par <- paste0(par, object$level_spec$tags[[object$level]])
+  }
+  adjusted <- paste0("bnec", par)
+  if (adjusted %in% names(object$fit$formula$pforms)) adjusted else par
 }
 
 #' Keep the control concentrations with a result that combines levels

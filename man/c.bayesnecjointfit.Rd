@@ -22,9 +22,9 @@ None; each method stops with an error.
 }
 \description{
 \code{c()} and \code{+} stop with an error on a
-\code{\link{bayesnecjointfit}}, because each level of a joint refit has
-one equation and the refit is not a model set. To compare equations, fit
-the candidate sets with \code{\link{bnec}} and \code{factorise = TRUE},
-then name the equation
-to refit in \code{crf()} of the formula given to \code{\link{refit_joint}}.
+\code{\link{bayesnecjointfit}}, because each level of a joint fit has
+one equation and the fit is not a model set. To compare equations, fit
+the candidate sets with \code{\link{bnec}} and \code{factorise = TRUE}.
+To fit other equations jointly, name them in \code{crf()} of the formula
+given to \code{\link{bnec}} or \code{\link{refit_joint}}.
 }

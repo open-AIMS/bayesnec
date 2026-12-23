@@ -393,8 +393,8 @@ plan_group_levels <- function(n_levels, n_models) {
           "Fitting ", n_levels, " levels one at a time, with the equations of",
           " each level over ", n_workers(workers), ": ", rounds$models,
           " rounds of one fit, against ", rounds$levels,
-          " with the levels in parallel instead, counted over the ", n_models,
-          " equations the formula asks for before any is ruled out.\nTo divide",
+          " with the levels in parallel instead, based on the largest set",
+          " requested at any level (", n_models, " equations).\nTo divide",
           " the workers between the two loops, nest the plan, for example",
           " plan(list(tweak(multisession, workers = 2),",
           " tweak(multisession, workers = I(2))))."
@@ -524,11 +524,9 @@ env_by_reference <- function(env) {
 #' \code{narrow_environment()} does not reach it: the formula keeps its own
 #' environment inside the narrowed function.
 #'
-#' The environment is narrowed, not removed. \code{\link[stats]{model.frame}}
-#' and \code{formula_eval_env()} resolve a name missing from \code{data} in the
-#' formula's environment, such as a user's transformation or a \code{crf()}
-#' model argument held in a variable. The replacement holds the names the
-#' formula mentions that \code{data} does not supply.
+#' \code{\link[stats]{model.frame}} resolves names missing from \code{data}
+#' in the formula's environment. \code{crf()} always resolves an equation
+#' set in that environment, even when a column has the name of the set.
 #'
 #' The walk stops at the first environment R serialises by reference, and the
 #' replacement is parented there, so the formula's lookup chain is unchanged:
@@ -556,6 +554,11 @@ narrow_formula_environment <- function(formula, data) {
     return(formula)
   }
   wanted <- setdiff(all.names(formula), names(data))
+  term <- crf_term_call(formula)
+  if (!is.null(term)) {
+    args <- match.call(crf, term)
+    wanted <- union(wanted, c(all.names(args$model), all.names(args$survival)))
+  }
   vals <- list()
   while (!env_by_reference(env)) {
     for (nm in setdiff(wanted, names(vals))) {

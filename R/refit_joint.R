@@ -75,7 +75,9 @@ best_crossed <- function(object) {
 #' or not \code{object} fitted it; for a hurdle fit,
 #' \code{crf(..., survival = )} names the survival equation in the same way.
 #' A set or group in \code{crf()} selects the highest-weighted equation among
-#' those of the set fitted in \code{object}. Without \code{formula}, the
+#' those of the set fitted in \code{object}. With \code{by}, a named list
+#' can specify a different equation or set for each observed level.
+#' Without \code{formula}, the
 #' highest-weighted equation is chosen for each component or level from all
 #' those fitted in \code{object}. For a grouped fit, \code{by} in
 #' \code{crf()} may name the grouping column of \code{object} and is otherwise
@@ -148,8 +150,8 @@ best_crossed <- function(object) {
 #' by a bound.
 #'
 #' A \code{disp()} term in the formula stored in \code{object} is kept, for a
-#' grouped fit only with \code{disp_by_level = FALSE} and one equation
-#' across levels. In a hurdle refit the
+#' grouped fit with \code{disp_by_level = FALSE}, including when the
+#' equations differ. In a hurdle refit the
 #' joint model fits the same variance function to the dispersion parameter of
 #' the positive block as the growth component did. A supplied \code{formula}
 #' replaces the stored one, so a \code{disp()} term is fitted only where that
@@ -162,17 +164,17 @@ best_crossed <- function(object) {
 #' because the joint refit cannot estimate a separate survival curve for
 #' each level. Use the separate two-block fits in \code{object$fits}.
 #' Where the levels favour different equations, each
-#' level's equation is fitted to that level's rows with its own parameters,
-#' and a group-level term is refused, because the levels share no parameter
-#' for it to apply to; name one equation in \code{crf()} to fit such a term.
+#' level has its own curve parameters. The levels can share horizontal
+#' deviations, offsets and deviations on compatible named parameters (see
+#' \code{\link{bayesnecformula}}).
 #' The grouping variable must be a syntactic R name, because it is written
 #' into the formula; rename the column, for example with
 #' \code{\link[base]{make.names}}, and fit the levels again with
 #' \code{\link{bnec}}.
 #'
-#' Under the defaults the levels of a joint refit share no parameter, so their
-#' estimates differ from those of the grouped fit by Monte Carlo error, except
-#' that where every level fits the same equation each curve parameter is
+#' With no shared terms and matching priors, the joint estimates differ
+#' from those of the selected separate fits by Monte Carlo error. Where
+#' all levels use one equation, however, each curve parameter is
 #' bounded by the union of the levels' bounds, because \pkg{brms} cannot
 #' bound one coefficient at a time. Where the levels share a parameter,
 #' \code{\link{compare_posterior}} contrasts two levels between draws from the
@@ -395,7 +397,6 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
     x_control <- if (length(stated)) stated[[1]] else NULL
   }
   eq_weights <- joint_equation_weights(object)
-  n_lev <- length(object$levels)
   supplied_formula <- !is.null(formula)
   if (!supplied_formula) {
     formula <- object$formula
@@ -407,53 +408,96 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
          " of this fit are those of \"", object$group_var, "\". Name \"",
          object$group_var, "\" in crf(), or leave `by` out.", call. = FALSE)
   }
-  # The joint model is built from the levels of object$group_var, so `by`
-  # adds nothing here and is removed before anything reads the formula.
-  formula <- strip_by_from_formula(formula)
-  recorded_formula <- strip_by_from_formula(object$formula)
-  # Check the formula before swap_crf_model(), as the bayesnechurdlefit method
-  # does: a supplied formula has not passed the grouped fit's check.
   check_syntactic_names(formula)
   check_crf_formula_operator(formula)
-  if (supplied_formula) check_joint_scale(formula, recorded_formula)
-  requested <- if (supplied_formula) get_model_from_formula(formula) else names(eq_weights)
-  if (length(requested) == 1L) {
-    models <- stats::setNames(rep(requested, n_lev), object$levels)
-    share <- if (requested %in% names(eq_weights))
-      unname(eq_weights[[requested]]) / n_lev else NA_real_
-  } else {
-    models <- vapply(object$levels, function(level) {
+  recorded_formula <- strip_by_from_formula(object$formula)
+  if (supplied_formula) {
+    check_joint_scale(formula, recorded_formula)
+    check_by_terms(formula, object$group_var)
+  }
+  requested <- if (supplied_formula) level_model_sets(formula, object$levels)
+  models <- if (supplied_formula) {
+    vapply(object$levels, function(level) {
+      candidates <- requested[[level]]
+      if (length(candidates) == 1L) return(candidates)
       weights <- fit_model_weights(object$fits[[level]])
-      choices <- intersect(requested, names(weights))
+      choices <- intersect(candidates, names(weights))
       if (!length(choices)) {
         stop("No equation named in crf() was fitted at level \"", level,
              "\", so weights cannot select a joint refit.", call. = FALSE)
       }
       choices[which.max(weights[choices])]
     }, character(1))
-    share <- NA_real_
+  } else {
+    joint_level_equations(object)
   }
+  share <- NA_real_
+  common <- if (supplied_formula) unique(unlist(requested)) else names(eq_weights)
+  if (length(common) == 1L && common %in% names(eq_weights)) {
+    share <- unname(eq_weights[[common]]) / length(object$levels)
+  }
+  family <- unmark_family(validate_family(object$family, link_source = "chosen"))
+  fit_joint_levels(strip_by_from_formula(formula), object$data, object$group_var,
+                   models, family, disp_by_level, prior_args, x_control,
+                   list(...), object = object, eq_weights = eq_weights,
+                   share = share, supplied_formula = supplied_formula)
+}
+
+#' Build and fit one model with a curve for each level of a factor
+#'
+#' Shared by the direct joint fit in \code{\link{bnec}} and by
+#' \code{refit_joint.bayesnecgroupfit()}.
+#'
+#' @param formula A \code{\link{bayesnecformula}} without \code{by}.
+#' @param data The data to fit, all levels.
+#' @param group_var The name of the grouping column.
+#' @param models A named \code{\link[base]{character}} vector with one
+#' equation per level, in coefficient order.
+#' @param family The validated family.
+#' @param disp_by_level Whether the dispersion takes a value per level.
+#' @param prior_args A \code{\link[base]{list}} of \code{prior_type},
+#' \code{asymptote_observed} and \code{predictor_scale}.
+#' @param x_control The control concentration, or \code{NULL}.
+#' @param brm_args Arguments for \code{\link[brms]{brm}}.
+#' @param object The \code{\link{bayesnecgroupfit}} being refitted, or
+#' \code{NULL} for a direct fit.
+#' @param eq_weights,share The summed model weights and the share recorded on a
+#' refit.
+#' @param supplied_formula Whether the caller named the equations; each level's
+#' equation is then checked against that level's data.
+#' @param timeout,x_range As in \code{\link{bnec}}.
+#' @param prepare \code{NULL} to fit. \code{"formula"} returns a list with
+#' element \code{joint}, the \code{\link[brms]{brmsformula}}, and
+#' attributes \code{data} and \code{family}. \code{"priors"} returns the
+#' \code{\link[brms]{brmsprior}} and draws no initial values.
+#'
+#' @return A \code{\link{bayesnecjointfit}}, or what \code{prepare} asks for.
+#'
+#' @noRd
+fit_joint_levels <- function(formula, data, group_var, models, family,
+                             disp_by_level, prior_args, x_control, brm_args,
+                             object = NULL, eq_weights = NULL, share = NA_real_,
+                             supplied_formula = TRUE, timeout = Inf,
+                             prepare = NULL, x_range = NA) {
+  direct <- is.null(object)
+  levs <- names(models)
   composed <- length(unique(models)) > 1
   # Refuse a non-syntactic grouping variable for every refit, whichever branch
   # the weights select: some branches write the name into formula text, which
   # cannot parse a name that needs backticks.
-  if (!identical(object$group_var, make.names(object$group_var))) {
-    stop("The grouping variable \"", object$group_var, "\" is not a",
-         " syntactic R name. refit_joint() writes it into the formula it",
-         " builds, as `0 + ", object$group_var, "`, wherever every level is",
+  if (!identical(group_var, make.names(group_var))) {
+    stop("The grouping variable \"", group_var, "\" is not a",
+         " syntactic R name. The joint fit writes it into the formula it",
+         " builds, as `0 + ", group_var, "`, wherever every level is",
          " fitted one equation or the dispersion takes a value per level, and",
          " a name that has to be written in backticks cannot be parsed there.",
          " It is refused for every refit, so that whether a column is",
          " accepted does not depend on which equations the levels favour.",
          " Rename the column in the data, for example with make.names(),",
-         " which gives \"", make.names(object$group_var), "\", and fit the",
-         " levels again with bnec(..., factorise = TRUE).", call. = FALSE)
-  }
-  family <- unmark_family(validate_family(object$family, link_source = "chosen"))
-  if (composed && !is.null(parse_disp_term(formula))) {
-    stop("A grouped refit with disp() requires one equation across levels.",
-         " Name one equation in crf() and set disp_by_level = FALSE, or",
-         " supply a formula without disp().", call. = FALSE)
+         " which gives \"", make.names(group_var), "\", and ",
+         if (direct) "call bnec() again." else
+           "fit the levels again with bnec(..., factorise = TRUE).",
+         call. = FALSE)
   }
   if (isTRUE(disp_by_level) && has_disp_par(family)) {
     links <- list(family = canonical_fam_tag(family), link = family$link)
@@ -470,48 +514,47 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
          " level. Set disp_by_level = FALSE, or drop the disp() term.",
          call. = FALSE)
   }
-  group_var <- object$group_var
-  data <- object$data
   # Set the levels explicitly. brms orders the coefficients by levels(), and a
   # character column would be levelled alphabetically, so this keeps `levels`
   # on the returned object in coefficient order.
-  data[[group_var]] <- factor(data[[group_var]], levels = object$levels)
+  data[[group_var]] <- factor(data[[group_var]], levels = levs)
   # The composed branch builds its formula and priors from `models`, but
   # fit_bayesnec() still needs one equation, rep_model, for the model frame,
   # the data check and the failure record. Use the first level's, which is
   # one of the equations fitted.
   rep_model <- unname(models[[1]])
   formula <- swap_crf_model(formula, rep_model)
-  level_spec <- list(group_var = group_var, levels = object$levels,
+  level_spec <- list(group_var = group_var, levels = levs,
                      models = as.list(models), composed = composed,
                      nlpars = names(get(paste0("bf_", rep_model))[[2]]),
                      disp = isTRUE(disp_by_level),
-                     source_disp_priors = lapply(object$levels, function(l) {
-                       joint_recorded_disp_prior(object$fits[[l]],
-                                                 models[[l]], family)
-                     }),
-                     source_priors = lapply(object$levels, function(l) {
-                       joint_recorded_prior(object$fits[[l]], models[[l]])
-                     }))
-  names(level_spec$source_priors) <- object$levels
-  names(level_spec$source_disp_priors) <- object$levels
+                     direct = direct)
+  if (!direct) {
+    level_spec$source_disp_priors <- lapply(models, function(m) NULL)
+    level_spec$source_priors <- lapply(models, function(m) NULL)
+    for (level in levs) {
+      fit <- object$fits[[level]]
+      m <- models[[level]]
+      level_spec$source_disp_priors[level] <- list(
+        joint_recorded_disp_prior(fit, m, family))
+      level_spec$source_priors[level] <- list(joint_recorded_prior(fit, m))
+    }
+  }
   # A supplied init for ordinary curve names cannot initialise the tagged
   # parameters of a composed model.
-  dot_names <- names(list(...))
+  dot_names <- names(brm_args)
   if (composed && "init" %in% dot_names) {
     stop("`init` cannot be supplied where the levels favour different equations (",
-         paste0("\"", object$levels, "\": ", unname(models), collapse = "; "),
+         paste0("\"", levs, "\": ", unname(models), collapse = "; "),
          "), because each level's parameters are renamed for the composed",
          " model. Name one equation in crf() to fit it at every level, which keeps",
          " the parameter names the equation's own.", call. = FALSE)
   }
-  if (composed && !is.null(parse_group_terms(formula, rep_model))) {
-    stop("The levels favour different equations (",
-         paste0("\"", object$levels, "\": ", unname(models), collapse = "; "),
-         "), so each level's curve is a separate set of parameters and a",
-         " group-level term cannot be written across them. Name one equation in crf() to",
-         " fit one equation at every level, which is the form a group-level",
-         " term applies to.", call. = FALSE)
+  # An explicit shift must have a target even if another term on the same
+  # grouping factor would keep that factor in the model.
+  if (direct || composed) {
+    shared <- check_joint_terms(formula, models, family)
+    if (composed) level_spec$shared <- shared
   }
   disp_note <- if (isTRUE(disp_by_level) && has_disp_par(family)) {
     paste0(", and a separate ", disp_dpar(family), " per level")
@@ -520,13 +563,14 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
   }
   # Announce the refit before building the data, so that a failure there
   # follows a message naming the equations chosen.
-  if (composed) {
-    message("Refitting jointly as one model composing ",
-            paste0(unname(models), " at \"", object$levels, "\"",
+  action <- if (direct) "Fitting" else "Refitting"
+  if (is.null(prepare) && composed) {
+    message(action, " jointly as one model composing ",
+            paste0(unname(models), " at \"", levs, "\"",
                    collapse = ", "),
             ", each level with its own curve parameters", disp_note, ".")
-  } else {
-    message("Refitting jointly as one ", rep_model,
+  } else if (is.null(prepare)) {
+    message(action, " jointly as one ", rep_model,
             " model with a separate ",
             paste0(names(get(paste0("bf_", rep_model))[[2]]),
                    collapse = ", "),
@@ -534,72 +578,108 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
   }
   if (composed) {
     level_spec <- c(level_spec,
-                    compose_level_data(formula, data, object$levels,
+                    compose_level_data(formula, data, levs,
                                        group_var))
     data <- level_spec$data
     level_spec$data <- NULL
-    level_spec$nlpars <- unlist(lapply(object$levels, function(l) {
+    level_spec$nlpars <- unlist(lapply(levs, function(l) {
       paste0(names(get(paste0("bf_", models[[l]]))[[2]]),
              level_spec$tags[[l]])
     }))
   }
-  brm_args <- list(...)
   brm_args$family <- family
   bdat <- model.frame(formula, data = data)
   check_model_survival(get_survival_from_formula(formula), family, bdat)
-  # A supplied equation need not have been fitted at any level.
-  if (supplied_formula && length(requested) == 1L &&
-      !length(check_models(rep_model, family, bdat))) {
-    stop("The equation ", rep_model, " is not valid across all levels.",
-         " Choose an equation that allows negative predictor values.",
-         call. = FALSE)
-  }
   check_fit_x_control(x_control, formula,
                       retrieve_var(bdat, "x_var", error = TRUE),
-                      predictor_scale = prior_args$predictor_scale)
-  if (!is.null(x_control) &&
-      identical(prior_args$prior_type, "regularizing")) {
-    for (level in object$levels) {
+                      x_range = x_range, predictor_scale = prior_args$predictor_scale)
+  prior_spec <- level_spec
+  prior_spec$overrides <- joint_curve_overrides(brm_args$prior, level_spec)
+  if (supplied_formula || !is.null(x_control)) {
+    for (level in levs) {
       level_frame <- bdat[data[[group_var]] == level, , drop = FALSE]
       attr(level_frame, "bnec_pop") <- attr(bdat, "bnec_pop")
-      check_control_top_prior(level_frame, family, models[[level]],
-                              brm_args$prior,
-                              prior_args$prior_type, x_control, formula)
+      m <- models[[level]]
+      tryCatch({
+        if (supplied_formula && !length(check_models(m, family, level_frame))) {
+          stop("Choose an equation that allows negative predictor values.")
+        }
+        check_fit_x_control(x_control, formula,
+                            retrieve_var(level_frame, "x_var", error = TRUE),
+                            x_range, prior_args$predictor_scale, report = FALSE)
+        supplied <- prior_spec$overrides[[level]]
+        if (direct) {
+          check_asymptote_declaration(level_frame, family, m,
+                                      prior_args$asymptote_observed, supplied)
+          check_response_at_bound(level_frame, family, model = m,
+                                  flat_remedy = "specify ecxflat for this level.")
+        } else if (is.null(supplied)) {
+          supplied <- level_spec$source_priors[[level]]
+        }
+        check_control_top_prior(level_frame, family, m, supplied,
+                                prior_args$prior_type, x_control, formula)
+      }, error = function(e) {
+        stop("At level \"", level, "\" (", m, "): ", conditionMessage(e),
+             call. = FALSE)
+      })
     }
   }
-  prior_spec <- level_spec
-  prior_spec$source_values <- stats::setNames(lapply(object$levels,
-    function(level) joint_prior_values(object$fits[[level]], models[[level]],
-                                       recorded_formula, family)),
-    object$levels)
+  # Report on the response only after every level has passed its checks, so
+  # that no report precedes the refusal of a level.
+  if (direct && is.null(prepare)) {
+    blocks <- lapply(levs, function(level) {
+      used <- uses_response_range_defaults(prior_spec$overrides[[level]],
+                                           models[[level]], family)
+      names(used)[used]
+    })
+    names(blocks) <- levs
+    if (any(lengths(blocks))) {
+      check_response_flattened(
+        bdat, family, group = data[[group_var]], blocks = blocks,
+        pool_dispersion = is.null(parse_disp_term(formula)),
+        asymptote_observed = prior_args$asymptote_observed,
+        x_control = fitted_x_control(x_control, formula)
+      )
+    }
+  }
+  source <- NULL
+  if (!direct) {
+    recorded_formula <- strip_by_from_formula(object$formula)
+    prior_spec$source_values <- stats::setNames(lapply(levs, function(level) {
+      joint_prior_values(object$fits[[level]], models[[level]],
+                         swap_crf_model(recorded_formula, models[[level]]), family)
+    }), levs)
+    source <- list(route = "grouped", models = models,
+                   disp_identity = isTRUE(disp_by_level),
+                   fits = stats::setNames(lapply(levs, function(level) {
+                     joint_posterior_fit(object$fits[[level]], models[[level]])
+                   }), levs),
+                   tags = level_spec$tags, shared = level_spec$shared,
+                   levels = levs, group_var = group_var)
+  }
   refit <- fit_bayesnec(formula = formula, data = data, model = rep_model,
                          brm_args = brm_args, level_spec = prior_spec,
-                         joint_source = list(route = "grouped",
-                           models = models,
-                           disp_identity = isTRUE(disp_by_level),
-                           fits = stats::setNames(lapply(object$levels,
-                             function(level) joint_posterior_fit(
-                               object$fits[[level]], models[[level]])),
-                             object$levels),
-                           tags = level_spec$tags,
-                           levels = object$levels,
-                           group_var = group_var),
+                         joint_source = source, timeout = timeout,
+                         prepare = prepare,
                          prior_type = prior_args$prior_type,
                          asymptote_observed = prior_args$asymptote_observed,
                          predictor_scale = prior_args$predictor_scale,
                          x_control = x_control)
+  if (!is.null(prepare)) return(refit)
   out <- list(fit = refit$fit,
               model = if (composed) NA_character_ else rep_model,
               models = models, level_spec = level_spec,
               bayesnecformula = refit$bayesnecformula, init = refit$init,
               init_source = refit$init_source,
-              group_var = group_var, levels = object$levels,
-              disp_by_level = isTRUE(disp_by_level), data = data,
+              group_var = group_var, levels = levs,
+              disp_by_level = isTRUE(disp_by_level) && has_disp_par(family),
+              data = data,
               family = family, model_weights = eq_weights,
               x_control = x_control,
-              level_weights = joint_level_weights(object, models),
+              level_weights = if (!direct) joint_level_weights(object, models),
               model_weight_share = share)
   attr(out, "bnec_version") <- joint_version_table(out, version_record())
+  out <- attach_bnec_record(out, models, models, NULL, refit$substitutions)
   allot_class(out, c("bayesnecjointfit", "bnecfit"))
 }
 
