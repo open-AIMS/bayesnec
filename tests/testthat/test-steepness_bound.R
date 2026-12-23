@@ -370,6 +370,12 @@ test_that("rare beta draws cannot stall Stan's generated quantities", {
     prior_string("normal(0, 5)", nlpar = "beta", coef = "sitea")
   expect_true(bayesnec:::rare_beta_prior(shared))
   expect_false(bayesnec:::rare_beta_prior(user))
+  mixed <- prior_string("normal(0, 5)", nlpar = "beta", ub = -10) +
+    prior_string("normal(0, 1)", nlpar = "beta", coef = "sitea")
+  expect_true(bayesnec:::rare_beta_prior(mixed))
+  draws <- sample_priors(mixed, n_samples = 100, plot = NA)
+  expect_length(draws, 2)
+  expect_true(all(unlist(draws) < -10))
 })
 
 test_that("a joint fit's initial values fall inside the bound of its levels", {

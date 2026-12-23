@@ -176,7 +176,9 @@ rnorm_upper <- function(n, mean, sd, upper) {
 # the bounds on the vector and the distributions on its coefficients.
 shared_prior_bounds <- function(priors) {
   priors <- blank_bounds_to_na(priors)
-  for (i in which(!nzchar(priors$coef) & !nzchar(priors$prior))) {
+  # A level can override a shared distribution without changing its bounds.
+  bounded <- !is.na(priors$lb) | !is.na(priors$ub)
+  for (i in which(!nzchar(priors$coef) & bounded)) {
     rows <- nzchar(priors$coef)
     for (key in intersect(c("nlpar", "dpar", "resp", "group"), names(priors))) {
       rows <- rows & priors[[key]] == priors[[key]][i]
