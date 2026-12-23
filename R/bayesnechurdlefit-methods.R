@@ -26,7 +26,7 @@ hurdle_no_combined <- function(what) {
 #' @param which The curve to return: \code{"combined"} (the default),
 #' \code{"growth"} or \code{"survival"}.
 #' @param resolution The number of unique predictor values to predict over.
-#' Defaults to 1000.
+#' Defaults to 500.
 #' @param x_range A range of predictor values to predict over. The default,
 #' \code{NA}, is the range of the concentrations tested.
 #' @param newdata An optional \code{\link[base]{data.frame}} of predictor
@@ -60,7 +60,7 @@ hurdle_no_combined <- function(what) {
 #'
 #' @export
 posterior_epred.bayesnechurdlefit <- function(object, which = "combined",
-                                              resolution = 1000, x_range = NA,
+                                              resolution = 500, x_range = NA,
                                               newdata = NULL,
                                               re_formula = NULL, ...) {
   which <- hurdle_check_which(which)
@@ -114,7 +114,7 @@ posterior_epred.bayesnechurdlefit <- function(object, which = "combined",
 #'
 #' @export
 fitted.bayesnechurdlefit <- function(object, which = "combined",
-                                     resolution = 1000, x_range = NA,
+                                     resolution = 500, x_range = NA,
                                      summary = TRUE, robust = FALSE,
                                      probs = c(0.025, 0.975), ...) {
   chk_lgl(summary)
@@ -163,7 +163,7 @@ fitted.bayesnechurdlefit <- function(object, which = "combined",
 #'
 #' @export
 posterior_predict.bayesnechurdlefit <- function(object, which = "combined",
-                                                resolution = 1000,
+                                                resolution = 500,
                                                 x_range = NA, newdata = NULL,
                                                 re_formula = NA, ...) {
   which <- hurdle_check_which(which)
@@ -219,7 +219,7 @@ posterior_predict.bayesnechurdlefit <- function(object, which = "combined",
 #'
 #' @export
 predict.bayesnechurdlefit <- function(object, which = "combined",
-                                      resolution = 1000, x_range = NA,
+                                      resolution = 500, x_range = NA,
                                       summary = TRUE, robust = FALSE,
                                       probs = c(0.025, 0.975), ...) {
   chk_lgl(summary)
@@ -247,7 +247,7 @@ predict.bayesnechurdlefit <- function(object, which = "combined",
 #' \code{survival} and \code{x}.
 #'
 #' @noRd
-hurdle_newdata_pair <- function(object, resolution = 1000, x_range = NA) {
+hurdle_newdata_pair <- function(object, resolution = 500, x_range = NA) {
   if (any(is.na(x_range))) {
     nd_s <- newdata_eval(object$survival, resolution = resolution,
                          x_range = NA)
@@ -1299,7 +1299,7 @@ hurdle_ne_axis_map <- function(object, xform) {
 #' @param add_nec Should the no-effect estimate from \code{\link{nec}} be
 #' drawn? Defaults to \code{TRUE}.
 #' @param resolution The number of unique predictor values to predict over.
-#' Defaults to 1000.
+#' Defaults to 500.
 #' @param x_range A range of predictor values to plot over. The default,
 #' \code{NA}, is the range of the concentrations tested.
 #' @param xform \code{NULL}, the default, or a function applied to the
@@ -1335,7 +1335,7 @@ hurdle_ne_axis_map <- function(object, xform) {
 #'
 #' @export
 plot.bayesnechurdlefit <- function(x, ..., which = "combined", CI = TRUE,
-                                   add_nec = TRUE, resolution = 1000,
+                                   add_nec = TRUE, resolution = 500,
                                    x_range = NA, xform = NULL,
                                    ylab = NULL, xlab = "Predictor") {
   which <- hurdle_check_plot_which(which)
@@ -1443,7 +1443,7 @@ hurdle_check_plot_dots <- function(dots, what) {
 #' @param which The curve or curves to return: \code{"combined"} (the
 #' default), \code{"growth"}, \code{"survival"} or \code{"all"}. See
 #' \code{\link{plot.bayesnechurdlefit}}.
-#' @param resolution The number of unique predictor values. Defaults to 1000.
+#' @param resolution The number of unique predictor values. Defaults to 500.
 #' @param x_range A range of predictor values. The default, \code{NA}, is the
 #' range of the concentrations tested.
 #'
@@ -1459,7 +1459,7 @@ hurdle_check_plot_dots <- function(dots, what) {
 #' @export
 ggbnec_data.bayesnechurdlefit <- function(x, add_nec = FALSE,
                                           add_ecx = FALSE, xform = NULL, ...,
-                                          which = "combined", resolution = 1000,
+                                          which = "combined", resolution = 500,
                                           x_range = NA,
                                           x_scale = c("recorded", "fitted")) {
   which <- hurdle_check_plot_which(which)
@@ -1605,7 +1605,7 @@ hurdle_estimate_data <- function(object, panels, kind, xform, ecx_val,
 #'
 #' @export
 autoplot.bayesnechurdlefit <- function(object, ..., which = "combined",
-                                       CI = TRUE, resolution = 1000,
+                                       CI = TRUE, resolution = 500,
                                        x_range = NA, xform = NULL,
                                        xlab = "Predictor", ylab = NULL,
                                        point_alpha = 0.25,

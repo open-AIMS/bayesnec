@@ -153,6 +153,9 @@ test_that("explicit grids match newdata rows for hurdle and observed groups", {
   expect_equal(nrow(level_grid$newdata), length(x))
   expect_identical(level_grid$newdata$x, x)
   expect_true(all(level_grid$newdata$plate == "p1"))
+  for (bad in list(c(NA, 0.9), c(0.3, NA), c(NA_real_, NA_real_))) {
+    expect_error(bayesnec:::newdata_eval(level, length(x), bad), "x_range")
+  }
 
   hurdle <- structure(list(
     growth = fit, survival = fit, data = fit$fit$data,

@@ -69,7 +69,7 @@ is_bayesnechurdlefit <- function(x) {
 #' @importFrom brms posterior_epred
 #'
 #' @noRd
-hurdle_component_preds <- function(object, resolution = 1000, x_range = NA,
+hurdle_component_preds <- function(object, resolution = 500, x_range = NA,
                                    x_control = "own", levels = TRUE,
                                    grid_limits = NULL, x_values = NULL,
                                    re_formula = NULL, fitted_grid = FALSE,
@@ -368,7 +368,9 @@ nec.bayesnechurdlefit <- function(object, posterior = FALSE, xform = NULL,
 #' @param part The \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}
 #' of one component.
 #' @param extrapolate As for \code{\link{nec}}.
-#' @param ... Passed to \code{\link{nec}}.
+#' @param ... The caller's \code{sig_val}, \code{resolution} and
+#' \code{x_range}. An observed level takes \code{sig_val} and
+#' \code{resolution} from the fit's record where the caller gives none.
 #'
 #' @return The posterior on the fitted scale, as
 #' \code{nec(part, posterior = TRUE, x_scale = "fitted")} returns it.
@@ -377,9 +379,10 @@ hurdle_component_ne <- function(part, extrapolate, ...) {
   if (inherits(part, "bayesnecfit") &&
         !sampled_nec_is_no_effect(part$model, part$fit)) {
     if (!is.null(part$observed_group)) {
-      sig <- recorded_expand_args(list(part))$sig_val
-      return(nsec(part, sig_val = sig, posterior = TRUE,
-                  x_scale = "fitted", extrapolate = extrapolate, ...))
+      args <- level_curve_args(part, list(...))
+      return(nsec(part, sig_val = args$sig_val, resolution = args$resolution,
+                  x_range = args$x_range, posterior = TRUE,
+                  x_scale = "fitted", extrapolate = extrapolate))
     }
     return(necfit_ne(part, posterior = TRUE, xform = identity,
                      extrapolate = extrapolate, ...))

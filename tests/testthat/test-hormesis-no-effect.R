@@ -236,8 +236,12 @@ test_that("a hormesis threshold fit reports its declining-limb NSEC", {
   reported <- nec(fit)
   expect_gt(unname(reported[1]), peak)
   expect_identical(attr(reported, "toxicity_estimate"), "nsec")
-  expect_equal(as.numeric(reported),
-               as.numeric(nsec(fit, resolution = 1000)), tolerance = 0.03)
+  # Interpolation on a linear limb can give the same NSEC on different grids.
+  expect_identical(nrow(fit$pred_vals$data), 500L)
+  expect_identical(attr(fit, "bnec_expand_args")$resolution, 500)
+  expect_equal(as.numeric(reported), as.numeric(nsec(fit)))
+  expect_equal(as.numeric(nec(fit, posterior = TRUE)),
+               as.numeric(nsec(fit, posterior = TRUE)))
   expect_gt(unname(ecnsec(fit)[1]), 0)
   expect_identical(rownames(summary(fit, check_fit = FALSE)$nec_vals), "NSEC")
   expect_error(nec(fit, extrapolate = TRUE), "read off a fitted curve")
@@ -346,9 +350,9 @@ test_that("extrapolating a hormesis NSEC keeps the sig_val it was built with", {
   expect_true(bayesnec:::has_censoring(attr(fit$ne_posterior, "censored")))
   wider <- suppressWarnings(suppressMessages(nec(fit, extrapolate = c(0, 3))))
   direct <- suppressWarnings(nsec(fit, sig_val = 0.2, x_range = c(0, 3),
-                                  resolution = 1000))
+                                  resolution = 500))
   expect_equal(as.numeric(wider), as.numeric(direct), tolerance = 1e-6)
   at_default <- suppressWarnings(nsec(fit, sig_val = 0.01, x_range = c(0, 3),
-                                      resolution = 1000))
+                                      resolution = 500))
   expect_false(isTRUE(all.equal(as.numeric(wider), as.numeric(at_default))))
 })

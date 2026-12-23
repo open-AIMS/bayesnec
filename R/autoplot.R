@@ -797,7 +797,7 @@ plot_x_scale <- function(object, x_scale, xform) {
 }
 
 #' @noRd
-plot_fitted_grid <- function(object, resolution = 1000, x_range = NA) {
+plot_fitted_grid <- function(object, resolution = 500, x_range = NA) {
   fit <- scale_source_fit(object)
   formula <- fit$bayesnecformula
   if (length(x_range) == 1 && is.na(x_range) &&

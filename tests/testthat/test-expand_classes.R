@@ -17,7 +17,7 @@ test_that("expand_nec defaults work for nec model", {
   # Keep the prediction summary only; do not store the full draw-by-grid matrix.
   expect_named(nec_fit$pred_vals, "data")
   expect_null(nec_fit$pred_vals$posterior)
-  expect_equal(dim(nec_fit$pred_vals$data), c(1000, 4))
+  expect_equal(dim(nec_fit$pred_vals$data), c(500, 4))
   expect_equal(range(nec_fit$pred_vals$data$x), c(0.03234801, 3.22051966))
 })
 
@@ -54,7 +54,7 @@ test_that("expand_ecx defaults work for ecx model", {
   expect_equal(class(ecx_fit$fit), "brmsfit")
   expect_equal(ecx_fit$model, "ecx4param")
   expect_named(ecx_fit$pred_vals, "data")
-  expect_equal(dim(ecx_fit$pred_vals$data), c(1000, 4))
+  expect_equal(dim(ecx_fit$pred_vals$data), c(500, 4))
   expect_equal(range(ecx_fit$pred_vals$data$x), c(0.03234801, 3.22051966))
 })
 
@@ -161,7 +161,7 @@ test_that("expand_manec defaults work correctly", {
   # Keep the weighted prediction summary without its full draw-by-grid matrix.
   expect_named(tt3$w_pred_vals, "data")
   expect_null(tt3$w_pred_vals$posterior)
-  expect_equal(dim(tt3$w_pred_vals$data), c(1000, 4))
+  expect_equal(dim(tt3$w_pred_vals$data), c(500, 4))
   expect_equal(range(tt3$w_pred_vals$data$x), c(0.03234801, 3.22051966))
 })
 
@@ -277,7 +277,7 @@ test_that("weighted draws respect model shares and the total count", {
   # The rows contributed across all models account for the whole weighted set.
   expect_equal(sum(lengths(idx)), n)
   # The summary the plot methods use spans the grid it is supposed to.
-  expect_equal(nrow(tt5$w_pred_vals$data), 1000)
+  expect_equal(nrow(tt5$w_pred_vals$data), 500)
   expect_named(tt5$w_pred_vals$data, c("x", "Estimate", "Q2.5", "Q97.5"))
 })
 
@@ -315,7 +315,7 @@ test_that("posterior_epred() on the build grid reproduces w_pred_vals", {
     suppressWarnings() |>
     (\(z) bayesnec:::allot_class(z, c("bayesmanecfit", "bnecfit")))()
   expect_true(is.numeric(tt6$w_draw_seed))
-  post <- posterior_epred(tt6, newdata = bnec_newdata(tt6, resolution = 1000),
+  post <- posterior_epred(tt6, newdata = bnec_newdata(tt6, resolution = 500),
                           re_formula = NA)
   summ <- t(apply(post, 2, bayesnec:::estimates_summary))
   expect_equal(unname(summ[, "Estimate"]), tt6$w_pred_vals$data$Estimate)

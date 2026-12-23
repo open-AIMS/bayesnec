@@ -211,7 +211,7 @@ expand_record <- function(x_range = c(0.03, 4), resolution = 200,
 
 # The record of a call that used every bnec() default.
 default_expand_record <- function(leave_out = "group") {
-  expand_record(x_range = NA, resolution = 1000, sig_val = 0.01,
+  expand_record(x_range = NA, resolution = 500, sig_val = 0.01,
                 fitting = list(), leave_out = leave_out)
 }
 

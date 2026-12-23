@@ -51,9 +51,15 @@ component.}
 
 \item{...}{Further arguments. \code{sig_val}, \code{resolution} and
 \code{x_range} are passed to \code{\link{nsec}} where the estimate of an
-observed group level is calculated from its curve, and \code{sig_val} and
-\code{resolution} where a finite \code{extrapolate} limit requires a curve
-to be evaluated again. Otherwise \code{nec} returns the estimate stored
+observed group level is calculated from its curve. Unless supplied,
+\code{sig_val} and \code{resolution} are those recorded at fitting,
+including for the equations of a model set and for hurdle components.
+A single fit or model set also uses its recorded \code{x_range} by
+default. In a factorised hurdle fit each level uses its own tested range
+unless the caller supplies \code{x_range}.
+When a finite \code{extrapolate} limit requires a curve to be evaluated
+again, \code{sig_val} and \code{resolution} are also passed to
+\code{\link{nsec}}. Otherwise \code{nec} returns the estimate stored
 when the model was fitted, and a message names the arguments it did not
 use. Where the levels of an observed group term are estimated from the
 sampled \code{nec} parameter, they are not used and no message names them.

@@ -843,7 +843,7 @@ test_that("amend() computes the estimates with the arguments the set records", {
   expect_equal(out$pred_vals, recorded$pred_vals)
   expect_identical(attr(out, "bnec_expand_args"), expand_record())
   # A value supplied here replaces the record.
-  out <- q(amend(m, drop = "nec4param", x_range = NA, resolution = 1000,
+  out <- q(amend(m, drop = "nec4param", x_range = NA, resolution = 500,
                  sig_val = 0.01, loo_controls = list(fitting = list())))
   expect_equal(out$ne_posterior, defaults$ne_posterior)
   expect_identical(attr(out, "bnec_expand_args"), default_expand_record())
