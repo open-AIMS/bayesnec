@@ -749,6 +749,10 @@ test_that("amend(add = ) uses the regularizing shape prior bnec() uses", {
   expect_same_fit_inputs(amended, fitted, "regularizing d")
   pr <- amended$calls[[1]]$prior
   expect_identical(pr$prior[pr$nlpar == "d"], "normal(0, 1)")
+  # The steepness bound on d reads the gaps between the logged positive
+  # concentrations, the smallest of which is log(5 / 4).
+  expect_equal(as.numeric(pr$ub[pr$nlpar == "d"]),
+               log(log(log(10) / log(10 / 9)) / (0.1 * log(5 / 4))))
 })
 
 test_that("amend(add = ) gives an added equation the prior the set records", {

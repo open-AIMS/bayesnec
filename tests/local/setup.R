@@ -284,7 +284,7 @@ fit_brms <- pull_brmsfit(fit)
 priors.fit <- prior_summary(fit_brms)
 priors.fit
 bf_fitInt <- brms::bf(
-  y ~ top + (bot - top) / (1 + exp((ec50 - x) * exp(beta))),
+  y ~ top + (bot - top) * inv_logit((x - ec50) * exp(beta)),
   top + bot + beta + ec50 ~ herbicide,
   nl = TRUE
 )

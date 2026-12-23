@@ -523,6 +523,8 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
         call_args$brm_args,
         set_plan$brm_args
       )
+      # Let the default for an added equation account for its own beta bound.
+      if (identical(simdat$sample_prior, "yes")) brm_args$sample_prior <- NULL
       brm_args$prior <- fit_prior
       model_priors <- validate_priors(brm_args$prior, model)
       if (is.null(model_priors)) {
@@ -554,6 +556,7 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
           truncated_response = isTRUE(attr(
             single_form, "bayesnec_internal_truncation")),
           tested_range = attr(single_form, "bayesnec_tested_range"),
+          tested_levels = attr(single_form, "bayesnec_tested_levels"),
           x_control = x_control,
           x_control_fitted = if (is.null(x_control)) NULL else
             sub_x_transformation(x_control, formula)
@@ -732,19 +735,8 @@ stored_model_survival <- function(mod_fits, bdat) {
   # Read the predictor column as wrangle_model_formula() does, or no
   # generated block matches the stored one.
   x_var <- names(bdat)[which(names(attr(bdat, "bnec_pop")) == "x_var")]
-  generated <- vapply(mod_groups$all, function(eq) {
-    deparse1(hu_block_formula(eq, x_var, dpar)[[3]])
-  }, character(1))
-  survival <- vapply(mod_fits, function(m) {
-    stored <- m$fit$formula$pforms[[dpar]]
-    hit <- if (is.null(stored)) {
-      character()
-    } else {
-      names(generated)[generated == deparse1(stored[[3]])]
-    }
-    if (length(hit) == 1) hit else NA_character_
-  }, character(1))
-  survival <- unique(survival)
+  forms <- lapply(mod_fits, function(m) m$fit$formula$pforms[[dpar]])
+  survival <- unique(match_hu_models(forms, x_var, dpar))
   if (length(survival) != 1 || is.na(survival) ||
         identical(names(mod_fits), survival)) {
     return(NULL)

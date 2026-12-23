@@ -145,7 +145,16 @@ refuse_removed_factorise_args <- function(args) {
 #' response-scaled and group-level priors are narrower, the \code{nec} and
 #' \code{ec50} priors are set so that their central 98% covers the tested
 #' concentrations, and \code{d} and \code{f} take \code{normal(0, 1)} in place
-#' of \code{normal(0, 5)}. With a \code{disp("power")} term on a \code{Gamma},
+#' of \code{normal(0, 5)}. \code{"regularizing"} also bounds \code{beta}
+#' above by truncating its \code{normal(0, 5)} prior. The bound is based
+#' on a decline from 90% to 10% of the range of the curve on the link scale
+#' over one tenth of the smallest gap between adjacent tested concentrations
+#' (on the fitted scale, including a tested control). For \code{ecxll5},
+#' \code{f} is also bounded above at 2. For \code{ecxsigm} the bound is on
+#' \code{d}, with the gap measured between the logs of positive concentrations.
+#' No steepness bound applies to \code{necsigm} or \code{neclinhorme}.
+#' The bounds apply to population coefficients. Group-level deviations can
+#' give steeper curves. With a \code{disp("power")} term on a \code{Gamma},
 #' \code{gaussian} or \code{negbinomial} response, \code{"regularizing"} also
 #' centres the prior on \code{c1} on the slope of the log dispersion on the log
 #' mean, estimated from the predictor values with two or more observations.
@@ -251,7 +260,14 @@ refuse_removed_factorise_args <- function(args) {
 #' \code{prior_type}) and the initial values, and sets \code{chains = 4},
 #' \code{iter = 1e4}, \code{warmup = floor(iter / 5) * 4} and
 #' \code{sample_prior = "yes"}. The prior draws can be used, for example, to
-#' calculate Bayes factors with \code{\link[brms]{hypothesis}}. The formula
+#' calculate Bayes factors with \code{\link[brms]{hypothesis}}.
+#' If the upper bound on \code{beta} admits fewer than one in a million
+#' draws from its normal prior, rejection
+#' sampling in Stan can take an impractical time. For that equation the
+#' default changes to \code{sample_prior = "no"} with a message, and an
+#' explicit \code{sample_prior = "yes"} is refused. The prior used to fit
+#' the model is unchanged. Use \code{\link{sample_priors}} to draw from it.
+#' The formula
 #' can include \pkg{brms} addition terms, group-level terms and a dispersion
 #' sub-model; see \code{\link{bayesnecformula}}.
 #'

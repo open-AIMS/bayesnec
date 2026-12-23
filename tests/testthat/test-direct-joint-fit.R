@@ -62,6 +62,166 @@ test_that("a direct joint fit uses the priors of the individual levels", {
   expect_false(grepl("shape = exp(shape)", code, fixed = TRUE))
 })
 
+test_that("reused joint priors bound the starts for every level", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, "nec3param", by = metal)
+  prior <- get_priors(f, d, family = "Gamma", prior_type = "regularizing")
+  bound <- prior$nlpar == "beta" & !nzchar(prior$coef)
+  ub <- as.numeric(prior$ub[bound])
+  expect_equal(ub, log(log(9) / (0.1 * 0.25)))
+  # The fitted prior has the bound on the vector, with no distribution
+  # on that row. Each level's distribution is on a separate row.
+  search <- bayesnec:::make_good_inits
+  upper <- numeric()
+  local_mocked_bindings(
+    make_good_inits = function(..., priors) {
+      upper <<- c(upper, as.numeric(priors$ub[priors$nlpar == "beta"]))
+      search(..., priors = priors)
+    },
+    .package = "bayesnec"
+  )
+  fit <- suppressMessages(bnec(f, d, family = "Gamma", prior = prior,
+                               chains = 2, seed = 37))
+  expect_equal(upper, rep(ub, 2))
+  expect_equal(get_priors(fit)$prior, prior$prior)
+})
+
+test_that("a single override uses the fitted bound across different gaps", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  d$x[d$metal == "Cu"] <- d$x[d$metal == "Cu"] * 1000
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  bound <- p[p$nlpar == "beta" & !nzchar(p$coef), ]
+  # The Cu bound alone is below -2. The fitted bound permits both sites.
+  cu <- brms::prior_string("uniform(-2, 2)", nlpar = "beta", coef = "metalCu")
+  fit <- function(prior) {
+    suppressWarnings(suppressMessages(bnec(
+      f, d, family = "gaussian", prior = prior, prior_type = "regularizing",
+      chains = 1, seed = 706)))
+  }
+  implicit <- fit(cu)
+  expect_identical(implicit$init, fit(bound + cu)$init)
+  expect_true(abs(implicit$init[[1]]$b_beta[2]) < 2)
+})
+
+test_that("overriding a shared constant retains free starting values", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  beta <- p$nlpar == "beta"
+  p$prior[beta & !nzchar(p$coef)] <- "constant(-0.5)"
+  p$prior[beta & p$coef == "metalZn"] <- "uniform(-8, -7)"
+  starts <- function(prior) {
+    fit <- suppressMessages(bnec(f, d, family = "gaussian", prior = prior,
+                                  prior_type = "regularizing", chains = 1,
+                                  seed = 235))
+    fit$init[[1L]]
+  }
+  # brms declares a scalar when only one coefficient is free.
+  one <- starts(p[!(beta & p$coef == "metalCu"), ])
+  expect_false("b_beta" %in% names(one))
+  expect_true(one$par_b_beta_1 > -8 && one$par_b_beta_1 < -7)
+  both <- starts(p)
+  expect_length(both$b_beta, 2)
+  expect_true(both$b_beta[1] > -8 && both$b_beta[1] < -7)
+  neither <- starts(p[!(beta & nzchar(p$coef)), ])
+  expect_false(any(grepl("b_beta", names(neither))))
+})
+
+test_that("a tagged Intercept overrides the general prior after reuse", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, list(Zn = "ecxll4", Cu = "nec3param"), by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  target <- grep("^betaZn", p$nlpar, value = TRUE)
+  p$prior[p$nlpar == target] <- "constant(-0.5)"
+  p <- p + brms::prior_string("normal(-7, 0.2)", nlpar = target,
+                              coef = "Intercept")
+  fit <- function(prior) {
+    suppressMessages(bnec(f, d, family = "gaussian", prior = prior,
+                          prior_type = "regularizing", chains = 1, seed = 235,
+                          sample_prior = "yes"))
+  }
+  z <- fit(p)
+  key <- paste0("b_", target)
+  expect_lt(z$init[[1]][[key]], -5)
+  z$fit$prior <- suppressWarnings(brms::validate_prior(
+    z$fit$prior, z$fit$formula, z$fit$data, family = z$fit$family))
+  saved <- get_priors(z)
+  expect_identical(saved$nlpar[saved$coef == "Intercept"], target)
+  expect_identical(fit(saved)$init, z$init)
+  draws <- sample_priors(saved, n_samples = 100, plot = NA)
+  expect_equal(sum(names(draws) == key), 1L)
+  expect_true(all(draws[[key]] < -5))
+  # Only the Intercept distribution generates Stan prior draws.
+  saved$prior[saved$nlpar == target & !nzchar(saved$coef)] <- "normal(20, 1)"
+  expect_identical(fit(saved)$init, z$init)
+})
+
+test_that("a bound alone retains the tagged level's distribution", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, list(Zn = "ecxll4", Cu = "nec3param"), by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  target <- grep("^betaZn", p$nlpar, value = TRUE)
+  expected <- p$prior[p$nlpar == target]
+  p$prior[p$nlpar == target] <- ""
+  p$ub[p$nlpar == target] <- 2
+  fit <- suppressMessages(bnec(f, d, family = "gaussian", prior = p,
+                               prior_type = "regularizing", chains = 1,
+                               seed = 235))
+  actual <- get_priors(fit)
+  expect_identical(actual$prior[actual$nlpar == target], expected)
+  expect_equal(as.numeric(actual$ub[actual$nlpar == target]), 2)
+  expect_lt(fit$init[[1]][[paste0("b_", target)]], 2)
+})
+
+test_that("a shared bound still allows missing level priors to be filled", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "Gamma", prior_type = "regularizing")
+  p$ub[p$nlpar == "beta" & !nzchar(p$coef)] <- "2"
+  p$prior[p$nlpar == "beta" & p$coef == "metalZn"] <- "normal(0, 2)"
+  omit <- p$coef == "metalCu" & (p$nlpar == "beta" | p$dpar == "shape")
+  fit <- suppressMessages(bnec(f, d, family = "Gamma", prior = p[!omit, ],
+                               prior_type = "regularizing", chains = 1, init = 0))
+  actual <- get_priors(fit)
+  key <- function(pr) paste(pr$nlpar, pr$dpar, pr$coef)
+  expect_setequal(key(actual), key(p))
+  expect_equal(nrow(actual), nrow(p))
+  expect_identical(actual$prior[match(key(p), key(actual))], p$prior)
+  expect_equal(as.numeric(actual$ub[actual$nlpar == "beta" &
+                                      !nzchar(actual$coef)]), 2)
+  # Leaving the rows in a prior template but clearing their distributions
+  # has the same effect as omitting those rows.
+  p$prior[omit] <- ""
+  empty <- suppressMessages(bnec(f, d, family = "Gamma", prior = p,
+                                 prior_type = "regularizing", chains = 1,
+                                 init = 0))
+  expect_equal(get_priors(empty), actual)
+})
+
+test_that("only distributions applied to a level can prevent prior draws", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  d$x <- d$x * 1e6
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "Gamma", prior_type = "regularizing")
+  p$prior[p$nlpar == "beta" & !nzchar(p$coef)] <- "normal(0, 1)"
+  fit <- function(prior) {
+    suppressMessages(bnec(f, d, family = "Gamma", prior = prior, chains = 1,
+                          init = 0, sample_prior = "yes"))
+  }
+  expect_s3_class(fit(p), "bayesnecjointfit")
+  # With only one override the other level still uses the narrow prior.
+  p <- p[!(p$nlpar == "beta" & p$coef == "metalCu"), ]
+  expect_error(fit(p), "one in a million")
+})
+
 test_that("each level uses its own positive observations to correct zeros", {
   mock_direct_sampler()
   d <- direct_joint_data()

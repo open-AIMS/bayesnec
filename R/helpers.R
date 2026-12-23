@@ -1414,7 +1414,8 @@ add_brm_defaults <- function(
   tested_range = NULL,
   joint_source = NULL,
   brms_formula = NULL,
-  model_data = NULL
+  model_data = NULL,
+  tested_levels = NULL
 ) {
   # Recorded before anything below fills them in. A composed joint refit
   # rebuilds both from the per-level equations, and it must not overwrite a set
@@ -1424,9 +1425,8 @@ add_brm_defaults <- function(
   if (!("chains" %in% names(brm_args))) {
     brm_args$chains <- 4
   }
-  if (!("sample_prior" %in% names(brm_args))) {
-    brm_args$sample_prior <- "yes"
-  }
+  prior_draws_supplied <- "sample_prior" %in% names(brm_args)
+  if (!prior_draws_supplied) brm_args$sample_prior <- "yes"
   if (!("iter" %in% names(brm_args))) {
     brm_args$iter <- 1e4
   }
@@ -1455,6 +1455,13 @@ add_brm_defaults <- function(
       brm_args$control <- ctrl
     }
   }
+  # One bound covers a coefficient vector across the levels of a joint fit,
+  # and the initial values drawn here must fall inside it. Take the smallest
+  # gap over the levels, which gives the bound add_level_defaults() sets.
+  if (is.null(tested_levels) && !is.null(level_spec) &&
+        length(level_spec$groups) == length(predictor)) {
+    tested_levels <- joint_level_predictors(level_spec, predictor)
+  }
   build_defaults <- function(supplied_pars = character(0)) {
     define_prior(
       model,
@@ -1472,7 +1479,8 @@ add_brm_defaults <- function(
       rate_response = rate_response,
       truncated_response = truncated_response,
       tested_range = tested_range,
-      supplied_pars = supplied_pars
+      supplied_pars = supplied_pars,
+      tested_levels = tested_levels
     )
   }
   priors <- validate_priors(brm_args$prior, model)
@@ -1505,17 +1513,17 @@ add_brm_defaults <- function(
       brm_args$prior, joint_source, family, predictor, response,
       prior_type, asymptote_observed, predictor_scale, x_control,
       x_control_fitted, tested_range, priors, brms_formula, model_data,
-      group_spec)
+      group_spec, tested_levels = tested_levels)
   }
   # level_curve_starts() checks these bounds after resolving each level's
   # overrides, including where the caller supplied starting values.
-  if (!isTRUE(level_spec$direct) && !isTRUE(level_spec$composed)) {
+  by_level <- needs_level_starts(level_spec, priors)
+  if (!by_level) {
     check_transformed_par_bounds(brm_args$prior, group_spec, family)
   }
   # Search only where no `init` was supplied, whatever skip_check says: the
   # search result would overwrite the caller's values.
-  if (!("init" %in% names(brm_args)) && !isTRUE(level_spec$composed) &&
-      !isTRUE(level_spec$direct)) {
+  if (!init_supplied && !by_level) {
     # amend() passes the family stored in the fit, which records Gamma as gamma.
     msg_tag <- canonical_fam_tag(family)
     model_tag <- if (is.null(model_survival) || identical(model_survival,
@@ -1628,6 +1636,26 @@ add_brm_defaults <- function(
                                    asymptote_observed = asymptote_observed,
                                    x_control = x_control,
                                    x_control_fitted = x_control_fitted)
+  }
+  # brms accepts partial matches and logical values for sample_prior.
+  # A prior supplied from get_priors() can carry the same bound.
+  sampling <- brm_args$sample_prior
+  draws <- if (is.character(sampling)) {
+    isTRUE(pmatch(sampling, "yes") == 1L)
+  } else {
+    isTRUE(as.logical(sampling))
+  }
+  if (draws && rare_beta_prior(brm_args$prior, level_spec)) {
+    reason <- paste0("The upper bound on beta for ", model, " admits fewer",
+                     " than one in a million draws from its normal prior.")
+    if (prior_draws_supplied) {
+      stop(reason, " Use sample_prior = \"no\" to avoid rejection sampling",
+           " in Stan, or rescale the predictor.", call. = FALSE)
+    }
+    message(reason, " Setting sample_prior = \"no\" to avoid rejection",
+            " sampling in Stan. The fitted prior is unchanged. Use",
+            " sample_priors() for independent prior draws.")
+    brm_args$sample_prior <- "no"
   }
   brm_args
 }
