@@ -18,7 +18,7 @@
 }
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecjointfit}}, as returned by
-\code{\link{bnec_joint}}.}
+\code{\link{refit_joint}}.}
 
 \item{add_nec}{Whether to add the no-effect estimate that \code{\link{nec}}
 returns. Defaults to \code{TRUE}.}

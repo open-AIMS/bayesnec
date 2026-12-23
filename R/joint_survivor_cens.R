@@ -18,11 +18,11 @@ mark_joint_survivor_cens <- function(formula, data, family) {
     return(formula)
   }
   if (identical(family, "zero_inflated_beta")) {
-    stop("bnec_joint cannot refit a known left-censored survivor with a",
+    stop("refit_joint cannot refit a known left-censored survivor with a",
          " zero_inflated_beta family. The interval from zero to its bound",
          " requires beta_lccdf(0), which prevents Stan from initialising",
          " when its shape parameters are sampled. Keep the factorised",
-         " bnec_hurdle() fit, or supply a formula without cens() if treating",
+         " hurdle fit, or supply a formula without cens() if treating",
          " the bound as an exact observation is scientifically justified.",
          call. = FALSE)
   }

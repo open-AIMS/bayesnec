@@ -188,7 +188,8 @@ group_loop_rounds <- function(n_levels, n_models, workers) {
 #' \code{cmdstanr_write_stan_file_dir} unset.
 #'
 #' Only \pkg{cmdstanr} is handled. \pkg{rstan} caches only under
-#' \code{rstan_options(auto_write = TRUE)}, which \code{?bnec_group} documents.
+#' \code{rstan_options(auto_write = TRUE)}, which \code{?factorised_levels}
+#' documents.
 #'
 #' @param root A \code{\link[base]{character}} vector of length 1 giving the
 #' directory to write under, or \code{NULL} for \code{\link[base]{tempdir}}.
@@ -247,7 +248,7 @@ with_group_seed <- function(seed, expr) {
 
 #' One seed per level, realised in the caller's session
 #'
-#' \code{\link{bnec_group}} applies these inside each level, so that the
+#' \code{fit_factorised_levels()} applies these inside each level, so that the
 #' initial-value search and the model-averaging draw of \code{expand_manec()}
 #' answer to the caller's session rather than to the process that fits the
 #' level. Without them the estimates would depend on the number of workers.
@@ -302,7 +303,7 @@ group_level_seeds <- function(n_levels, seed = NULL) {
 
 #' Decide how the levels of a grouped call will be fitted, and say so
 #'
-#' Called once, before the level loop, by \code{\link{bnec_group}}. Like
+#' Called once, before the level loop, by \code{fit_factorised_levels()}. Like
 #' \code{plan_model_set()}, it reads the decision from the plan.
 #'
 #' \pkg{future} evaluates a nested future sequentially unless the plan is a
@@ -348,7 +349,7 @@ plan_group_levels <- function(n_levels, n_models) {
   if (!nested && !bnec_plan_is_parallel()) {
     return(none)
   }
-  # Only the second strategy can drive the model loop, since bnec_group() has
+  # Only the second strategy can drive the model loop, since a grouped fit has
   # two nested loops. Where the first and second are both sequential the list
   # asks for nothing, and the levels are not dispatched.
   nested_inner <- nested && !inherits(strategies[[2]], "sequential")
@@ -439,8 +440,8 @@ plan_group_levels <- function(n_levels, n_models) {
 #' Apply a function over a set of fits, in parallel where asked
 #'
 #' Used by the model loop of \code{\link{bnec}} and \code{amend()} and by the
-#' level loop of \code{\link{bnec_group}}. With \code{parallel = FALSE} it is
-#' \code{\link[base]{lapply}} and touches neither \pkg{future} nor the random
+#' level loop of \code{fit_factorised_levels()}. With \code{parallel = FALSE} it
+#' is \code{\link[base]{lapply}} and touches neither \pkg{future} nor the random
 #' number stream.
 #'
 #' The worker restores the caller's \code{RNGkind()} before \code{FUN} runs.

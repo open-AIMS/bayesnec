@@ -16,7 +16,7 @@ error; wrap it in \code{bnf()}.}
 that \code{formula} names. For a fitted object, omit it to check each
 stored formula against its own fitting data, or supply one data frame to
 check every stored formula against it. For a hurdle fit, supply the
-response data passed to \code{bnec_hurdle()}, from which the growth and
+response data passed to \code{bnec()}, from which the growth and
 survival data are built.}
 
 \item{run_par_checks}{A \code{\link[base]{logical}}. \code{TRUE} checks
@@ -42,8 +42,11 @@ predictor, the presence of every named variable in \code{data}, the
 grouping variables of group-level terms, the \code{disp()} term, and the
 addition terms, of which only \code{trials()}, \code{weights()},
 \code{cens()} and \code{rate()} are accepted. Population-level terms other
-than \code{crf()} are refused. See \code{\link{bayesnecformula}} for the
-syntax.
+than \code{crf()} are refused. A formula with \code{by} in \code{crf()} has
+its \code{by} column checked as \code{\link{bnec}} checks it before fitting
+the levels, and the formula without \code{by}, with which each level is
+fitted, is checked against the whole data. See
+\code{\link{bayesnecformula}} for the syntax.
 }
 \examples{
 library(bayesnec)

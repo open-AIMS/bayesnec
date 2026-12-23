@@ -6,10 +6,10 @@
 #' fitting.
 #'
 #' @param object A \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}
-#' returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}}
-#' returned by \code{\link{bnec_hurdle}}, a \code{\link{bayesnecgroupfit}}
-#' returned by \code{\link{bnec_group}} or a \code{\link{bayesnecjointfit}}
-#' returned by \code{\link{bnec_joint}}; or a \code{\link{bayesnecformula}},
+#' returned by \code{\link{bnec}}, a \code{\link{bayesnechurdlefit}} or
+#' \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec}} with
+#' \code{factorise = TRUE}, or a \code{\link{bayesnecjointfit}}
+#' returned by \code{\link{refit_joint}}; or a \code{\link{bayesnecformula}},
 #' a \code{\link[stats]{formula}} or a \code{\link[base]{character}} string
 #' that can be coerced to one.
 #' @param ... For a grouped fit, \code{level}, one level or \code{NULL} (the
@@ -32,6 +32,11 @@
 #' refused, whereas \code{\link{bnec}} fits \code{"ecxflat"} alone. For the
 #' same formula, data and family, the two routes give the same priors unless a
 #' prior was supplied to the fit.
+#' A formula with \code{by} in \code{crf()} is refused, because each level is
+#' fitted as a separate model with priors built from its own data. Pass the
+#' formula without \code{by} and the data of one level, or call
+#' \code{get_priors()} on the grouped fit, which returns the priors of every
+#' level.
 #'
 #' The result includes the priors on the parameters of each equation, on the
 #' parameters \code{c0}, \code{c1} and \code{c2} of a variance function in
@@ -73,10 +78,10 @@
 #' \code{\link{bayesnecjointfit}}, one \code{\link[brms]{brmsprior}},
 #' because the levels share one fit. Where every level was fitted with one
 #' equation, each prior covers that parameter at every level, and the object
-#' can be passed back to \code{\link{bnec_joint}} through \code{prior}.
+#' can be passed back to \code{\link{refit_joint}} through \code{prior}.
 #' Where the levels were fitted with different equations, it names the
 #' parameters of each level, as \code{print()} on the fit describes, and
-#' \code{\link{bnec_joint}} does not accept it.
+#' \code{\link{refit_joint}} does not accept it.
 #'
 #' @seealso \code{\link{bnec}}, \code{\link{pull_prior}},
 #' \code{\link{check_priors}}, \code{\link{show_params}}
@@ -176,6 +181,14 @@ get_priors.formula <- function(object, data, family = NULL,
   # forwarding the other way would recurse.
   refuse_formula_dots(...)
   object <- bayesnecformula(object, env = parent.frame())
+  if (!is.null(get_by_from_formula(object))) {
+    stop("get_priors() returns the priors of one model, and a formula with",
+         " `by` in crf() is fitted as a separate model for each level, with",
+         " priors built from that level's data. Remove `by` and pass the data",
+         " of one level, or call get_priors() on the fit from",
+         " bnec(..., factorise = TRUE), which returns the priors of every",
+         " level.", call. = FALSE)
+  }
   if (missing(data)) {
     stop("Argument `data` is required when get_priors() is given a formula:",
          " every default prior is derived from the data. See ?get_priors.",

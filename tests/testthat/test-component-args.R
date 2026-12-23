@@ -18,7 +18,7 @@ test_that("check_component_arg rejects which on a single or averaged fit", {
     expect_true(bayesnec:::check_component_arg(list(), obj))
     expect_error(
       bayesnec:::check_component_arg(list(which = "growth"), obj),
-      "bnec_hurdle"
+      "factorise = TRUE", fixed = TRUE
     )
     # the error names the argument that should have been used
     expect_error(
@@ -46,9 +46,12 @@ test_that("dpar is a formal argument of the estimate methods", {
 test_that("the guards fire through the exported generics", {
   # manec_example is an ordinary (non-hurdle) bayesmanecfit
   skip_if_not(exists("manec_example"))
-  expect_error(ecx(manec_example, which = "growth"), "bnec_hurdle")
-  expect_error(nsec(manec_example, which = "growth"), "bnec_hurdle")
-  expect_error(nec(manec_example, which = "growth"), "bnec_hurdle")
+  expect_error(ecx(manec_example, which = "growth"), "factorise = TRUE",
+               fixed = TRUE)
+  expect_error(nsec(manec_example, which = "growth"), "factorise = TRUE",
+               fixed = TRUE)
+  expect_error(nec(manec_example, which = "growth"), "factorise = TRUE",
+               fixed = TRUE)
   expect_error(nec(manec_example, dpar = "mu"), "no block selection")
   # dpar on a non-hurdle family is still rejected by the existing check
   expect_error(ecx(manec_example, dpar = "mu"), "only valid for hurdle")

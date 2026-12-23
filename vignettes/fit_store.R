@@ -13,7 +13,7 @@
 ##
 ## Set BAYESNEC_FIT_STORE to the directory. Leave it unset and nothing here
 ## does anything, so an ordinary precompile is unaffected.
-## keys_sha256: 25db16bf6152ac6c
+## keys_sha256: df31d5ecdfa6e477
 
 ## The key a stored fit is filed under.
 ##
@@ -30,14 +30,14 @@
 ## Kept free of every dependency but digest, because this file is copied verbatim
 ## into bayesnec and has to behave identically there.
 
-FIT_FUNS <- c("bnec", "bnec_group", "bnec_hurdle", "bnec_joint")
+FIT_FUNS <- c("bnec", "refit_joint")
 
 ## The fitting functions whose first argument is a fitted object rather than a
-## data frame. bnec_joint() refits a bayesnecgroupfit or a bayesnechurdlefit as
+## data frame. refit_joint() refits a bayesnecgroupfit or a bayesnechurdlefit as
 ## one model, so what it is handed is the result of an earlier call in the same
 ## vignette. There is no `data` to digest, and keying on the call alone would
 ## file two joint refits of two different grouped fits under one key.
-FIT_FUNS_ON_FIT <- c("bnec_joint")
+FIT_FUNS_ON_FIT <- c("refit_joint")
 
 ## bayesnec::bnec -> "bnec"; bnec -> "bnec"; anything else -> NA.
 fit_fun_name <- function(e) {
@@ -65,7 +65,7 @@ fit_fun_name <- function(e) {
 ## identifies that fit is its own key rather than the symbol the vignette
 ## happened to bind it to. joint_key() digests the key in its place.
 ##
-## bnec_joint() is a generic, and the definition matched against here is the
+## refit_joint() is a generic, and the definition matched against here is the
 ## generic rather than the method, so only `object` is named by match.call() and
 ## everything else keeps whatever name the call gave it. Matching against the
 ## method would normalise `model` and `formula` as well, but it would mean the
@@ -111,7 +111,7 @@ fit_key <- function(cl, data, fn_name = fit_fun_name(cl)) {
 ## A joint refit is keyed on its call and on the key of the fit it refits.
 ##
 ## The dependency is part of the identity rather than beside it: change the
-## bnec_group() call and its key changes, so the joint refit's key changes with
+## grouped fit's call and its key changes, so the joint refit's key changes with
 ## it and the render stops at the joint chunk instead of loading a refit of the
 ## previous draft. That is the same contract the data digest keeps for every
 ## other call in the store, reached the only way it can be reached for a call
@@ -130,7 +130,7 @@ joint_key <- function(cl, depends_on, fn_name = fit_fun_name(cl)) {
 ## The shim
 ## ---------------------------------------------------------------------------
 ##
-## Replaces bnec(), bnec_group() and bnec_hurdle() for the duration of a
+## Replaces bnec() and refit_joint() for the duration of a
 ## precompile with functions that load a fit from the store instead of running
 ## one. Installed only when BAYESNEC_FIT_STORE names a directory, so an ordinary
 ## precompile is untouched.
@@ -317,7 +317,7 @@ fit_store_rebuild_display <- function(obj) {
 ## Read off the object rather than off the symbol, because the symbol is not
 ## evidence: a variable rebound between the grouped fit and the joint refit would
 ## still be called `fits_herb`. The stamp is only on an object this shim
-## returned, so a missing one means the fit reaching bnec_joint() is not the one
+## returned, so a missing one means the fit reaching refit_joint() is not the one
 ## the compendium planned against, and that is reported rather than guessed
 ## around.
 fit_store_prereq_key <- function(mcl, fn_name, caller) {

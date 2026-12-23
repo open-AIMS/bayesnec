@@ -114,9 +114,9 @@ test_that("get_priors keeps a hurdle growth formula's whole tested range", {
   )
   for (case in cases) {
     growth <- NULL
-    suppressMessages(bnec_hurdle(
-      case$formula, data = dat, family_growth = "Gamma",
-      predictor_scale = case$scale
+    suppressMessages(bnec_unmocked(
+      case$formula, data = dat, family = "hurdle_gamma",
+      predictor_scale = case$scale, factorise = TRUE
     ))
     tested <- attr(growth$formula, "bayesnec_tested_range")
     for (ao in c(TRUE, FALSE)) {

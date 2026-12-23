@@ -832,11 +832,11 @@ test_that("bnec() reports no survival block whose equation has no bot", {
   expect_identical(
     report_of(y ~ crf(x, "nec4param", survival = "ecxexp")), 0L
   )
-  # bnec_group() reads the same function for each level.
+  # A grouped fit reads the same function for each level.
   d2 <- rbind(transform(d, site = "a"), transform(d, site = "b"))
   msg <- capture_messages(try(
-    bnec_group(y ~ crf(x, "ecxexp"), data = d2, group_var = "site",
-               family = hurdle_family),
+    bnec(y ~ crf(x, "ecxexp", by = site), data = d2,
+         family = hurdle_family, factorise = TRUE),
     silent = TRUE
   ))
   expect_length(grep("still declining", msg), 0)
@@ -903,7 +903,7 @@ test_that("a complete prior for every equation silences the bnec() report", {
   expect_length(grep(still_declining, msg), 0)
 })
 
-test_that("bnec_group reports every level once and marks the inner calls", {
+test_that("a grouped fit reports every level once and marks the inner calls", {
   d <- data.frame(
     x = rep(flat_x, 2),
     y = c(declining_y, declining_y),
@@ -918,8 +918,8 @@ test_that("bnec_group reports every level once and marks the inner calls", {
     .package = "bayesnec"
   )
   msg <- capture_messages(
-    bnec_group(y ~ crf(x, "nec4param"), d, group_var = "site",
-               family = gaussian(link = "identity"))
+    bnec_unmocked(y ~ crf(x, "nec4param", by = site), d,
+                  family = gaussian(link = "identity"), factorise = TRUE)
   )
   # Both levels are named, in one message raised before either was fitted.
   expect_length(grep(still_declining, msg), 1)
@@ -984,7 +984,7 @@ test_that("bnec passes the declaration to the report (#449)", {
   expect_false(grepl(declare_advice, declared, fixed = TRUE))
 })
 
-test_that("bnec_group passes the declaration to the report (#449)", {
+test_that("a grouped fit passes the declaration to the report (#449)", {
   # Covers the abbreviation `asymptote = FALSE` as well as the full name.
   d <- data.frame(
     x = rep(flat_x, 2),
@@ -997,8 +997,8 @@ test_that("bnec_group passes the declaration to the report (#449)", {
   )
   report <- function(...) {
     msg <- capture_messages(
-      bnec_group(y ~ crf(x, "nec4param"), d, group_var = "site",
-                 family = gaussian(link = "identity"), ...)
+      bnec_unmocked(y ~ crf(x, "nec4param", by = site), d,
+                    family = gaussian(link = "identity"), ..., factorise = TRUE)
     )
     msg[grepl(still_declining, msg, fixed = TRUE)]
   }
@@ -1013,7 +1013,7 @@ test_that("bnec_group passes the declaration to the report (#449)", {
   }
 })
 
-test_that("bnec_group refuses an invalid declaration before any report (#449)", {
+test_that("a grouped fit refuses an invalid declaration before any report (#449)", {
   # With family = NULL the first message would name the family chosen. An
   # invalid value must be refused before that message is printed.
   d <- data.frame(
@@ -1027,8 +1027,8 @@ test_that("bnec_group refuses an invalid declaration before any report (#449)", 
   )
   msg <- capture_messages(
     expect_error(
-      bnec_group(y ~ crf(x, "nec4param"), d, group_var = "site",
-                 asymptote_observed = NA),
+      bnec_unmocked(y ~ crf(x, "nec4param", by = site), d,
+                    asymptote_observed = NA, factorise = TRUE),
       "asymptote_observed", fixed = TRUE
     )
   )

@@ -13,16 +13,20 @@ fake_group_fit <- function(fits = list(a = manec_example, b = manec_example)) {
   bayesnec:::allot_class(out, c("bayesnecgroupfit", "bnecfit"))
 }
 
-test_that("a grouping column must exist, be categorical, and have >1 level", {
+test_that("a by column must exist, be categorical, and have >1 level", {
   d <- data.frame(x = 1:20, y = runif(20), site = rep(c("a", "b"), 10),
                   one = "only", num = rep(1:2, 10))
-  f <- y ~ crf(x, "nec3param")
-  expect_error(bnec_group(f, d, group_var = "nope"), "not a column")
+  expect_error(bnec(y ~ crf(x, "nec3param", by = nope), d, factorise = TRUE),
+               "not a column")
   # A numeric column is almost always a predictor that belongs in crf(), so
-  # silently factorising it would be the wrong kindness.
-  expect_error(bnec_group(f, d, group_var = "num"), "numeric")
-  expect_error(bnec_group(f, d, group_var = "one"), "nothing to compare")
-  expect_error(bnec_group(f, d, group_var = c("a", "b")), "single column name")
+  # treating it as a factor would hide the mistake.
+  expect_error(bnec(y ~ crf(x, "nec3param", by = num), d, factorise = TRUE),
+               "numeric")
+  expect_error(bnec(y ~ crf(x, "nec3param", by = one), d, factorise = TRUE),
+               "nothing to compare")
+  expect_error(bnec(y ~ crf(x, "nec3param", by = c("a", "b")), d,
+                    factorise = TRUE),
+               "must be a bare column name")
 })
 
 test_that("a level too small to support a fit is refused", {
@@ -30,7 +34,7 @@ test_that("a level too small to support a fit is refused", {
   d <- data.frame(x = 1:20, y = runif(20),
                   site = c(rep("a", 18), "b", "b"))
   expect_error(
-    bnec_group(y ~ crf(x, "nec3param"), d, group_var = "site"),
+    bnec(y ~ crf(x, "nec3param", by = site), d, factorise = TRUE),
     "fewer than 4 observations"
   )
 })
@@ -42,13 +46,14 @@ test_that("a missing value is refused before the first level is fitted", {
                   site = rep(c("a", "b"), each = 10))
   d$y[14] <- NA
   msgs <- capture.output(
-    msg <- tryCatch(bnec_group(y ~ crf(x, "nec3param"), d, group_var = "site"),
+    msg <- tryCatch(bnec(y ~ crf(x, "nec3param", by = site), d,
+                         factorise = TRUE),
                     error = conditionMessage),
     type = "message"
   )
   expect_match(msg, "1 row\\(s\\) with missing values")
   expect_match(msg, "at row\\(s\\) 14")
-  # Nothing was fitted: bnec_group() announces every level it starts, so the
+  # Nothing was fitted: a grouped fit announces every level it starts, so the
   # absence of that message is what says the loop was never entered.
   expect_false(any(grepl("Fitting level", msgs)))
 })
@@ -428,7 +433,7 @@ test_that("a missing value in the grouping column is refused", {
   d <- data.frame(x = 1:20, y = runif(20),
                   site = c(rep("a", 9), NA, rep("b", 10)))
   expect_error(
-    bnec_group(y ~ crf(x, "nec3param"), d, group_var = "site"),
+    bnec(y ~ crf(x, "nec3param", by = site), d, factorise = TRUE),
     "missing value"
   )
 })
@@ -713,14 +718,14 @@ test_that("the asymptote declaration is refused before any level (#394)", {
           stats::rnorm(length(mu), mu, 0.03) - 1.5),
     site = rep(c("a", "b"), each = length(x))
   )
-  err <- expect_error(suppressWarnings(suppressMessages(bnec_group(
-    y ~ crf(x, c("nec3param", "nec4param")), d, group_var = "site",
-    asymptote_observed = FALSE, chains = 1, iter = 10))))
+  err <- expect_error(suppressWarnings(suppressMessages(bnec(
+    y ~ crf(x, c("nec3param", "nec4param"), by = site), d,
+    asymptote_observed = FALSE, chains = 1, iter = 10, factorise = TRUE))))
   expect_match(conditionMessage(err), "`prior` argument", fixed = TRUE)
 })
 
-test_that("bnec_group reads an abbreviated declaration (#394)", {
-  # do.call() partially matches asymptote_observed. bnec_group() checks it
+test_that("a grouped fit reads an abbreviated declaration (#394)", {
+  # do.call() partially matches asymptote_observed. A grouped fit checks it
   # before the level loop and must read the abbreviation before setting its
   # checked marker, or a refusal can fall into each level's model loop.
   set.seed(394)
@@ -732,13 +737,13 @@ test_that("bnec_group reads an abbreviated declaration (#394)", {
           stats::rnorm(length(mu), mu, 0.03) - 1.5),
     site = rep(c("a", "b"), each = length(x))
   )
-  err <- expect_error(suppressWarnings(suppressMessages(bnec_group(
-    y ~ crf(x, "nec4param"), d, group_var = "site",
-    asymptote = FALSE, chains = 1, iter = 10))))
+  err <- expect_error(suppressWarnings(suppressMessages(bnec(
+    y ~ crf(x, "nec4param", by = site), d,
+    asymptote = FALSE, chains = 1, iter = 10, factorise = TRUE))))
   expect_match(conditionMessage(err), "`prior` argument", fixed = TRUE)
 })
 
-test_that("bnec_group validates the declaration before any level (#394)", {
+test_that("a grouped fit validates the declaration before any level (#394)", {
   # Read here before bnec() sees it, so an invalid value would otherwise raise
   # the floor refusal or the mixed-set report rather than naming what is wrong.
   set.seed(394)
@@ -750,13 +755,13 @@ test_that("bnec_group validates the declaration before any level (#394)", {
           stats::rnorm(length(mu), mu, 0.03)),
     site = rep(c("a", "b"), each = length(x))
   )
-  expect_error(suppressWarnings(suppressMessages(bnec_group(
-    y ~ crf(x, "nec4param"), d, group_var = "site",
-    asymptote_observed = NA, chains = 1, iter = 10))),
+  expect_error(suppressWarnings(suppressMessages(bnec(
+    y ~ crf(x, "nec4param", by = site), d,
+    asymptote_observed = NA, chains = 1, iter = 10, factorise = TRUE))),
     "asymptote_observed", fixed = TRUE)
 })
 
-test_that("bnec_group resolves a dot argument the way do.call will (#394)", {
+test_that("a grouped fit resolves a dot argument the way do.call will (#394)", {
   # dots_arg() must match the value do.call() forwards for an unambiguous
   # abbreviation.
   dots <- list(asymptote = FALSE, prior_type = "x")
@@ -783,7 +788,7 @@ test_that("dots_arg does not read a formal as a longer formal it prefixes", {
   expect_null(bayesnec:::dots_arg(list(x_ = 1), "x_control"))
 })
 
-test_that("bnec_group passes a prior with x_control to the level fits", {
+test_that("a grouped fit passes a prior with x_control to the level fits", {
   set.seed(1)
   d <- data.frame(x = rep(c(0.1, 0.5, 1, 2, 4, 8), 4),
                   site = rep(c("a", "b"), each = 12))
@@ -792,9 +797,9 @@ test_that("bnec_group passes a prior with x_control to the level fits", {
   pr <- suppressMessages(get_priors(f, data = d[d$site == "a", ],
                                     family = Gamma(link = "identity")))
   local_mocked_bindings(bnec = function(...) stop("reached the level fit"))
-  expect_error(suppressMessages(bnec_group(
-    f, d, "site", family = Gamma(link = "identity"), prior = pr,
-    x_control = 0.5
+  expect_error(suppressMessages(bnec_unmocked(
+    y ~ crf(x, "nec3param", by = site), d, family = Gamma(link = "identity"),
+    prior = pr, x_control = 0.5, factorise = TRUE
   )), "reached the level fit")
 })
 
@@ -820,8 +825,8 @@ test_that("a level at a bound is fitted with ecxflat, the others as asked (#419)
   )
   msgs <- character(0)
   fit <- withCallingHandlers(
-    bnec_group(alive ~ crf(x, c("nec3param", "ecx4param")), d,
-               group_var = "site", family = "bernoulli"),
+    bnec_unmocked(alive ~ crf(x, c("nec3param", "ecx4param"), by = site), d,
+                  family = "bernoulli", factorise = TRUE),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -861,8 +866,8 @@ test_that("a group name reaches each level, ecxflat included (#485)", {
   )
   msgs <- character(0)
   withCallingHandlers(
-    bnec_group(alive ~ crf(x, "decline"), d, group_var = "site",
-               family = "bernoulli"),
+    bnec_unmocked(alive ~ crf(x, "decline", by = site), d,
+                  family = "bernoulli", factorise = TRUE),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -894,8 +899,8 @@ test_that("a beta level at 0 still refuses the whole call before any level (#419
   )
   err <- tryCatch(
     suppressMessages(
-      bnec_group(cover ~ crf(x, c("nec3param", "ecx4param")), d,
-                 group_var = "site", family = "Beta")
+      bnec_unmocked(cover ~ crf(x, c("nec3param", "ecx4param"), by = site), d,
+                    family = "Beta", factorise = TRUE)
     ),
     error = conditionMessage
   )
@@ -926,8 +931,8 @@ test_that("a zero_inflated_beta level at a bound follows beta (#441)", {
                     site = rep(c("a", "b"), each = length(x)))
   msgs <- character(0)
   withCallingHandlers(
-    bnec_group(cover ~ crf(x, c("nec3param", "ecx4param")), one,
-               group_var = "site", family = "zero_inflated_beta"),
+    bnec_unmocked(cover ~ crf(x, c("nec3param", "ecx4param"), by = site), one,
+                  family = "zero_inflated_beta", factorise = TRUE),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -946,8 +951,9 @@ test_that("a zero_inflated_beta level at a bound follows beta (#441)", {
   zero$cover[zero$site == "b"] <- 0
   err <- tryCatch(
     suppressMessages(
-      bnec_group(cover ~ crf(x, c("nec3param", "ecx4param")), zero,
-                 group_var = "site", family = "zero_inflated_beta")
+      bnec_unmocked(cover ~ crf(x, c("nec3param", "ecx4param"), by = site),
+                    zero,
+                    family = "zero_inflated_beta", factorise = TRUE)
     ),
     error = conditionMessage
   )
@@ -986,8 +992,8 @@ test_that("a binomial formula with no trials() term is refused before any level 
   for (fam in c("binomial", "beta_binomial")) {
     msgs <- capture.output(
       err <- tryCatch(
-        bnec_group(count ~ crf(x, c("nec3param", "nec4param")), d,
-                   group_var = "site", family = fam),
+        bnec_unmocked(count ~ crf(x, c("nec3param", "nec4param"), by = site), d,
+                      family = fam, factorise = TRUE),
         error = conditionMessage
       ),
       type = "message"
@@ -1012,8 +1018,9 @@ test_that("with a trials() term every level is fitted (#442)", {
   )
   for (fam in c("binomial", "beta_binomial")) {
     fit <- suppressWarnings(suppressMessages(
-      bnec_group(count | trials(trials) ~ crf(x, c("nec3param", "nec4param")),
-                 d, group_var = "site", family = fam)
+      bnec_unmocked(count | trials(trials) ~ crf(x, c("nec3param", "nec4param"),
+                                        by = site),
+                    d, family = fam, factorise = TRUE)
     ))
     expect_s3_class(fit, "bayesnecgroupfit")
   }
@@ -1030,7 +1037,7 @@ grouped_levels_data <- function() {
   d
 }
 
-test_that("bnec_group() reports the exclusion once, before any level (#470)", {
+test_that("a grouped fit reports the exclusion once, before any level (#470)", {
   # Each level's bnec() call still makes the exclusion and records it; the
   # private marker silences only its report. The level fits are mocked.
   seen <- list()
@@ -1044,9 +1051,9 @@ test_that("bnec_group() reports the exclusion once, before any level (#470)", {
   )
   msgs <- character(0)
   fit <- withCallingHandlers(
-    bnec_group(y ~ crf(x, c("ecxexp", "ecxll3")) + (ec50 | tank),
-               grouped_levels_data(), group_var = "site",
-               family = "gaussian"),
+    bnec_unmocked(y ~ crf(x, c("ecxexp", "ecxll3"), by = site) + (ec50 | tank),
+                  grouped_levels_data(),
+                  family = "gaussian", factorise = TRUE),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -1062,7 +1069,7 @@ test_that("bnec_group() reports the exclusion once, before any level (#470)", {
             min(grep("Fitting level", msgs, fixed = TRUE)))
 })
 
-test_that("bnec_group() passes hgl() to each level", {
+test_that("a grouped fit passes hgl() to each level", {
   seen <- list()
   local_mocked_bindings(
     bnec = function(formula, data, ...) {
@@ -1071,9 +1078,9 @@ test_that("bnec_group() passes hgl() to each level", {
     },
     .package = "bayesnec"
   )
-  fit <- suppressMessages(bnec_group(
-    y ~ crf(x, "nec3param") + hgl(tank), grouped_levels_data(),
-    group_var = "site", family = "gaussian"
+  fit <- suppressMessages(bnec_unmocked(
+    y ~ crf(x, "nec3param", by = site) + hgl(tank), grouped_levels_data(),
+    family = "gaussian", factorise = TRUE
   ))
   expect_s3_class(fit, "bayesnecgroupfit")
   expect_length(seen, 2)
@@ -1084,7 +1091,7 @@ test_that("bnec_group() passes hgl() to each level", {
   }
 })
 
-test_that("bnec_group() refuses a set excluded at every level (#470)", {
+test_that("a grouped fit refuses a set excluded at every level (#470)", {
   calls <- 0L
   local_mocked_bindings(
     bnec = function(...) {
@@ -1095,9 +1102,9 @@ test_that("bnec_group() refuses a set excluded at every level (#470)", {
   )
   err <- tryCatch(
     suppressMessages(
-      bnec_group(y ~ crf(x, "ecxexp") + (nec | tank),
-                 grouped_levels_data(), group_var = "site",
-                 family = "gaussian")
+      bnec_unmocked(y ~ crf(x, "ecxexp", by = site) + (nec | tank),
+                    grouped_levels_data(),
+                    family = "gaussian", factorise = TRUE)
     ),
     error = conditionMessage
   )
@@ -1169,7 +1176,7 @@ test_that("the pooled comparison requires the same held-out levels", {
   expect_identical(res$group, "observation")
 })
 
-test_that("bnec_group() refuses a sig_val outside (0, 1) before any level", {
+test_that("a grouped fit refuses a sig_val outside (0, 1) before any level", {
   d <- nec_data
   d$site <- rep(c("a", "b"), length.out = nrow(d))
   calls <- 0L
@@ -1181,7 +1188,8 @@ test_that("bnec_group() refuses a sig_val outside (0, 1) before any level", {
     .package = "bayesnec"
   )
   expect_error(suppressMessages(
-    bnec_group(y ~ crf(x, "nec3param"), d, group_var = "site", sig = 2)
+    bnec_unmocked(y ~ crf(x, "nec3param", by = site), d, sig = 2,
+                  factorise = TRUE)
   ), "`sig_val` must be one number strictly between 0 and 1", fixed = TRUE)
   expect_identical(calls, 0L)
 })
@@ -1243,10 +1251,10 @@ test_that("degenerate data are refused before any level", {
   )
   d <- nec_data
   d$site <- rep(c("a", "b"), length.out = nrow(d))
-  run <- function(d, f = y ~ crf(x, "nec3param"), ...) {
+  run <- function(d, f = y ~ crf(x, "nec3param", by = site), ...) {
     msgs <- capture.output(
       msg <- tryCatch(suppressWarnings(
-        bnec_group(f, d, group_var = "site", ...)
+        bnec_unmocked(f, d, factorise = TRUE, ...)
       ), error = conditionMessage),
       type = "message"
     )
@@ -1259,7 +1267,8 @@ test_that("degenerate data are refused before any level", {
   bad_rate <- d
   bad_rate$exposure <- 2
   bad_rate$exposure[3] <- 0
-  expect_match(run(bad_rate, count | rate(exposure) ~ crf(x, "nec3param"),
+  expect_match(run(bad_rate,
+                   count | rate(exposure) ~ crf(x, "nec3param", by = site),
                    family = "poisson"),
                "rate() denominator exposure is zero or negative at row(s) 3",
                fixed = TRUE)
@@ -1270,7 +1279,8 @@ test_that("degenerate data are refused before any level", {
                fixed = TRUE)
   low <- d
   low$trials[2] <- low$count[2] - 1L
-  expect_match(run(low, count | trials(trials) ~ crf(x, "nec3param"),
+  expect_match(run(low,
+                   count | trials(trials) ~ crf(x, "nec3param", by = site),
                    family = "binomial"),
                "exceeds the trials column", fixed = TRUE)
   expect_identical(calls, 0L)
@@ -1286,14 +1296,14 @@ test_that("a level at two concentrations is warned of before any level", {
   d$x[d$site == "b"] <- rep(c(0.5, 2), length.out = sum(d$site == "b"))
   expect_warning(
     expect_error(suppressMessages(
-      bnec_group(y ~ crf(x, "nec3param"), d, group_var = "site")
+      bnec_unmocked(y ~ crf(x, "nec3param", by = site), d, factorise = TRUE)
     ), "level fit should not start"),
     "Level(s) \"b\" of \"site\" have observations at only two concentrations",
     fixed = TRUE
   )
 })
 
-test_that("bnec_group() refuses an x_range with one end missing before any level", {
+test_that("a grouped fit refuses an x_range with one end missing before any level", {
   d <- nec_data
   d$site <- rep(c("a", "b"), length.out = nrow(d))
   local_mocked_bindings(
@@ -1301,8 +1311,8 @@ test_that("bnec_group() refuses an x_range with one end missing before any level
     .package = "bayesnec"
   )
   expect_error(suppressMessages(
-    bnec_group(y ~ crf(x, "nec3param"), d, group_var = "site",
-               x_range = c(0.1, NA))
+    bnec_unmocked(y ~ crf(x, "nec3param", by = site), d,
+                  x_range = c(0.1, NA), factorise = TRUE)
   ), "`x_range` must be NA, or two finite numbers in", fixed = TRUE)
 })
 
