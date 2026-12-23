@@ -76,6 +76,10 @@ test_that("a vector named by level is refused on both routes", {
   expect_error(bnec_unmocked(f, d, family = "Beta"), msg, fixed = TRUE)
   expect_error(bnec_unmocked(f, d, family = "Beta", factorise = TRUE),
                msg, fixed = TRUE)
+  expect_error(check_formula(bnf(y ~ crf(x, c(Cu = "ecxll5", "nec3param"),
+                                          by = metal)), d),
+               'list with one entry for each level of "metal" ("Zn", "Cu")',
+               fixed = TRUE)
   # Names that are not levels leave the vector a common set.
   same <- c(a = "nec3param", b = "nec4param")
   expect_identical(level_model_sets(bnf(y ~ crf(x, same, by = metal)),

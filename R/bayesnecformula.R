@@ -2095,9 +2095,16 @@ level_model_sets <- function(formula, levels) {
   model <- crf_model_value(formula, "model")
   # A vector would otherwise give every level all of its equations.
   if (is.character(model) && any(names(model) %in% levels)) {
-    stop("Name equations by level with a list, as in list(",
-         paste0(names(model), " = \"", model, "\"", collapse = ", "),
-         "), not with c().", call. = FALSE)
+    example <- if (all(names(model) %in% levels)) {
+      paste0(", as in list(",
+             paste0(names(model), " = \"", model, "\"", collapse = ", "), ")")
+    } else {
+      paste0(" with one entry for each level of \"",
+             get_by_from_formula(formula), "\" (",
+             paste0("\"", levels, "\"", collapse = ", "), ")")
+    }
+    stop("Name equations by level with a list", example, ", not with c().",
+         call. = FALSE)
   }
   # models() names its formula list by equation, even where the user has a
   # factor whose levels happen to be equation names.
