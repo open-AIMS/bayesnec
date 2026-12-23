@@ -469,7 +469,10 @@ update_bnec_fit <- function(object, newdata = NULL, recompile = NULL,
   for (i in seq_along(object)) {
     object[[i]] <- update_equation(object[[i]], newdata, recompile, dot_args)
   }
-  out <- expand_updated_fits(object, expand_args)
+  # Without a supplied seed the refits were not seeded either, because brms
+  # does not reuse the seed of the original fit.
+  out <- with_averaging_seed(dot_args[["seed"]],
+                             expand_updated_fits(object, expand_args))
   # Older fits have no record. Leave it absent.
   if (!is.null(bnec_rec)) {
     attr(out, "bnec_record") <- bnec_rec

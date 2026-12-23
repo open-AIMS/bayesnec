@@ -27,6 +27,10 @@
 #' \code{manec} records none, as for an object fitted by an earlier version of
 #' \pkg{bayesnec}.
 #'
+#' The model weights and the model-averaging draw are drawn under the
+#' \code{seed} recorded with the set, as \code{\link{amend}} draws them, and
+#' from the session's random number stream where none is recorded.
+#'
 #' Each equation keeps its \code{\link{bnec_version}} record, the
 #' \code{\link{failed_models}} record is kept unchanged, and
 #' \code{\link{bnec_record}} lists each equation not kept as excluded, with the
@@ -154,9 +158,11 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
     return(manec)
   }
   formulas <- lapply(fits[to_go], extract_formula)
+  # Use the seed recorded with the set, as amend() does.
   mod_fits <- withCallingHandlers(
-    do.call(expand_manec, c(list(fits[to_go], formula = formulas),
-                            expand_call)),
+    with_averaging_seed(fits[[1]]$call_args[["seed"]], do.call(
+      expand_manec, c(list(fits[to_go], formula = formulas), expand_call)
+    )),
     message = function(m) {
       if (!inherits(m, "bayesnec_pareto_k_message")) {
         invokeRestart("muffleMessage")

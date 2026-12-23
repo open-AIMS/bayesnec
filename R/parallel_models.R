@@ -220,27 +220,30 @@ worker_stan_cache_dir <- function(root = NULL,
   path
 }
 
-#' Evaluate an expression under a grouped call's realised level seed
+#' Evaluate an expression under the seed of a call or a level
 #'
-#' \code{expand_manec()} draws its model-averaging seed after the equation
-#' loop, which advances R's stream differently under \code{lapply()} and under
-#' \pkg{future}. Seeding the expansion with the level seed makes the weighted
-#' posterior independent of the arrangement; the stream is restored afterwards.
-#' A \code{NULL} seed evaluates \code{expr} unchanged, as a standalone
-#' \code{\link{bnec}} call does.
+#' \code{expand_manec()} draws the model weights and the model-averaging draw
+#' after the equation loop, which leaves R's stream in different states under
+#' \code{lapply()} and under \pkg{future}. Evaluating the expansion under the
+#' seed makes both independent of the plan and of the session's stream. The
+#' generator, the normal and sample kinds and the stream are restored on exit.
 #'
-#' @param seed A realised seed, or \code{NULL}.
+#' @param seed The \code{seed} of the call, a level seed, or \code{NULL} or
+#' \code{NA}, which evaluate \code{expr} from the session's stream unchanged.
+#' A malformed seed is refused by \code{set.seed()}.
 #' @param expr An expression to evaluate.
 #'
 #' @return The value of \code{expr}.
 #'
 #' @noRd
-with_group_seed <- function(seed, expr) {
-  if (is.null(seed)) {
+with_averaging_seed <- function(seed, expr) {
+  # NA is brms's "no seed", and set.seed(NA) is an error.
+  if (is.null(seed) || (length(seed) == 1 && is.na(seed))) {
     return(expr)
   }
   with_preserved_rng_state({
     suppressWarnings(set.seed(seed, kind = "Mersenne-Twister",
+                              normal.kind = "Inversion",
                               sample.kind = "Rejection"))
     expr
   })
@@ -451,12 +454,12 @@ plan_group_levels <- function(n_levels, n_models) {
 #' a worker and in the parent, with no error or warning.
 #'
 #' \code{with_preserved_rng_state()} restores the caller's stream after
-#' \pkg{future} generates per-element streams. This leaves the following
-#' model-averaging draw in \code{expand_manec()} to use the caller's stream at
-#' entry. With a supplied \code{seed}, initial values match a sequential run.
-#' Its model-averaging draw can still differ: the sequential loop advances
-#' the parent's stream while fitting each model, but the parallel loop
-#' makes those draws in workers.
+#' \pkg{future} generates per-element streams. With a supplied \code{seed},
+#' initial values match a sequential run, and the callers run
+#' \code{expand_manec()} under that seed. Without one, the model-averaging
+#' draw uses the caller's stream at entry, which differs from a sequential
+#' run: the sequential loop advances the parent's stream while fitting each
+#' model, but the parallel loop makes those draws in workers.
 #'
 #' Keep \code{future.seed = TRUE}. \code{NULL} leaves each worker's stream to
 #' the backend, and \code{FALSE} warns \code{UNRELIABLE VALUE} for any body

@@ -16,9 +16,9 @@
 #'   \code{cores}, \code{threads}, \code{opencl}, \code{future}, \code{backend},
 #'   \code{refresh}, \code{silent}, \code{stan_model_args} and \code{recompile}.
 #'   Supply \code{seed} and \code{init} directly, outside \code{control}.
-#'   For a grouped fit, a supplied \code{seed} determines a separate seed for
-#'   sampling and model averaging at each level, as in
-#'   \code{\link{factorised_levels}}.
+#'   A supplied \code{seed} fixes the model weights and the model-averaging
+#'   draw as well as the sampling. For a grouped fit, it determines a separate
+#'   seed for each level, as in \code{\link{factorised_levels}}.
 #'   If you supply sampler settings, the usual
 #'   \code{\link[=update.bnecfit]{update}} defaults apply. Specify
 #'   \code{warmup} as well as \code{iter} to fix the length of warmup.
@@ -140,12 +140,14 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
     if (!is.null(seeds)) dots$seed <- seeds[i]
     result <- if (grouped) {
       group_method(x, levels[i], function(fit, lev) {
-        with_group_seed(seeds[i], refit_selected(
+        with_averaging_seed(seeds[i], refit_selected(
           fit, plans[[j]], dots, divergence_cutoff
         ))
       })
     } else {
-      refit_selected(x, plans[[j]], dots, divergence_cutoff)
+      with_averaging_seed(dots[["seed"]], refit_selected(
+        x, plans[[j]], dots, divergence_cutoff
+      ))
     }
     if (length(result$models)) {
       fits[[i]] <- result$fit

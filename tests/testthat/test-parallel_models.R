@@ -387,8 +387,7 @@ test_that("a model set fitted in parallel reproduces the sequential fit", {
   })
   expect_s3_class(parallel, "bayesmanecfit")
   expect_identical(names(parallel$mod_fits), names(sequential$mod_fits))
-  # Compare fitted-model draws only. The model-averaging seed and indices
-  # come from ambient streams that differ between the two arrangements.
+  # Compare the fitted-model draws, excluding stored calls.
   for (m in names(sequential$mod_fits)) {
     expect_equal(
       brms::as_draws_matrix(parallel$mod_fits[[m]]$fit),
@@ -396,6 +395,10 @@ test_that("a model set fitted in parallel reproduces the sequential fit", {
       info = m
     )
   }
+  # The seed fixes the weights and the model-averaging draw under either plan.
+  expect_equal(parallel$mod_stats$wi, sequential$mod_stats$wi)
+  expect_identical(parallel$w_draw_seed, sequential$w_draw_seed)
+  expect_identical(parallel$w_draw_index, sequential$w_draw_index)
 })
 
 test_that("a timeout ends a parallel run exactly as it ends a sequential one", {
@@ -876,7 +879,7 @@ test_that("the levels of a grouped call are seeded from the caller", {
 test_that("a seeded level gives one answer with either model arrangement", {
   skip_unless_future()
   skip_unless_worker_sees_internals()
-  # Mock both nested loops without Stan. with_group_seed() must make the
+  # Mock both nested loops without Stan. with_averaging_seed() must make the
   # weighted draw independent of the ambient stream left by the model loop.
   level_seed <- bayesnec:::group_level_seeds(1, 17)
   run_level <- function(parallel) {
@@ -885,7 +888,7 @@ test_that("a seeded level gives one answer with either model arrangement", {
       set.seed(level_seed)
       runif(2)
     }, parallel = parallel)
-    draw_seed <- bayesnec:::with_group_seed(
+    draw_seed <- bayesnec:::with_averaging_seed(
       level_seed, sample.int(.Machine$integer.max, 1)
     )
     list(fits = fits, draw_seed = draw_seed)
@@ -894,12 +897,14 @@ test_that("a seeded level gives one answer with either model arrangement", {
     run_level(FALSE),
     with_parallel_plan(run_level(TRUE))
   )
-  # A standalone bnec() call supplies NULL and retains the ambient-stream
-  # behaviour documented for its model-averaging draw.
+  # An unseeded call supplies NULL, or brms's NA, and draws from the session's
+  # stream.
   set.seed(2)
   expected <- runif(1)
   set.seed(2)
-  expect_identical(bayesnec:::with_group_seed(NULL, runif(1)), expected)
+  expect_identical(bayesnec:::with_averaging_seed(NULL, runif(1)), expected)
+  set.seed(2)
+  expect_identical(bayesnec:::with_averaging_seed(NA, runif(1)), expected)
 })
 
 test_that("a level seed means one thing whatever sampler the session is in", {
