@@ -67,6 +67,22 @@ test_that("a list needs one unique name per observed level and valid choices", {
                "requires `by`", fixed = TRUE)
 })
 
+test_that("a vector named by level is refused on both routes", {
+  d <- level_choice_data()
+  choices <- c(Cu = "ecxll5", Zn = "nec3param")
+  f <- y ~ crf(x, choices, by = metal)
+  msg <- 'list(Cu = "ecxll5", Zn = "nec3param"), not with c()'
+  expect_error(check_formula(bnf(f), d), msg, fixed = TRUE)
+  expect_error(bnec_unmocked(f, d, family = "Beta"), msg, fixed = TRUE)
+  expect_error(bnec_unmocked(f, d, family = "Beta", factorise = TRUE),
+               msg, fixed = TRUE)
+  # Names that are not levels leave the vector a common set.
+  same <- c(a = "nec3param", b = "nec4param")
+  expect_identical(level_model_sets(bnf(y ~ crf(x, same, by = metal)),
+                                    c("Zn", "Cu")),
+                   list(Zn = same, Cu = same))
+})
+
 test_that("factorised fits use each level's choices and retain the by formula", {
   d <- level_choice_data()
   # crf() reads eqs from the caller even when a data column has that name.
