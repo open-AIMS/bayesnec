@@ -2,7 +2,10 @@
 #'
 #' Summarises the posterior draws of the expected response of a
 #' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}. For a
-#' \code{bayesnecfit}, the call is passed to \code{\link[brms]{fitted.brmsfit}}.
+#' \code{bayesnecfit}, the call is passed to \code{\link[brms]{fitted.brmsfit}},
+#' except for \code{hurdle_poisson}, \code{hurdle_negbinomial} and the growth
+#' component of a factorised count hurdle, whose draws from
+#' \code{\link{posterior_epred}} are summarised.
 #' For a \code{bayesmanecfit}, the model-averaged draws returned by
 #' \code{\link{posterior_epred}} are summarised.
 #'
