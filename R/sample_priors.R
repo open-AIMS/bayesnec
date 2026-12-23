@@ -154,14 +154,16 @@ draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row,
     if (!is.finite(scale) || scale <= 0) {
       stop("A student_t prior requires a positive scale.", call. = FALSE)
     }
-    p_fun <- function(x, df, mu) stats::pt((x - mu) / scale, df)
-    q_fun <- function(p, df, mu) mu + scale * stats::qt(p, df)
+    p_fun <- function(x, v1, v2) stats::pt((x - v2) / scale, df = v1)
+    q_fun <- function(p, v1, v2) v2 + scale * stats::qt(p, df = v1)
   } else if (dist == "inv_gamma") {
     # If X has an inverse gamma prior, 1/X has a gamma distribution.
-    p_fun <- function(x, a, b) {
-      if (x <= 0) 0 else pgamma(1 / x, a, rate = b, lower.tail = FALSE)
+    p_fun <- function(x, v1, v2) {
+      if (x <= 0) 0 else pgamma(1 / x, shape = v1, rate = v2, lower.tail = FALSE)
     }
-    q_fun <- function(p, a, b) 1 / qgamma(p, a, rate = b, lower.tail = FALSE)
+    q_fun <- function(p, v1, v2) {
+      1 / qgamma(p, shape = v1, rate = v2, lower.tail = FALSE)
+    }
   } else {
     prior_sampler(dist)
     p_fun <- switch(dist, gamma = pgamma, normal = pnorm, beta = pbeta,
