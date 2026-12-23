@@ -131,6 +131,36 @@ test_that("overriding a shared constant retains free starting values", {
   expect_false(any(grepl("b_beta", names(neither))))
 })
 
+test_that("a tagged Intercept overrides the general prior after reuse", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, list(Zn = "ecxll4", Cu = "nec3param"), by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  target <- grep("^betaZn", p$nlpar, value = TRUE)
+  p$prior[p$nlpar == target] <- "constant(-0.5)"
+  p <- p + brms::prior_string("normal(-7, 0.2)", nlpar = target,
+                              coef = "Intercept")
+  fit <- function(prior) {
+    suppressMessages(bnec(f, d, family = "gaussian", prior = prior,
+                          prior_type = "regularizing", chains = 1, seed = 235,
+                          sample_prior = "yes"))
+  }
+  z <- fit(p)
+  key <- paste0("b_", target)
+  expect_lt(z$init[[1]][[key]], -5)
+  z$fit$prior <- suppressWarnings(brms::validate_prior(
+    z$fit$prior, z$fit$formula, z$fit$data, family = z$fit$family))
+  saved <- get_priors(z)
+  expect_identical(saved$nlpar[saved$coef == "Intercept"], target)
+  expect_identical(fit(saved)$init, z$init)
+  draws <- sample_priors(saved, n_samples = 100, plot = NA)
+  expect_equal(sum(names(draws) == key), 1L)
+  expect_true(all(draws[[key]] < -5))
+  # Only the Intercept distribution generates Stan prior draws.
+  saved$prior[saved$nlpar == target & !nzchar(saved$coef)] <- "normal(20, 1)"
+  expect_identical(fit(saved)$init, z$init)
+})
+
 test_that("a shared bound still allows missing level priors to be filled", {
   mock_direct_sampler()
   d <- direct_joint_data()

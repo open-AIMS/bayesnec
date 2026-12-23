@@ -204,11 +204,17 @@ rnorm_upper <- function(n, mean, sd, upper) {
 shared_prior_bounds <- function(priors) {
   priors <- blank_bounds_to_na(priors)
   # A level can override a shared distribution without changing its bounds.
-  bounded <- !is.na(priors$lb) | !is.na(priors$ub)
-  for (i in which(!nzchar(priors$coef) & bounded)) {
+  if (!any(nzchar(priors$coef))) return(priors)
+  for (i in which(!nzchar(priors$coef))) {
     rows <- nzchar(priors$coef)
     for (key in intersect(c("nlpar", "dpar", "resp", "group"), names(priors))) {
       rows <- rows & priors[[key]] == priors[[key]][i]
+    }
+    # A curve parameter with only an Intercept uses its distribution in
+    # place of the general one. The general row still supplies the bounds.
+    if (nzchar(priors$nlpar[i]) && any(rows & nzchar(priors$prior)) &&
+        all(priors$coef[rows] == "Intercept")) {
+      priors$prior[i] <- ""
     }
     for (side in c("lb", "ub")) {
       priors[[side]][rows & is.na(priors[[side]])] <- priors[[side]][i]

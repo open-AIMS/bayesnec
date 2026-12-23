@@ -379,8 +379,10 @@ usable_prior <- function(prior, joint = FALSE) {
   # Keep class "b", which holds the curve's parameters and those of a
   # variance-function disp() term, and the auxiliary classes, so that a user
   # prior on any of them round trips. A prior brms chose itself is dropped.
-  coef <- prior$coef == "" |
-    (joint & prior$class == "b" & prior$coef != "Intercept")
+  # A user Intercept can override a tagged parameter's distribution. The
+  # empty Intercept rows added by brms have source "default".
+  coef <- prior$coef == "" | (joint & prior$class == "b" &
+    (prior$coef != "Intercept" | nzchar(prior$prior)))
   keep <- prior$source == "user" & coef &
     (prior$class == "b" | prior$class %in% auxiliary_classes())
   out <- prior[keep, , drop = FALSE]

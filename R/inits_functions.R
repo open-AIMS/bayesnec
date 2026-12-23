@@ -1164,9 +1164,10 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
 #' @noRd
 level_free_starts <- function(init, priors, coefs) {
   p <- as.data.frame(priors)
-  p <- p[p$class == "b" & nzchar(p$prior), , drop = FALSE]
+  if (!any(is_constant_prior(p$prior))) return(init)
+  p <- shared_prior_bounds(p[p$class == "b", , drop = FALSE])
+  p <- p[nzchar(p$prior), , drop = FALSE]
   constant <- is_constant_prior(p$prior)
-  if (!any(constant)) return(init)
   names <- paste0("b_", ifelse(nzchar(p$nlpar), p$nlpar, p$dpar))
   lapply(init, function(chain) {
     for (name in unique(names[constant])) {
