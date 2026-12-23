@@ -13,12 +13,47 @@ test_that("expand_nec defaults work for nec model", {
                                  "slope", "ec50", "dispersion",
                                  "ne_posterior", "ne_type"))
   expect_equal(class(nec_fit$fit), "brmsfit")
+  expect_named(nec_fit$fit$criteria, "loo")
   expect_equal(nec_fit$model, "nec4param")
   # Keep the prediction summary only; do not store the full draw-by-grid matrix.
   expect_named(nec_fit$pred_vals, "data")
   expect_null(nec_fit$pred_vals$posterior)
   expect_equal(dim(nec_fit$pred_vals$data), c(500, 4))
   expect_equal(range(nec_fit$pred_vals$data$x), c(0.03234801, 3.22051966))
+})
+
+test_that("only posterior's ESS cap warning is silenced", {
+  warn <- function(...) {
+    warning(warningCondition("ESS capped", class = "posterior_warning_ess_capped"))
+    warning("another warning")
+    1
+  }
+  local_mocked_bindings(
+    add_criterion = warn, relative_eff = warn,
+    logo_slot = function(...) list(slots = 1L),
+    prepare_predictions = function(...) NULL,
+    logo_integrate_slots = function(...) matrix(0, 2, 2),
+    loo = function(...) list()
+  )
+  seen <- collect_warnings(bayesnec:::add_criteria(fit1, list(), "nec4param"))
+  expect_identical(seen$warnings, "another warning")
+  seen <- collect_warnings(bayesnec:::logo_criterion(
+    fit1$fit, "site", factor(c("a", "b")), chunk = 5000
+  ))
+  expect_identical(seen$warnings, "another warning")
+})
+
+test_that("computing the LOO criterion gives no ESS cap warning", {
+  if (Sys.getenv("NOT_CRAN") == "") {
+    skip_on_cran()
+  }
+  # Scored on 50 draws, ecx4param has observations whose ESS posterior caps.
+  suppressWarnings(expect_no_warning(
+    suppressMessages(expand_nec(fit2, fit2$bayesnecformula,
+                                model = "ecx4param", resolution = 20,
+                                loo_controls = expand_record()$loo_controls)),
+    class = "posterior_warning_ess_capped"
+  ))
 })
 
 test_that("expand_nec arguments work for nec model", {
@@ -158,6 +193,9 @@ test_that("expand_manec defaults work correctly", {
     suppressMessages() |>
     suppressWarnings()
   expect_false(any(c("w_predicted_y", "w_residuals") %in% names(tt3)))
+  expect_named(tt3$mod_stats, c("model", "elpd", "wi", "dispersion_Estimate",
+                                "dispersion_Q2.5", "dispersion_Q97.5",
+                                "dispersion_P_over_1"))
   # Keep the weighted prediction summary without its full draw-by-grid matrix.
   expect_named(tt3$w_pred_vals, "data")
   expect_null(tt3$w_pred_vals$posterior)

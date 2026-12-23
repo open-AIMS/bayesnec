@@ -1,8 +1,8 @@
 #' Calculate the estimates and statistics of one fitted equation
 #'
 #' Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
-#' equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
-#' criteria, the parameter estimates, the predictions over the prediction
+#' equation, the elements of a \code{\link{bayesnecfit}}: the LOO
+#' criterion, the parameter estimates, the predictions over the prediction
 #' grid, the no-effect estimate and its posterior, and the dispersion
 #' statistic. \code{\link{bnec}}, \code{\link{amend}} and
 #' \code{\link[=update.bnecfit]{update}} call it for each equation.
@@ -594,7 +594,6 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 500,
   colnames(disp) <- c("dispersion_Estimate", "dispersion_Q2.5",
                       "dispersion_Q97.5", "dispersion_P_over_1")
   mod_stats <- data.frame(model = success_models)
-  mod_stats$waic <- sapply(object, extract_waic_estimate)
   scores <- weight_criteria(object, retrieve_var(mod_dat, "x_var"),
                             loo_controls$leave_out, loo_controls$refit)
   for (m in names(scores$criteria)) {

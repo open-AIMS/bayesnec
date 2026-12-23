@@ -38,8 +38,8 @@ test_that("pull_out() computes the estimates with the arguments the set records"
   out <- q(pull_out(m, "ecx4param"))
   expect_equal(out$ne_posterior, recorded$ne_posterior)
   expect_equal(out$pred_vals, recorded$pred_vals)
-  expect_equal(out$fit$criteria$waic$estimates,
-               recorded$fit$criteria$waic$estimates)
+  expect_equal(out$fit$criteria$loo$estimates,
+               recorded$fit$criteria$loo$estimates)
   expect_identical(attr(out, "bnec_expand_args"), expand_record())
   # Arguments passed through `...`, and a "fitting" list, replace the record.
   out <- q(pull_out(m, "ecx4param", x_range = NA, resolution = 500,

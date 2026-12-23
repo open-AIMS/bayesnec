@@ -440,18 +440,21 @@ test_that("a missing value in the grouping column is refused", {
 
 test_that("the pooled comparison is on the same observations", {
   # A pooled fit scores the same observations while ignoring the factor,
-  # so its WAIC can be compared with the grouped fit.
+  # so its LOOIC can be compared with the grouped fit.
   gf <- fake_group_fit()
   cw <- crossed_group_weights(gf, pooled = manec_example)
   ms <- manec_example$mod_stats
   best <- rownames(ms)[which.max(ms$wi)]
-  w <- ms$waic[match(best, rownames(ms))]
-  expect_equal(cw$pooled$waic_grouped, 2 * w)
-  expect_equal(cw$pooled$waic_pooled, w)
-  expect_equal(cw$pooled$diff, w - 2 * w)
+  l <- manec_example$mod_fits[[best]]$fit$criteria$loo
+  l <- l$estimates["looic", "Estimate"]
+  expect_identical(cw$pooled$criterion, "looic")
+  expect_identical(cw$pooled$group, "observation")
+  expect_equal(cw$pooled$looic_grouped, 2 * l)
+  expect_equal(cw$pooled$looic_pooled, l)
+  expect_equal(cw$pooled$diff, l - 2 * l)
   expect_equal(cw$pooled$pooled_model, best)
-  # manec_example carries no pointwise values, so the SE is NA rather than
-  # silently omitted or invented
+  # Both levels are the whole of manec_example, so no pooled observation pairs
+  # with a grouped one and the SE is NA.
   expect_true(is.na(cw$pooled$se_diff))
   expect_true(is.na(cw$pooled$n_obs))
 })
@@ -606,73 +609,13 @@ test_that("the group method passes the per-level fits through", {
   expect_match(paste(deparse(body(m)), collapse = " "), "x\\$fits")
 })
 
-# Pair pointwise WAIC values by original observation when comparing grouped
-# and pooled fits. Synthetic values isolate ordering errors without sampling.
-
-fake_waic_fit <- function(pointwise) {
-  structure(
-    list(model = "m",
-         fit = structure(
-           list(criteria = list(waic = list(
-             estimates = matrix(sum(pointwise), 1, 1,
-                                dimnames = list("waic", "Estimate")),
-             pointwise = cbind(waic = pointwise)))),
-           class = "brmsfit")),
-    class = c("bayesnecfit", "bnecfit")
-  )
-}
-
-test_that("the pooled SE pairs observations across differently ordered data", {
-  # site is deliberately NOT in level order, which is the case that would go
-  # wrong if the grouped values were simply concatenated against the pooled.
-  d <- data.frame(site = rep(c("b", "a"), each = 10))
-  grp <- factor(d$site, levels = c("a", "b"))
-  pooled_pw <- as.numeric(seq_len(20))
-  # every "a" row differs by 1, every "b" row by 2
-  lvl_a <- pooled_pw[grp == "a"] - 1
-  lvl_b <- pooled_pw[grp == "b"] - 2
-  gf <- structure(
-    list(fits = list(a = fake_waic_fit(lvl_a), b = fake_waic_fit(lvl_b)),
-         group_var = "site", levels = c("a", "b"), data = d,
-         n = c(10L, 10L), weights_method = "pseudobma"),
-    class = c("bayesnecgroupfit", "bnecfit")
-  )
-  res <- crossed_group_weights(gf, pooled = fake_waic_fit(pooled_pw))$pooled
-  expect_equal(res$waic_grouped, sum(lvl_a) + sum(lvl_b))
-  expect_equal(res$waic_pooled, sum(pooled_pw))
-  expect_equal(res$diff, sum(pooled_pw) - sum(lvl_a) - sum(lvl_b))
-  expect_equal(res$n_obs, 20L)
-  # the paired differences are 1 for every a row and 2 for every b row, which
-  # they only are if the reordering is right
-  expect_equal(res$se_diff, sqrt(20) * sd(c(rep(1, 10), rep(2, 10))))
-})
-
-test_that("a pooled fit on different observations leaves the SE NA", {
-  d <- data.frame(site = rep(c("a", "b"), each = 10))
-  gf <- structure(
-    list(fits = list(a = fake_waic_fit(as.numeric(1:10)),
-                     b = fake_waic_fit(as.numeric(11:20))),
-         group_var = "site", levels = c("a", "b"), data = d,
-         n = c(10L, 10L), weights_method = "pseudobma"),
-    class = c("bayesnecgroupfit", "bnecfit")
-  )
-  # 19 pooled observations against 20 grouped ones: the point estimates are
-  # still returned, the SE is not invented.
-  res <- crossed_group_weights(gf,
-                               pooled = fake_waic_fit(as.numeric(1:19)))$pooled
-  expect_false(is.na(res$diff))
-  expect_true(is.na(res$se_diff))
-  expect_true(is.na(res$n_obs))
-})
-
-test_that("a model-averaged level yields a WAIC difference but no SE", {
-  # expand_manec() snapshots mod_fits before expand_nec() adds pointwise WAIC.
-  # The stored mod_stats still gives point estimates, so omit only the SE.
-  expect_null(manec_example$mod_fits[[1]]$fit$criteria$waic$pointwise)
-  gf <- fake_group_fit()
-  res <- crossed_group_weights(gf, pooled = manec_example)$pooled
-  expect_false(is.na(res$diff))
-  expect_true(is.na(res$se_diff))
+test_that("a pooled model set that stores no LOO criterion is refused", {
+  old <- manec_example
+  for (m in names(old$mod_fits)) {
+    old$mod_fits[[m]]$fit$criteria <- NULL
+  }
+  expect_error(crossed_group_weights(fake_group_fit(), pooled = old),
+               "stores no LOO criterion")
 })
 
 test_that("the asymptote declaration is refused before any level (#394)", {
@@ -1080,67 +1023,6 @@ test_that("a grouped fit refuses a set excluded at every level (#470)", {
   expect_match(err, "At level \"a\" of \"site\"", fixed = TRUE)
   expect_match(err, "No equation requested can be fitted", fixed = TRUE)
   expect_identical(calls, 0L)
-})
-
-# A model set weighted by leaving out each level of `group`, holding one
-# equation whose score per level is `elpd`.
-fake_logo_set <- function(levels, elpd, group = "cell") {
-  ms <- data.frame(waic = 10, wi = 1, row.names = "m")
-  attr(ms$wi, "leave_out") <- group
-  logo <- structure(list(pointwise = cbind(elpd_loo = elpd)), group = group,
-                    levels = levels)
-  structure(list(mod_stats = ms,
-                 mod_fits = list(m = list(fit = list(criteria = list(
-                   logo = logo
-                 ))))),
-            class = c("bayesmanecfit", "bnecfit"))
-}
-
-test_that("the pooled comparison uses the left-out score where all fits hold it", {
-  d <- data.frame(site = rep(c("a", "b"), each = 4))
-  gf <- structure(
-    list(fits = list(a = fake_logo_set(c("a1", "a2"), c(-1, -2)),
-                     b = fake_logo_set(c("b1", "b2"), c(-3, -4))),
-         group_var = "site", levels = c("a", "b"), data = d,
-         n = c(4L, 4L), weights_method = "pseudobma"),
-    class = c("bayesnecgroupfit", "bnecfit")
-  )
-  # The pooled levels are in another order, so pairing must be by name.
-  pooled <- fake_logo_set(c("b1", "a1", "b2", "a2"),
-                          c(-3.5, -1.25, -4.5, -2.25))
-  res <- crossed_group_weights(gf, pooled = pooled)$pooled
-  expect_identical(res$criterion, "looic")
-  expect_identical(res$group, "cell")
-  expect_equal(res$looic_grouped, 20)
-  expect_equal(res$looic_pooled, 23)
-  expect_equal(res$diff, 3)
-  expect_equal(res$n_groups, 4L)
-  expect_equal(res$se_diff, sqrt(4) * sd(c(0.5, 0.5, 1, 1)))
-  # A pooled fit scored by observation leaves the comparison on WAIC.
-  expect_warning(res <- crossed_group_weights(gf, pooled = manec_example)$pooled,
-                 "compared on WAIC")
-  expect_identical(res$criterion, "waic")
-})
-
-test_that("the pooled comparison requires the same held-out levels", {
-  d <- data.frame(site = rep(c("a", "b"), each = 4))
-  gf <- structure(
-    list(fits = list(a = fake_logo_set(c("a1", "a2"), c(-1, -2)),
-                     b = fake_logo_set(c("b1", "b2"), c(-3, -4))),
-         group_var = "site", levels = c("a", "b"), data = d,
-         n = c(4L, 4L), weights_method = "pseudobma"),
-    class = c("bayesnecgroupfit", "bnecfit")
-  )
-  pooled <- fake_logo_set(c("a1", "a2", "b1", "other"),
-                          c(-1, -2, -3, -4))
-  expect_warning(res <- crossed_group_weights(gf, pooled = pooled)$pooled,
-                 "do not cover the same levels")
-  expect_identical(res$criterion, "waic")
-  gf$fits$b <- fake_logo_set(c("a1", "b2"), c(-3, -4))
-  pooled <- fake_logo_set(c("a1", "a2", "b2"), c(-1, -2, -4))
-  expect_warning(res <- crossed_group_weights(gf, pooled = pooled)$pooled,
-                 "do not cover the same levels")
-  expect_identical(res$criterion, "waic")
 })
 
 test_that("a grouped fit refuses a sig_val outside (0, 1) before any level", {

@@ -23,7 +23,7 @@
 #' @slot success_models A \code{\link[base]{character}} vector naming the
 #' equations that fitted successfully.
 #' @slot mod_stats A \code{\link[base]{data.frame}} with one row per
-#' equation: \code{model}; \code{waic}; \code{elpd}, the expected log
+#' equation: \code{model}; \code{elpd}, the expected log
 #' predictive density from which the weights are calculated; \code{wi}, the
 #' model weight; and the dispersion summary of each equation
 #' (\code{dispersion_Estimate}, \code{dispersion_Q2.5},

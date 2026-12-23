@@ -1,6 +1,5 @@
 skip_on_cran()
 
-# The shipped equations give WAIC and Pareto k warnings on re-expansion.
 quiet_refit <- function(...) {
   suppressWarnings(suppressMessages(refit_failing(...)))
 }
