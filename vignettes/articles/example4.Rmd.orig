@@ -366,10 +366,13 @@ herb_nsec
 
 ```{r herb-nsec-text, include = FALSE}
 f3 <- function(x) signif(x, 3)
-# Write a quantile that nec() reports as a bound with its sign.
+# Write a quantile that nec() reports as a bound with its sign, keeping
+# trailing zeros so that 0.110 is not printed as 0.11.
 bound_text <- function(x, bound) {
+  digits <- sub("\\.$", "", formatC(signif(x, 3), digits = 3, format = "fg",
+                                     flag = "#"))
   paste0(sub(">=", "≥", sub("<=", "≤", bound, fixed = TRUE), fixed = TRUE),
-         signif(x, 3))
+         digits)
 }
 herb_sum <- data.frame(
   model = herb_nsec$level, median = herb_nsec$Q50,
