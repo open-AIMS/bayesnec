@@ -232,6 +232,17 @@ attach_expand_args <- function(out, expand_args) {
   out
 }
 
+#' Whether the requested resolution requires a new prediction grid
+#'
+#' @param object A single fit or model set.
+#' @param resolution The caller's resolution, or \code{NULL}.
+#' @return A logical value.
+#' @noRd
+needs_grid_rebuild <- function(object, resolution) {
+  # For an older fit the current default can differ from the stored grid.
+  !is.null(resolution) && !isTRUE(nrow(ne_grid_data(object)) == resolution)
+}
+
 #' The arguments the estimates of a fitted set are recomputed with
 #'
 #' @param objects A \code{\link[base]{list}} of the fitted objects the set is

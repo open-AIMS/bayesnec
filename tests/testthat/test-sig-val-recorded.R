@@ -21,6 +21,24 @@ test_that("NSEC and ECNSEC inherit the control reference of a model set", {
                    0.01)
 })
 
+test_that("an explicit resolution rebuilds a legacy grid at the new default", {
+  skip_on_cran()
+  q <- function(expr) suppressWarnings(suppressMessages(expr))
+  old <- legacy_fit(manec_example)
+  expect_identical(nrow(old$w_pred_vals$data), 1000L)
+  expect_identical(q(pull_out(old, old$success_models)), old)
+  rebuilt <- q(pull_out(old, old$success_models, resolution = 500))
+  expect_identical(nrow(rebuilt$w_pred_vals$data), 500L)
+  expect_identical(attr(rebuilt, "bnec_expand_args")$resolution, 500)
+  amended <- q(amend(old, resolution = 500))
+  expect_identical(nrow(amended$w_pred_vals$data), 500L)
+  expect_identical(attr(amended, "bnec_expand_args")$resolution, 500)
+  single <- legacy_fit(q(pull_out(manec_example, "nec4param", resolution = 1000)))
+  updated <- q(amend(single, resolution = 500, loo_controls = list()))
+  expect_identical(nrow(updated$pred_vals$data), 500L)
+  expect_identical(q(amend(updated, resolution = 500)), updated)
+})
+
 test_that("single fits and older fits select the recorded or default value", {
   skip_on_cran()
   fit <- with_expand_record(ecx4param)

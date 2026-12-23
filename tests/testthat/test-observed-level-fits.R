@@ -576,22 +576,24 @@ test_that("a hurdle level's NSEC from nec() uses the recorded resolution", {
   skip_if_not_installed("rstan")
   q <- function(expr) suppressWarnings(suppressMessages(expr))
   fit <- hurdle_fit_cache()
+  draws <- function(x) lapply(x, as.numeric)
+  growth <- function(...) {
+    draws(q(nec(fit, which = "growth", pool = "none", posterior = TRUE, ...)))
+  }
+  expect_equal(growth(), growth(resolution = 40))
   fit$growth <- q(pull_out(fit$growth, "ecx4param"))
   expect_identical(
     bayesnec:::recorded_expand_args(list(fit$growth))$resolution, 40
   )
-  draws <- function(x) lapply(x, as.numeric)
-  from_nec <- q(nec(fit, which = "growth", pool = "none", posterior = TRUE))
-  expect_equal(draws(from_nec),
+  expect_equal(growth(),
                draws(q(nsec(fit, which = "growth", pool = "none",
                             posterior = TRUE, resolution = 40))))
-  # A caller's sig_val is used, not passed to nsec() a second time.
-  from_nec <- q(nec(fit, which = "growth", pool = "none", posterior = TRUE,
-                    sig_val = 0.2))
-  expect_equal(draws(from_nec),
+  expect_equal(growth(sig_val = 0.2, resolution = 30),
                draws(q(nsec(fit, which = "growth", pool = "none",
-                            posterior = TRUE, resolution = 40,
+                            posterior = TRUE, resolution = 30,
                             sig_val = 0.2))))
+  expect_error(growth(resolution = NA), "resolution")
+  expect_error(growth(sig_val = NA), "sig_val")
 })
 
 test_that("the block panels of a joint refit draw the population curves", {

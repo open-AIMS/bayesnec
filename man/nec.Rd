@@ -47,9 +47,15 @@ that order. See the \emph{Extrapolation} section of \code{\link{nec}}.}
 
 \item{...}{Further arguments. \code{sig_val}, \code{resolution} and
 \code{x_range} are passed to \code{\link{nsec}} where the estimate of an
-observed group level is calculated from its curve, and \code{sig_val} and
-\code{resolution} where a finite \code{extrapolate} limit requires a curve
-to be evaluated again. Otherwise \code{nec} returns the estimate stored
+observed group level is calculated from its curve. Unless supplied,
+\code{sig_val} and \code{resolution} are those recorded at fitting,
+including for the equations of a model set and for hurdle components.
+A single fit or model set also uses its recorded \code{x_range} by
+default. In a factorised hurdle fit each level uses its own tested range
+unless the caller supplies \code{x_range}.
+When a finite \code{extrapolate} limit requires a curve to be evaluated
+again, \code{sig_val} and \code{resolution} are also passed to
+\code{\link{nsec}}. Otherwise \code{nec} returns the estimate stored
 when the model was fitted, and a message names the arguments it did not
 use. Where the levels of an observed group term are estimated from the
 sampled \code{nec} parameter, they are not used and no message names them.
@@ -182,9 +188,13 @@ For a joint two-block fit, such as \code{family = "hurdle_gamma"},
 for a single block.
 
 Attribute \code{"toxicity_estimate"} is \code{"nec"}, \code{"nsec"} or
-\code{"n(s)ec"}, and is printed with the estimate. \code{\link{summary}}
-labels the estimate NEC, NSEC or N(S)EC in the same way. Use
-\code{\link{nsec}} for an NSEC from every equation.
+\code{"n(s)ec"}, and is printed with the estimate. For observed levels
+of a model set, the attribute describes the draws that contribute to
+the estimate. The label in \code{\link{summary}} describes all fitted
+equations and both blocks of a two-block fit. The labels can differ
+when an equation contributes no draws or a smooth survival block
+requires the NSEC of the combined curve. Use \code{\link{nsec}} for an
+NSEC from every equation.
 
 Under a fitted group term whose levels span more than one concentration,
 the estimate is calculated for each observed level, including its

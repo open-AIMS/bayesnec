@@ -2051,7 +2051,8 @@ newdata_eval <- function(object, resolution, x_range, x_values = NULL) {
   }
   data <- model.frame(object$bayesnecformula, object$fit$data)
   bnec_pop_vars <- attr(data, "bnec_pop")
-  if (!is.null(object$observed_group) && is.na(x_range[1])) {
+  if (!is.null(object$observed_group) && length(x_range) == 1L &&
+      is.na(x_range)) {
     x_range <- c(control_x(object), max(object$level_x, na.rm = TRUE))
   }
   if (!is.null(x_values)) {

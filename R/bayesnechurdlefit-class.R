@@ -379,13 +379,9 @@ hurdle_component_ne <- function(part, extrapolate, ...) {
   if (inherits(part, "bayesnecfit") &&
         !sampled_nec_is_no_effect(part$model, part$fit)) {
     if (!is.null(part$observed_group)) {
-      # A growth component records the whole tested series as its x_range, so
-      # a level reads its own range unless the caller gives one.
-      dots <- list(...)
-      args <- level_curve_args(part, dots)
-      x_range <- if (is.null(dots$x_range)) NA else dots$x_range
+      args <- level_curve_args(part, list(...))
       return(nsec(part, sig_val = args$sig_val, resolution = args$resolution,
-                  x_range = x_range, posterior = TRUE,
+                  x_range = args$x_range, posterior = TRUE,
                   x_scale = "fitted", extrapolate = extrapolate))
     }
     return(necfit_ne(part, posterior = TRUE, xform = identity,

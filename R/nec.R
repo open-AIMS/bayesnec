@@ -41,9 +41,15 @@
 #' that order. See the \emph{Extrapolation} section of \code{\link{nec}}.
 #' @param ... Further arguments. \code{sig_val}, \code{resolution} and
 #' \code{x_range} are passed to \code{\link{nsec}} where the estimate of an
-#' observed group level is calculated from its curve, and \code{sig_val} and
-#' \code{resolution} where a finite \code{extrapolate} limit requires a curve
-#' to be evaluated again. Otherwise \code{nec} returns the estimate stored
+#' observed group level is calculated from its curve. Unless supplied,
+#' \code{sig_val} and \code{resolution} are those recorded at fitting,
+#' including for the equations of a model set and for hurdle components.
+#' A single fit or model set also uses its recorded \code{x_range} by
+#' default. In a factorised hurdle fit each level uses its own tested range
+#' unless the caller supplies \code{x_range}.
+#' When a finite \code{extrapolate} limit requires a curve to be evaluated
+#' again, \code{sig_val} and \code{resolution} are also passed to
+#' \code{\link{nsec}}. Otherwise \code{nec} returns the estimate stored
 #' when the model was fitted, and a message names the arguments it did not
 #' use. Where the levels of an observed group term are estimated from the
 #' sampled \code{nec} parameter, they are not used and no message names them.
@@ -116,9 +122,13 @@
 #' for a single block.
 #'
 #' Attribute \code{"toxicity_estimate"} is \code{"nec"}, \code{"nsec"} or
-#' \code{"n(s)ec"}, and is printed with the estimate. \code{\link{summary}}
-#' labels the estimate NEC, NSEC or N(S)EC in the same way. Use
-#' \code{\link{nsec}} for an NSEC from every equation.
+#' \code{"n(s)ec"}, and is printed with the estimate. For observed levels
+#' of a model set, the attribute describes the draws that contribute to
+#' the estimate. The label in \code{\link{summary}} describes all fitted
+#' equations and both blocks of a two-block fit. The labels can differ
+#' when an equation contributes no draws or a smooth survival block
+#' requires the NSEC of the combined curve. Use \code{\link{nsec}} for an
+#' NSEC from every equation.
 #'
 #' Under a fitted group term whose levels span more than one concentration,
 #' the estimate is calculated for each observed level, including its
@@ -300,12 +310,7 @@ nec.bayesnecfit <- function(object, posterior = FALSE, xform = NULL,
       return(estimate_observed_levels(
         object, level_spec, "nec",
         function(level, control_value, range_override) {
-          # A mixed two-block endpoint has no combined sampled threshold.
-          # Test the equation, as estimate_observed_levels() does, not
-          # ne_type: an older saved fit records "NEC" for a hormesis equation.
-          if ((!is.null(object$hurdle) &&
-               !identical(object$hurdle$ne_type, "NEC")) ||
-              !sampled_nec_is_no_effect(object$model, object$fit)) {
+          if (!level_samples_nec(object)) {
             nsec(level, sig_val = args$sig_val,
                  resolution = args$resolution, x_range = args$x_range,
                  posterior = TRUE, xform = xform, x_scale = x_scale, prob_vals = prob_vals,
@@ -407,24 +412,36 @@ necfit_ne <- function(object, posterior = FALSE, xform = NULL,
 #' @noRd
 nec_curve_args <- c("sig_val", "resolution", "x_range")
 
+#' Whether an observed level has a sampled no-effect threshold
+#'
+#' @param object A single fit, including one extracted from a model set.
+#' @return A logical value.
+#' @noRd
+level_samples_nec <- function(object) {
+  # Older fits can label a hormesis breakpoint as a NEC. A two-block fit
+  # also needs a sampled NEC in the survival block.
+  sampled_nec_is_no_effect(object$model, object$fit) &&
+    (is.null(object$hurdle) || identical(object$hurdle$ne_type, "NEC"))
+}
+
 #' The curve arguments of an NSEC read at an observed level
 #'
 #' @param object The fitted object whose record supplies the defaults.
 #' @param dots The caller's \code{...}, as a \code{\link[base]{list}}.
 #'
 #' @return A named \code{\link[base]{list}} of \code{sig_val},
-#' \code{resolution} and \code{x_range}, each the caller's value where given
-#' and otherwise the value the fit recorded. An \code{NA} \code{x_range}
-#' counts as not given.
+#' \code{resolution} and \code{x_range} for \code{\link{nsec}}.
 #' @noRd
 level_curve_args <- function(object, dots) {
-  args <- recorded_expand_args(list(object))[nec_curve_args]
-  for (arg in nec_curve_args) {
-    if (!is.null(dots[[arg]]) && !all(is.na(dots[[arg]]))) {
-      args[[arg]] <- dots[[arg]]
-    }
+  x_range <- dots$x_range
+  if (is.null(x_range) || (length(x_range) == 1L && is.na(x_range))) {
+    # A hurdle component arrives as one observed level. Its recorded range
+    # can span all plates, so let nsec() use the level's own range.
+    x_range <- if (is.null(object$observed_group)) NULL else NA
   }
-  args
+  recorded_expand_args(list(object), x_range = x_range,
+                       resolution = dots$resolution,
+                       sig_val = dots$sig_val)[nec_curve_args]
 }
 
 #' Say which curve arguments a call to nec() did not use
@@ -517,34 +534,28 @@ nec.bayesmanecfit <- function(object, posterior = FALSE, xform = NULL,
       (!is.null(first$fit) && !is.null(observed_level_spec(first)))) {
     if (is.null(pool)) pool <- "mixture"
     pool <- validate_pool(pool, "nec")
-    dots <- list(...)
-    # Read smooth equations at the sig_val the fit stored, as the stored
-    # no-effect posterior is.
-    sig_val <- if (is.null(dots$sig_val)) {
-      recorded_expand_args(list(object))$sig_val
-    } else {
-      dots$sig_val
-    }
-    # Each equation is read afresh below, so classify by the current rule.
-    report_manec_ne_type(ifelse(vapply(names(object$mod_fits), function(m) {
-      sampled_nec_is_no_effect(m, object$mod_fits[[m]]$fit)
-    }, logical(1)), "NEC", "NSEC"))
-    # A caller's resolution and x_range reach the curve-read equations too.
-    curve_dots <- dots[names(dots) %in% c("resolution", "x_range")]
+    args <- level_curve_args(object, list(...))
+    # Only the extracted fit identifies both blocks on older model sets.
+    kinds <- character()
     per_model <- function(f) {
-      if (sampled_nec_is_no_effect(f$model, f$fit)) {
+      if (level_samples_nec(f)) {
+        kinds[f$model] <<- "NEC"
         nec(f, posterior = TRUE, xform = xform, x_scale = x_scale, prob_vals = prob_vals,
             extrapolate = extrapolate, pool = pool)
       } else {
-        do.call(nsec, c(list(f, sig_val = sig_val, posterior = TRUE,
-                             xform = xform, x_scale = x_scale, prob_vals = prob_vals,
-                             extrapolate = extrapolate, pool = pool),
-                        curve_dots))
+        kinds[f$model] <<- "NSEC"
+        nsec(f, sig_val = args$sig_val, resolution = args$resolution,
+             x_range = args$x_range, posterior = TRUE, xform = xform,
+             x_scale = x_scale, prob_vals = prob_vals,
+             extrapolate = extrapolate, pool = pool)
       }
     }
     if (identical(pool, "none") && is.null(object$observed_group)) {
-      return(model_set_level_estimates(object, "nec", per_model,
-                                        posterior, prob_vals))
+      result <- model_set_level_estimates(object, "nec", per_model,
+                                          posterior, prob_vals)
+      report_manec_ne_type(kinds)
+      attr(result, "toxicity_estimate") <- ne_estimate_label(kinds)
+      return(result)
     }
     models <- names(object$mod_fits)
     idx <- pull_draw_index(object, models, object$sample_size)
@@ -558,11 +569,8 @@ nec.bayesmanecfit <- function(object, posterior = FALSE, xform = NULL,
       lapply(parts, attr, "censored"), vapply(parts, length, integer(1)),
       draws
     )
-    # Classify as per_model() does: subset_draws() has dropped each part's
-    # label.
-    label <- ne_estimate_label(ifelse(vapply(models, function(m) {
-      sampled_nec_is_no_effect(m, object$mod_fits[[m]]$fit)
-    }, logical(1)), "NEC", "NSEC"))
+    report_manec_ne_type(kinds)
+    label <- ne_estimate_label(kinds)
     attr(draws, "toxicity_estimate") <- label
     if (posterior) return(censored_infinite(draws))
     estimate <- summarise_censored(draws, prob_vals)
@@ -807,12 +815,12 @@ once_stale_ne_warning <- function(object, expr) {
 report_manec_ne_type <- function(kinds) {
   if (all(kinds == "NEC")) return(invisible(NULL))
   if (all(kinds == "NSEC")) {
-    message("This bayesmanecfit uses curve-read NSEC estimates for every",
-            " equation. See ?nec and summary(), which labels them.")
+    message("All draws in this model average are curve-read NSEC estimates.",
+            " See ?nec.")
   } else {
     message("This bayesmanecfit combines sampled NEC and curve-read NSEC",
             " draws, so the returned estimate is the model-averaged N(S)EC.",
-            " See ?nec and summary(), which labels it.")
+            " See ?nec.")
   }
   invisible(NULL)
 }

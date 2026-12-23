@@ -236,9 +236,12 @@ test_that("a hormesis threshold fit reports its declining-limb NSEC", {
   reported <- nec(fit)
   expect_gt(unname(reported[1]), peak)
   expect_identical(attr(reported, "toxicity_estimate"), "nsec")
-  # bnec() and nsec() share a default grid, so the stored NSEC is the one
-  # nsec() calculates.
+  # Interpolation on a linear limb can give the same NSEC on different grids.
+  expect_identical(nrow(fit$pred_vals$data), 500L)
+  expect_identical(attr(fit, "bnec_expand_args")$resolution, 500)
   expect_equal(as.numeric(reported), as.numeric(nsec(fit)))
+  expect_equal(as.numeric(nec(fit, posterior = TRUE)),
+               as.numeric(nsec(fit, posterior = TRUE)))
   expect_gt(unname(ecnsec(fit)[1]), 0)
   expect_identical(rownames(summary(fit, check_fit = FALSE)$nec_vals), "NSEC")
   expect_error(nec(fit, extrapolate = TRUE), "read off a fitted curve")

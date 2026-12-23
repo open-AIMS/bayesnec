@@ -51,11 +51,13 @@ describes the main changes from 2.1.3.1, with worked examples.
   `?bnec` (#256).
 
 - The default `resolution` of `bnec()`, `ecx()` and `nsec()` is 500 instead
-  of 1000, and that of `compare_estimates()` 500 instead of 100, so that
-  `nec()` and `nsec()` give the same NSEC for a hormesis or smooth equation. A
-  fit saved by 2.1.3.1 keeps the NSEC draws it calculated on 1000 points, and
-  `amend(fit, resolution = 500)` recalculates them without refitting (#325,
-  #578, #697).
+  of 1000, and that of `compare_estimates()` 500 instead of 100. Hurdle
+  predictions and plots of hurdle and joint fits also default to 500 points.
+  When `nec()` calculates an NSEC for an observed group level, it uses the
+  resolution recorded at fitting unless you supply one. See `?nec` for the
+  range used for each level. A fit saved by 2.1.3.1 keeps its original draws.
+  Use `amend(fit, resolution = 500)` to recalculate them without refitting
+  (#325, #578, #697).
 
 - The default model set and the `"ecx"` and `"decline"` groups include
   `ecxflat`, a new equation whose mean is constant. A gaussian model set

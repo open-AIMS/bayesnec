@@ -374,13 +374,14 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
   )
   inherited <- recorded_expand_args(list(object), method = old_method,
                                     fam_tag = fam_tag)
+  unchanged <- identical(expand_args, inherited) &&
+    !needs_grid_rebuild(object, resolution)
   if (!is.null(loo_controls)) {
     if (identical(expand_args$loo_controls, inherited$loo_controls) &&
         !kfold_changed) {
       message("No new LOO fitting/weighting arguments have been specified;",
               " ignoring argument loo_controls.")
-      if (is.null(drop) && is.null(add) &&
-            identical(expand_args, inherited)) {
+      if (is.null(drop) && is.null(add) && unchanged) {
         message(general_error)
         return(object)
       }
@@ -403,9 +404,7 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
   }
   # A saved fit can need its observed-level display or its hormesis no-effect
   # estimate rebuilt with the same resolution and arguments it recorded.
-  if (identical(model_set, names(mod_fits)) &&
-        identical(expand_args, inherited) &&
-        !kfold_changed &&
+  if (identical(model_set, names(mod_fits)) && unchanged && !kfold_changed &&
         !needs_observed_rebuild(object) && !needs_ne_rebuild(object)) {
     message("Nothing to amend, please specify a model to ",
             "either add or drop that differs from the original set.")
