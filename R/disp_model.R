@@ -251,9 +251,9 @@ check_disp_spec <- function(spec, family, response = NULL) {
 #' the same literal.
 #'
 #' A two-block family models the dispersion of its positive block, so only the
-#' positive responses are returned. \code{bnec_hurdle()} gives its growth
-#' component the same response, so a joint fit and \code{bnec_hurdle()} fit
-#' the same variance function.
+#' positive responses are returned. A factorised hurdle fit gives its growth
+#' component the same response, so the joint and factorised fits use the same
+#' variance function.
 #'
 #' \code{wrangle_model_formula()} and the check \code{\link{bnec}} makes before
 #' its model loop both call this, so that the early refusal is the one the
@@ -1125,7 +1125,7 @@ add_disp_placeholders <- function(newdata, data, formula,
 #' \code{negbinomial} growth component.
 #'
 #' @details True for the joint \code{hurdle_negbinomial} and for a
-#' \code{negbinomial} growth component of \code{bnec_hurdle()}. Their
+#' \code{negbinomial} growth component of a factorised hurdle fit. Their
 #' positive-count curve, and the joint family's combined curve, are built from
 #' the zero-truncated mean, which depends on the shape.
 #'
@@ -1145,7 +1145,7 @@ shape_in_reported_mean <- function(formula, family) {
 #'
 #' @param formula An object of class \code{\link{bayesnecformula}}.
 #' @param family \code{"negbinomial"}, the default, for a growth component of
-#' \code{bnec_hurdle()}, or \code{"hurdle_negbinomial"}, as a family or its
+#' a factorised hurdle fit, or \code{"hurdle_negbinomial"}, as a family or its
 #' tag. It changes only the message.
 #'
 #' @details On the routes \code{shape_in_reported_mean()} names, a shape
@@ -1168,7 +1168,8 @@ check_disp_count_truncation <- function(formula, family = "negbinomial") {
            " is that mean multiplied by 1 - hu, so both depend on the shape",
            " parameter.")
   } else {
-    paste0(" on a negbinomial growth component of bnec_hurdle(). That",
+    paste0(" on the negbinomial growth component of hurdle_negbinomial",
+           " fitted with factorise = TRUE. That",
            " component's curve is the mean of the zero-truncated counts,",
            " mu / (1 - (shape / (mu + shape))^shape), which depends on the",
            " shape parameter.")

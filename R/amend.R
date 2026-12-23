@@ -9,7 +9,8 @@
 #'
 #' @param object An object of class \code{\link{bayesmanecfit}} or
 #' \code{\link{bayesnecfit}}, as returned by \code{\link{bnec}}, or of class
-#' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec_group}}.
+#' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}} with
+#' \code{factorise = TRUE} (see \code{\link{factorised_levels}}).
 #' @param drop A \code{\link[base]{character}} vector naming the equations to
 #' remove from the set. A \code{\link{bayesnecfit}} contains one equation, so
 #' \code{drop} is refused for it.

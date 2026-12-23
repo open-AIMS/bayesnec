@@ -447,9 +447,9 @@ test_that("amend(add = ) keeps the truncation of a hurdle growth fit (#436)", {
 })
 
 test_that("amend(add = ) keeps the tested range of a hurdle growth fit (#483)", {
-  # bnec_hurdle() records the whole series on the growth formula, here wider
-  # than the data the component holds. An added equation is bounded by it, as
-  # bnec() bounds one fitted from the same formula.
+  # A factorised hurdle fit records the whole series on the growth formula, here
+  # wider than the data the component holds. An added equation is bounded by it,
+  # as bnec() bounds one fitted from the same formula.
   d <- data.frame(x = nec_data$x, y = nec_data$y * 10)
   obj <- amend_fixture(validate_family("Gamma"), data = d)
   attr(obj$bayesnecformula, "bayesnec_tested_range") <- c(0, 10)

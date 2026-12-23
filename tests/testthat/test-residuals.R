@@ -1,6 +1,6 @@
 # Build the group, hurdle and joint objects from the stored fits of
 # manec_example, so that no test here samples. test-check_fit.R and
-# test-bnec_joint.R check the same methods on fitted hurdle and joint objects.
+# test-refit_joint.R check the same methods on fitted hurdle and joint objects.
 
 fake_residual_group <- function() {
   structure(list(fits = list(a = manec_example, b = nec4param),
@@ -8,9 +8,9 @@ fake_residual_group <- function() {
             class = c("bayesnecgroupfit", "bnecfit"))
 }
 
-# Read survival as y > 0 and keep only those rows in the growth data, as
-# bnec_hurdle() splits the data. The curves are not a survival model, so only
-# the arithmetic is checked.
+# Read survival as y > 0 and keep only those rows in the growth data, as a
+# factorised hurdle fit splits the data. The curves are not a survival model, so
+# only the arithmetic is checked.
 fake_residual_hurdle <- function() {
   d <- nec4param$fit$data
   alive <- d$y > 0

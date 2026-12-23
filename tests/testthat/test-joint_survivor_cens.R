@@ -46,7 +46,7 @@ test_that("a known Beta survivor is refused before a joint refit", {
   f <- bnf(y | cens(censor) ~ crf(x, "nec3param"))
   expect_error(
     bayesnec:::mark_joint_survivor_cens(f, d, "zero_inflated_beta"),
-    "beta_lccdf\\(0\\).*Keep the factorised bnec_hurdle\\(\\) fit"
+    "beta_lccdf\\(0\\).*Keep the factorised hurdle fit"
   )
   d$censor[2] <- "right"
   expect_null(attr(bayesnec:::mark_joint_survivor_cens(

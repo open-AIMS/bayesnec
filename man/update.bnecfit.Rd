@@ -49,7 +49,8 @@ link that differs from the one the model was fitted with. New data alone
 never require it.}
 
 \item{...}{Further arguments to \code{\link[brms]{brm}}, such as
-\code{family}, \code{iter} and \code{seed}.}
+\code{family}, \code{iter} and \code{seed}. \code{family} is the
+distribution of the whole response.}
 }
 \value{
 A refitted \code{bayesnecfit} if one equation refits successfully,

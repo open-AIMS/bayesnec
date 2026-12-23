@@ -51,7 +51,7 @@ The combined curve is the product of the growth curve and the
 probability of survival, that is, the expected response per individual
 exposed. Growth and survival draws are multiplied row by row, which is
 valid because the two components are fitted separately and their
-posteriors are independent (see \code{\link{bnec_hurdle}}). Where the
+posteriors are independent (see \code{\link{factorised_hurdle}}). Where the
 components have different numbers of draws, both are truncated to the
 smaller number.
 

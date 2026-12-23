@@ -1935,9 +1935,9 @@ test_that("only the declaration admits a threshold above the range (#483)", {
 })
 
 test_that("tested_range replaces the range of the prior predictor (#483)", {
-  # The growth component of bnec_hurdle() is fitted to survivors that stop at
-  # 10 and is bounded by the whole series, which runs to 100. The location and
-  # spread still come from the survivors.
+  # The growth component of a factorised hurdle fit is fitted to survivors that
+  # stop at 10 and is bounded by the whole series, which runs to 100. The
+  # location and spread still come from the survivors.
   set.seed(483)
   x <- rep(c(0, 1, 3, 10), each = 6)
   y <- stats::rgamma(length(x), 25, 25 / 8)

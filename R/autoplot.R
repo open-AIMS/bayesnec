@@ -49,8 +49,8 @@
 #' @param which The curve to draw for a \code{\link{bayesnecfit}} with a
 #' two-block family (\code{"hurdle_gamma"}, \code{"zero_inflated_beta"},
 #' \code{"hurdle_poisson"} or \code{"hurdle_negbinomial"}), from
-#' \code{\link{bnec}} or from \code{\link{bnec_joint}} applied to a
-#' \code{\link{bnec_hurdle}} fit. \code{"combined"} (the default) is the
+#' \code{\link{bnec}} or from \code{\link{refit_joint}} applied to a
+#' \code{\link{bayesnechurdlefit}}. \code{"combined"} (the default) is the
 #' expected response per individual exposed; \code{"growth"} is the response
 #' of survivors, selected by \code{dpar = "mu"} in \code{\link{ecx}};
 #' \code{"survival"} is the probability of a non-zero response, selected by
@@ -700,8 +700,8 @@ fitted_axis_labels <- function(values, object, x_grid_raw) {
 #'
 #' @param x An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}}, as returned by function \code{\link{bnec}},
-#' a \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec_group}}, or
-#' a \code{\link{bayesnecjointfit}} returned by \code{\link{bnec_joint}}.
+#' a \code{\link{bayesnecgroupfit}} (see \code{\link{factorised_levels}}), or
+#' a \code{\link{bayesnecjointfit}} returned by \code{\link{refit_joint}}.
 #' @param add_nec Whether to add the no-effect estimate that \code{\link{nec}}
 #' returns. Defaults to \code{TRUE}.
 #' @param add_ecx Whether to add an ECx, the EC10 unless \code{ecx_val} is
@@ -1143,7 +1143,7 @@ check_plot_relative <- function(dots, object) {
 #' @noRd
 plot_curve_refusal <- function(object, arg) {
   if (is_bayesnechurdlefit(object)) {
-    return(paste0("A bnec_hurdle() fit selects its curve with `which`, not ",
+    return(paste0("A bayesnechurdlefit selects its curve with `which`, not ",
                   "`dpar`: `which = \"growth\"`, `\"survival\"`, ",
                   "`\"combined\"` or `\"all\"`."))
   }
@@ -1542,8 +1542,8 @@ ggbnec_data.bayesmanecfit <- function(x, add_nec = TRUE, add_ecx = FALSE,
 #'
 #' @inheritParams ggbnec_data
 #'
-#' @param x An object of class \code{\link{bayesnecgroupfit}}, as returned by
-#' \code{\link{bnec_group}}.
+#' @param x An object of class \code{\link{bayesnecgroupfit}} (see
+#' \code{\link{factorised_levels}}).
 #'
 #' @inherit ggbnec_data return examples
 #'

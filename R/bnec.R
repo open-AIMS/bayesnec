@@ -9,6 +9,52 @@ has_removed_survival_arg <- function(args) {
   any(nchar(args) > nchar("model") & startsWith("model_survival", args))
 }
 
+#' Refuse the arguments of the removed functions passed to bnec()
+#'
+#' @param args The names of \code{...}, or \code{NULL}.
+#'
+#' @details Refuses \code{group_var} and \code{family_growth}, and an
+#' abbreviation of either, which \code{brm()} would otherwise receive and
+#' might ignore.
+#'
+#' @return \code{NULL}, invisibly. Called for its error.
+#'
+#' @noRd
+refuse_removed_factorise_args <- function(args) {
+  args <- as.character(args)
+  if (any(nchar(args) >= nchar("group") & startsWith("group_var", args))) {
+    stop("bnec() has no `group_var` argument. Name the grouping column in",
+         " crf() and fit each level separately with factorise = TRUE, as in",
+         " bnec(y ~ crf(x, \"nec3param\", by = site), data = data,",
+         " factorise = TRUE). See ?factorised_levels.", call. = FALSE)
+  }
+  if (any(nchar(args) > nchar("family") &
+            startsWith("family_growth", args))) {
+    stop("bnec() has no `family_growth` argument. `family` is the",
+         " distribution of the whole response, so give the two-block family",
+         " with factorise = TRUE, as in bnec(y ~ crf(x, \"nec3param\"),",
+         " data = data, family = hurdle_gamma(), factorise = TRUE) for a",
+         " Gamma growth component. See ?factorised_hurdle.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Refuse a formula with \code{by} where \code{factorise} is \code{FALSE}
+#'
+#' @details A formula with \code{by} describes one model with a curve per
+#' level, which \code{bnec()} does not fit directly. Called from one place,
+#' so that a direct fit can replace it.
+#'
+#' @return Does not return. Called for its error.
+#'
+#' @noRd
+refuse_direct_joint_by <- function() {
+  stop("A formula with `by` describes one model with a curve per level,",
+       " which this version does not fit directly. Add `factorise = TRUE` to",
+       " fit each level separately. For a single-block family, refit the",
+       " favoured equations as one model with `refit_joint()`.", call. = FALSE)
+}
+
 #' Fit concentration–response models
 #'
 #' Fits one or more of the concentration–response equations of \pkg{bayesnec}
@@ -123,7 +169,8 @@ has_removed_survival_arg <- function(args) {
 #' predictor value alone, whatever group-level terms the formula has. The
 #' centre is zero where fewer than three predictor values are replicated or
 #' the slope cannot be computed, and for a \code{negbinomial} response with a
-#' \code{rate()} term or as the growth component of \code{\link{bnec_hurdle}}.
+#' \code{rate()} term or as the growth component of a \code{hurdle_negbinomial}
+#' fit with \code{factorise = TRUE}.
 #' Both sets assume that the
 #' highest concentrations tested reached the lower asymptote of the curve (see
 #' \code{asymptote_observed}). The rules for each prior are given in the
@@ -184,8 +231,21 @@ has_removed_survival_arg <- function(args) {
 #' \code{prior_type = "regularizing"}, the \code{top} prior is centred on the
 #' mean response over the lowest concentrations from the control upwards, and
 #' a control with no observation requires \code{prior} to supply \code{top}.
+#' @param factorise A \code{\link[base]{logical}}. \code{FALSE}, the default,
+#' fits the formula as one model. \code{TRUE} splits the data into parts and
+#' fits the formula to each part separately. Where \code{crf()} has a
+#' \code{by} column, the parts are its levels, and the result is a
+#' \code{\link{bayesnecgroupfit}}; see \code{\link{factorised_levels}}.
+#' Otherwise the family must be a two-block family, or be left to
+#' \code{bnec()} to choose one, and the parts are its two blocks, the growth of
+#' survivors and survival, fitted as a \code{\link{bayesnechurdlefit}}; see
+#' \code{\link{factorised_hurdle}}. A formula with \code{by} requires
+#' \code{factorise = TRUE}, because \code{bnec()} does not fit the model with
+#' a curve per level directly. For a single-block family,
+#' \code{\link{refit_joint}} fits it from the factorised fit.
 #' @param ... Further arguments to \code{\link[brms]{brm}}, such as
-#' \code{family}, \code{iter} and \code{seed}.
+#' \code{family}, \code{iter} and \code{seed}. \code{family} is the
+#' distribution of the whole response.
 #'
 #' @details
 #' \code{bnec()} fits each equation named in \code{crf()} with
@@ -284,11 +344,11 @@ has_removed_survival_arg <- function(args) {
 #' trials) identifies no curve. \code{bnec()} then fits \code{ecxflat} alone,
 #' whatever was requested, with a message. A \code{Beta} or
 #' \code{zero_inflated_beta} response of 0 in every observation is refused.
-#' \code{\link{bnec_group}} applies the same rule to each level.
-#' \code{\link{get_priors}}, \code{\link{amend}}, \code{update()} and
-#' \code{\link{bnec_hurdle}} refuse such a response unless \code{ecxflat} is
-#' named alone. \code{\link{models}} describes the estimates \code{ecxflat}
-#' gives.
+#' A fit with \code{by} and \code{factorise = TRUE} applies the same rule to
+#' each level. \code{\link{get_priors}}, \code{\link{amend}}, \code{update()}
+#' and the growth component of a factorised hurdle fit refuse such a response
+#' unless \code{ecxflat} is named alone. \code{\link{models}} describes the
+#' estimates \code{ecxflat} gives.
 #'
 #' A zero concentration is fitted as recorded. A transformation in
 #' \code{crf()} or \code{disp()} that is not finite at zero, such as
@@ -320,18 +380,18 @@ has_removed_survival_arg <- function(args) {
 #' Where each block uses \code{nec3param}, \code{nec4param}, \code{neclin} or
 #' \code{necsigm}, \code{\link{nec}} returns the lower of the two sampled
 #' thresholds; otherwise the no-effect estimate is calculated from the
-#' combined curve. \code{\link{bnec_hurdle}} fits the two components
-#' separately, which allows the crossed comparison of
-#' \code{\link{crossed_weights}}, and
-#' \code{\link{bnec_joint}} refits a selected pair jointly. The article
+#' combined curve. With \code{factorise = TRUE}, \code{bnec()} fits the two
+#' components separately (see \code{\link{factorised_hurdle}}), which allows the
+#' crossed comparison of \code{\link{crossed_weights}}, and
+#' \code{\link{refit_joint}} refits a selected pair jointly. The article
 #' \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
 #' and zero-inflated concentration–response models}} compares the two routes.
 #'
 #' \code{zero_inflated_poisson} and \code{zero_inflated_negbinomial} are
 #' single-block families: the curve is fitted to \code{mu}, and \pkg{brms}
 #' estimates one constant \code{zi}. They take no survival equation,
-#' \code{disp()} is refused for them, and \code{\link{bnec_hurdle}} refuses
-#' them. Their predictions, from \code{predict}, \code{fitted},
+#' \code{disp()} is refused for them, and so is \code{factorise = TRUE}
+#' without \code{by}. Their predictions, from \code{predict}, \code{fitted},
 #' \code{autoplot} and the stored \code{pred_vals}, are of the mean of the
 #' mixture, \code{mu * (1 - zi)}, which is lower than the \code{top} and
 #' \code{bot} that \code{summary} prints on the scale of \code{mu}. The factor
@@ -431,7 +491,10 @@ has_removed_survival_arg <- function(args) {
 #' @return A \code{\link{bayesnecfit}} where one equation is fitted, or where
 #' only one equation of a set fits; otherwise a \code{\link{bayesmanecfit}},
 #' which also contains the model-averaged predictions and estimates. Equations
-#' that failed are listed by \code{\link{failed_models}}.
+#' that failed are listed by \code{\link{failed_models}}. With
+#' \code{factorise = TRUE}, a \code{\link{bayesnecgroupfit}} where
+#' \code{crf()} has \code{by}, and otherwise a
+#' \code{\link{bayesnechurdlefit}}.
 #'
 #' @seealso
 #'   \code{\link{bayesnecformula}},
@@ -439,7 +502,10 @@ has_removed_survival_arg <- function(args) {
 #'   \code{\link{models}},
 #'   \code{\link{show_params}},
 #'   \code{\link{get_priors}},
-#'   \code{\link{nec}}
+#'   \code{\link{nec}},
+#'   \code{\link{factorised_levels}},
+#'   \code{\link{factorised_hurdle}},
+#'   \code{\link{refit_joint}}
 #'
 #' @references
 #' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An R Package for
@@ -473,6 +539,17 @@ has_removed_survival_arg <- function(args) {
 #' # Two equations
 #' exmp_b <- bnec(y ~ crf(x, model = c("nec4param", "ecx4param")),
 #'                data = nec_data, chains = 2)
+#'
+#' # Each level of a factor fitted separately
+#' nec_data$site <- rep(c("a", "b"), length.out = nrow(nec_data))
+#' exmp_c <- bnec(y ~ crf(x, "nec3param", by = site), data = nec_data,
+#'                factorise = TRUE, chains = 2)
+#' # The two blocks of a two-block family fitted separately
+#' hurdle_data <- nec_data
+#' hurdle_data$y[hurdle_data$x > 2.5] <- 0
+#' exmp_d <- bnec(y ~ crf(x, "nec3param"), data = hurdle_data,
+#'                family = zero_inflated_beta(), factorise = TRUE,
+#'                chains = 2)
 #' }
 #'
 #' @importFrom stats model.frame
@@ -485,24 +562,13 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
                  prior = NULL, prior_type = "uninformative",
                  asymptote_observed = TRUE,
                  timeout = Inf,
-                 predictor_scale = "auto", x_control = NULL, ...) {
+                 predictor_scale = "auto", x_control = NULL,
+                 factorise = FALSE, ...) {
   if (has_removed_survival_arg(...names())) {
     stop("Name the survival equation in crf(..., survival = ) instead.",
          call. = FALSE)
   }
-  chk_number(resolution)
-  # Refuse a bad resolution here. Left to expand_nec(), which reads a smooth
-  # equation's no-effect estimate off the grid, it would arrive only after
-  # every model had compiled and sampled.
-  check_resolution(resolution)
-  check_sig_val(sig_val)
-  check_x_range(x_range)
-  prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
-  chk_flag(asymptote_observed)
-  predictor_scale <- validate_predictor_scale(predictor_scale)
-  check_timeout(timeout)
-  check_prior_input(prior)
-
+  refuse_removed_factorise_args(...names())
   # Refuse rather than ignore: a `model` that differs from the formula's
   # equations would otherwise fit the formula's.
   mf <- match.call(expand.dots = FALSE)
@@ -516,9 +582,55 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
          " equations and any group-level terms in the formula instead, as in",
          " y ~ crf(x, \"nec3param\"). See ?bayesnecformula.", call. = FALSE)
   }
+  chk_flag(factorise, x_name = "`factorise`")
   # parent.frame() resolves a character formula's symbols where the user called
   # bnec(). A formula object keeps its own environment and ignores `env`.
   formula <- bayesnecformula(formula, env = parent.frame())
+  by <- get_by_from_formula(formula)
+  if (!is.null(by) && !factorise) {
+    refuse_direct_joint_by()
+  }
+  if (!is.null(by) || factorise) {
+    # Read the family argument unevaluated here: substitute() in the function
+    # called below would see that function's argument, not the user's call.
+    link_source <- family_link_source(substitute(list(...))[-1]$family,
+                                      env = parent.frame())
+    # Pass on only the arguments the caller supplied, unvalidated, so that
+    # each part's bnec() call receives what a direct call would.
+    called <- names(match.call())
+    forwarded <- list()
+    for (arg in c("x_range", "resolution", "sig_val", "loo_controls", "prior",
+                  "prior_type", "asymptote_observed", "timeout",
+                  "x_control")) {
+      if (arg %in% called) {
+        forwarded[arg] <- list(get(arg))
+      }
+    }
+    dots <- list(...)
+    family <- dots[["family"]]
+    dots[["family"]] <- NULL
+    route <- if (is.null(by)) "fit_factorised_hurdle" else "fit_factorised_levels"
+    lead <- list(formula = formula, data = data, family = family,
+                 predictor_scale = predictor_scale, link_source = link_source)
+    if (!is.null(by)) {
+      lead$group_var <- by
+    }
+    # Pass the function by name: given the function itself, do.call() prints
+    # its source in every error.
+    return(do.call(route, c(lead, forwarded, dots)))
+  }
+  chk_number(resolution)
+  # Refuse a bad resolution here. Left to expand_nec(), which reads a smooth
+  # equation's no-effect estimate off the grid, it would arrive only after
+  # every model had compiled and sampled.
+  check_resolution(resolution)
+  check_sig_val(sig_val)
+  check_x_range(x_range)
+  prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
+  chk_flag(asymptote_observed)
+  predictor_scale <- validate_predictor_scale(predictor_scale)
+  check_timeout(timeout)
+  check_prior_input(prior)
   # Narrow the formula's environment before the model frame is built, so that
   # the frame, the brms formula and the stored fit all hold the narrowed one. A
   # formula serialises its whole environment, which a parallel plan sends to
@@ -551,14 +663,15 @@ bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
   brm_args <- list(...)
   joint_source <- brm_args[[".bayesnec_joint_source"]]
   brm_args[[".bayesnec_joint_source"]] <- NULL
-  # bnec_group() passes private .bayesnec_* arguments through `...`. Remove
-  # each one here, before anything reaches brms. The seed fixes a level's
-  # model-averaging draw.
+  # fit_factorised_levels() passes private .bayesnec_* arguments through
+  # `...`. Remove each one here, before anything reaches brms. The seed fixes
+  # a level's model-averaging draw.
   group_seed <- brm_args[[".bayesnec_group_seed"]]
   brm_args[[".bayesnec_group_seed"]] <- NULL
   brm_args[[".bayesnec_control_checked"]] <- NULL
-  # Each flag below says that bnec_group() has already made that check or
-  # report once over every level, so this level's call does not repeat it.
+  # Each flag below says that fit_factorised_levels() has already made that
+  # check or report once over every level, so this level's call does not
+  # repeat it.
   flatness_checked <- isTRUE(brm_args[[".bayesnec_flatness_checked"]])
   brm_args[[".bayesnec_flatness_checked"]] <- NULL
   bound_reported <- isTRUE(brm_args[[".bayesnec_bound_reported"]])

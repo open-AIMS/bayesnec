@@ -800,12 +800,12 @@ test_that("unsupported fit methods refuse their concrete class", {
   joint <- joint_split()
   fits <- list(nec4param, manec_example, hurdle, group, joint)
   for (fit in fits[c(1, 2, 5)]) {
-    expect_error(bnec_joint(fit), paste0("class ", class(fit)[1]),
+    expect_error(refit_joint(fit), paste0("class ", class(fit)[1]),
                  fixed = TRUE)
   }
   for (fit in fits[1:2]) {
-    expect_error(bnec_joint(fit), "bnec_hurdle()", fixed = TRUE)
-    expect_error(bnec_joint(fit), "bayesnechurdlefit", fixed = TRUE)
+    expect_error(refit_joint(fit), "bnec(..., factorise = TRUE)", fixed = TRUE)
+    expect_error(refit_joint(fit), "bayesnechurdlefit", fixed = TRUE)
   }
   expect_error(compare_posterior(nec4param), "class bayesnecfit",
                fixed = TRUE)

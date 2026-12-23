@@ -138,7 +138,8 @@
 #' \code{\link{bayesnecjointfit}} is described in Details of
 #' \code{\link{nsec}}.
 #'
-#' @seealso \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}, \code{\link{epx}}
+#' @seealso \code{\link{bnec}}, \code{\link{factorised_hurdle}},
+#' \code{\link{nsec}}, \code{\link{epx}}
 #'
 #' @return A named vector of the ECx quantiles given by \code{prob_vals}, or
 #' with \code{posterior = TRUE} the ECx of every posterior draw, with

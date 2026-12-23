@@ -300,7 +300,7 @@ grouped_data <- function() {
 }
 
 test_that("fit_bayesnec() refuses an equation with no grouping term (#470)", {
-  # The backstop for bnec_joint() on a bayesnecgroupfit, which fits through
+  # The backstop for refit_joint() on a bayesnecgroupfit, which fits through
   # fit_bayesnec() directly. Refused before brm() is reached.
   calls <- 0L
   local_mocked_bindings(

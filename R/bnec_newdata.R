@@ -7,7 +7,7 @@
 #'
 #' @param x An object of class \code{\link{bayesnecfit}} or
 #' \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}, or of class
-#' \code{\link{bayesnecjointfit}} as returned by \code{\link{bnec_joint}}.
+#' \code{\link{bayesnecjointfit}} as returned by \code{\link{refit_joint}}.
 #' @param resolution A \code{\link[base]{numeric}} vector of length 1 giving
 #' the number of predictor values. Defaults to 100.
 #' @param x_range A \code{\link[base]{numeric}} vector of length 2 giving the
