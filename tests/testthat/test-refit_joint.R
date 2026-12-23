@@ -438,6 +438,19 @@ test_that("a new equation respects the bound with one supplied site prior", {
   expect_equal(ub, log(log(9) / 1e3))
   expect_length(starts, 8)
   expect_true(all(starts < ub))
+
+  # A supplied bound alone leaves both site distributions to the defaults.
+  bound <- prior_string("", nlpar = "beta", ub = -7)
+  expect_error(suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), prior_type = "regularizing",
+    prior = bound, seed = 706, chains = 4
+  ))), "sampler reached")
+  beta <- sent$prior[sent$prior$nlpar == "beta", ]
+  expect_identical(beta$prior[nzchar(beta$coef)], rep("normal(0, 5)", 2))
+  expect_equal(as.numeric(beta$ub[!nzchar(beta$coef)]), -7)
+  starts <- unlist(lapply(sent$init, function(chain) chain$b_beta))
+  expect_length(starts, 8)
+  expect_true(all(starts < -7))
 })
 
 test_that("a joint formula keeps the fitted response and predictor", {

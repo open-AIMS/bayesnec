@@ -87,6 +87,25 @@ test_that("reused joint priors bound the starts for every level", {
   expect_equal(get_priors(fit)$prior, prior$prior)
 })
 
+test_that("a shared bound still allows missing level priors to be filled", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "Gamma", prior_type = "regularizing")
+  p$ub[p$nlpar == "beta" & !nzchar(p$coef)] <- "2"
+  p$prior[p$nlpar == "beta" & p$coef == "metalZn"] <- "normal(0, 2)"
+  omit <- p$coef == "metalCu" & (p$nlpar == "beta" | p$dpar == "shape")
+  fit <- suppressMessages(bnec(f, d, family = "Gamma", prior = p[!omit, ],
+                               prior_type = "regularizing", chains = 1, init = 0))
+  actual <- get_priors(fit)
+  key <- function(pr) paste(pr$nlpar, pr$dpar, pr$coef)
+  expect_setequal(key(actual), key(p))
+  expect_equal(nrow(actual), nrow(p))
+  expect_identical(actual$prior[match(key(p), key(actual))], p$prior)
+  expect_equal(as.numeric(actual$ub[actual$nlpar == "beta" &
+                                      !nzchar(actual$coef)]), 2)
+})
+
 test_that("only distributions applied to a level can prevent prior draws", {
   mock_direct_sampler()
   d <- direct_joint_data()

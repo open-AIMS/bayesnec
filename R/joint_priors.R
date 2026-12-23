@@ -274,5 +274,6 @@ joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
 needs_level_starts <- function(level_spec, priors) {
   if (is.null(level_spec)) return(FALSE)
   isTRUE(level_spec$direct) || isTRUE(level_spec$composed) ||
-    any(nzchar(priors$coef)) || any(lengths(level_spec$source_priors) > 0)
+    any(nzchar(priors$coef)) || any(!nzchar(priors$prior)) ||
+    any(lengths(level_spec$source_priors) > 0)
 }

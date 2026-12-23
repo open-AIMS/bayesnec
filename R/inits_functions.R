@@ -1209,8 +1209,8 @@ level_coef_names <- function(level_spec) {
 #' @details Writes one prior per level coefficient and one bound per
 #' parameter, the union of the levels' bounds, because \pkg{brms} cannot
 #' bound one coefficient at a time. A supplied prior on one coefficient
-#' replaces that level's default. A supplied prior with no coefficient applies
-#' to every level, and no default is written for that parameter.
+#' replaces that level's default. A supplied distribution with no coefficient
+#' applies to every level. A row with bounds alone sets no distribution.
 #'
 #' @return The modified \code{brm_args}.
 #'
@@ -1223,9 +1223,8 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
     supplied <- if (is.null(user_df)) NULL else user_df[
       user_df$class == "b" & user_df$nlpar == p &
         !nzchar(user_df$dpar), , drop = FALSE]
-    if (!is.null(supplied) && any(!nzchar(supplied$coef))) {
-      next
-    }
+    vector_row <- !nzchar(supplied$coef)
+    if (any(vector_row & nzchar(supplied$prior))) next
     rows <- lapply(level_spec$levels, function(level) {
       joint_curve_prior_row(per_level[[level]], p)
     })
@@ -1237,7 +1236,7 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
     }
     brm_args$prior <- brm_args$prior[keep, ]
     bounds <- joint_union_bounds(rows)
-    if (any(!is.na(bounds))) {
+    if (!any(vector_row) && any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(
         brm_args$prior, "", nlpar = p, lb = bounds[["lb"]],
         ub = bounds[["ub"]])
@@ -1292,9 +1291,9 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
   dpar <- disp_dpar(family)
   response_link <- response_link_scale(response, family)
   prior_df <- as.data.frame(brm_args$prior)
-  supplied <- nrow(prior_df) > 0 &&
-    any(prior_df$class == "b" & prior_df$dpar == dpar &
-          !nzchar(prior_df$coef))
+  vector_row <- prior_df$class == "b" & prior_df$dpar == dpar &
+    !nzchar(prior_df$coef)
+  supplied <- any(vector_row & nzchar(prior_df$prior))
   identity_link <- identical(family[[paste0("link_", dpar)]], "identity")
   if (!supplied && identity_link) {
     rows <- lapply(level_spec$levels, function(level) {
@@ -1307,7 +1306,7 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
       p[p$class == dpar & nzchar(p$prior), , drop = FALSE][1L, , drop = FALSE]
     })
     bounds <- joint_union_bounds(rows)
-    if (any(!is.na(bounds))) {
+    if (!any(vector_row) && any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(brm_args$prior, "", class = "b",
                                         dpar = dpar, lb = bounds[["lb"]],
                                         ub = bounds[["ub"]])
