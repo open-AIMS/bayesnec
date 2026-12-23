@@ -1164,11 +1164,12 @@ check_disp_finite <- function(formula, data) {
 #' one call and refused on the next.
 #'
 #' @param data A \code{\link[base]{data.frame}}, the one the user supplied.
+#' @param extra Names generated for a particular combination of equations.
 #'
 #' @return \code{NULL}, invisibly. Called for the error.
 #' @noRd
-check_reserved_names <- function(data) {
-  reserved <- generated_term_names()
+check_reserved_names <- function(data, extra = character()) {
+  reserved <- c(generated_term_names(), extra)
   clash <- intersect(reserved, names(data))
   if (length(clash) > 0) {
     stop("Your data contains the column(s) ",
@@ -1733,8 +1734,8 @@ constant_fallback <- function(data, family, model, report = TRUE) {
 #' @param family The validated family.
 #' @param group The grouping factor, one element per row of \code{data}.
 #' @param group_name The name of the grouping column.
-#' @param model The equations the formula requests, or \code{NULL} where they
-#' could not be read. Nothing is reported where they are \code{ecxflat} alone.
+#' @param model The equations requested, as a common vector or a named list
+#' by level, or \code{NULL} if unknown.
 #'
 #' @return A \code{\link[base]{character}} vector of the levels at a bound,
 #' possibly empty.
@@ -1742,7 +1743,7 @@ constant_fallback <- function(data, family, model, report = TRUE) {
 constant_fallback_levels <- function(data, family, group, group_name,
                                      model = NULL) {
   if (!is.null(model)) {
-    check_equation_names(model)
+    check_equation_names(unlist(model, use.names = FALSE))
   }
   check_response_at_bound(data, family, group = group,
                           group_name = group_name,
@@ -1755,10 +1756,17 @@ constant_fallback_levels <- function(data, family, group, group_name,
   if (length(hit) == 0) {
     return(character(0))
   }
-  # Silent where ecxflat alone was requested: every level then fits the set
-  # asked for, and there is nothing set aside to explain.
-  if (!is.null(model) && all(model %in% constant_equations())) {
-    return(names(hit))
+  # Only report levels where the constant equation replaces a requested set.
+  flat_levels <- names(hit)
+  if (is.list(model)) {
+    hit <- hit[vapply(model[flat_levels], function(set) {
+      any(!set %in% constant_equations())
+    }, logical(1))]
+  } else if (!is.null(model) && all(model %in% constant_equations())) {
+    return(flat_levels)
+  }
+  if (!length(hit)) {
+    return(flat_levels)
   }
   where <- vapply(names(hit), function(lev) {
     paste0("\"", lev, "\" (the ", if (hit[[lev]] == 1) "upper" else "lower",
@@ -1772,7 +1780,7 @@ constant_fallback_levels <- function(data, family, group, group_name,
           " the constant equation ecxflat alone, and every other level with",
           " the equations requested. The equations not fitted are recorded on",
           " the fit of each such level; see ?bnec_record.")
-  names(hit)
+  flat_levels
 }
 
 #' Reject a boundary value on a response transformed inside the formula

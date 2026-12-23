@@ -8,7 +8,9 @@ bnec_record(x)
 }
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecfit}} or
-\code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
+\code{\link{bayesmanecfit}} returned by \code{\link{bnec}}, or a
+\code{\link{bayesnecjointfit}}. For a joint fit the equations are in
+level order and each substitution identifies the level affected.}
 }
 \value{
 A \code{\link[base]{list}} with elements \code{requested} and
@@ -19,7 +21,9 @@ that \code{\link{bnec}} did not attempt, with the reason for each; and
 to the response, or \code{NULL} where none were made. Each equation in
 \code{requested} is in either \code{attempted} or \code{excluded$model},
 with one exception: where the response does not vary, \code{\link{bnec}}
-fits the constant equation \code{ecxflat} alone, so \code{attempted} is
+fits the constant equation \code{ecxflat} alone (a joint fit with
+\code{by} and \code{factorise = FALSE} refuses instead), so
+\code{attempted} is
 \code{"ecxflat"} whether or not it was requested, and every other requested
 equation is in \code{excluded} with that reason. See \emph{The response}
 under Details in \code{\link{bnec}}.

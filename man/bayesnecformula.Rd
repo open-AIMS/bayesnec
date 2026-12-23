@@ -77,18 +77,28 @@ the response block's equation or set.
 \code{crf(x, "nec3param", by = toxicant)}. It declares a curve for each
 level of that column, with its own value of every curve parameter, in one
 model: the meaning of \code{by} in \code{gr()} of \pkg{brms}.
-\code{\link{bnec}} does not fit that model directly, and refuses a formula
-with \code{by} unless \code{factorise = TRUE}, which fits each level as a
-separate model and returns a \code{\link{bayesnecgroupfit}} (see
-\code{\link{factorised_levels}}). For a single-block family,
-\code{\link{refit_joint}} then fits the equations the levels favour
-as one model. Where no parameter is
-shared across the levels and their priors are independent, the separate
-fits and the one model give the same posterior. A string, a call such as
-\code{interaction(a, b)} and a numeric column are refused; for a combination
-of factors, add a column holding it. A group-level or \code{disp()} term on
-the \code{by} column is refused, because that column has a single value
-within each level.
+For a joint fit, name one equation for all levels or supply a list with
+one equation per observed level, as in
+\code{crf(x, list(Cu = "nec4param", Zn = "ecxll5"), by = toxicant)}.
+List entries are matched by name. With \code{factorise = TRUE}, an entry
+can also name a group of equations or a vector of equation names (see
+\code{\link{factorised_levels}}). The named list of formulas returned by
+\code{\link{models}} specifies a common candidate set.
+
+In a joint model, \code{hgl(batch)} adds one deviation per batch to the
+concentration parameter of each equation (\code{nec} or \code{ec50}).
+With \code{log(x)} this multiplies the concentrations by a common factor.
+An \code{ogl(batch)} offset can be shared if it applies on a common scale.
+A named deviation such as \code{(ec50 | batch)} requires a compatible
+\code{ec50} at all levels. Use \code{pgl()} only when the levels share an
+equation. A \code{disp()} term fits one dispersion model across levels.
+Otherwise each level has its own dispersion parameter where applicable.
+
+The grouping column must be a factor or character vector. To group by a
+combination of factors, add a column containing the combination.
+A group-level or \code{disp()} term on the \code{by} column itself is
+refused. For separate fits and a subsequent joint refit see
+\code{\link{factorised_levels}} and \code{\link{refit_joint}}.
 
 The predictor is parsed as a model formula parses it. Parentheses around it
 and a unary plus are dropped, so \code{crf((log(x)))} is

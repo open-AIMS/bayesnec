@@ -1,3 +1,44 @@
+#' The supplied curve priors that apply to each level of a joint model
+#'
+#' @param prior The prior the caller supplied: a \code{\link[brms]{brmsprior}},
+#' a list named by equation, or \code{NULL}.
+#' @param spec The level specification.
+#'
+#' @details A row giving only the bounds of a coefficient vector has no
+#' distribution and is not kept, so it cannot stand in for a missing prior on
+#' \code{top}.
+#'
+#' @return A \code{\link[base]{list}} named by level of
+#' \code{\link[brms]{brmsprior}} rows with untagged \code{nlpar} names, or
+#' \code{NULL}.
+#'
+#' @noRd
+joint_curve_overrides <- function(prior, spec) {
+  if (is.null(prior)) return(NULL)
+  if (!inherits(prior, "brmsprior")) {
+    if (isTRUE(spec$composed)) {
+      stop("With different equations, supply one brmsprior for the joint model.",
+           " Use get_priors() to see the parameter names for each level.",
+           call. = FALSE)
+    }
+    prior <- prior[[spec$models[[1]]]]
+    if (is.null(prior)) return(NULL)
+  }
+  prior <- prior[prior$class == "b" & !nzchar(prior$dpar) &
+                   nzchar(prior$prior), ]
+  if (!isTRUE(spec$composed)) coefs <- level_coef_names(spec)
+  stats::setNames(lapply(spec$levels, function(level) {
+    pars <- equation_par_names(spec$models[[level]])
+    if (isTRUE(spec$composed)) {
+      tagged <- paste0(pars, spec$tags[[level]])
+      out <- prior[prior$nlpar %in% tagged, ]
+      out$nlpar <- pars[match(out$nlpar, tagged)]
+      return(out)
+    }
+    prior[prior$nlpar %in% pars & prior$coef %in% c("", coefs[[level]]), ]
+  }), spec$levels)
+}
+
 # Rebuild each level so an equation removed by screening still has a prior.
 joint_level_priors <- function(level_spec, family, predictor, response,
                                prior_type, asymptote_observed,
@@ -16,12 +57,14 @@ joint_level_priors <- function(level_spec, family, predictor, response,
       source_values$predictor
     level_y <- if (is.null(source_values)) response[rows] else
       source_values$response
+    supplied <- validate_priors(level_spec$source_priors[[level]], model)
+    given <- c(supplied_curve_pars(supplied),
+               supplied_curve_pars(level_spec$overrides[[level]]))
     defaults <- define_prior(
-      model, family, level_x, level_y,
+      model, family, level_x, level_y, supplied_pars = given,
       prior_type = prior_type, asymptote_observed = asymptote_observed,
       predictor_scale = predictor_scale, x_control = x_control,
       x_control_fitted = x_control_fitted)
-    supplied <- validate_priors(level_spec$source_priors[[level]], model)
     if (is.null(supplied)) return(defaults)
     fill_missing_priors(supplied, defaults, model)
   })

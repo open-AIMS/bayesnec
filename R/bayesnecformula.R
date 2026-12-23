@@ -66,18 +66,28 @@
 #' \code{crf(x, "nec3param", by = toxicant)}. It declares a curve for each
 #' level of that column, with its own value of every curve parameter, in one
 #' model: the meaning of \code{by} in \code{gr()} of \pkg{brms}.
-#' \code{\link{bnec}} does not fit that model directly, and refuses a formula
-#' with \code{by} unless \code{factorise = TRUE}, which fits each level as a
-#' separate model and returns a \code{\link{bayesnecgroupfit}} (see
-#' \code{\link{factorised_levels}}). For a single-block family,
-#' \code{\link{refit_joint}} then fits the equations the levels favour
-#' as one model. Where no parameter is
-#' shared across the levels and their priors are independent, the separate
-#' fits and the one model give the same posterior. A string, a call such as
-#' \code{interaction(a, b)} and a numeric column are refused; for a combination
-#' of factors, add a column holding it. A group-level or \code{disp()} term on
-#' the \code{by} column is refused, because that column has a single value
-#' within each level.
+#' For a joint fit, name one equation for all levels or supply a list with
+#' one equation per observed level, as in
+#' \code{crf(x, list(Cu = "nec4param", Zn = "ecxll5"), by = toxicant)}.
+#' List entries are matched by name. With \code{factorise = TRUE}, an entry
+#' can also name a group of equations or a vector of equation names (see
+#' \code{\link{factorised_levels}}). The named list of formulas returned by
+#' \code{\link{models}} specifies a common candidate set.
+#'
+#' In a joint model, \code{hgl(batch)} adds one deviation per batch to the
+#' concentration parameter of each equation (\code{nec} or \code{ec50}).
+#' With \code{log(x)} this multiplies the concentrations by a common factor.
+#' An \code{ogl(batch)} offset can be shared if it applies on a common scale.
+#' A named deviation such as \code{(ec50 | batch)} requires a compatible
+#' \code{ec50} at all levels. Use \code{pgl()} only when the levels share an
+#' equation. A \code{disp()} term fits one dispersion model across levels.
+#' Otherwise each level has its own dispersion parameter where applicable.
+#'
+#' The grouping column must be a factor or character vector. To group by a
+#' combination of factors, add a column containing the combination.
+#' A group-level or \code{disp()} term on the \code{by} column itself is
+#' refused. For separate fits and a subsequent joint refit see
+#' \code{\link{factorised_levels}} and \code{\link{refit_joint}}.
 #'
 #' The predictor is parsed as a model formula parses it. Parentheses around it
 #' and a unary plus are dropped, so \code{crf((log(x)))} is
@@ -427,9 +437,8 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' addition terms, of which only \code{trials()}, \code{weights()},
 #' \code{cens()} and \code{rate()} are accepted. Population-level terms other
 #' than \code{crf()} are refused. A formula with \code{by} in \code{crf()} has
-#' its \code{by} column checked as \code{\link{bnec}} checks it before fitting
-#' the levels, and the formula without \code{by}, with which each level is
-#' fitted, is checked against the whole data. See
+#' its grouping column and the names of any list of equations checked
+#' against the observed levels. See
 #' \code{\link{bayesnecformula}} for the syntax.
 #'
 #' @seealso
@@ -492,11 +501,7 @@ check_formula.bayesnecformula <- function(formula, data,
   }
   by <- get_by_from_formula(formula)
   if (!is.null(by)) {
-    # Each level is fitted with the formula without `by`, so check that one.
-    check_by_formula(formula, data, by = by)
-    check_formula(strip_by_from_formula(formula), data,
-                  run_par_checks = run_par_checks)
-    return(formula)
+    grp <- check_by_formula(formula, data, by = by)
   }
   # First, because several checks below, split_calls() and brms read names
   # back out of deparsed text, where a name needing backticks fails as a parse
@@ -523,7 +528,11 @@ check_formula.bayesnecformula <- function(formula, data,
   } else if (!crf_vars %in% names(data)) {
     stop("Predictor variable \"", crf_vars, "\" not present in data.frame.")
   }
-  all_models <- get_model_from_formula(formula)
+  all_models <- if (is.null(by)) {
+    get_model_from_formula(formula)
+  } else {
+    unique(unlist(level_model_sets(formula, levels(grp)), use.names = FALSE))
+  }
   model <- all_models[1]
   brms_bf <- get(paste0("bf_", model))
   split_random_call <- setdiff(split_rhs_calls, x_str)
@@ -957,7 +966,8 @@ simplify_formula <- function(formula, data, ...) {
     ra_var <- split_terms$ra_var
   }
   y_var <- all.vars(y_call)
-  x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
+  term_labels <- labels(terms(formula))
+  x_str <- grep("crf(", term_labels, fixed = TRUE, value = TRUE)
   x_call <- str2lang(eval(parse(text = x_str)))
   x_var <- all.vars(x_call)
   # Variables named in a disp(~...) term are predictors of the dispersion
@@ -971,8 +981,12 @@ simplify_formula <- function(formula, data, ...) {
   } else {
     character(0)
   }
-  r_vars <- intersect(names(data),
-                      setdiff(all.vars(rhs(formula)), c(x_var, disp_vars)))
+  # A name in the model list can also name a data column. Only look for
+  # grouping variables in terms outside crf().
+  other_vars <- unlist(lapply(setdiff(term_labels, x_str), function(term) {
+    all.vars(str2lang(term))
+  }), use.names = FALSE)
+  r_vars <- intersect(names(data), setdiff(other_vars, c(x_var, disp_vars)))
   if (length(r_vars) == 0) {
     r_call <- 1
     r_vars <- NA
@@ -1069,34 +1083,27 @@ brms_x_text <- function(new_x) {
 #' @importFrom formula.tools lhs
 wrangle_model_formula <- function(model, formula, data, family = NULL,
                                   model_survival = NULL, level_spec = NULL) {
-  # A joint refit whose levels chose different equations is composed whole,
-  # so the branches below do not apply. refit_joint() refuses everything they
-  # would add: a group-level term, a hurdle block or a disp() sub-model.
-  if (!is.null(level_spec) && isTRUE(level_spec$composed)) {
-    brms_bf <- compose_level_formula(formula, data, level_spec)
-    if (isTRUE(level_spec$disp) && !is.null(family) && has_disp_par(family)) {
-      brms_bf <- brms_bf +
-        lf(as.formula(paste0(disp_dpar(family), " ~ 0 + ",
-                             level_spec$group_var)))
-    }
-    environment(brms_bf$formula) <- formula_env(formula)
-    return(brms_bf)
-  }
-  brms_bf <- get(paste0("bf_", model))
-  brms_bf[[1]][[2]] <- lhs(formula)
   bnec_pop_vars <- attr(data, "bnec_pop")
   new_x <- names(data)[which(names(bnec_pop_vars) == "x_var")]
-  brms_rhs <- deparse1(brms_bf[[1]][[3]])
-  tmp <- substitute_x_in_formula(new_x, brms_rhs)
-  brms_bf[[1]][[3]] <- str2lang(tmp)
-  # Read before any block is appended. The blocks below add sub-formulas, such
-  # as ogl, botgl, the hurdle block and the dispersion block, and a level term
-  # belongs on the curve's own parameters only.
-  curve_pars <- names(brms_bf[[2]])
-  bnec_group_vars <- attr(data, "bnec_group")
-  if (any(!is.na(bnec_group_vars))) {
-    brms_bf <- add_formula_glef(model, brms_bf, formula, data,
-                                family = family)
+  if (isTRUE(level_spec$composed)) {
+    brms_bf <- compose_level_formula(formula, data, level_spec, family)
+    # The tagged coefficients already differ by level. Only the dispersion
+    # may need a level term after the variance function is added.
+    curve_pars <- character()
+  } else {
+    brms_bf <- get(paste0("bf_", model))
+    brms_bf[[1]][[2]] <- lhs(formula)
+    brms_rhs <- deparse1(brms_bf[[1]][[3]])
+    tmp <- substitute_x_in_formula(new_x, brms_rhs)
+    brms_bf[[1]][[3]] <- str2lang(tmp)
+    # Only curve parameters take level terms. Read them before adding any
+    # group-level, hurdle or dispersion parameters.
+    curve_pars <- names(brms_bf[[2]])
+    bnec_group_vars <- attr(data, "bnec_group")
+    if (any(!is.na(bnec_group_vars))) {
+      brms_bf <- add_formula_glef(model, brms_bf, formula, data,
+                                  family = family)
+    }
   }
   # Hurdle families get a second, derived parameter block for the hurdle
   # probability. Add it after the group-level terms so that those apply to the
@@ -1152,10 +1159,7 @@ wrangle_model_formula <- function(model, formula, data, family = NULL,
     }
     brms_bf <- add_disp_block(brms_bf, model, disp_spec, family, new_x, disp_y)
   }
-  # Applied last of the blocks, so that the right-hand side a level term
-  # replaces is the one every other route has finished with. There is no
-  # user-facing syntax for a level term: level_spec is built by
-  # refit_joint.bayesnecgroupfit() and reaches here through fit_bayesnec().
+  # Apply the level terms last so they preserve the group-level terms.
   if (!is.null(level_spec)) {
     brms_bf <- add_formula_level_terms(brms_bf, level_spec, curve_pars, family)
   }
@@ -1561,10 +1565,91 @@ rename_syms <- function(e, map) {
   e
 }
 
+#' Parameters affected by each shared group-level deviation
+#'
+#' @param formula A \code{bayesnecformula}.
+#' @param models A named vector of equations, one per level.
+#' @param family The chosen family and link.
+#' @return A list of target parameters by level. The first equation supplies
+#' the names of the deviations, as it does for the group-level priors.
+#' @noRd
+check_joint_terms <- function(formula, models, family) {
+  terms <- vapply(rhs_term_calls(formula[[3]]), deparse1, character(1))
+  terms <- terms[!is_group_call(terms, "crf") & !is_group_call(terms, "disp")]
+  targets <- list()
+  describe <- function(i) {
+    paste0('"', names(models)[i], '" (', models[i], ')', collapse = ", ")
+  }
+  mixed <- length(unique(models)) > 1L
+  if (mixed && any(is_group_call(terms, "pgl"))) {
+    stop("pgl() cannot share deviations across different equations at ",
+         describe(seq_along(models)), ". Name a shared parameter in ",
+         "(par | group), use hgl() or ogl(), or choose a common equation.",
+         call. = FALSE)
+  }
+  if (any(is_group_call(terms, "ogl"))) {
+    scales <- vapply(models, ogl_transform_kind, character(1), family = family)
+    if (length(unique(scales)) != 1L) {
+      stop("ogl() needs a common offset scale. The scales differ across ",
+           describe(seq_along(models)), ".", call. = FALSE)
+    }
+  }
+  parameters <- lapply(models, function(m) names(get(paste0("bf_", m))[[2]]))
+  if (any(is_group_call(terms, "hgl"))) {
+    horizontal <- vapply(parameters, function(pars) {
+      intersect(c("nec", "ec50"), pars)[1L]
+    }, character(1))
+    if (anyNA(horizontal)) {
+      stop("hgl() requires nec or ec50. Neither is present at ",
+           describe(which(is.na(horizontal))), ".", call. = FALSE)
+    }
+    targets[[horizontal[[1]]]] <- horizontal
+  }
+  for (term in terms[grepl("|", terms, fixed = TRUE)]) {
+    pars <- strsplit(clean_bar_glef(term)[1], " + ", fixed = TRUE)[[1]]
+    for (par in trimws(pars)) {
+      missing <- !vapply(parameters, function(x) par %in% x, logical(1))
+      if (any(missing)) {
+        stop("Cannot share ", term, ": ", par, " is absent at ",
+             describe(which(missing)), ".", call. = FALSE)
+      }
+      if (mixed && !compatible_deviation(par, models)) {
+        stop("The parameter ", par, " has different meanings across ",
+             describe(seq_along(models)), ". Remove ", term,
+             " or choose equations with a common parameterisation.",
+             call. = FALSE)
+      }
+      targets[[par]] <- setNames(rep(par, length(models)), names(models))
+    }
+  }
+  targets
+}
+
+#' @noRd
+compatible_deviation <- function(par, models) {
+  # A shared beta can change a decay rate or a sigmoid's steepness. Likewise,
+  # slope can describe either a linear decline or an increase at low doses.
+  classes <- switch(par,
+    beta = list(c("nec3param", "nec4param", "nechorme", "nechorme4",
+                  "nechormepwr", "nechorme4pwr", "nechormepwr01", "ecxexp"),
+                c("necsigm", "ecxsigm"),
+                c("ecx4param", "ecxll3", "ecxll4", "ecxll5",
+                  "ecxhormebc4", "ecxhormebc5"),
+                c("ecxwb1", "ecxwb1p3"), c("ecxwb2", "ecxwb2p3")),
+    slope = list(c("neclin", "ecxlin"),
+                 c("nechorme", "nechorme4", "neclinhorme",
+                   "ecxhormebc4", "ecxhormebc5"),
+                 c("nechormepwr", "nechorme4pwr"))
+  )
+  is.null(classes) || any(vapply(classes, function(x) all(models %in% x),
+                                  logical(1)))
+}
+
 #' Compose one equation per level into a single brms formula
 #'
 #' @param formula An object of class \code{\link{bayesnecformula}}.
-#' @param data The model frame, carrying the \code{bnec_pop} attribute.
+#' @param data The model frame with its \code{bnec_pop} attribute.
+#' @param family The response family, used for the deviation scales.
 #' @param level_spec The level-term specification built by
 #' \code{\link{refit_joint}}; see its \code{levels}, \code{models}, \code{tags},
 #' \code{inds} and \code{x_ref} elements.
@@ -1590,11 +1675,33 @@ rename_syms <- function(e, map) {
 #' @importFrom stats as.formula setNames
 #'
 #' @noRd
-compose_level_formula <- function(formula, data, level_spec) {
+compose_level_formula <- function(formula, data, level_spec, family = NULL) {
   bnec_pop_vars <- attr(data, "bnec_pop")
   new_x <- names(data)[which(names(bnec_pop_vars) == "x_var")]
   terms <- character(0)
   pforms <- list()
+  adjusted <- list()
+  models <- unlist(level_spec$models, use.names = TRUE)
+  shared <- level_spec$shared
+  if (is.null(shared)) shared <- check_joint_terms(formula, models, family)
+  first <- models[[1L]]
+  group_spec <- parse_group_terms(formula, first)
+  par_kind <- par_transform_kind(family)
+  if (!is.null(group_spec)) {
+    template <- add_formula_glef(first, get(paste0("bf_", first)), formula,
+                                 data, family)
+    for (par in names(shared)) {
+      if (par_is_transformed(par, par_kind)) {
+        dev <- par_gl_names(par)[["dev"]]
+        pforms[[dev]] <- template[[2]][[dev]]
+      } else {
+        # The tagged parameters supply the intercepts. A single term with
+        # no intercept gives all levels one deviation for a given batch.
+        tmp <- deparse1(template[[2]][[par]][[3]])
+        pforms[[par]] <- as.formula(paste(par, "~", sub("^1", "0", tmp)))
+      }
+    }
+  }
   # Collected separately from pforms, which is indexed by name and would
   # silently overwrite a collision rather than reveal one.
   par_names <- character(0)
@@ -1604,6 +1711,22 @@ compose_level_formula <- function(formula, data, level_spec) {
     tmpl <- get(paste0("bf_", level_spec$models[[l]]))
     pars <- names(tmpl[[2]])
     map <- setNames(lapply(paste0(pars, tag), as.name), pars)
+    for (par in names(shared)) {
+      target <- shared[[par]][[l]]
+      value <- paste0(target, tag)
+      adjusted_name <- paste0("bnec", value)
+      expr <- if (par_is_transformed(par, par_kind)) {
+        ogl_transform_expr(par_kind, value, par_gl_names(par)[["dev"]])
+      } else {
+        paste(value, "+", par)
+      }
+      # Expose the adjusted parameter for predictions conditional on a batch.
+      ff <- as.formula(paste(adjusted_name, "~", expr))
+      attr(ff, "nl") <- TRUE
+      attr(ff, "loop") <- TRUE
+      adjusted[[adjusted_name]] <- ff
+      map[[target]] <- as.name(adjusted_name)
+    }
     map[["x"]] <- str2lang(
       paste0("(", ind, " * (", brms_x_text(new_x), ") + (1 - ", ind,
              ") * ", format(level_spec$x_ref[[l]], digits = 17), ")")
@@ -1624,7 +1747,22 @@ compose_level_formula <- function(formula, data, level_spec) {
   }
   mu <- as.formula(paste0("y ~ ", paste0(terms, collapse = " + ")))
   mu[[2]] <- lhs(formula)
-  do.call(bf, c(list(mu), unname(pforms), list(nl = TRUE)))
+  out <- do.call(bf, c(list(mu), unname(pforms), list(nl = TRUE)))
+  out[[2]] <- c(adjusted, out[[2]])
+  if (isTRUE(group_spec$ogl)) {
+    # Apply the offset once to the combined mean. disp_curve() reads the
+    # curve before this offset, including any parameter-level deviations.
+    out[[2]]$ogl <- template[[2]]$ogl
+    if (is.null(template[[2]]$bnecmu)) {
+      out[[1]][[3]] <- call("+", as.name("ogl"), out[[1]][[3]])
+    } else {
+      before <- template[[2]]$bnecmu
+      before[[3]] <- out[[1]][[3]]
+      out[[2]] <- c(list(bnecmu = before), out[[2]])
+      out[[1]][[3]] <- template[[1]][[3]]
+    }
+  }
+  out
 }
 
 #' Describe the group-level structure a bayesnecformula carries
@@ -1883,7 +2021,7 @@ group_terms_refusal <- function(excluded) {
 
 #' @noRd
 #' @importFrom stats terms
-get_model_from_formula <- function(formula, argument = "model") {
+crf_model_value <- function(formula, argument) {
   x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
   if (length(x_str) == 0) {
     stop("You must specify which non-linear function to use with crf")
@@ -1895,14 +2033,19 @@ get_model_from_formula <- function(formula, argument = "model") {
   # environment. crf() is not exported, so environment(formula) alone cannot
   # find it, and crf() resolves its model argument in parent.frame(), which
   # is this frame.
-  model <- eval(parse(text = x_str),
-                envir = formula_eval_env(formula, crf = crf))
-  if (identical(argument, "survival") && is.null(model)) {
-    return(NULL)
-  }
-  if (is.list(model) && length(model) > 0 && !is.null(names(model)) &&
-      !anyNA(names(model)) && all(nzchar(names(model))) &&
-      all(vapply(model, inherits, logical(1), what = "brmsformula"))) {
+  eval(parse(text = x_str), envir = formula_eval_env(formula, crf = crf))
+}
+
+#' @noRd
+is_equation_list <- function(model) {
+  is.list(model) && length(model) > 0 &&
+    all(vapply(model, inherits, logical(1), what = "brmsformula"))
+}
+
+#' @noRd
+crf_model_set <- function(model, argument = "model") {
+  if (is_equation_list(model) && !is.null(names(model)) &&
+      !anyNA(names(model)) && all(nzchar(names(model)))) {
     model <- names(model)
   }
   # Check here rather than leave it to expand_model_set(), which fails with
@@ -1920,6 +2063,74 @@ get_model_from_formula <- function(formula, argument = "model") {
   # Refuse a misspelt name here, before anything calls get("bf_<name>").
   check_equation_names(model)
   model
+}
+
+#' @noRd
+get_model_from_formula <- function(formula, argument = "model") {
+  model <- crf_model_value(formula, argument)
+  if (identical(argument, "survival") && is.null(model)) {
+    return(NULL)
+  }
+  if (identical(argument, "model") && is.list(model) &&
+      !is.data.frame(model) && !is_equation_list(model)) {
+    stop("A list of equations by level requires `by` in crf().",
+         call. = FALSE)
+  }
+  crf_model_set(model, argument)
+}
+
+#' Resolve the equations for each observed level of `by`
+#'
+#' @param formula A \code{bayesnecformula} with \code{by} in \code{crf()}.
+#' @param levels The observed levels of the grouping factor in fitting order.
+#'
+#' @return A named list of character vectors in the order of \code{levels}.
+#' @noRd
+level_model_sets <- function(formula, levels) {
+  if (any(!nzchar(trimws(levels)))) {
+    stop("The grouping column \"", get_by_from_formula(formula),
+         "\" has a blank level. Give each observed level a non-blank label.",
+         call. = FALSE)
+  }
+  model <- crf_model_value(formula, "model")
+  # A vector would otherwise give every level all of its equations.
+  if (is.character(model) && any(names(model) %in% levels)) {
+    example <- if (all(names(model) %in% levels)) {
+      paste0(", as in list(",
+             paste0(names(model), " = \"", model, "\"", collapse = ", "), ")")
+    } else {
+      paste0(" with one entry for each level of \"",
+             get_by_from_formula(formula), "\" (",
+             paste0("\"", levels, "\"", collapse = ", "), ")")
+    }
+    stop("Name equations by level with a list", example, ", not with c().",
+         call. = FALSE)
+  }
+  # models() names its formula list by equation, even where the user has a
+  # factor whose levels happen to be equation names.
+  if (!is.list(model) || is.data.frame(model) || is_equation_list(model)) {
+    common <- crf_model_set(model)
+    return(setNames(rep(list(common), length(levels)), levels))
+  }
+  by <- get_by_from_formula(formula)
+  if (is.null(by)) {
+    stop("A list of equations by level requires `by` in crf().",
+         call. = FALSE)
+  }
+  nms <- names(model)
+  if (is.null(nms) || anyNA(nms) || any(!nzchar(trimws(nms))) ||
+      anyDuplicated(nms) || !setequal(nms, levels)) {
+    stop("Supply one named entry in `model` for each observed level of \"",
+         by, "\": ", paste0("\"", levels, "\"", collapse = ", "),
+         ". Names cannot be missing, blank, duplicated or unknown.",
+         call. = FALSE)
+  }
+  setNames(lapply(levels, function(level) {
+    tryCatch(crf_model_set(model[[level]]), error = function(e) {
+      stop("At level \"", level, "\" of \"", by, "\": ", conditionMessage(e),
+           call. = FALSE)
+    })
+  }), levels)
 }
 
 #' @noRd
@@ -2068,9 +2279,8 @@ check_by_formula <- function(formula, data, by = get_by_from_formula(formula)) {
   # NA, so a missing level would pass the checks below unnoticed.
   if (anyNA(grp)) {
     stop("The `by` column \"", by, "\" has ", sum(is.na(grp)),
-         " missing value(s). Every observation must belong to a known level,",
-         " because each level is fitted as a separate model; drop or impute",
-         " those rows before calling bnec().", call. = FALSE)
+         " missing value(s). Every observation must belong to a known level.",
+         " Drop or impute those rows before calling bnec().", call. = FALSE)
   }
   grp <- factor(grp)
   if (nlevels(grp) < 2) {
@@ -2086,17 +2296,21 @@ check_by_formula <- function(formula, data, by = get_by_from_formula(formula)) {
          " concentration-response model in its own right, so it needs enough",
          " data to support one.", call. = FALSE)
   }
+  check_by_terms(formula, by)
+  invisible(grp)
+}
+
+#' @noRd
+check_by_terms <- function(formula, by) {
   on_by <- terms_on_column(formula, by)
   if (length(on_by) > 0) {
     stop("The term(s) ", paste(on_by, collapse = ", "), " use \"", by,
          "\", the `by` column of crf(), as a grouping variable or a",
-         " dispersion covariate. Each level is fitted separately, so \"", by,
-         "\" has a single value within each fit, and the term has nothing to",
-         " estimate. Remove the term: each level already has its own curve",
-         " parameters and, where the family has one, its own dispersion",
-         " parameter.", call. = FALSE)
+         " dispersion covariate. Remove the term. Each level already has",
+         " its own curve parameters and, without a disp() term, its own",
+         " dispersion parameter where the family has one.", call. = FALSE)
   }
-  invisible(grp)
+  invisible(NULL)
 }
 
 #' The group-level and \code{disp()} terms of a formula that name a column
@@ -2342,7 +2556,9 @@ trials <- function(...) {
 #' that \code{crf(..., survival = )} names, the dispersion parameter a
 #' \code{disp()} term models, and whether the deviation of an \code{ogl()}
 #' term, or on \code{top} or \code{bot}, is applied multiplicatively (see
-#' \code{\link{bayesnecformula}}). With \code{NULL}, a \code{disp()} term and
+#' \code{\link{bayesnecformula}}). With \code{by}, the family and links are
+#' chosen as in \code{\link{bnec}}. Without \code{by} the following rules
+#' apply. With \code{NULL}, a \code{disp()} term and
 #' \code{crf(..., survival = )} are refused, deviations are added, and a
 #' \code{rate()} term is not checked against the family. The family is used
 #' as given: unlike \code{\link{bnec}}, this function does not assign the
@@ -2353,10 +2569,12 @@ trials <- function(...) {
 #'
 #' @return A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
 #' objects, one for each equation, named by equation.
-#' A formula with \code{by} in \code{crf()} is refused, because each level
-#' is fitted as a separate model; remove \code{by} to see the formula each
-#' level is fitted with.
-#' 
+#' With \code{by}, a list with one element named \code{joint}, which
+#' \code{print()} shows without its attributes. Use
+#' \code{attr(result, "data")} and \code{attr(result, "family")} with
+#' \code{result$joint} to include any indicator columns and adjusted
+#' dispersion link needed by the joint model.
+#'
 #' @seealso
 #'   \code{\link{bayesnecformula}},
 #'   \code{\link{check_formula}}
@@ -2386,10 +2604,9 @@ make_brmsformula <- function(formula, data, family = NULL) {
   # make_brmsformula() was called from rather than in its own frame.
   formula <- bnf(formula, env = parent.frame())
   if (!is.null(get_by_from_formula(formula))) {
-    stop("make_brmsformula() builds the brms formula of one model, and a",
-         " formula with `by` in crf() is fitted as a separate model for each",
-         " level. Remove `by` to see the brms formula each level is fitted",
-         " with.", call. = FALSE)
+    link_source <- family_link_source(substitute(family), env = parent.frame())
+    args <- if (is.null(family)) list() else list(family = family)
+    return(direct_joint(formula, data, args, link_source, prepare = "formula"))
   }
   # Check names before single_model_formula() rebuilds crf() from text;
   # a non-syntactic predictor would otherwise fail to parse.
@@ -2409,4 +2626,20 @@ make_brmsformula <- function(formula, data, family = NULL) {
   }
   names(out) <- all_models
   out
+}
+
+#' Print the joint formula returned by make_brmsformula()
+#'
+#' @param x An object of class \code{jointbrmsformula}.
+#' @param ... Unused.
+#'
+#' @return \code{x}, invisibly.
+#' @noRd
+#' @method print jointbrmsformula
+#' @export
+print.jointbrmsformula <- function(x, ...) {
+  print(x$joint)
+  cat("\nThe joint model also needs attr(x, \"data\") and",
+      "attr(x, \"family\").\n")
+  invisible(x)
 }

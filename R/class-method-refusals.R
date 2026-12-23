@@ -88,11 +88,11 @@ refit_joint.bayesnecjointfit <- function(object, ...) {
 #' Combining a joint refit with other fits
 #'
 #' \code{c()} and \code{+} stop with an error on a
-#' \code{\link{bayesnecjointfit}}, because each level of a joint refit has
-#' one equation and the refit is not a model set. To compare equations, fit
-#' the candidate sets with \code{\link{bnec}} and \code{factorise = TRUE},
-#' then name the equation
-#' to refit in \code{crf()} of the formula given to \code{\link{refit_joint}}.
+#' \code{\link{bayesnecjointfit}}, because each level of a joint fit has
+#' one equation and the fit is not a model set. To compare equations, fit
+#' the candidate sets with \code{\link{bnec}} and \code{factorise = TRUE}.
+#' To fit other equations jointly, name them in \code{crf()} of the formula
+#' given to \code{\link{bnec}} or \code{\link{refit_joint}}.
 #'
 #' @param x An object of class \code{\link{bayesnecjointfit}}.
 #' @param ... Other fits.
@@ -106,10 +106,10 @@ c.bayesnecjointfit <- function(x, ...) {
 #' @noRd
 refuse_joint_combination <- function(x, generic = "c") {
   refuse_fit_method(generic, x,
-                    "A joint refit cannot join a set. Fit candidate sets",
-                    " with bnec(..., factorise = TRUE), then name the",
-                    " equation to refit in",
-                    " crf() of the formula given to refit_joint().")
+                    "A joint fit cannot join a set. Fit candidate sets",
+                    " with bnec(..., factorise = TRUE). To fit other",
+                    " equations jointly, name them in crf() of the formula",
+                    " given to bnec() or refit_joint().")
 }
 
 #' Percent effect at the NSEC of a single fit or model set
