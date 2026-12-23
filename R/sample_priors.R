@@ -32,7 +32,10 @@
 #'
 #' @seealso \code{\link{bnec}}
 #' @return For \code{plot = NA}, a \code{\link[base]{list}} of numeric
-#' vectors of draws, one per parameter, named \code{b_<parameter>}. For
+#' vectors of draws, one per distribution, named \code{b_<parameter>}.
+#' For a joint fit, a level coefficient has the name
+#' \code{b_<parameter>_<coefficient>}, for example \code{b_beta_sitea} or
+#' \code{b_sigma_sitea}. For
 #' \code{plot = "ggplot"}, a \code{\link[ggplot2]{ggplot}}. For
 #' \code{plot = "base"}, \code{NULL}, called for the histograms it draws.
 #'
@@ -59,11 +62,15 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
     filter(class == "b")
   priors <- shared_prior_bounds(priors)
   priors <- priors[priors$prior != "", ]
-  par_names <- character(length = nrow(priors))
-  for (j in seq_along(par_names)) {
-    sep <- ifelse(priors$class[j] == "b", "_", "")
-    par_names[j] <- paste(priors$class[j], priors$nlpar[j], sep = sep)
+  # A dispersion coefficient has dpar set and an empty nlpar.
+  par_names <- priors$nlpar
+  if ("dpar" %in% names(priors)) {
+    empty <- !nzchar(par_names)
+    par_names[empty] <- priors$dpar[empty]
   }
+  par_names <- paste0("b_", par_names, recycle0 = TRUE)
+  level <- which(nzchar(priors$coef) & priors$coef != "Intercept")
+  par_names[level] <- paste0(par_names[level], "_", priors$coef[level])
   out <- vector(mode = "list", length = nrow(priors))
   # Prior inspection should repeat without affecting later simulation.
   # Fix the sampling algorithm as well as the seed, and restore both on exit.
@@ -78,15 +85,15 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
       }
       bits <- gsub("\\(|\\)", ",", priors$prior[j])
       bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
-      fct_i <- prior_sampler(bits[1])
+      dist <- trimws(bits[1])
       v1 <- as.numeric(bits[2])
       v2 <- as.numeric(bits[3])
       bounds <- as.numeric(priors[j, c("lb", "ub")])
-      if (all(is.na(bounds))) {
-        out[[j]] <- fct_i(n_samples, v1, v2)
+      if (all(is.na(bounds)) && !dist %in% c("student_t", "inv_gamma")) {
+        out[[j]] <- prior_sampler(dist)(n_samples, v1, v2)
       } else {
-        out[[j]] <- draw_truncated(bits[1], n_samples, v1, v2, bounds,
-                                   priors[j, ])
+        out[[j]] <- draw_truncated(dist, n_samples, v1, v2, bounds,
+                                   priors[j, ], scale = as.numeric(bits[4]))
       }
     }
   })
@@ -125,6 +132,7 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
 #' matching generator in \code{prior_samplers()} takes them.
 #' @param bounds A \code{\link[base]{numeric}} vector of length 2, the lower
 #' and upper bound, \code{NA} where absent.
+#' @param scale The third parameter of a Student t prior.
 #' @param prior_row The one-row \code{\link[base]{data.frame}} of the prior,
 #' read for the message.
 #'
@@ -137,13 +145,30 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
 #'
 #' @importFrom stats pbeta pgamma plnorm punif qbeta qlnorm qunif
 #' @noRd
-draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row) {
-  prior_sampler(dist)
+draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row,
+                           scale = NA_real_) {
   dist <- trimws(dist)
-  p_fun <- switch(dist, gamma = pgamma, normal = pnorm, beta = pbeta,
-                  uniform = punif, lognormal = plnorm)
-  q_fun <- switch(dist, gamma = qgamma, normal = qnorm, beta = qbeta,
-                  uniform = qunif, lognormal = qlnorm)
+  # brms uses these priors for the level dispersions of joint Gaussian
+  # and negative-binomial fits. Neither enters the curve's init search.
+  if (dist == "student_t") {
+    if (!is.finite(scale) || scale <= 0) {
+      stop("A student_t prior requires a positive scale.", call. = FALSE)
+    }
+    p_fun <- function(x, df, mu) stats::pt((x - mu) / scale, df)
+    q_fun <- function(p, df, mu) mu + scale * stats::qt(p, df)
+  } else if (dist == "inv_gamma") {
+    # If X has an inverse gamma prior, 1/X has a gamma distribution.
+    p_fun <- function(x, a, b) {
+      if (x <= 0) 0 else pgamma(1 / x, a, rate = b, lower.tail = FALSE)
+    }
+    q_fun <- function(p, a, b) 1 / qgamma(p, a, rate = b, lower.tail = FALSE)
+  } else {
+    prior_sampler(dist)
+    p_fun <- switch(dist, gamma = pgamma, normal = pnorm, beta = pbeta,
+                    uniform = punif, lognormal = plnorm)
+    q_fun <- switch(dist, gamma = qgamma, normal = qnorm, beta = qbeta,
+                    uniform = qunif, lognormal = qlnorm)
+  }
   lower <- if (is.na(bounds[1])) -Inf else min(bounds, na.rm = TRUE)
   upper <- if (is.na(bounds[2])) Inf else max(bounds, na.rm = TRUE)
   if (dist == "normal" && lower == -Inf && is.finite(upper)) {

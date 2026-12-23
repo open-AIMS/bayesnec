@@ -150,3 +150,35 @@ test_that("an upper bound far into the normal tail gives finite prior draws", {
   set.seed(706)
   expect_equal(bayesnec:::rnorm_upper(20, 0, 1, -1), expected)
 })
+
+test_that("joint prior inspection returns bounded draws named by level", {
+  d <- expand.grid(metal = c("Zn", "Cu"), x = (0:5) * 1e12, batch = 1:3)
+  d$y <- round(ifelse(d$metal == "Cu", 2, 20) / (1 + d$x / 1e12))
+  for (fam in c("gaussian", "negbinomial")) {
+    p <- get_priors(y ~ crf(x, "nec3param", by = metal),
+                    d, family = fam, prior_type = "regularizing")
+    draws <- sample_priors(p, n_samples = 100, plot = NA)
+    expect_false(anyDuplicated(names(draws)) > 0L)
+    dispersion <- if (fam == "gaussian") "sigma" else "shape"
+    for (level in c("metalZn", "metalCu")) {
+      beta <- draws[[paste0("b_beta_", level)]]
+      scale <- draws[[paste0("b_", dispersion, "_", level)]]
+      expect_length(beta, 100)
+      expect_true(all(beta < log(log(9) / 1e11)))
+      expect_length(scale, 100)
+      expect_true(all(is.finite(scale) & scale > 0))
+    }
+  }
+})
+
+test_that("dispersion prior draws use the specified location and scale", {
+  p <- prior_string("student_t(4, 2, 3)", nlpar = "s", lb = 2) +
+    prior_string("inv_gamma(1, 2)", nlpar = "g", ub = 4)
+  draws <- sample_priors(p, n_samples = 50, plot = NA, seed = 706)
+  set.seed(706)
+  expect_equal(draws$b_s, 2 + 3 * qt(runif(50, 0.5, 1), 4))
+  # With shape 1 the inverse gamma distribution function is exp(-2 / x).
+  expect_equal(draws$b_g, -2 / log(runif(50, 0, exp(-0.5))))
+  expect_error(sample_priors(prior_string("student_t(3, 0, -1)", nlpar = "s"),
+                             plot = NA), "positive scale")
+})
