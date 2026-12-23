@@ -468,15 +468,26 @@ refuse_removed_factorise_args <- function(args) {
 #' The initial values and the seed of the sampler are drawn from the session's
 #' random number stream, so \code{\link[base]{set.seed}} before the call fixes
 #' the fit of each equation, and so does a \code{seed} passed to
-#' \code{\link[brms]{brm}} through \code{...}. The model weights (under the
-#' default Bayesian bootstrap) and the draws each equation contributes to the
-#' model average are drawn from the session's random number stream after
-#' fitting, and \code{set.seed()} before the call fixes them. Under a parallel
-#' plan with a \code{seed}, each equation is identical to the same equation
-#' fitted in sequence, but the weights and model-averaged estimates differ from
-#' those of the sequential run, because the two runs leave the session's stream
-#' in different states. \code{set.seed()} before the call makes a parallel run
-#' repeat. A fit repeats only under the same versions of \pkg{bayesnec},
+#' \code{\link[brms]{brm}} through \code{...}. Under a parallel plan with a
+#' \code{seed}, each equation is identical to the same equation fitted in
+#' sequence.
+#'
+#' The model weights (under the default Bayesian bootstrap) and the draws each
+#' equation contributes to the model average are drawn after fitting. With a
+#' \code{seed}, they are drawn under that seed, so the weights and
+#' model-averaged estimates are the same under any plan, whatever the state of
+#' the session's stream before the call. Drawing them under the seed leaves
+#' the session's stream where fitting left it. Without a \code{seed}, they are
+#' drawn from the session's stream, which a parallel run leaves in a different
+#' state from a sequential run. \code{set.seed()} before the call then makes
+#' either run repeat, but the two runs give different weights.
+#' \code{\link{amend}} and \code{\link{pull_out}} draw them under the seed
+#' recorded with the set, and \code{\link[=update.bnecfit]{update}} and
+#' \code{\link{refit_failing}} under a \code{seed} passed to them.
+#' \code{\link[=c.bnecfit]{c}}, which can combine sets fitted with different
+#' seeds, draws them from the session's stream.
+#'
+#' A fit repeats only under the same versions of \pkg{bayesnec},
 #' \pkg{brms}, Stan and the compiler. Within-chain threading is adaptive by
 #' default and does not repeat under a seed; pass \code{threads = threading(n,
 #' static = TRUE)} where a threaded fit must repeat (see
@@ -697,10 +708,11 @@ bnec <- function(formula, data, x_range = NA, resolution = 500, sig_val = 0.01,
   joint_source <- brm_args[[".bayesnec_joint_source"]]
   brm_args[[".bayesnec_joint_source"]] <- NULL
   # fit_factorised_levels() passes private .bayesnec_* arguments through
-  # `...`. Remove each one here, before anything reaches brms. The seed fixes
-  # a level's model-averaging draw.
-  group_seed <- brm_args[[".bayesnec_group_seed"]]
+  # `...`. Remove each one here, before anything reaches brms. A level's seed
+  # fixes its weights and model-averaging draw; otherwise the call's seed does.
+  averaging_seed <- brm_args[[".bayesnec_group_seed"]]
   brm_args[[".bayesnec_group_seed"]] <- NULL
+  if (is.null(averaging_seed)) averaging_seed <- brm_args[["seed"]]
   brm_args[[".bayesnec_control_checked"]] <- NULL
   # Each flag below says that fit_factorised_levels() has already made that
   # check or report once over every level, so this level's call does not
@@ -901,7 +913,7 @@ bnec <- function(formula, data, x_range = NA, resolution = 500, sig_val = 0.01,
       }
     }
     formulas <- lapply(mod_fits, extract_formula)
-    mod_fits <- with_group_seed(group_seed, expand_manec(
+    mod_fits <- with_averaging_seed(averaging_seed, expand_manec(
       mod_fits, formula = formulas, x_range = x_range,
       resolution = resolution, sig_val = sig_val,
       loo_controls = loo_controls

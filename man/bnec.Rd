@@ -491,15 +491,26 @@ for every level, and \code{\link{kfold_weights}} weights a set by them.
 The initial values and the seed of the sampler are drawn from the session's
 random number stream, so \code{\link[base]{set.seed}} before the call fixes
 the fit of each equation, and so does a \code{seed} passed to
-\code{\link[brms]{brm}} through \code{...}. The model weights (under the
-default Bayesian bootstrap) and the draws each equation contributes to the
-model average are drawn from the session's random number stream after
-fitting, and \code{set.seed()} before the call fixes them. Under a parallel
-plan with a \code{seed}, each equation is identical to the same equation
-fitted in sequence, but the weights and model-averaged estimates differ from
-those of the sequential run, because the two runs leave the session's stream
-in different states. \code{set.seed()} before the call makes a parallel run
-repeat. A fit repeats only under the same versions of \pkg{bayesnec},
+\code{\link[brms]{brm}} through \code{...}. Under a parallel plan with a
+\code{seed}, each equation is identical to the same equation fitted in
+sequence.
+
+The model weights (under the default Bayesian bootstrap) and the draws each
+equation contributes to the model average are drawn after fitting. With a
+\code{seed}, they are drawn under that seed, so the weights and
+model-averaged estimates are the same under any plan, whatever the state of
+the session's stream before the call. Drawing them under the seed leaves
+the session's stream where fitting left it. Without a \code{seed}, they are
+drawn from the session's stream, which a parallel run leaves in a different
+state from a sequential run. \code{set.seed()} before the call then makes
+either run repeat, but the two runs give different weights.
+\code{\link{amend}} and \code{\link{pull_out}} draw them under the seed
+recorded with the set, and \code{\link[=update.bnecfit]{update}} and
+\code{\link{refit_failing}} under a \code{seed} passed to them.
+\code{\link[=c.bnecfit]{c}}, which can combine sets fitted with different
+seeds, draws them from the session's stream.
+
+A fit repeats only under the same versions of \pkg{bayesnec},
 \pkg{brms}, Stan and the compiler. Within-chain threading is adaptive by
 default and does not repeat under a seed; pass \code{threads = threading(n,
 static = TRUE)} where a threaded fit must repeat (see

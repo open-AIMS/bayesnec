@@ -378,8 +378,6 @@ Gamma or Bernoulli response under the identity link, and `ecxsigm`, which it
 does not fit to a negative predictor such as `log(dose + 0.0001)`.
 
 ```{r fit-manec, results = "hide"}
-# The pseudo-BMA weights use a Bayesian bootstrap, which draws from R's random
-# number stream.
 set.seed(10)
 
 fit_m <- bnec(growth ~ crf(log(dose + 0.001 / 10), model = "decline",

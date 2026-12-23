@@ -1181,10 +1181,9 @@ The fits shown were made when this article was precompiled, so the estimates
 are those of the package version it ships with. No call names `iter`, `warmup`
 or `control`, so the defaults of `bnec()` apply (four chains of 10000 iterations
 with 8000 warmup), under `seed = 228`. Where `screen_models()` removes an
-equation, it recomputes the model weights by a Bayesian bootstrap, which draws
-from the session's random number stream, so `set.seed(228)` is called before
-each `screen_models()` call. `compare_posterior` pairs the draws under its own
-`seed` argument, so its results do not depend on the session's random number
+equation, it recomputes the model weights by a Bayesian bootstrap under the
+seed recorded with the fit, and `compare_posterior` pairs the draws under its
+own `seed` argument, so neither result depends on the session's random number
 stream.
 
 ```{r session}

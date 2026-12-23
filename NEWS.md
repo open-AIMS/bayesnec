@@ -844,8 +844,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 
 - `bnec()` and `amend()` fit the equations of a model set in parallel under
   the `future` plan in force, and a grouped fit fits its levels or equations
-  in parallel. Without a plan they are fitted in sequence, as before (#184,
-  #216, #338).
+  in parallel. Without a plan they are fitted in sequence, as before. With a
+  `seed`, the model weights and model-averaged estimates are the same under
+  any plan (#184, #216, #338, #685).
 
 - `bnec()` and `amend()` gain `timeout`, a time limit for each equation. An
   equation of a set that exceeds it is recorded as failed, and a single
@@ -929,6 +930,14 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `set.seed()` before `bnec()` makes the fit repeatable. In 2.1.3.1 the
   initial-value search called `set.seed(NULL)`, resetting the random stream
   (#310).
+
+- The model weights and the model-averaging draw of a set fitted with a
+  `seed` are computed under that seed: by `bnec()` under the `seed` of the
+  call, by `amend()` and `pull_out()` under the seed recorded with the set,
+  and by `update()` and `refit_failing()` under a `seed` passed to them.
+  Repeated calls give the same model-averaged estimates without `set.seed()`.
+  In 2.1.3.1 the model-averaging draw was taken from the session's random
+  number stream. See `?bnec` (#685).
 
 - `dispersion()` leaves the session's random number stream unchanged. In
   2.1.3.1 it reset that stream before drawing posterior predictions for a

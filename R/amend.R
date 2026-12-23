@@ -73,6 +73,12 @@
 #' \code{\link{update.bnecfit}} with a different backend or algorithm, only the
 #' \code{control} and \code{seed} supplied to that update are passed on.
 #'
+#' Where a \code{seed} is recorded, the model weights and the model-averaging
+#' draw of the amended set are drawn under it, whether or not an equation is
+#' added, so they do not depend on the plan or on the session's random number
+#' stream. Otherwise they are drawn from that stream (see the section on
+#' reproducibility in \code{\link{bnec}}).
+#'
 #' Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
 #' of priors, an added equation named in the list is given its element. A
 #' single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
@@ -609,11 +615,12 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
     }
   }
   formulas <- lapply(mod_fits, extract_formula)
-  mod_fits <- expand_manec(mod_fits, formula = formulas,
-                           x_range = expand_args$x_range,
-                           resolution = expand_args$resolution,
-                           sig_val = expand_args$sig_val,
-                           loo_controls = loo_controls)
+  # Use the recorded seed, which any added equation was fitted with.
+  mod_fits <- with_averaging_seed(call_args$brm_args[["seed"]], expand_manec(
+    mod_fits, formula = formulas, x_range = expand_args$x_range,
+    resolution = expand_args$resolution, sig_val = expand_args$sig_val,
+    loo_controls = loo_controls
+  ))
   if (length(mod_fits) > 1) {
     out <- allot_class(mod_fits, c("bayesmanecfit", "bnecfit"))
   } else {

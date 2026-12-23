@@ -116,6 +116,12 @@ the \code{timeout} given to \code{amend()} applies. After
 \code{\link{update.bnecfit}} with a different backend or algorithm, only the
 \code{control} and \code{seed} supplied to that update are passed on.
 
+Where a \code{seed} is recorded, the model weights and the model-averaging
+draw of the amended set are drawn under it, whether or not an equation is
+added, so they do not depend on the plan or on the session's random number
+stream. Otherwise they are drawn from that stream (see the section on
+reproducibility in \code{\link{bnec}}).
+
 Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
 of priors, an added equation named in the list is given its element. A
 single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
