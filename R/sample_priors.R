@@ -58,6 +58,17 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
   priors <- as.data.frame(priors) |>
     filter(class == "b")
   priors <- blank_bounds_to_na(priors)
+  # brms can put the bounds on a whole coefficient vector and the
+  # distributions on its individual rows. Keep those bounds when sampling.
+  for (i in which(!nzchar(priors$coef) & !nzchar(priors$prior))) {
+    rows <- nzchar(priors$coef)
+    for (key in intersect(c("nlpar", "dpar", "resp", "group"), names(priors))) {
+      rows <- rows & priors[[key]] == priors[[key]][i]
+    }
+    for (side in c("lb", "ub")) {
+      priors[[side]][rows & is.na(priors[[side]])] <- priors[[side]][i]
+    }
+  }
   priors <- priors[priors$prior != "", ]
   par_names <- character(length = nrow(priors))
   for (j in seq_along(par_names)) {

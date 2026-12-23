@@ -363,6 +363,10 @@ test_that("a joint fit's initial values fall inside the bound of its levels", {
   ub <- as.numeric(pr$ub[pr$nlpar == "beta" & !nzchar(pr$coef) &
                            !is.na(pr$ub)])
   expect_equal(ub, log(log(9) / (bound_rho * 1)))
+  draws <- sample_priors(pr[pr$nlpar == "beta", ], n_samples = 100,
+                         plot = NA, seed = 706)
+  expect_length(draws, 2)
+  expect_true(all(unlist(draws) < ub))
   # The search for initial values used the bound the levels share.
   expect_equal(shape_ub(as.data.frame(searched_with), "beta"), ub)
   starts <- unlist(lapply(out$init, function(i) i$b_beta))

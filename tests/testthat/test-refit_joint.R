@@ -147,6 +147,17 @@ test_that("a supplied hurdle formula selects each block by its declaration", {
                    "nec3param")
 })
 
+test_that("named equations retain the block names for joint priors", {
+  o <- mock_disp_crossed(y ~ crf(x, "ecx4param"), "Gamma")
+  captured <- capture_joint_call()
+  suppressMessages(refit_joint(
+    o, formula = y ~ crf(x, c(a = "ecx4param"), survival = c(b = "ecxll5")),
+    prior_type = "regularizing"
+  ))
+  expect_identical(captured$dots$.bayesnec_joint_source$models,
+                   c(growth = "ecx4param", survival = "ecxll5"))
+})
+
 test_that("the joint refit of a stacked hurdle fit names no crossed weight", {
   o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
   captured <- capture_joint_call()
