@@ -114,11 +114,11 @@ vignette.
 
 A Bayesian fit is usually judged on convergence, although convergence is not the
 only thing that can be wrong with it. `rhat()`, `check_chains()` and
-`check_sampling()` ask whether the sampler explored the posterior, and `loo` and
-`waic` rank the candidate equations against one another. However, none of them
-asks whether the variability implied by the fitted model matches the variability
-in the data. That assumption can affect a threshold estimate even when the
-sampling diagnostics are satisfactory.
+`check_sampling()` ask whether the sampler explored the posterior, and the model
+weights, calculated by cross-validation, rank the candidate equations against
+one another. However, none of them asks whether the variability implied by the
+fitted model matches the variability in the data. That assumption can affect a
+threshold estimate even when the sampling diagnostics are satisfactory.
 
 The *NSEC* depends on it most directly. `nsec()` sets its reference at a
 quantile of the posterior of the control mean, and the width of that posterior

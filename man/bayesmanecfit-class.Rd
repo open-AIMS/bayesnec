@@ -32,7 +32,7 @@ rows. Absent where every supplied column was used.}
 equations that fitted successfully.}
 
 \item{\code{mod_stats}}{A \code{\link[base]{data.frame}} with one row per
-equation: \code{model}; \code{waic}; \code{elpd}, the expected log
+equation: \code{model}; \code{elpd}, the expected log
 predictive density from which the weights are calculated; \code{wi}, the
 model weight; and the dispersion summary of each equation
 (\code{dispersion_Estimate}, \code{dispersion_Q2.5},
@@ -68,12 +68,14 @@ described for \code{ne_posterior} in \code{\link{bayesnecfit}}.}
 summarised over a grid of predictor values set by \code{resolution} and
 \code{x_range}, and the \code{observed_levels} and \code{band} flags
 described for \code{pred_vals} in \code{\link{bayesnecfit}}. The draws are
-not stored; \code{posterior_epred(x, newdata = bnec_newdata(x, resolution =
-1000), re_formula = NA)} returns them, drawn from the equations in the same
-weighted proportions where no group term spans concentrations. Where a fit
-saved by an earlier version of \pkg{bayesnec} has a group term that spans
-concentrations and lacks either flag, a warning is given when these values
-are displayed, naming the \code{\link{amend}} call that rebuilds them.}
+not stored. For a set made with the default \code{resolution} and
+\code{x_range}, \code{posterior_epred(x, newdata = bnec_newdata(x,
+resolution = 500), re_formula = NA)} returns them, drawn from the equations
+in the same weighted proportions where no group term spans concentrations.
+Where a fit saved by an earlier version of \pkg{bayesnec} has a group term
+that spans concentrations and lacks either flag, a warning is given when
+these values are displayed, naming the \code{\link{amend}} call that
+rebuilds them.}
 
 \item{\code{w_ne}}{The median and 95\% credible interval of \code{w_ne_posterior}.}
 

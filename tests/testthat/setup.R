@@ -211,13 +211,25 @@ expand_record <- function(x_range = c(0.03, 4), resolution = 200,
 
 # The record of a call that used every bnec() default.
 default_expand_record <- function(leave_out = "group") {
-  expand_record(x_range = NA, resolution = 1000, sig_val = 0.01,
+  expand_record(x_range = NA, resolution = 500, sig_val = 0.01,
                 fitting = list(), leave_out = leave_out)
 }
 
 with_expand_record <- function(x, record = expand_record()) {
   attr(x, "bnec_expand_args") <- record
   x
+}
+
+# The model set manec_example rebuilt with a record's arguments. Compare a
+# rebuilt elpd with this, not with the stored one, which a LOO computed now
+# does not reproduce exactly.
+expanded_manec <- function(record) {
+  fits <- manec_example$mod_fits
+  suppressWarnings(suppressMessages(expand_manec(
+    fits, lapply(fits, bayesnec:::extract_formula), x_range = record$x_range,
+    resolution = record$resolution, sig_val = record$sig_val,
+    loo_controls = record$loo_controls
+  )))
 }
 
 # The estimates of manec_example's ecx4param computed with a record's

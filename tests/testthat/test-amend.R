@@ -843,7 +843,7 @@ test_that("amend() computes the estimates with the arguments the set records", {
   expect_equal(out$pred_vals, recorded$pred_vals)
   expect_identical(attr(out, "bnec_expand_args"), expand_record())
   # A value supplied here replaces the record.
-  out <- q(amend(m, drop = "nec4param", x_range = NA, resolution = 1000,
+  out <- q(amend(m, drop = "nec4param", x_range = NA, resolution = 500,
                  sig_val = 0.01, loo_controls = list(fitting = list())))
   expect_equal(out$ne_posterior, defaults$ne_posterior)
   expect_identical(attr(out, "bnec_expand_args"), default_expand_record())
@@ -873,16 +873,17 @@ test_that("amend() keeps the LOO fitting arguments the set records", {
     lapply(manec_example$mod_fits, extract_formula),
     loo_controls = stacked
   ))
-  expect_false(isTRUE(all.equal(reference$mod_stats$waic,
-                                manec_example$mod_stats$waic)))
+  defaults <- expanded_manec(default_expand_record())
+  expect_false(isTRUE(all.equal(reference$mod_stats$elpd,
+                                defaults$mod_stats$elpd)))
   # Naming "weights" alone leaves "fitting" to the record.
   out <- q(amend(m, loo_controls = list(weights = list(method = "stacking"))))
-  expect_equal(out$mod_stats$waic, reference$mod_stats$waic)
+  expect_equal(out$mod_stats$elpd, reference$mod_stats$elpd)
   expect_identical(attr(out, "bnec_expand_args")$loo_controls,
                    c(stacked, list(report_k = TRUE)))
   # Naming "fitting" replaces the record.
   out <- q(amend(m, loo_controls = list(fitting = list())))
-  expect_equal(out$mod_stats$waic, manec_example$mod_stats$waic)
+  expect_equal(out$mod_stats$elpd, defaults$mod_stats$elpd)
   # Repeating what the set records changes nothing.
   general_error <- paste(
     "Nothing to amend, please specify a proper model to either add or drop, or",

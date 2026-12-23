@@ -665,7 +665,7 @@ test_that("c() and + compute the estimates with the arguments recorded", {
     expect_identical(attr(out, "bnec_expand_args"), expand_record())
     expect_equal(range(out$w_pred_vals$data$x), c(0.03, 4))
     expect_equal(nrow(out$w_pred_vals$data), 200)
-    expect_equal(out$mod_stats$waic, reference$mod_stats$waic)
+    expect_equal(out$mod_stats$elpd, reference$mod_stats$elpd)
   }
   # An object that records none does not count against one that does.
   unrecorded <- ecx
@@ -691,7 +691,8 @@ test_that("c() and + compute the estimates with the arguments recorded", {
   attr(nec, "bnec_expand_args") <- NULL
   out <- q(c(nec, unrecorded))
   expect_identical(attr(out, "bnec_expand_args"), default_expand_record())
-  expect_equal(out$mod_stats$waic, manec_example$mod_stats$waic)
+  expect_equal(out$mod_stats$elpd,
+               expanded_manec(default_expand_record())$mod_stats$elpd)
 })
 
 test_that("update() computes the estimates with the arguments the set records", {
@@ -710,7 +711,7 @@ test_that("update() computes the estimates with the arguments the set records", 
   expect_equal(range(out$w_pred_vals$data$x), c(0.03, 4))
   expect_equal(nrow(out$w_pred_vals$data), 200)
   # A value supplied replaces the record.
-  out <- q(update(m, recompile = FALSE, x_range = NA, resolution = 1000,
+  out <- q(update(m, recompile = FALSE, x_range = NA, resolution = 500,
                   sig_val = 0.01, loo_controls = list(fitting = list())))
   expect_identical(attr(out, "bnec_expand_args"), default_expand_record())
   # A set that records none takes the bnec() defaults, except that it was

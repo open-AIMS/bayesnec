@@ -236,6 +236,17 @@ attach_expand_args <- function(out, expand_args) {
   out
 }
 
+#' Whether the requested resolution requires a new prediction grid
+#'
+#' @param object A single fit or model set.
+#' @param resolution The caller's resolution, or \code{NULL}.
+#' @return A logical value.
+#' @noRd
+needs_grid_rebuild <- function(object, resolution) {
+  # For an older fit the current default can differ from the stored grid.
+  !is.null(resolution) && !isTRUE(nrow(ne_grid_data(object)) == resolution)
+}
+
 #' The arguments the estimates of a fitted set are recomputed with
 #'
 #' @param objects A \code{\link[base]{list}} of the fitted objects the set is
@@ -288,9 +299,11 @@ recorded_expand_args <- function(objects, x_range = NULL, resolution = NULL,
     }
     inherit_arg(NULL, agreed(name, lapply(records, `[[`, name)), default)
   }
-  out <- list(x_range = pick(x_range, "x_range", NA),
-              resolution = pick(resolution, "resolution", 1000),
-              sig_val = pick(sig_val, "sig_val", 0.01))
+  # Read the fallbacks from bnec(), so that they cannot drift from its defaults.
+  defaults <- formals(bnec)
+  out <- list(x_range = pick(x_range, "x_range", defaults$x_range),
+              resolution = pick(resolution, "resolution", defaults$resolution),
+              sig_val = pick(sig_val, "sig_val", defaults$sig_val))
   named <- names(loo_controls)
   loo <- if (is.null(loo_controls)) {
     list(fitting = list(), weights = list())

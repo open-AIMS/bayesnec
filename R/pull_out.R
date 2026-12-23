@@ -139,6 +139,7 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
             " via function amend (see ?amend).")
   }
   if (all(existing %in% to_go) &&
+        !needs_grid_rebuild(manec, resolution) &&
         identical(expand_args, recorded_expand_args(
           list(manec), method = old_method, fam_tag = fam_tag
         ))) {

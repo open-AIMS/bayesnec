@@ -130,6 +130,6 @@ test_that("a zero-inflated count response fits through bnec", {
   expect_true("zi" %in% variables(fit$fit))
   expect_true(is.numeric(nec(fit)))
   expect_equal(nrow(predict(fit)), nrow(dat))
-  expect_equal(nrow(fit$pred_vals$data), 1000)
+  expect_equal(nrow(fit$pred_vals$data), 500)
   expect_error(suppressWarnings(summary(fit)), NA)
 })

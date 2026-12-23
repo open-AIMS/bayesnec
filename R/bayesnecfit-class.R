@@ -39,8 +39,9 @@
 #' population curve, with every group deviation set to zero. The flags
 #' \code{observed_levels = TRUE} and \code{band = "population"} are then set,
 #' because the no-effect estimate is calculated from the observed levels while
-#' the band is that of the population curve. The draws are not stored;
-#' \code{posterior_epred(x, newdata = bnec_newdata(x, resolution = 1000),
+#' the band is that of the population curve. The draws are not stored. For a
+#' fit made with the default \code{resolution} and \code{x_range},
+#' \code{posterior_epred(x, newdata = bnec_newdata(x, resolution = 500),
 #' re_formula = NA)} returns them. Where a fit saved by an earlier version of
 #' \pkg{bayesnec} has a group term that spans concentrations and lacks either
 #' flag, a warning is given when these values are displayed, naming the

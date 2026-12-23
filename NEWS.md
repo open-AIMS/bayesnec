@@ -50,9 +50,14 @@ describes the main changes from 2.1.3.1, with worked examples.
   variable keeps its links, and `update()` applies the same rules. See
   `?bnec` (#256).
 
-- The default `resolution` of `ecx()` and `nsec()` is 500 instead of 1000,
-  and that of `compare_estimates()` 500 instead of 100. The grid `bnec()`
-  stores with a fit is unchanged (#325, #578).
+- The default `resolution` of `bnec()`, `ecx()` and `nsec()` is 500 instead
+  of 1000, and that of `compare_estimates()` 500 instead of 100. Hurdle
+  predictions and plots of hurdle and joint fits also default to 500 points.
+  When `nec()` calculates an NSEC for an observed group level, it uses the
+  resolution recorded at fitting unless you supply one. See `?nec` for the
+  range used for each level. A fit saved by 2.1.3.1 keeps its original draws.
+  Use `amend(fit, resolution = 500)` to recalculate them without refitting
+  (#325, #578, #697).
 
 - The default model set and the `"ecx"` and `"decline"` groups include
   `ecxflat`, a new equation whose mean is constant. A gaussian model set
@@ -241,8 +246,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `ecx()`, `nsec()` and the stored NSEC apply arithmetic inside an inline
   transformation, such as `crf(log(x + 1))`, to the estimate correctly (#196).
 
-- `c()` and `+` recompute the LOO and WAIC criteria of every equation, so
-  the weights of a combined set come from the same settings. In 2.1.3.1,
+- `c()` and `+` recompute the LOO criterion of every equation, so the
+  weights of a combined set come from the same settings. In 2.1.3.1,
   stored criteria scored under different settings could be combined, so
   model weights could be based on incomparable scores (#522).
 
@@ -305,8 +310,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 ### Changed return values
 
 - A fitted object no longer contains `pred_vals$posterior`, and a model set
-  no longer contains `w_pred_vals$posterior`. Obtain the matrix with
-  `posterior_epred(fit, newdata = bnec_newdata(fit, resolution = 1000),
+  no longer contains `w_pred_vals$posterior`. For a fit made with the default
+  `resolution` and `x_range`, obtain the matrix with
+  `posterior_epred(fit, newdata = bnec_newdata(fit, resolution = 500),
   re_formula = NA)`. Objects saved by 2.1.3.1 keep it (#180, #213).
 
 - `compare_estimates()` and `compare_posterior()` compare a censored draw
@@ -327,6 +333,14 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `NULL`. For a single equation it returns the summary 2.1.3.1 stored,
   except that a censored response has an `NA` residual. Use `fitted(fit)`
   for the fitted values. Objects saved by 2.1.3.1 keep the elements (#681).
+
+- `bnec()` no longer computes WAIC, so a fit no longer prints the warning
+  that p_waic estimates are greater than 0.4. No model weight was computed
+  from WAIC. The weights use the cross-validation scores summarised in
+  `mod_stats$elpd`. Neither `mod_stats` nor the weights table of `summary()`
+  includes a `waic` column. For the WAIC of one equation, call
+  `brms::waic(pull_brmsfit(fit, model = "nec4param"))`. Objects saved by
+  2.1.3.1 keep the column (#709).
 
 ### Newly refused input
 
@@ -495,9 +509,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   equations as a table where it has at most one million cells, the best
   combination with its weight, and the weights of the equations common to
   every level. Given a pooled fit as well, it compares the grouped and
-  pooled fits on the leave-one-group-out score where that was computed for
-  every fit over the same levels, and on WAIC otherwise. It refuses a set
-  weighted by stacking (#33, #531).
+  pooled fits on the leave-one-group-out score where every fit was weighted
+  by leaving out the same groups, and otherwise on LOO with each observation
+  left out. Keep the row names when reordering data so that observations
+  can be paired for the standard error. The function refuses a set weighted
+  by stacking (#33, #531, #709).
 
 - `nec()` and `exceedance()` on a grouped fit or joint refit return `NA`,
   with one message naming the levels, for a level fitted with a smooth
@@ -624,6 +640,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - When a model set is built, a message gives, for each equation with at
   least 0.01 of the model weight, the number of Pareto *k* values at or above
   0.7 among the scores behind its weights (#536, #553).
+
+- Computing a LOO score no longer prints the posterior package's warning
+  "The ESS has been capped to avoid unstable estimates", which is common
+  when the score uses few draws and calls for no action. The Pareto *k*
+  diagnostics still flag an unreliable score (#709).
 
 - `mod_stats` gains `elpd`, the score the weights were computed from, and
   `summary()` prints what the score left out. A set fitted by 2.1.3.1 keeps

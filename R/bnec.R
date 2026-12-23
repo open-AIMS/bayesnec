@@ -68,7 +68,7 @@ refuse_removed_factorise_args <- function(args) {
 #' concentration, set by the \code{x_control} argument of \code{\link{bnec}},
 #' to the highest observed value.
 #' @param resolution The number of points in the prediction grid, a whole
-#' number of at least 2. The default is 1000. A larger value gives a finer
+#' number of at least 2. The default is 500. A larger value gives a finer
 #' grid and takes longer.
 #' @param sig_val The lower quantile of the posterior of the control response
 #' that defines the NSEC, which is the concentration at which the fitted curve
@@ -557,7 +557,7 @@ refuse_removed_factorise_args <- function(args) {
 #' @importFrom chk chk_number chk_flag
 #'
 #' @export
-bnec <- function(formula, data, x_range = NA, resolution = 1000, sig_val = 0.01,
+bnec <- function(formula, data, x_range = NA, resolution = 500, sig_val = 0.01,
                  loo_controls, x_var = NULL, y_var = NULL, trials_var = NULL,
                  model = NULL, random = NULL, random_vars = NULL,
                  prior = NULL, prior_type = "uninformative",
