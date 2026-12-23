@@ -106,6 +106,31 @@ test_that("a single override uses the fitted bound across different gaps", {
   expect_true(abs(implicit$init[[1]]$b_beta[2]) < 2)
 })
 
+test_that("overriding a shared constant retains free starting values", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  beta <- p$nlpar == "beta"
+  p$prior[beta & !nzchar(p$coef)] <- "constant(-0.5)"
+  p$prior[beta & p$coef == "metalZn"] <- "uniform(-8, -7)"
+  starts <- function(prior) {
+    fit <- suppressMessages(bnec(f, d, family = "gaussian", prior = prior,
+                                  prior_type = "regularizing", chains = 1,
+                                  seed = 235))
+    fit$init[[1L]]
+  }
+  # brms declares a scalar when only one coefficient is free.
+  one <- starts(p[!(beta & p$coef == "metalCu"), ])
+  expect_false("b_beta" %in% names(one))
+  expect_true(one$par_b_beta_1 > -8 && one$par_b_beta_1 < -7)
+  both <- starts(p)
+  expect_length(both$b_beta, 2)
+  expect_true(both$b_beta[1] > -8 && both$b_beta[1] < -7)
+  neither <- starts(p[!(beta & nzchar(p$coef)), ])
+  expect_false(any(grepl("b_beta", names(neither))))
+})
+
 test_that("a shared bound still allows missing level priors to be filled", {
   mock_direct_sampler()
   d <- direct_joint_data()
