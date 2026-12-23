@@ -11,6 +11,7 @@ get_priors(object, ...)
   object,
   data,
   family = NULL,
+  prior = NULL,
   prior_type = "uninformative",
   asymptote_observed = TRUE,
   predictor_scale = "auto",
@@ -38,6 +39,13 @@ formula names. It is required with a formula.}
 \code{\link{bnec}}. The default \code{NULL} chooses it from the data as
 \code{\link{bnec}} does.}
 
+\item{prior}{Priors to use in place of the defaults, in the forms
+\code{\link{bnec}} accepts: a \code{\link[brms]{brmsprior}}, or for a
+model set a \code{\link[base]{list}} of them named by equation. A
+parameter the prior does not set takes its default, with a warning naming
+it, so the result is the full set \code{\link{bnec}} would fit with. The
+default \code{NULL} returns the defaults.}
+
 \item{prior_type}{A \code{\link[base]{character}} string, either
 \code{"uninformative"} (the default) or \code{"regularizing"}. See
 \code{\link{bnec}}.}
@@ -57,7 +65,8 @@ whether the predictor is a \code{"concentration"} or already on a
 \item{x_control}{The control concentration on the recorded predictor scale,
 as in \code{\link{bnec}}. It sets the lower bound of the default
 \code{nec} and \code{ec50} priors. A regularising \code{top} prior needs an
-observed response at this concentration.}
+observed response at this concentration, unless \code{prior} sets
+\code{top}.}
 }
 \value{
 For one equation, a \code{\link[brms]{brmsprior}}. For a model
@@ -92,8 +101,16 @@ response value is reported. It differs in two respects: it does not report
 a response divided by its maximum or its control mean, and where every
 observation of a bounded response is at one bound, a set of equations is
 refused, whereas \code{\link{bnec}} fits \code{"ecxflat"} alone. For the
-same formula, data and family, the two routes give the same priors unless a
-prior was supplied to the fit.
+same formula, data, family and \code{prior}, the two routes give the same
+priors.
+
+A supplied \code{prior} replaces the default for each parameter it sets.
+Two settings that \code{\link{bnec}} refuses without a prior are then
+accepted, as they are by \code{\link{bnec}}: \code{asymptote_observed =
+FALSE} for a response with no floor, such as a \code{gaussian} response
+below zero, given a prior on \code{bot}; and \code{prior_type =
+"regularizing"} with no response at the control, given a prior on
+\code{top}.
 
 For a formula with \code{by}, specify one equation per level to obtain
 the joint priors. Curve priors use each level's data. Priors on shared
