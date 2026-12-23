@@ -17,7 +17,8 @@
 #'   \code{refresh}, \code{silent}, \code{stan_model_args} and \code{recompile}.
 #'   Supply \code{seed} and \code{init} directly, outside \code{control}.
 #'   For a grouped fit, a supplied \code{seed} determines a separate seed for
-#'   sampling and model averaging at each level, as in \code{\link{bnec_group}}.
+#'   sampling and model averaging at each level, as in
+#'   \code{\link{factorised_levels}}.
 #'   If you supply sampler settings, the usual
 #'   \code{\link[=update.bnecfit]{update}} defaults apply. Specify
 #'   \code{warmup} as well as \code{iter} to fix the length of warmup.

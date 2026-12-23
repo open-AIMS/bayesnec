@@ -22,8 +22,9 @@ as independent when they are not, and may change both an estimate and its
 uncertainty.
 
 `bayesnec` provides three routes for such data: a group-level term (random
-effects) in the model formula, a separate model set for each level fitted by
-`bnec_group()`, and a joint refit of those separate fits by `bnec_joint()`.
+effects) in the model formula, a separate model set for each level, fitted by
+naming the factor as `by` in `crf()` with `factorise = TRUE`, and a joint refit
+of those separate fits by `refit_joint()`.
 Which route applies depends on the kind of grouping (Table 1), and here we apply
 all three to the `lum31` bioluminescence data of @luter2025.
 
@@ -48,8 +49,8 @@ as fixed effects).
 |---|---|---|---|---|
 | Replicate vessels at one concentration (e.g. tanks, chambers, or one dilution read in several wells) | No | A sample of possible vessels | `ogl()`, `hgl()` or `(par \| group)` on the vessel, after what its observations share | `hgl(conc_group)` |
 | Repeated runs of the whole test (e.g. plates, batches, genotypes drawn from a population) | Yes | A sample of possible runs | `ogl()`, `hgl()`, `(par \| group)` or `pgl()` on the run | `pgl(plate)` |
-| Treatments of interest (e.g. chemicals, species, exposure times) | Yes | Fixed, chosen by the investigator | `bnec_group()`, a model set per level | `toxicant` |
-| Treatments to be contrasted in one posterior, or sharing a group-level term | Yes | Fixed | `bnec_joint()` on a `bnec_group()` fit | copper and zinc with a shared `(ec50 \| batch)` |
+| Treatments of interest (e.g. chemicals, species, exposure times) | Yes | Fixed, chosen by the investigator | `crf(by = )` with `factorise = TRUE`, a model set per level | `toxicant` |
+| Treatments to be contrasted in one posterior, or sharing a group-level term | Yes | Fixed | `refit_joint()` on the factorised fit | copper and zinc with a shared `(ec50 \| batch)` |
 
 Table: **Table 1.** The route for each kind of grouping, by whether each level spans the concentration series and whether the levels are a sample or fixed by the investigator. The last column gives the term or grouping variable used for `lum31` in this article.
 
@@ -75,11 +76,11 @@ each term does to a curve.
 
 Treatments of interest are not a sample from a larger population, so shrinking
 them towards a common curve, as a random-effects grouping does, is
-inappropriate. Their functional forms may also differ, so `bnec_group()` treats
+inappropriate. Their functional forms may also differ, so a grouped fit treats
 such factors as fixed effects, and allows a different model set to be fitted to
 each level. The random- and fixed-effect grouping structures can be combined
 (e.g. the copper and zinc fits below include group-level terms within each level
-of a `bnec_group()` call).
+of a grouped fit).
 
 <div class="figure" style="text-align: center">
 <img src="vignette-fig-fig-grouping-schematic-1.png" alt="Five panels showing how each group-level term changes a nec4param curve: ogl, nec and pgl terms on a run observed at every concentration, and ogl and hgl terms on a vessel observed at one concentration." width="85%" />
@@ -253,7 +254,7 @@ ggplot(lum31, aes(x = conc, y = rlu_cens, group = plate,
                   colour = toxicant)) +
   geom_point(alpha = 0.3, size = 1) +
   stat_summary(fun = mean, geom = "line", linewidth = 0.3) +
-  # Name each panel as autoplot() names a level of a bnec_group() fit.
+  # Name each panel as autoplot() names a level of a grouped fit.
   facet_wrap(~toxicant + minutes, scales = "free",
              labeller = function(x) label_both(x, sep = " = ")) +
   log_x +
@@ -823,9 +824,10 @@ indicates, but would not by itself establish it.
 
 # Copper against zinc
 
-Copper and zinc are fixed levels (see *Types of grouping*), so we fit them with
-`bnec_group()`. Although both metals are passed to one call, `bnec_group()`
-fits them independently: it calls `bnec()` once for each level, on that level's
+Copper and zinc are fixed levels (see *Types of grouping*), so we name
+`toxicant` as `by` in `crf()` and set `factorise = TRUE`. Although both metals
+are passed to one call, `bnec()` then fits them independently: it fits a model
+set once for each level, on that level's
 data alone, and returns both model sets as one object. Each metal therefore
 has its own curve parameters, group-level SDs, dispersion and model weights, and
 no parameter is shared between them. Each level is fitted with the arm
@@ -837,12 +839,13 @@ equation keeps the default 8000 draws (see *Provenance*).
 
 
 ``` r
-fits_tox <- bnec_group(
-  rlu_cens | cens(censoring) ~ crf(log(conc), "all") +
+fits_tox <- bnec(
+  rlu_cens | cens(censoring) ~ crf(log(conc), "all", by = toxicant) +
     pgl(plate) + hgl(conc_group) + disp("power"),
-  data = zn_cu_15, group_var = "toxicant", family = gfam,
+  data = zn_cu_15, family = gfam,
   iter = 2e4, warmup = 1.6e4, thin = 2,
-  seed = 228, refresh = 0, control = list(adapt_delta = 0.99))
+  seed = 228, refresh = 0, control = list(adapt_delta = 0.99),
+  factorise = TRUE)
 ```
 
 Because each metal's model set was fitted independently, its sampling is also
@@ -857,7 +860,7 @@ fits_tox <- screen_models(fits_tox, group_action = "per_level")
 
 
 
-Table: **Table 6.** The separate fits of copper and zinc at 15 minutes by `bnec_group()`: the number of equations each metal retained after the screen, the model weight of each equation given at least 0.01, and each metal's model-averaged EC10 and NSEC, each the median and its 95% credible interval.
+Table: **Table 6.** The separate fits of copper and zinc at 15 minutes with `factorise = TRUE`: the number of equations each metal retained after the screen, the model weight of each equation given at least 0.01, and each metal's model-averaged EC10 and NSEC, each the median and its 95% credible interval.
 
 |Toxicant |Equations retained |Weight of 0.01 or more                                             |EC10, mg/L           |NSEC, mg/L            |
 |:--------|:------------------|:------------------------------------------------------------------|:--------------------|:---------------------|
@@ -866,7 +869,7 @@ Table: **Table 6.** The separate fits of copper and zinc at 15 minutes by `bnec_
 
 
 
-`autoplot()` draws one panel for each level of a `bnec_group()` fit, and marks
+`autoplot()` draws one panel for each level of a grouped fit, and marks
 each with that metal's EC10 and NSEC from Table 6 (Figure 7).
 
 
@@ -946,13 +949,13 @@ copper plates clearly and the zinc plates less so. A
 deviation on `ec50` for each batch, shared by the metals, is the term for such a
 displacement. The separate fits of `fits_tox` cannot include it, because each
 level sees only its own metal's plates, so a batch deviation would be estimated
-twice and independently. `bnec_joint()` refits the levels of a `bnec_group()`
-fit as one model, in which each level keeps its own curve parameters and a
-group-level term can span the levels (see `?bnec_joint`).
+twice and independently. `refit_joint()` refits the levels of a grouped fit as
+one model, in which each level keeps its own curve parameters and a group-level
+term can span the levels (see `?refit_joint`).
 
 Where its formula names a set of equations, or no formula is given,
-`bnec_joint()` fits each level the equation its own weights favour, which may
-differ between levels. However, `bnec_joint()` accepts a group-level term only
+`refit_joint()` fits each level the equation its own weights favour, which may
+differ between levels. However, `refit_joint()` accepts a group-level term only
 where one equation is fitted to each level, because levels fitted with
 different equations share no parameter on which the term could be written, so
 the `crf()` of the formula below names one equation for both metals. We use
@@ -972,9 +975,10 @@ default would fit one for each level:
 
 
 ``` r
-fits_tox_joint <- bnec_joint(
+fits_tox_joint <- refit_joint(
   fits_tox,
-  formula = rlu_cens | cens(censoring) ~ crf(log(conc), "ecxll5") +
+  formula = rlu_cens | cens(censoring) ~
+    crf(log(conc), "ecxll5", by = toxicant) +
     pgl(gr(plate, by = toxicant)) + hgl(conc_group) +
     (ec50 | batch) + disp("power"),
   disp_by_level = FALSE, seed = 228, refresh = 0,
@@ -1174,14 +1178,14 @@ formed from their draws could include no dependence between the metals.
 
 # Fitting the levels in parallel
 
-`bnec_group()` has two loops that a `future` plan could drive: the levels, and
+A grouped fit has two loops that a `future` plan could drive: the levels, and
 the equations within each level. The section *Fitting the model set in parallel*
 of the [Multi model usage][e2] vignette describes how `bnec()` uses a plan for
 the equations of one set, and it applies within a level.
 
 A single plan drives only one of these loops, because `future` evaluates a
-nested future sequentially unless the plan is itself a list. `bnec_group()`
-therefore counts the rounds of one fit that each arrangement would take, uses
+nested future sequentially unless the plan is itself a list. `bnec()` therefore
+counts the rounds of one fit that each arrangement would take, uses
 the arrangement with fewer rounds, and prints a message stating which it used.
 With *L* levels, *M* equations and *W* workers, the levels take
 `ceiling(L / W) * M` rounds and the equations `L * ceiling(M / W)`, and a tie is
@@ -1196,8 +1200,8 @@ To drive both loops, give the plan as a list:
 library(future)
 plan(list(tweak(multisession, workers = 2),
           tweak(multisession, workers = I(4))))
-fit <- bnec_group(y ~ crf(x, model = "decline"), data = my_data,
-                  group_var = "site", seed = 17)
+fit <- bnec(y ~ crf(x, model = "decline", by = site), data = my_data,
+            seed = 17, factorise = TRUE)
 plan(sequential)
 ```
 
@@ -1216,7 +1220,7 @@ keeps its connections open for reuse. No fit is affected, and
 `options(future.connections.onMisuse = "ignore")` turns the warning off.
 
 Fitting the levels in parallel also uses more memory, because each level worker
-keeps its level's whole model-averaged set, and the message `bnec_group()`
+keeps its level's whole model-averaged set, and the message `bnec()`
 prints gives the number of sets held at once. Levels fitted in parallel compile
 identical Stan programs at the same time, so each worker process is given its
 own `cmdstanr` compile directory (`bayesnec-stan-<host>-<pid>`, under

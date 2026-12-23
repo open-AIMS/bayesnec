@@ -22,7 +22,8 @@ Australian Institute of Marine Science.
 }
 \details{
 Exposure both reduced growth in the snails that survived and killed others.
-The data are used to demonstrate \code{\link{bnec_hurdle}} in the article
+The data are used to demonstrate \code{\link{factorised_hurdle}} fits in the
+article
 \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
 and zero-inflated concentration–response models}}.
 

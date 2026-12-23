@@ -114,7 +114,8 @@ test_that("combining refuses fits on different responses", {
 
 test_that("update() re-splits newdata rather than passing it through", {
   # Zeros must reach the survival component as the hurdle and be withheld from
-  # the growth component, exactly as bnec_hurdle() does when first fitting.
+  # the growth component, exactly as bnec(factorise = TRUE) does when first
+  # fitting.
   # Checked on the split itself rather than through a fit.
   nd <- data.frame(x = 1:6, y = c(5, 4, 3, 0, 0, 0))
   y <- nd$y
@@ -166,7 +167,7 @@ hurdle_update_fixture <- function(growth_family = brms::brmsfamily(
   survival <- nec4param
   survival$fit$family <- brms::bernoulli(link = "identity")
   survival$bayesnecformula <- bnf(.alive ~ crf(x, model = "nec4param"))
-  # This fixture represents a current bnec_hurdle() fit. The packaged
+  # This fixture represents a current factorised hurdle fit. The packaged
   # nec4param fit predates call_args, and its stored data have no generated
   # .alive column from which update() could recover them.
   survival$call_args <- list(model_survival = NULL, control = NULL, seed = NULL)
@@ -222,8 +223,8 @@ test_that("update() on a hurdle fit reaches both refits, growth first (#435)", {
 
 test_that("update() on a hurdle fit refuses new data with no zero first (#435)", {
   # Every individual survived, so there is no survival response to fit. The
-  # refusal comes before either refit, with bnec_hurdle()'s message for the
-  # same data, whether or not a growth family is supplied.
+  # refusal comes before either refit, with bnec(factorise = TRUE)'s message
+  # for the same data, whether or not a family is supplied.
   h <- hurdle_update_fixture()
   calls <- 0L
   local_mocked_bindings(
@@ -236,7 +237,7 @@ test_that("update() on a hurdle fit refuses new data with no zero first (#435)",
   nd <- h$data
   nd$y[nd$y == 0] <- 0.01
   from_hurdle <- expect_error(
-    bnec_hurdle(y ~ crf(x, model = "nec4param"), data = nd)
+    bnec(y ~ crf(x, model = "nec4param"), data = nd, factorise = TRUE)
   )
   expect_match(conditionMessage(from_hurdle),
                "contains no zeros, so there is no survival signal to model.",
@@ -244,16 +245,16 @@ test_that("update() on a hurdle fit refuses new data with no zero first (#435)",
   err <- expect_error(stats::update(h, newdata = nd))
   expect_identical(conditionMessage(err), conditionMessage(from_hurdle))
   err <- expect_error(
-    stats::update(h, newdata = nd, family = Gamma(link = "identity"))
+    stats::update(h, newdata = nd, family = hurdle_gamma(link = "identity"))
   )
   expect_identical(conditionMessage(err), conditionMessage(from_hurdle))
   expect_false(grepl(".alive", conditionMessage(err), fixed = TRUE))
-  # Every individual died: bnec_hurdle()'s message too, not the growth or
-  # survival component's bound.
+  # Every individual died: bnec(factorise = TRUE)'s message too, not the growth
+  # or survival component's bound.
   all_dead <- h$data
   all_dead$y <- 0
   from_hurdle <- expect_error(
-    bnec_hurdle(y ~ crf(x, model = "nec4param"), data = all_dead)
+    bnec(y ~ crf(x, model = "nec4param"), data = all_dead, factorise = TRUE)
   )
   err <- expect_error(stats::update(h, newdata = all_dead))
   expect_identical(conditionMessage(err), conditionMessage(from_hurdle))
@@ -289,7 +290,7 @@ test_that("a family supplied to a hurdle update() reaches growth only (#486)", {
   )
   for (nd in list(NULL, h$data)) {
     reached <- list()
-    stats::update(h, newdata = nd, family = Gamma(link = "identity"),
+    stats::update(h, newdata = nd, family = hurdle_gamma(link = "identity"),
                   chains = 4)
     expect_equal(vapply(reached, `[[`, character(1), "component"),
                  c("gamma", "bernoulli"))
@@ -297,6 +298,25 @@ test_that("a family supplied to a hurdle update() reaches growth only (#486)", {
     expect_false("family" %in% reached[[2]]$args)
     expect_true("chains" %in% reached[[2]]$args)
   }
+})
+
+test_that("update() on a hurdle fit takes the links of the two-block family", {
+  h <- hurdle_update_fixture()
+  seen <- list()
+  local_mocked_bindings(
+    update = function(object, ...) {
+      seen[[length(seen) + 1L]] <<- list(family = list(...)$family)
+      object
+    },
+    .package = "bayesnec"
+  )
+  stats::update(h, newdata = h$data, family = hurdle_gamma(link = "log"))
+  expect_identical(seen[[1]]$family$family, "Gamma")
+  expect_identical(seen[[1]]$family$link, "log")
+  expect_null(seen[[2]]$family)
+  seen <- list()
+  stats::update(h, newdata = h$data, family = hurdle_gamma())
+  expect_identical(seen[[1]]$family$link, "identity")
 })
 
 test_that("the survival bound check reads the survival family (#486)", {
@@ -311,7 +331,8 @@ test_that("the survival bound check reads the survival family (#486)", {
     .package = "bayesnec"
   )
   expect_error(
-    stats::update(h, newdata = h$data, family = Gamma(link = "identity")),
+    stats::update(h, newdata = h$data,
+                  family = hurdle_gamma(link = "identity")),
     "refit reached"
   )
   expect_length(seen, 2)
@@ -343,7 +364,8 @@ test_that("a Gamma growth family leaves the survival refit bernoulli (#486)", {
   msgs <- character()
   invisible(capture.output(
     withCallingHandlers(
-      stats::update(h, newdata = h$data, family = Gamma(link = "identity")),
+      stats::update(h, newdata = h$data,
+                    family = hurdle_gamma(link = "identity")),
       message = function(m) {
         msgs <<- c(msgs, conditionMessage(m))
         invokeRestart("muffleMessage")
@@ -361,7 +383,7 @@ test_that("a Gamma growth family leaves the survival refit bernoulli (#486)", {
 test_that("update() on a hurdle fit checks the growth family first (#435)", {
   # A Beta growth component whose every survivor is 1 is at the upper bound of
   # its family. Refused before either refit, naming the growth component as
-  # bnec_hurdle() does.
+  # bnec(factorise = TRUE) does.
   h <- hurdle_update_fixture(brms::Beta(link = "identity"))
   calls <- 0L
   local_mocked_bindings(
@@ -383,12 +405,12 @@ test_that("update() on a hurdle fit checks the growth family first (#435)", {
   expect_identical(calls, 0L)
 })
 
-test_that("a growth component at a bound is pointed to bnec_hurdle() (#486)", {
-  # update() cannot give one component its own equations, so the remedy is a
-  # bnec_hurdle() call, and bnec_hurdle() gives the same message for the same
-  # data.
+test_that("a growth component at a bound is pointed to bnec() (#486)", {
+  # update() cannot give one component its own equations, so the message points
+  # to a new bnec(factorise = TRUE) call, which gives the same message for the
+  # same data.
   h <- hurdle_update_fixture(brms::Beta(link = "identity"))
-  # bnec_hurdle() updates formulas, so only a refit is halted.
+  # bnec(factorise = TRUE) updates formulas, so only a refit is halted.
   local_mocked_bindings(
     update = function(object, ...) {
       if (inherits(object, "bnecfit")) stop("refit reached")
@@ -401,22 +423,24 @@ test_that("a growth component at a bound is pointed to bnec_hurdle() (#486)", {
   nd$y[nd$y > 0] <- 1
   err <- expect_error(stats::update(h, newdata = nd))
   msg <- conditionMessage(err)
-  expect_match(msg, paste0("name it in the bnec_hurdle() formula, as in",
+  expect_match(msg, paste0("name it in the formula given to bnec(), as in",
                            " crf(x, \"ecxflat\"), and give the survival",
                            " component its equations through",
                            " crf(x, \"ecxflat\", survival = <survival equations>)."),
                fixed = TRUE)
   expect_false(grepl("call bnec()", msg, fixed = TRUE))
   from_hurdle <- expect_error(suppressMessages(
-    bnec_hurdle(y ~ crf(x, model = "nec4param"), data = nd,
-                family_growth = Beta(link = "identity"))
+    bnec_unmocked(y ~ crf(x, model = "nec4param"), data = nd,
+                  family = zero_inflated_beta(link = "identity"),
+                  factorise = TRUE)
   ))
   expect_identical(conditionMessage(from_hurdle), msg)
   # The remedy passes every check before the first fit.
   expect_error(
     suppressMessages(
-      bnec_hurdle(y ~ crf(x, model = "ecxflat", survival = "nec4param"),
-                  data = nd, family_growth = Beta(link = "identity"))
+      bnec_unmocked(y ~ crf(x, model = "ecxflat", survival = "nec4param"),
+                    data = nd, family = zero_inflated_beta(link = "identity"),
+                    factorise = TRUE)
     ),
     "fit reached"
   )
@@ -485,9 +509,10 @@ quiet_refit <- function(expr) {
   ))
 }
 
-test_that("a growth family bnec_hurdle() refuses is refused by update() (#503)", {
+test_that("a family refused for a factorised fit is refused by update() (#503)",
+          {
   h <- hurdle_update_fixture()
-  # bnec_hurdle() updates formulas, so only a refit is halted.
+  # bnec(factorise = TRUE) updates formulas, so only a refit is halted.
   calls <- 0L
   local_mocked_bindings(
     update = function(object, ...) {
@@ -500,36 +525,65 @@ test_that("a growth family bnec_hurdle() refuses is refused by update() (#503)",
     bnec = function(...) stop("fit reached"),
     .package = "bayesnec"
   )
-  for (fam in c("hurdle_gamma", "zero_inflated_poisson", "binomial")) {
+  # A zero-inflated count family is refused in the same words by both.
+  from_hurdle <- expect_error(
+    bnec_unmocked(y ~ crf(x, model = "nec4param"), data = h$data,
+                  family = "zero_inflated_poisson", factorise = TRUE)
+  )
+  expect_match(conditionMessage(from_hurdle),
+               "cannot split zero_inflated_poisson into two fits")
+  for (nd in list(NULL, h$data)) {
+    err <- expect_error(stats::update(h, newdata = nd,
+                                      family = "zero_inflated_poisson",
+                                      force_fit = TRUE))
+    expect_identical(conditionMessage(err), conditionMessage(from_hurdle))
+  }
+  # A family with one block names its two-block form; only bnec() adds the
+  # crf(by = ) route, which update() cannot take.
+  for (fam in c("Gamma", "binomial")) {
     from_hurdle <- expect_error(
-      bnec_hurdle(y ~ crf(x, model = "nec4param"), data = h$data,
-                  family_growth = fam)
+      bnec_unmocked(y ~ crf(x, model = "nec4param"), data = h$data,
+                    family = fam,
+                    factorise = TRUE)
     )
-    expect_match(conditionMessage(from_hurdle),
-                 paste("cannot use", fam, "as the growth family"))
+    expect_match(conditionMessage(from_hurdle), "has one block")
+    expect_match(conditionMessage(from_hurdle), "by = site", fixed = TRUE)
     for (nd in list(NULL, h$data)) {
       err <- expect_error(
         stats::update(h, newdata = nd, family = fam, force_fit = TRUE)
       )
-      expect_identical(conditionMessage(err), conditionMessage(from_hurdle))
+      expect_match(conditionMessage(err),
+                   "update() on a bayesnechurdlefit takes the family of",
+                   fixed = TRUE)
+      expect_match(conditionMessage(err), "has one block")
+      expect_false(grepl("by = site", conditionMessage(err), fixed = TRUE))
     }
   }
-  # bnec_hurdle() refuses the logit link of hurdle_gamma() before the family.
-  # update() reads the family alone first, so the refusal names the family.
-  expect_error(
-    stats::update(h, family = hurdle_gamma(), force_fit = TRUE),
-    "bnec_hurdle cannot use hurdle_gamma as the growth family",
-    fixed = TRUE
+  expect_match(
+    conditionMessage(expect_error(
+      stats::update(h, family = "Gamma", force_fit = TRUE)
+    )),
+    "pass family = hurdle_gamma() for a Gamma growth component", fixed = TRUE
   )
+  # The link of the hurdle block is refused, as bnec() refuses it.
+  from_hurdle <- expect_error(
+    bnec_unmocked(y ~ crf(x, model = "nec4param"), data = h$data,
+                  family = hurdle_gamma(link_hu = "logit"), factorise = TRUE)
+  )
+  err <- expect_error(
+    stats::update(h, family = hurdle_gamma(link_hu = "logit"),
+                  force_fit = TRUE)
+  )
+  expect_identical(conditionMessage(err), conditionMessage(from_hurdle))
   expect_identical(calls, 0L)
 })
 
-test_that("a count growth refit needs brms 2.23.2, as bnec_hurdle() does (#503)", {
+test_that("a count growth refit needs brms 2.23.2, as bnec() does (#503)", {
   h <- count_ready_fixture()
   nd <- h$data
   nd$y <- hurdle_counts(nd$y)
   local_brms_version("2.23.1")
-  # bnec_hurdle() updates formulas, so only a refit is halted.
+  # bnec(factorise = TRUE) updates formulas, so only a refit is halted.
   calls <- 0L
   local_mocked_bindings(
     update = function(object, ...) {
@@ -543,13 +597,15 @@ test_that("a count growth refit needs brms 2.23.2, as bnec_hurdle() does (#503)"
     .package = "bayesnec"
   )
   from_hurdle <- expect_error(suppressMessages(
-    bnec_hurdle(y ~ crf(x, model = "nec4param"), data = nd,
-                family_growth = poisson())
+    bnec_unmocked(y ~ crf(x, model = "nec4param"), data = nd,
+                  family = hurdle_poisson(), factorise = TRUE)
   ))
   expect_match(conditionMessage(from_hurdle),
                "require brms 2.23.2 or later.*Installed brms is 2.23.1")
   for (d in list(NULL, nd)) {
-    for (fam in list(poisson(), negbinomial())) {
+    # Named as strings: a family held in a variable keeps the logit hurdle
+    # link of its constructor, which is refused.
+    for (fam in c("hurdle_poisson", "hurdle_negbinomial")) {
       err <- expect_error(
         stats::update(h, newdata = d, family = fam, force_fit = TRUE)
       )
@@ -621,7 +677,7 @@ test_that("a count growth family is refitted with trunc(lb = 1) (#503)", {
   local_brms_version("2.23.2")
   rec <- local_refit_recorder()
   for (d in list(NULL, nd)) {
-    for (fam in list(poisson(), negbinomial())) {
+    for (fam in c("hurdle_poisson", "hurdle_negbinomial")) {
       rec$bnf <- list()
       rec$brms <- list()
       quiet_refit(
@@ -630,7 +686,8 @@ test_that("a count growth family is refitted with trunc(lb = 1) (#503)", {
       # Growth first, then survival.
       expect_length(rec$brms, 2)
       expect_identical(rec$brms[[1]]$lhs, "y | trunc(lb = 1)")
-      expect_identical(rec$brms[[1]]$family$family, fam$family)
+      expect_identical(rec$brms[[1]]$family$family,
+                       sub("^hurdle_", "", fam))
       expect_true(isTRUE(attr(rec$bnf[[1]], "bayesnec_internal_truncation")))
       expect_match(deparse1(rec$bnf[[1]]), "y | trunc(lb = 1) ~",
                    fixed = TRUE)
@@ -663,7 +720,8 @@ test_that("a count growth component keeps or loses trunc(lb = 1) by its refit fa
   for (d in list(NULL, nd)) {
     rec$bnf <- list()
     rec$brms <- list()
-    quiet_refit(stats::update(h, newdata = d, family = Gamma(link = "identity"),
+    quiet_refit(stats::update(h, newdata = d,
+                              family = hurdle_gamma(link = "identity"),
                               force_fit = TRUE))
     expect_identical(rec$brms[[1]]$lhs, "y")
     expect_identical(rec$brms[[1]]$family$family, "Gamma")
@@ -681,13 +739,13 @@ test_that("cens() with a count growth family is refused by update() (#503)", {
     .package = "bayesnec"
   )
   expect_error(
-    stats::update(h, family = poisson(), force_fit = TRUE),
-    "bnec_hurdle cannot combine cens() with a count growth family.",
+    stats::update(h, family = hurdle_poisson(), force_fit = TRUE),
+    "A factorised hurdle fit cannot combine cens() with hurdle_poisson",
     fixed = TRUE
   )
 })
 
-test_that("a growth disp() term is checked as bnec_hurdle() checks it (#514)", {
+test_that("a growth disp() term is checked as bnec() checks it (#514)", {
   h <- count_ready_fixture()
   h$formula <- bnf(y ~ crf(x, model = "nec4param") + disp(~x))
   h$growth$bayesnecformula <- h$formula
@@ -702,18 +760,21 @@ test_that("a growth disp() term is checked as bnec_hurdle() checks it (#514)", {
     .package = "bayesnec"
   )
   from_hurdle <- expect_error(suppressMessages(
-    bnec_hurdle(h$formula, data = nd, family_growth = "poisson")
+    bnec_unmocked(h$formula, data = nd, family = "hurdle_poisson",
+                  factorise = TRUE)
   ))
   expect_match(conditionMessage(from_hurdle),
                "Family poisson has no free dispersion parameter", fixed = TRUE)
   for (d in list(NULL, nd)) {
     err <- expect_error(
-      stats::update(h, newdata = d, family = "poisson", force_fit = TRUE)
+      stats::update(h, newdata = d, family = "hurdle_poisson",
+                    force_fit = TRUE)
     )
     expect_identical(conditionMessage(err), conditionMessage(from_hurdle))
     # The stored sub-model names Gamma's shape, which Beta calls phi.
     expect_error(
-      stats::update(h, newdata = d, family = Beta(link = "identity"),
+      stats::update(h, newdata = d,
+                    family = zero_inflated_beta(link = "identity"),
                     force_fit = TRUE),
       "names its dispersion parameter \"phi\"", fixed = TRUE
     )
@@ -742,11 +803,11 @@ test_that("a later growth equation's disp() term is checked before refitting", {
     .package = "bayesnec"
   )
   for (d in list(NULL, h$data)) {
-    expect_error(stats::update(h, newdata = d, family = "poisson",
+    expect_error(stats::update(h, newdata = d, family = "hurdle_poisson",
                               force_fit = TRUE),
                  "Family poisson has no free dispersion parameter")
     expect_error(stats::update(h, newdata = d,
-                              family = Beta(link = "identity"),
+                              family = zero_inflated_beta(link = "identity"),
                               force_fit = TRUE),
                  'names its dispersion parameter "phi"', fixed = TRUE)
   }
@@ -795,7 +856,7 @@ hurdle_preds_stub <- function(control_at, curve_at_grid_start) {
   x <- seq(1, 10, length.out = 10)
   g <- matrix(rep(seq(curve_at_grid_start, 0.1, length.out = 10), each = 4),
               nrow = 4)
-  function(object, resolution = 1000, x_range = NA, x_control = "own",
+  function(object, resolution = 500, x_range = NA, x_control = "own",
            fitted_grid = FALSE) {
     list(x = x, growth = g, survival = g, combined = g,
          control = list(growth = rep(control_at, 4),
@@ -1939,8 +2000,9 @@ test_that("update() on a hurdle fit predicts growth over the new series", {
   )
   nd <- h$data
   nd$x <- nd$x * 2
-  # bnec_hurdle() was given no x_range, so the survival component records NA
-  # and the growth component the series of the data it was fitted to.
+  # bnec(factorise = TRUE) was given no x_range, so the survival component
+  # records NA and the growth component the series of the data it was fitted
+  # to.
   attr(h$survival, "bnec_expand_args") <- default_expand_record()
   suppressMessages(stats::update(h, newdata = nd))
   expect_equal(seen[[1]]$x_range, range(nd$x))
@@ -1954,8 +2016,8 @@ test_that("update() on a hurdle fit predicts growth over the new series", {
   attr(h$survival, "bnec_expand_args") <- NULL
   suppressMessages(stats::update(h, newdata = nd))
   expect_equal(seen[[1]]$x_range, range(nd$x))
-  # An x_range bnec_hurdle() was given is in both records, and each component
-  # keeps its own.
+  # An x_range bnec(factorise = TRUE) was given is in both records, and each
+  # component keeps its own.
   seen <- list()
   attr(h$survival, "bnec_expand_args") <- expand_record(x_range = c(0, 10))
   suppressMessages(stats::update(h, newdata = nd))

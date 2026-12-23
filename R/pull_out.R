@@ -74,7 +74,7 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
     refuse_joint_method(manec, "pull_out()", paste(
       "Each of its levels has one equation, and no equation or level can be",
       "taken out of it without refitting. To fit one equation at every",
-      "level, name it in crf() in bnec_joint(formula = ); to fit one level alone,",
+      "level, name it in crf() in refit_joint(formula = ); to fit one level alone,",
       "call bnec() on that level's rows."
     ))
   }
@@ -139,6 +139,7 @@ pull_out <- function(manec, model, loo_controls, x_range = NULL,
             " via function amend (see ?amend).")
   }
   if (all(existing %in% to_go) &&
+        !needs_grid_rebuild(manec, resolution) &&
         identical(expand_args, recorded_expand_args(
           list(manec), method = old_method, fam_tag = fam_tag
         ))) {

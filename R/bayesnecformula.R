@@ -32,7 +32,7 @@
 #'
 #' A formula has the form
 #'
-#' \code{response | aterms ~ crf(x, model, survival = NULL) + glterms + disp()}
+#' \code{response | aterms ~ crf(x, model, survival = NULL, by = NULL) + glterms + disp()}
 #'
 #' where the addition terms \code{aterms}, the group-level terms
 #' \code{glterms} and the dispersion term \code{disp()} are optional. Any other
@@ -57,9 +57,27 @@
 #' transform the predictor in the data first.
 #'
 #' \code{survival} names the equation of the survival block of a two-block
-#' family. \code{\link{bnec}} accepts one equation and
-#' \code{\link{bnec_hurdle}} a set or a group. Without it, the survival block
-#' uses the response block's equation or set.
+#' family. It takes one equation. With \code{factorise = TRUE} and no
+#' \code{by}, it can also take a set or a group of equations (see
+#' \code{\link{factorised_hurdle}}). If omitted, the survival block uses
+#' the response block's equation or set.
+#'
+#' \code{by} names a factor column of the data, as a bare name, as in
+#' \code{crf(x, "nec3param", by = toxicant)}. It declares a curve for each
+#' level of that column, with its own value of every curve parameter, in one
+#' model: the meaning of \code{by} in \code{gr()} of \pkg{brms}.
+#' \code{\link{bnec}} does not fit that model directly, and refuses a formula
+#' with \code{by} unless \code{factorise = TRUE}, which fits each level as a
+#' separate model and returns a \code{\link{bayesnecgroupfit}} (see
+#' \code{\link{factorised_levels}}). For a single-block family,
+#' \code{\link{refit_joint}} then fits the equations the levels favour
+#' as one model. Where no parameter is
+#' shared across the levels and their priors are independent, the separate
+#' fits and the one model give the same posterior. A string, a call such as
+#' \code{interaction(a, b)} and a numeric column are refused; for a combination
+#' of factors, add a column holding it. A group-level or \code{disp()} term on
+#' the \code{by} column is refused, because that column has a single value
+#' within each level.
 #'
 #' The predictor is parsed as a model formula parses it. Parentheses around it
 #' and a unary plus are dropped, so \code{crf((log(x)))} is
@@ -260,8 +278,8 @@
 #' column, draw by draw, with the value of a row sampled from the data the
 #' fit was made from. A \code{newdata} without \code{z} is refused. A
 #' \code{disp(~z)} term naming a column other than the predictor is refused
-#' for \code{hurdle_negbinomial} and for a \code{negbinomial} growth component
-#' of \code{\link{bnec_hurdle}}, whose curves depend on the shape parameter.
+#' for \code{hurdle_negbinomial}, fitted jointly or with \code{factorise =
+#' TRUE}, whose curves depend on the shape parameter.
 #'
 #' The article
 #' \href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
@@ -316,9 +334,9 @@
 #' \code{zero_inflated_beta}, is refused, because the distribution has no
 #' probability beyond that bound. In a two-block fit by
 #' \code{\link{bnec}}, a left-censored row includes the possibility of a
-#' structural zero. \code{\link{bnec_hurdle}}
+#' structural zero. With \code{factorise = TRUE}, \code{\link{bnec}}
 #' records the survival of an individual measured below the bound separately,
-#' and \code{\link{bnec_joint}} keeps that record for a Gamma refit and
+#' and \code{\link{refit_joint}} keeps that record for a Gamma refit and
 #' refuses a zero-inflated Beta refit with left-censored survivors.
 #'
 #' @return An object of class \code{\link{bayesnecformula}} and
@@ -389,7 +407,7 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' that \code{formula} names. For a fitted object, omit it to check each
 #' stored formula against its own fitting data, or supply one data frame to
 #' check every stored formula against it. For a hurdle fit, supply the
-#' response data passed to \code{bnec_hurdle()}, from which the growth and
+#' response data passed to \code{bnec()}, from which the growth and
 #' survival data are built.
 #' @param run_par_checks A \code{\link[base]{logical}}. \code{TRUE} checks
 #' each group-level term of the form \code{(par | group)} against the
@@ -408,8 +426,11 @@ bnf <- function(formula, ..., env = parent.frame()) {
 #' grouping variables of group-level terms, the \code{disp()} term, and the
 #' addition terms, of which only \code{trials()}, \code{weights()},
 #' \code{cens()} and \code{rate()} are accepted. Population-level terms other
-#' than \code{crf()} are refused. See \code{\link{bayesnecformula}} for the
-#' syntax.
+#' than \code{crf()} are refused. A formula with \code{by} in \code{crf()} has
+#' its \code{by} column checked as \code{\link{bnec}} checks it before fitting
+#' the levels, and the formula without \code{by}, with which each level is
+#' fitted, is checked against the whole data. See
+#' \code{\link{bayesnecformula}} for the syntax.
 #'
 #' @seealso
 #'   \code{\link{bnec}},
@@ -468,6 +489,14 @@ check_formula.bayesnecformula <- function(formula, data,
                                           run_par_checks = FALSE) {
   if (!inherits(formula, "bayesnecformula")) {
     stop("Your formula must be of class bayesnecformula.")
+  }
+  by <- get_by_from_formula(formula)
+  if (!is.null(by)) {
+    # Each level is fitted with the formula without `by`, so check that one.
+    check_by_formula(formula, data, by = by)
+    check_formula(strip_by_from_formula(formula), data,
+                  run_par_checks = run_par_checks)
+    return(formula)
   }
   # First, because several checks below, split_calls() and brms read names
   # back out of deparsed text, where a name needing backticks fails as a parse
@@ -905,7 +934,9 @@ model.frame.bayesnecformula <- function(formula, data, ...) {
 #' @importFrom formula.tools lhs rhs
 #' @importFrom stats as.formula terms
 simplify_formula <- function(formula, data, ...) {
-  formula <- check_formula(formula, data, ...)
+  # The by column selects the rows of each level's fit, and is not a variable
+  # of the model fitted to them.
+  formula <- strip_by_from_formula(check_formula(formula, data, ...))
   formula_lhs <- lhs(formula)
   if (length(formula_lhs) < 3) {
     y_call <- formula_lhs
@@ -1039,7 +1070,7 @@ brms_x_text <- function(new_x) {
 wrangle_model_formula <- function(model, formula, data, family = NULL,
                                   model_survival = NULL, level_spec = NULL) {
   # A joint refit whose levels chose different equations is composed whole,
-  # so the branches below do not apply. bnec_joint() refuses everything they
+  # so the branches below do not apply. refit_joint() refuses everything they
   # would add: a group-level term, a hurdle block or a disp() sub-model.
   if (!is.null(level_spec) && isTRUE(level_spec$composed)) {
     brms_bf <- compose_level_formula(formula, data, level_spec)
@@ -1070,7 +1101,7 @@ wrangle_model_formula <- function(model, formula, data, family = NULL,
   # Hurdle families get a second, derived parameter block for the hurdle
   # probability. Add it after the group-level terms so that those apply to the
   # response block only: a group-level effect shared by the two blocks would
-  # break the factorisation that bnec_hurdle() relies on.
+  # break the factorisation that a factorised hurdle fit relies on.
   # The second block may use a different equation, named by model_survival;
   # it defaults to the response block's.
   if (!is.null(family) && is_hurdle_family(family)) {
@@ -1124,7 +1155,7 @@ wrangle_model_formula <- function(model, formula, data, family = NULL,
   # Applied last of the blocks, so that the right-hand side a level term
   # replaces is the one every other route has finished with. There is no
   # user-facing syntax for a level term: level_spec is built by
-  # bnec_joint.bayesnecgroupfit() and reaches here through fit_bayesnec().
+  # refit_joint.bayesnecgroupfit() and reaches here through fit_bayesnec().
   if (!is.null(level_spec)) {
     brms_bf <- add_formula_level_terms(brms_bf, level_spec, curve_pars, family)
   }
@@ -1423,14 +1454,14 @@ add_formula_glef <- function(model, brmform, bnecform, data,
 #'
 #' @param brmform The \pkg{brms} formula being built.
 #' @param level_spec The level-term specification built by
-#' \code{\link{bnec_joint}}; see its \code{group_var}, \code{levels} and
+#' \code{\link{refit_joint}}; see its \code{group_var}, \code{levels} and
 #' \code{disp} elements.
 #' @param curve_pars The equation's own parameters, read from the formula
 #' before any block was appended to it.
 #' @param family An object of class \code{\link[stats]{family}}, or
 #' \code{NULL}.
 #'
-#' @details For a joint refit by \code{\link{bnec_joint}}. Where
+#' @details For a joint refit by \code{\link{refit_joint}}. Where
 #' \code{\link{add_formula_glef}} \emph{appends} a group-level term to a
 #' parameter's right-hand side, this \emph{replaces} the population part of
 #' it: \code{top ~ 1} becomes \code{top ~ 0 + site}, dummy coding of the
@@ -1537,7 +1568,7 @@ rename_syms <- function(e, map) {
 #' @param formula An object of class \code{\link{bayesnecformula}}.
 #' @param data The model frame, carrying the \code{bnec_pop} attribute.
 #' @param level_spec The level-term specification built by
-#' \code{\link{bnec_joint}}; see its \code{levels}, \code{models}, \code{tags},
+#' \code{\link{refit_joint}}; see its \code{levels}, \code{models}, \code{tags},
 #' \code{inds} and \code{x_ref} elements.
 #'
 #' @details The general case of a joint refit. The mean is a sum of one term
@@ -1785,16 +1816,16 @@ group_term_exclusions <- function(formula, models) {
 #' @param model A \code{\link[base]{character}} vector of equation names.
 #' @param formula An object of class \code{\link{bayesnecformula}}.
 #' @param report Whether to report the exclusions by message.
-#' \code{bnec_group()} reports them once for every level and sets this to
-#' \code{FALSE} for each level's \code{bnec()} call.
+#' \code{fit_factorised_levels()} reports them once for every level and sets
+#' this to \code{FALSE} for each level's \code{bnec()} call.
 #'
 #' @details Raised where the model set is fixed for the whole call: in
-#' \code{bnec()} before its model loop, in \code{bnec_group()} before its level
-#' loop, and in \code{amend()} for the equations it adds. Left to
+#' \code{bnec()} before its model loop, in \code{fit_factorised_levels()} before
+#' its level loop, and in \code{amend()} for the equations it adds. Left to
 #' \code{fit_bayesnec()}, which runs inside the \code{try()} of the model loop,
 #' a refusal would be printed once per equation and the call would end on the
 #' advice that none of the models fitted. \code{fit_bayesnec()} keeps the test
-#' as the backstop for \code{bnec_joint()} on a \code{bayesnecgroupfit}, which
+#' as the backstop for \code{refit_joint()} on a \code{bayesnecgroupfit}, which
 #' fits through it directly. See \code{group_term_exclusions()} for the rule.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{model}, the equations
@@ -1896,6 +1927,217 @@ get_model_from_formula <- function(formula, argument = "model") {
 #' @noRd
 get_survival_from_formula <- function(formula) {
   get_model_from_formula(formula, "survival")
+}
+
+#' The column named by the \code{by} argument of \code{crf()}
+#'
+#' @param by The \code{by} argument as written, unevaluated, or \code{NULL}.
+#'
+#' @return The column name as a \code{\link[base]{character}} string, or
+#' \code{NULL} where \code{by} is absent. Anything other than a bare name is
+#' refused.
+#'
+#' @noRd
+by_column_name <- function(by) {
+  if (is.null(by)) {
+    return(NULL)
+  }
+  if (!is.name(by)) {
+    stop("The `by` argument of crf() must be a bare column name, as in",
+         " crf(x, \"nec3param\", by = toxicant); you supplied ",
+         deparse1(by), ". To fit a curve for each combination of two or",
+         " more factors, add a column holding them, for example with",
+         " interaction(), and name that column.", call. = FALSE)
+  }
+  as.character(by)
+}
+
+#' The \code{by} column of a formula's \code{crf()} term
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#'
+#' @details Reads the term without evaluating it. A formula with no
+#' \code{crf()} term, or more than one, gives \code{NULL}, so that the checks
+#' that refuse it can name the fault.
+#'
+#' @return The column name as a \code{\link[base]{character}} string, or
+#' \code{NULL}.
+#'
+#' @noRd
+get_by_from_formula <- function(formula) {
+  term <- crf_term_call(formula)
+  if (is.null(term)) {
+    return(NULL)
+  }
+  matched <- tryCatch(match.call(crf, term), error = function(e) NULL)
+  by_column_name(matched$by)
+}
+
+#' The single \code{crf()} call of a formula, without enclosing parentheses
+#'
+#' @param formula A \code{\link[stats]{formula}}.
+#'
+#' @return A call, or \code{NULL} where the formula has no \code{crf()} term
+#' or more than one.
+#'
+#' @noRd
+crf_term_call <- function(formula) {
+  x_str <- grep("crf(", labels(terms(formula)), fixed = TRUE, value = TRUE)
+  if (length(x_str) != 1) {
+    return(NULL)
+  }
+  term <- str2lang(x_str)
+  while (is.call(term) && identical(term[[1]], as.name("("))) {
+    term <- term[[2]]
+  }
+  if (!is.call(term) || !identical(term[[1]], as.name("crf"))) {
+    return(NULL)
+  }
+  term
+}
+
+#' Remove the \code{by} argument from a formula's \code{crf()} term
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#'
+#' @details Edits the call in place, so that the other terms keep their
+#' order and the formula keeps its class, environment and attributes. Each
+#' level of a factorised fit receives this formula, which must equal the
+#' formula the user would write for that level alone.
+#'
+#' @return \code{formula} without \code{by}.
+#'
+#' @noRd
+strip_by_from_formula <- function(formula) {
+  if (is.null(get_by_from_formula(formula))) {
+    return(formula)
+  }
+  strip <- function(e) {
+    if (!is.call(e)) {
+      return(e)
+    }
+    if (identical(e[[1]], as.name("crf"))) {
+      # Match the position of each argument, so that a positional `by` is
+      # found as well as a named one.
+      positions <- e
+      for (i in seq_along(e)[-1]) {
+        positions[[i]] <- i
+      }
+      at <- match.call(crf, positions)$by
+      return(if (is.null(at)) e else e[-at])
+    }
+    for (i in seq_along(e)[-1]) {
+      e[[i]] <- strip(e[[i]])
+    }
+    e
+  }
+  formula[[length(formula)]] <- strip(formula[[length(formula)]])
+  formula
+}
+
+#' Check the \code{by} column of a formula against the data
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#' @param data A \code{\link[base]{data.frame}}.
+#' @param by The column name, read from \code{formula} by default.
+#'
+#' @details Refuses a column that is missing, numeric or has a missing value,
+#' fewer than two levels, a level with fewer than four observations, and a
+#' group-level or \code{disp()} term on the same column, which has one value
+#' within each level. \code{bnec()} calls it before any level is fitted, and
+#' \code{check_formula()} calls it too.
+#'
+#' @return The column as a \code{\link[base]{factor}}, invisibly, or
+#' \code{NULL} where the formula has no \code{by}.
+#'
+#' @noRd
+check_by_formula <- function(formula, data, by = get_by_from_formula(formula)) {
+  if (is.null(by)) {
+    return(invisible(NULL))
+  }
+  if (!by %in% names(data)) {
+    stop("The `by` column \"", by, "\" named in crf() is not a column of",
+         " `data`.", call. = FALSE)
+  }
+  grp <- data[[by]]
+  if (is.numeric(grp)) {
+    stop("The `by` column \"", by, "\" is numeric. A factor covariate must",
+         " be a character or a factor, so that its levels are unambiguous; a",
+         " numeric column is almost always a predictor that belongs in the",
+         " first argument of crf() instead.", call. = FALSE)
+  }
+  # Refuse missing values rather than drop them. factor() and table() ignore
+  # NA, so a missing level would pass the checks below unnoticed.
+  if (anyNA(grp)) {
+    stop("The `by` column \"", by, "\" has ", sum(is.na(grp)),
+         " missing value(s). Every observation must belong to a known level,",
+         " because each level is fitted as a separate model; drop or impute",
+         " those rows before calling bnec().", call. = FALSE)
+  }
+  grp <- factor(grp)
+  if (nlevels(grp) < 2) {
+    stop("The `by` column \"", by, "\" has ", nlevels(grp), " level;",
+         " there is nothing to compare. Remove `by` from crf() to fit one",
+         " model to the data.", call. = FALSE)
+  }
+  counts <- table(grp)
+  if (any(counts < 4)) {
+    thin <- names(counts)[counts < 4]
+    stop("Level(s) ", paste0("\"", thin, "\"", collapse = ", "),
+         " have fewer than 4 observations. Each level is fitted as a complete",
+         " concentration-response model in its own right, so it needs enough",
+         " data to support one.", call. = FALSE)
+  }
+  on_by <- terms_on_column(formula, by)
+  if (length(on_by) > 0) {
+    stop("The term(s) ", paste(on_by, collapse = ", "), " use \"", by,
+         "\", the `by` column of crf(), as a grouping variable or a",
+         " dispersion covariate. Each level is fitted separately, so \"", by,
+         "\" has a single value within each fit, and the term has nothing to",
+         " estimate. Remove the term: each level already has its own curve",
+         " parameters and, where the family has one, its own dispersion",
+         " parameter.", call. = FALSE)
+  }
+  invisible(grp)
+}
+
+#' The group-level and \code{disp()} terms of a formula that name a column
+#'
+#' @param formula A \code{\link{bayesnecformula}}.
+#' @param column A column name.
+#'
+#' @details A term counts where \code{column} is its grouping variable, as in
+#' \code{ogl(g)}, \code{pgl(g)}, \code{hgl(g)} or \code{(nec | g)}, or a
+#' variable of its \code{disp(~...)} formula. A \code{gr(plate, by = g)}
+#' grouping does not count, because \code{plate} is still the grouping
+#' variable.
+#'
+#' @return A \code{\link[base]{character}} vector of the terms as written.
+#'
+#' @noRd
+terms_on_column <- function(formula, column) {
+  calls <- rhs_term_calls(rhs(formula))
+  hits <- vapply(calls, function(term) {
+    while (is.call(term) && identical(term[[1]], as.name("("))) {
+      term <- term[[2]]
+    }
+    if (!is.call(term)) {
+      return(FALSE)
+    }
+    head <- deparse1(term[[1]])
+    if (head %in% c("pgl", "ogl", "hgl")) {
+      return(column %in% gl_term_vars(deparse1(term)))
+    }
+    if (head %in% c("|", "||")) {
+      return(column %in% all.vars(term[[3]]))
+    }
+    if (identical(head, "disp") && length(term) > 1 &&
+          is.call(term[[2]]) && identical(term[[2]][[1]], as.name("~"))) {
+      return(column %in% all.vars(term[[2]]))
+    }
+    FALSE
+  }, logical(1))
+  vapply(calls[hits], deparse1, character(1))
 }
 
 #' Refuse more than one crf() term, or one that names no equation
@@ -2055,11 +2297,16 @@ formula_eval_env <- function(formula, ...) {
 }
 
 #' @noRd
-crf <- function(x, model, survival = NULL, arg_to_retrieve = "x") {
+crf <- function(x, model, survival = NULL, by = NULL,
+                arg_to_retrieve = "x") {
   mf <- match.call(expand.dots = FALSE)
   if (arg_to_retrieve == "x") {
     m <- match("x", names(mf), 0L)
     deparse(substitute(a, list(a = mf[[m]])))
+  } else if (arg_to_retrieve == "by") {
+    # Read the argument as written. Evaluating it would look up a column name
+    # in the caller's workspace.
+    by_column_name(mf$by)
   } else if (arg_to_retrieve %in% c("model", "survival")) {
     m <- match(arg_to_retrieve, names(mf), 0L)
     if (m == 0L) {
@@ -2070,7 +2317,8 @@ crf <- function(x, model, survival = NULL, arg_to_retrieve = "x") {
     # frame that inherits from the formula's environment.
     eval(mf[[m]], envir = parent.frame())
   } else {
-    stop("arg_to_retrieve must be \"x\", \"model\" or \"survival\".")
+    stop("arg_to_retrieve must be \"x\", \"model\", \"survival\" or",
+         " \"by\".")
   }
 }
 
@@ -2107,6 +2355,9 @@ trials <- function(...) {
 #'
 #' @return A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
 #' objects, one for each equation, named by equation.
+#' A formula with \code{by} in \code{crf()} is refused, because each level
+#' is fitted as a separate model; remove \code{by} to see the formula each
+#' level is fitted with.
 #' 
 #' @seealso
 #'   \code{\link{bayesnecformula}},
@@ -2136,6 +2387,12 @@ make_brmsformula <- function(formula, data, family = NULL) {
   # parent.frame() so that a character formula resolves symbols where
   # make_brmsformula() was called from rather than in its own frame.
   formula <- bnf(formula, env = parent.frame())
+  if (!is.null(get_by_from_formula(formula))) {
+    stop("make_brmsformula() builds the brms formula of one model, and a",
+         " formula with `by` in crf() is fitted as a separate model for each",
+         " level. Remove `by` to see the brms formula each level is fitted",
+         " with.", call. = FALSE)
+  }
   # Check names before single_model_formula() rebuilds crf() from text;
   # a non-syntactic predictor would otherwise fail to parse.
   check_syntactic_names(formula)

@@ -229,8 +229,8 @@ test_that("factorised count hurdles refuse censoring before fitting", {
     .package = "bayesnec"
   )
   expect_error(
-    bnec_hurdle(y | cens(cens) ~ crf(x, "nec3param"), data = dat),
-    "cannot combine cens\\(\\) with a count growth family.*does not condition"
+    bnec(y | cens(cens) ~ crf(x, "nec3param"), data = dat, factorise = TRUE),
+    "cannot combine cens\\(\\) with hurdle_poisson or.*does not condition"
   )
 })
 
@@ -244,7 +244,7 @@ test_that("factorised counts require corrected brms truncation semantics", {
   )
 })
 
-test_that("truncation remains internal to bnec_hurdle", {
+test_that("truncation remains internal to a factorised hurdle fit", {
   dat <- data.frame(x = 1:4, y = 1:4)
   expect_error(
     check_formula(bnf(y | trunc(lb = 1) ~ crf(x, "nec3param")), dat),
@@ -252,7 +252,7 @@ test_that("truncation remains internal to bnec_hurdle", {
   )
 })
 
-test_that("bnec_hurdle adds truncation on automatic and supplied count paths", {
+test_that("a factorised hurdle fit adds truncation on chosen and supplied count families", {
   dat <- data.frame(
     x = rep(0:3, each = 3),
     y = as.integer(c(8, 7, 9, 5, 6, 4, 2, 1, 3, 0, 0, 0))
@@ -268,7 +268,7 @@ test_that("bnec_hurdle adds truncation on automatic and supplied count paths", {
   )
 
   suppressMessages(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat)
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat, factorise = TRUE)
   )
   expect_identical(calls[[1]]$family$family, "poisson")
   expect_match(deparse1(formula.tools::lhs(calls[[1]]$formula)),
@@ -277,8 +277,8 @@ test_that("bnec_hurdle adds truncation on automatic and supplied count paths", {
 
   calls <- list()
   suppressMessages(
-    bnec_hurdle(y ~ crf(x, "nec3param"), data = dat,
-                family_growth = brms::negbinomial())
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                  family = hurdle_negbinomial(), factorise = TRUE)
   )
   expect_identical(calls[[1]]$family$family, "negbinomial")
   expect_match(deparse1(formula.tools::lhs(calls[[1]]$formula)),
@@ -288,18 +288,14 @@ test_that("bnec_hurdle adds truncation on automatic and supplied count paths", {
 test_that("zero-inflated counts stay off the two-block path", {
   for (family in c("zero_inflated_poisson", "zero_inflated_negbinomial")) {
     expect_false(bayesnec:::is_hurdle_family(family))
-    expect_error(
-      bayesnec:::check_hurdle_growth_family(validate_family(family)),
-      "does not factorise"
-    )
+    expect_error(bayesnec:::factorised_growth_family(family),
+                 "cannot split")
   }
-  expect_no_error(
-    bayesnec:::check_hurdle_growth_family(validate_family("poisson"))
+  expect_identical(
+    bayesnec:::factorised_growth_family("hurdle_poisson")$family, "poisson"
   )
-  expect_error(
-    bayesnec:::check_hurdle_growth_family(validate_family("hurdle_poisson")),
-    "already a two-block family"
-  )
+  expect_error(bayesnec:::factorised_growth_family("poisson"),
+               "poisson has one block")
 })
 
 test_that("relative count-hurdle asymptotes use the positive-count scale", {
@@ -471,10 +467,10 @@ test_that("a real factorised count fit reports the exact positive mean", {
   ))
   dat$y[dat$x == 4 & seq_len(nrow(dat)) %% 2 == 0] <- 0L
   fit <- suppressMessages(suppressWarnings(
-    bnec_hurdle(
+    bnec(
       y ~ crf(x, "nec3param"), data = dat,
-      family_growth = stats::poisson(), chains = 1, iter = 120,
-      warmup = 60, seed = 209, refresh = 0
+      family = hurdle_poisson(), chains = 1, iter = 120,
+      warmup = 60, seed = 209, refresh = 0, factorise = TRUE
     )
   ))
   mu <- brms::posterior_epred(fit$growth$fit, dpar = "mu")

@@ -79,11 +79,6 @@ extract_loo <- function(x) {
   x$fit$criteria$loo
 }
 
-#' @noRd
-extract_waic_estimate <- function(x) {
-  x$fit$criteria$waic$estimates["waic", "Estimate"]
-}
-
 #' Evaluate an expression with the caller's RNG state restored
 #'
 #' Saves the generator kinds and \code{.Random.seed} on entry and restores
@@ -1020,7 +1015,7 @@ check_component_arg <- function(dots, object) {
     }
   } else if ("which" %in% names(dots)) {
     stop("`which` selects a component of a bayesnechurdlefit, as returned by",
-         " bnec_hurdle(). This object is a ", class(object)[1],
+         " bnec(..., factorise = TRUE). This object is a ", class(object)[1],
          ". For a joint two-block fit, name the parameter block instead:",
          " `dpar = \"mu\"` for the response block or `dpar = \"hu\"`",
          " (\"zi\" for zero-inflated families) for the survival block.",
@@ -2060,7 +2055,8 @@ newdata_eval <- function(object, resolution, x_range, x_values = NULL) {
   }
   data <- model.frame(object$bayesnecformula, object$fit$data)
   bnec_pop_vars <- attr(data, "bnec_pop")
-  if (!is.null(object$observed_group) && is.na(x_range[1])) {
+  if (!is.null(object$observed_group) && length(x_range) == 1L &&
+      is.na(x_range)) {
     x_range <- c(control_x(object), max(object$level_x, na.rm = TRUE))
   }
   if (!is.null(x_values)) {

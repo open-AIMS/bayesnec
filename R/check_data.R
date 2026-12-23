@@ -165,7 +165,8 @@ flatness_blocks <- function(x, y, trials, denominator, family) {
   }
   block <- list(x = x, y = y, spec = spec)
   if (identical(spec$kind, "matrix")) {
-    # bnec() and bnec_group() refuse a missing trials() term before this
+    # bnec() refuses a missing trials() term, for every level of a grouped
+    # fit, before this
     # report. A direct call returns nothing here, since a report would name the
     # symptom rather than the missing term.
     if (is.null(trials)) {
@@ -895,7 +896,7 @@ check_asymptote_declaration <- function(data, family, models,
 #' \code{stats::model.frame()} drops an incomplete case before
 #' \code{\link{check_data}} sees it, so the fit would run on fewer rows with
 #' nothing said. The rows removed are reported by row name, not position: for
-#' one level of a \code{\link{bnec_group}} call a position indexes the subset,
+#' one level of a grouped fit a position indexes the subset,
 #' not the data supplied.
 #'
 #' @param data A model frame, as returned by the \code{\link{model.frame}}
@@ -1082,7 +1083,8 @@ check_trials_values <- function(data, family) {
 #' \code{check_data()} tests only the variables \code{crf()} declares, and a
 #' \code{disp(~...)} term's variables are kept out of the model frame, so an
 #' infinite value would reach Stan with nothing naming the term. Call it from
-#' \code{\link{bnec}} and \code{bnec_group()}: \code{check_data()} is given the
+#' \code{\link{bnec}}, once over every level of a grouped fit:
+#' \code{check_data()} is given the
 #' model frame and cannot see these columns. A term that does not evaluate to
 #' numbers, such as a smooth, is left to \pkg{brms}.
 #'
@@ -1235,7 +1237,7 @@ check_data <- function(data, family, model) {
   bnec_pop_vars <- attr(data, "bnec_pop")
   y_pos <- which(names(bnec_pop_vars) == "y_var")
   x_pos <- which(names(bnec_pop_vars) == "x_var")
-  # bnec() and bnec_group() run this before any model is fitted. It stays here
+  # bnec() runs this before any model or level is fitted. It stays here
   # for get_priors() and amend(), which do not come through them.
   check_complete_cases(data)
   # A backstop for update() and a direct fit_bayesnec() call. It precedes the
@@ -1478,7 +1480,7 @@ response_bound_reached <- function(y, trials = NULL) {
 #' The bound a bounded response sits at in every observation
 #'
 #' The reading \code{\link{check_response_at_bound}},
-#' \code{constant_fallback()} and \code{\link{bnec_group}} share, so that the
+#' \code{constant_fallback()} and the grouped fit share, so that the
 #' decision to refuse such a response and the decision to fit the constant
 #' equation to it are taken on the same test.
 #'
@@ -1642,7 +1644,7 @@ check_response_at_bound <- function(data, family, group = NULL,
   hit <- bounds[!is.na(bounds)]
   if (constant_only) {
     # Only the levels the constant equation cannot be fitted to are refused;
-    # bnec_group() fits every other level at a bound with ecxflat alone.
+    # A grouped fit fits every other level at a bound with ecxflat alone.
     hit <- hit[!vapply(hit, function(b) constant_fits_bound(fam_tag, b),
                        logical(1))]
   }
@@ -1681,7 +1683,7 @@ check_response_at_bound <- function(data, family, group = NULL,
 #' @param data A model frame.
 #' @param family The validated family.
 #' @param model The equations requested, as read from the formula.
-#' @param report Whether to report. \code{FALSE} where \code{\link{bnec_group}}
+#' @param report Whether to report. \code{FALSE} where the grouped fit
 #' has already reported the level.
 #'
 #' @return \code{NULL} where the response varies, and otherwise a

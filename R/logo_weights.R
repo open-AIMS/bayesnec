@@ -304,9 +304,9 @@ logo_criterion <- function(fit, group, level, chunk = 1000) {
   # likelihood underflows, and the relative efficiency does not depend on scale.
   lik <- exp(sweep(ll, 2, apply(ll, 2, max)))
   chain <- rep(seq_len(nchains(fit)), each = ndraws(fit) / nchains(fit))
-  out <- without_pareto_k_warning(
-    loo(ll, r_eff = relative_eff(lik, chain_id = chain))
-  )
+  r_eff <- suppressWarnings(relative_eff(lik, chain_id = chain),
+                             classes = "posterior_warning_ess_capped")
+  out <- without_pareto_k_warning(loo(ll, r_eff = r_eff))
   attr(out, "group") <- group
   attr(out, "levels") <- levels(level)
   out
