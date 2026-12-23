@@ -50,9 +50,12 @@ describes the main changes from 2.1.3.1, with worked examples.
   variable keeps its links, and `update()` applies the same rules. See
   `?bnec` (#256).
 
-- The default `resolution` of `ecx()` and `nsec()` is 500 instead of 1000,
-  and that of `compare_estimates()` 500 instead of 100. The grid `bnec()`
-  stores with a fit is unchanged (#325, #578).
+- The default `resolution` of `bnec()`, `ecx()` and `nsec()` is 500 instead
+  of 1000, and that of `compare_estimates()` 500 instead of 100, so that
+  `nec()` and `nsec()` give the same NSEC for a hormesis or smooth equation. A
+  fit saved by 2.1.3.1 keeps the NSEC draws it calculated on 1000 points, and
+  `amend(fit, resolution = 500)` recalculates them without refitting (#325,
+  #578, #697).
 
 - The default model set and the `"ecx"` and `"decline"` groups include
   `ecxflat`, a new equation whose mean is constant. A gaussian model set
@@ -305,8 +308,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 ### Changed return values
 
 - A fitted object no longer contains `pred_vals$posterior`, and a model set
-  no longer contains `w_pred_vals$posterior`. Obtain the matrix with
-  `posterior_epred(fit, newdata = bnec_newdata(fit, resolution = 1000),
+  no longer contains `w_pred_vals$posterior`. For a fit made with the default
+  `resolution` and `x_range`, obtain the matrix with
+  `posterior_epred(fit, newdata = bnec_newdata(fit, resolution = 500),
   re_formula = NA)`. Objects saved by 2.1.3.1 keep it (#180, #213).
 
 - `compare_estimates()` and `compare_posterior()` compare a censored draw

@@ -38,7 +38,7 @@
 #' @importFrom chk chk_numeric
 #'
 #' @export
-expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
+expand_nec <- function(object, formula, x_range = NA, resolution = 500,
                        sig_val = 0.01, loo_controls, ...) {
   check_args_newdata(resolution, x_range)
   chk_numeric(sig_val)
@@ -328,7 +328,7 @@ extract_par_order <- function() {
 #' @importFrom stats model.frame
 #'
 #' @noRd
-prediction_grid <- function(fit, formula, x_range = NA, resolution = 1000,
+prediction_grid <- function(fit, formula, x_range = NA, resolution = 500,
                             level_spec = NULL, x_control = NULL) {
   mod_dat <- model.frame(formula, data = fit$data)
   x_var <- attr(mod_dat, "bnec_pop")[["x_var"]]
@@ -414,7 +414,7 @@ add_grid_levels <- function(newdata, level_spec, n_x) {
 #' @importFrom brms posterior_epred
 #'
 #' @noRd
-posterior_on_grid <- function(fit, formula, x_range = NA, resolution = 1000,
+posterior_on_grid <- function(fit, formula, x_range = NA, resolution = 500,
                               x_control = NULL) {
   new_dat <- prediction_grid(fit, formula, x_range = x_range,
                              resolution = resolution,
@@ -520,7 +520,7 @@ check_weight_controls <- function(weights) {
 #' @importFrom chk chk_numeric
 #'
 #' @export
-expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
+expand_manec <- function(object, formula, x_range = NA, resolution = 500,
                          sig_val = 0.01, loo_controls) {
   check_args_newdata(resolution, x_range)
   chk_numeric(sig_val)

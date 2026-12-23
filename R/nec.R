@@ -80,9 +80,12 @@
 #'   \item For a \code{\link{bayesnecfit}} with a hormesis threshold equation,
 #'     the NSEC. It is calculated when the model is fitted, with the
 #'     \code{sig_val} given to \code{\link{bnec}}, on the grid of
-#'     \code{resolution} points stored with the fit, 1000 by default.
-#'     \code{\link{nsec}} uses a grid of 500 points by default, so the two can
-#'     differ in the last digits.
+#'     \code{resolution} points stored with the fit, 500 by default, which is
+#'     also the default of \code{\link{nsec}}. A fit given another
+#'     \code{resolution}, including one saved by an earlier version of
+#'     \pkg{bayesnec} on 1000 points, contains draws calculated on that grid,
+#'     and \code{\link{nsec}} at its default can then differ from them in the
+#'     last digits.
 #'   \item For a \code{\link{bayesnecfit}} with a smooth (ECx-type) equation,
 #'     which has no \code{nec} parameter, an error. Use \code{\link{nsec}} for
 #'     its no-effect estimate.
@@ -293,15 +296,7 @@ nec.bayesnecfit <- function(object, posterior = FALSE, xform = NULL,
   if (is.null(object$observed_group)) {
     level_spec <- observed_level_spec(object)
     if (!is.null(level_spec)) {
-      # A curve-read level takes the caller's sig_val, resolution and x_range,
-      # and otherwise those the fit recorded. An NA x_range means none given.
-      args <- recorded_expand_args(list(object))
-      dots <- list(...)
-      for (arg in c("sig_val", "resolution", "x_range")) {
-        if (!is.null(dots[[arg]]) && !all(is.na(dots[[arg]]))) {
-          args[[arg]] <- dots[[arg]]
-        }
-      }
+      args <- level_curve_args(object, list(...))
       return(estimate_observed_levels(
         object, level_spec, "nec",
         function(level, control_value, range_override) {
@@ -411,6 +406,26 @@ necfit_ne <- function(object, posterior = FALSE, xform = NULL,
 #' The arguments nec() passes on to nsec() where it reads a curve
 #' @noRd
 nec_curve_args <- c("sig_val", "resolution", "x_range")
+
+#' The curve arguments of an NSEC read at an observed level
+#'
+#' @param object The fitted object whose record supplies the defaults.
+#' @param dots The caller's \code{...}, as a \code{\link[base]{list}}.
+#'
+#' @return A named \code{\link[base]{list}} of \code{sig_val},
+#' \code{resolution} and \code{x_range}, each the caller's value where given
+#' and otherwise the value the fit recorded. An \code{NA} \code{x_range}
+#' counts as not given.
+#' @noRd
+level_curve_args <- function(object, dots) {
+  args <- recorded_expand_args(list(object))[nec_curve_args]
+  for (arg in nec_curve_args) {
+    if (!is.null(dots[[arg]]) && !all(is.na(dots[[arg]]))) {
+      args[[arg]] <- dots[[arg]]
+    }
+  }
+  args
+}
 
 #' Say which curve arguments a call to nec() did not use
 #'

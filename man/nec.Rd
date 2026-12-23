@@ -146,9 +146,12 @@ the NEC: the posterior of the \code{nec} parameter.
 \item For a \code{\link{bayesnecfit}} with a hormesis threshold equation,
 the NSEC. It is calculated when the model is fitted, with the
 \code{sig_val} given to \code{\link{bnec}}, on the grid of
-\code{resolution} points stored with the fit, 1000 by default.
-\code{\link{nsec}} uses a grid of 500 points by default, so the two can
-differ in the last digits.
+\code{resolution} points stored with the fit, 500 by default, which is
+also the default of \code{\link{nsec}}. A fit given another
+\code{resolution}, including one saved by an earlier version of
+\pkg{bayesnec} on 1000 points, contains draws calculated on that grid,
+and \code{\link{nsec}} at its default can then differ from them in the
+last digits.
 \item For a \code{\link{bayesnecfit}} with a smooth (ECx-type) equation,
 which has no \code{nec} parameter, an error. Use \code{\link{nsec}} for
 its no-effect estimate.

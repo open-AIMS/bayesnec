@@ -7,7 +7,7 @@
 \method{fitted}{bayesnechurdlefit}(
   object,
   which = "combined",
-  resolution = 1000,
+  resolution = 500,
   x_range = NA,
   summary = TRUE,
   robust = FALSE,
@@ -22,7 +22,7 @@
 \code{"growth"} or \code{"survival"}.}
 
 \item{resolution}{The number of unique predictor values to predict over.
-Defaults to 1000.}
+Defaults to 500.}
 
 \item{x_range}{A range of predictor values to predict over. The default,
 \code{NA}, is the range of the concentrations tested.}

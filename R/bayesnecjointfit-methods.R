@@ -623,7 +623,7 @@ ecnsec.bayesnecjointfit <- function(object, ...) {
 #'
 #' @importFrom stats fitted
 #' @noRd
-joint_level_curve <- function(object, level, resolution = 1000,
+joint_level_curve <- function(object, level, resolution = 500,
                               x_range = NA,
                               x_scale = c("recorded", "fitted")) {
   lvl_fit <- joint_level_fit(object, level)

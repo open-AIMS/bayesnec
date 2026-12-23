@@ -54,9 +54,11 @@
 #' summarised over a grid of predictor values set by \code{resolution} and
 #' \code{x_range}, and the \code{observed_levels} and \code{band} flags
 #' described for \code{pred_vals} in \code{\link{bayesnecfit}}. The draws are
-#' not stored; \code{posterior_epred(x, newdata = bnec_newdata(x, resolution =
-#' 1000), re_formula = NA)} returns them, drawn from the equations in the same
-#' weighted proportions where no group term spans concentrations. Where a fit
+#' not stored. For a set made with the default \code{resolution} and
+#' \code{x_range}, \code{posterior_epred(x, newdata = bnec_newdata(x,
+#' resolution = 500), re_formula = NA)} returns them, drawn from the equations
+#' in the same weighted proportions where no group term spans concentrations.
+#' Where a fit
 #' saved by an earlier version of \pkg{bayesnec} has a group term that spans
 #' concentrations and lacks either flag, a warning is given when these values
 #' are displayed, naming the \code{\link{amend}} call that rebuilds them.
