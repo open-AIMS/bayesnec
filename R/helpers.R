@@ -1656,6 +1656,8 @@ extract_formula <- function(x) {
 #' @param family The family passed to \code{update()}, or \code{NULL}.
 #' @param on_fit Whether the caller returns an object that stores the
 #' substitution record; see \code{report_substitutions()}.
+#' @param report Whether to print the substitution messages here.
+#' \code{FALSE} leaves them to the caller, for example to name each level.
 #'
 #' @details Every check follows one family, the one the refit uses (see
 #' \code{refit_family()}). No family is read off the data, so new data never
@@ -1667,7 +1669,8 @@ extract_formula <- function(x) {
 #'
 #' @noRd
 #' @importFrom stats model.frame
-check_update_data <- function(x, data, family = NULL, on_fit = TRUE) {
+check_update_data <- function(x, data, family = NULL, on_fit = TRUE,
+                              report = TRUE) {
   # Validate once, before the loop. A family update.bnecfit() has validated
   # already is returned unchanged.
   if (!is.null(family)) {
@@ -1700,7 +1703,9 @@ check_update_data <- function(x, data, family = NULL, on_fit = TRUE) {
   # Report once, outside the loop. on_fit says whether the returned object
   # stores the record: a fit saved before bnec_record() existed does not, and
   # the message must not point to it. A refit reuses the fitted priors.
-  report_substitutions(substitutions, on_fit = on_fit, prints_priors = FALSE)
+  if (report) {
+    report_substitutions(substitutions, on_fit = on_fit, prints_priors = FALSE)
+  }
   list(
     changed_family = family_changed(family, x[[1]]$fit$family),
     data = data,

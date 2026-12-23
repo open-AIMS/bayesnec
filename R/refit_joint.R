@@ -440,6 +440,36 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
                    share = share, supplied_formula = supplied_formula)
 }
 
+#' Build and fit one model with a curve for each level of a factor
+#'
+#' Shared by the direct joint fit in \code{\link{bnec}} and by
+#' \code{refit_joint.bayesnecgroupfit()}.
+#'
+#' @param formula A \code{\link{bayesnecformula}} without \code{by}.
+#' @param data The data to fit, all levels.
+#' @param group_var The name of the grouping column.
+#' @param models A named \code{\link[base]{character}} vector with one
+#' equation per level, in coefficient order.
+#' @param family The validated family.
+#' @param disp_by_level Whether the dispersion takes a value per level.
+#' @param prior_args A \code{\link[base]{list}} of \code{prior_type},
+#' \code{asymptote_observed} and \code{predictor_scale}.
+#' @param x_control The control concentration, or \code{NULL}.
+#' @param brm_args Arguments for \code{\link[brms]{brm}}.
+#' @param object The \code{\link{bayesnecgroupfit}} being refitted, or
+#' \code{NULL} for a direct fit.
+#' @param eq_weights,share The summed model weights and the share recorded on a
+#' refit.
+#' @param supplied_formula Whether the caller named the equations; each level's
+#' equation is then checked against that level's data.
+#' @param timeout,x_range As in \code{\link{bnec}}.
+#' @param prepare \code{NULL} to fit. \code{"formula"} returns a list with
+#' element \code{joint}, the \code{\link[brms]{brmsformula}}, and
+#' attributes \code{data} and \code{family}. \code{"priors"} returns the
+#' \code{\link[brms]{brmsprior}} and draws no initial values.
+#'
+#' @return A \code{\link{bayesnecjointfit}}, or what \code{prepare} asks for.
+#'
 #' @noRd
 fit_joint_levels <- function(formula, data, group_var, models, family,
                              disp_by_level, prior_args, x_control, brm_args,
@@ -461,8 +491,10 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
          " It is refused for every refit, so that whether a column is",
          " accepted does not depend on which equations the levels favour.",
          " Rename the column in the data, for example with make.names(),",
-         " which gives \"", make.names(group_var), "\", and fit the",
-         " levels again with bnec(..., factorise = TRUE).", call. = FALSE)
+         " which gives \"", make.names(group_var), "\", and ",
+         if (direct) "call bnec() again." else
+           "fit the levels again with bnec(..., factorise = TRUE).",
+         call. = FALSE)
   }
   if (isTRUE(disp_by_level) && has_disp_par(family)) {
     links <- list(family = canonical_fam_tag(family), link = family$link)
@@ -570,7 +602,8 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
     if (any(lengths(blocks))) {
       check_response_flattened(
         bdat, family, group = data[[group_var]], blocks = blocks,
-        pool_dispersion = FALSE, asymptote_observed = prior_args$asymptote_observed,
+        pool_dispersion = is.null(parse_disp_term(formula)),
+        asymptote_observed = prior_args$asymptote_observed,
         x_control = fitted_x_control(x_control, formula)
       )
     }

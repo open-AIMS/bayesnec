@@ -160,6 +160,24 @@ test_that("a list assigns each level its equation, priors and rows by name", {
   expect_true(all(c("b_c0", "b_c1") %in% names(fit$init[[1]])))
 })
 
+test_that("the flatness check pools a gaussian dispersion as the fit does", {
+  mock_direct_sampler()
+  pooled <- logical()
+  local_mocked_bindings(
+    check_response_flattened = function(..., pool_dispersion) {
+      pooled <<- c(pooled, pool_dispersion)
+      invisible(NULL)
+    },
+    .package = "bayesnec"
+  )
+  d <- direct_joint_data()
+  for (f in list(y ~ crf(x, "nec4param", by = metal),
+                 y ~ crf(x, "nec4param", by = metal) + disp(~x))) {
+    suppressMessages(bnec(f, d, family = "gaussian", chains = 1, seed = 5))
+  }
+  expect_identical(pooled, c(TRUE, FALSE))
+})
+
 test_that("unsupported joint candidates fail before sampling", {
   local_mocked_bindings(brm = function(...) stop("sampling started"),
                         .package = "bayesnec")

@@ -1127,6 +1127,19 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
   brm_args
 }
 
+#' Remove initial values for coefficients fixed by a constant prior
+#'
+#' @param init The per-chain list of initial values.
+#' @param priors The \code{\link[brms]{brmsprior}} passed to \pkg{brms}.
+#' @param coefs The coefficient names of a level-coded vector, in level order.
+#'
+#' @details \pkg{brms} declares a constant-prior coefficient as a transformed
+#' parameter. Where only some coefficients of a vector are fixed, it declares
+#' each free one as a scalar named \code{par_b_<nlpar>_<position>}, and the
+#' starts must use those names.
+#'
+#' @return \code{init} with the names \pkg{brms} declares as parameters.
+#'
 #' @noRd
 level_free_starts <- function(init, priors, coefs) {
   p <- as.data.frame(priors)
@@ -1150,6 +1163,15 @@ level_free_starts <- function(init, priors, coefs) {
   })
 }
 
+#' The brms coefficient names of a level-coded parameter
+#'
+#' @param level_spec A level specification with \code{group_var} and
+#' \code{levels}.
+#'
+#' @return A \code{\link[base]{character}} vector named by level, such as
+#' \code{c(Cu = "toxicantCu")}, with the level spelled as \pkg{brms} spells
+#' it in a design-matrix column.
+#'
 #' @noRd
 level_coef_names <- function(level_spec) {
   levels <- level_spec$levels
@@ -1165,6 +1187,22 @@ level_coef_names <- function(level_spec) {
   stats::setNames(paste0(level_spec$group_var, labels), levels)
 }
 
+#' Curve priors by level where every level fits one equation
+#'
+#' @param brm_args Arguments for \code{\link[brms]{brm}}.
+#' @param level_spec The level specification, with \code{coefs}.
+#' @param per_level The default priors of each level, from
+#' \code{joint_level_priors()}.
+#' @param user_prior The prior the caller supplied, or \code{NULL}.
+#'
+#' @details Writes one prior per level coefficient and one bound per
+#' parameter, the union of the levels' bounds, because \pkg{brms} cannot
+#' bound one coefficient at a time. A supplied prior on one coefficient
+#' replaces that level's default. A supplied prior with no coefficient applies
+#' to every level, and no default is written for that parameter.
+#'
+#' @return The modified \code{brm_args}.
+#'
 #' @noRd
 common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
   n_lev <- length(level_spec$levels)
@@ -1298,6 +1336,15 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
   brm_args
 }
 
+#' Curve priors by level where the levels fit different equations
+#'
+#' @inheritParams common_level_defaults
+#'
+#' @details Replaces the pooled curve priors with each level's own, renamed
+#' with the level tag. A supplied curve prior must use the tagged names.
+#'
+#' @return The modified \code{brm_args}.
+#'
 #' @noRd
 compose_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
   if (is.null(brm_args$prior)) brm_args$prior <- brms::empty_prior()
@@ -1334,6 +1381,30 @@ compose_level_defaults <- function(brm_args, level_spec, per_level, user_prior) 
   brm_args
 }
 
+#' Initial curve values for each level of a joint model
+#'
+#' @param brm_args Arguments for \code{\link[brms]{brm}}, with the priors
+#' already written.
+#' @param level_spec The level specification, with \code{groups}.
+#' @param family The validated family.
+#' @param predictor The predictor on the fitted scale, all rows.
+#' @param response The response on the response scale, all rows.
+#' @param per_level The default priors of each level.
+#' @param init_supplied Whether the caller supplied \code{init}.
+#' @param user_prior The prior the caller supplied, or \code{NULL}.
+#' @param group_spec,disp_spec The parsed group-level and \code{disp()}
+#' terms.
+#' @param prior_type,asymptote_observed As in \code{\link{bnec}}.
+#' @param rate_response,truncated_response Passed to \code{disp_inits()}.
+#'
+#' @details Searches each level's starting values on that level's rows, with
+#' its own seed derived from \code{seed}. A direct fit also ranks extra prior
+#' draws against the level's observations; see \code{make_good_inits()}.
+#' The bounds of each level's curve priors are checked even where the caller
+#' supplied \code{init}.
+#'
+#' @return The modified \code{brm_args}.
+#'
 #' @noRd
 level_curve_starts <- function(brm_args, level_spec, family, predictor,
                                response, per_level, init_supplied, user_prior,

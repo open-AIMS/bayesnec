@@ -2307,7 +2307,9 @@ test_that("a joint refit refuses amend, pull_out, c and +, saying why", {
   expect_error(amend(j, add = "nec3param"), "amend() the grouped fit",
                fixed = TRUE)
   expect_error(pull_out(j, model = "nec4param"),
-               "name it in crf() in refit_joint(formula = )", fixed = TRUE)
+               "name it in crf() in bnec() or in refit_joint(formula = )",
+               fixed = TRUE)
+  expect_error(amend(j, add = "nec3param"), "call bnec() again", fixed = TRUE)
   # Refused whichever side of the call the joint refit is on.
   expect_error(c(j, nec4param), "cannot join a set", fixed = TRUE)
   expect_error(c(nec4param, j), "cannot join a set", fixed = TRUE)
@@ -2348,7 +2350,10 @@ test_that("a joint newdata names its level, and update() keeps the model", {
   expect_equal(nd$bnecindhighLv1, c(1, 0))
   # Each is refused before brms is reached.
   expect_error(update(j, family = Beta()), "keeps the family", fixed = TRUE)
+  expect_error(update(j, family = Beta()), "call bnec() with that family",
+               fixed = TRUE)
   expect_error(update(j, formula. = ~ .), "keeps its formula", fixed = TRUE)
+  expect_error(update(j, formula. = ~ .), "pass it to bnec()", fixed = TRUE)
   expect_error(update(j, x_range = c(0, 1)), "`x_range` cannot be passed",
                fixed = TRUE)
   expect_error(update(j, prior_type = "regularizing"),
@@ -2357,6 +2362,28 @@ test_that("a joint newdata names its level, and update() keeps the model", {
                "has no row at \"high\"", fixed = TRUE)
   expect_error(pp_check(j, newdata = j$data), "takes no `newdata`",
                fixed = TRUE)
+})
+
+test_that("update() shifts the new data of a joint fit by level", {
+  d <- data.frame(
+    x = rep(c(0.1, 0.5, 1, 2, 4, 8), 2),
+    y = c(0.9, 0.8, 0.6, 0.4, 0.3, 0, 0.5, 0.3, 0.2, 0.1, 0.05, 0),
+    site = factor(rep(c("low", "high"), each = 6), levels = c("low", "high"))
+  )
+  j <- allot_class(
+    list(fit = list(family = brms::Beta(link = "identity")), data = d,
+         group_var = "site", levels = c("low", "high"),
+         models = c(low = "nec4param", high = "ecxll4"),
+         bayesnecformula = bnf(y ~ crf(x, "nec4param"))),
+    c("bayesnecjointfit", "bnecfit")
+  )
+  attr(j, "bnec_record") <- list(substitutions = NULL)
+  msg <- capture_messages(out <- joint_update_data(j, d))
+  # A pooled shift would give both levels a tenth of 0.05.
+  expect_equal(out$data$y[d$site == "low" & d$y == 0], 0.03)
+  expect_equal(out$data$y[d$site == "high" & d$y == 0], 0.005)
+  expect_identical(out$substitutions$level, c("low", "high"))
+  expect_match(msg, "At level \"high\" of site", fixed = TRUE, all = FALSE)
 })
 
 test_that("`which` on a joint refit is refused by the joint class", {

@@ -1,5 +1,18 @@
-# Read only the curve priors that apply to this level. A row giving bounds
-# for the whole vector has no distribution and cannot replace a missing top.
+#' The supplied curve priors that apply to each level of a joint model
+#'
+#' @param prior The prior the caller supplied: a \code{\link[brms]{brmsprior}},
+#' a list named by equation, or \code{NULL}.
+#' @param spec The level specification.
+#'
+#' @details A row giving only the bounds of a coefficient vector has no
+#' distribution and is not kept, so it cannot stand in for a missing prior on
+#' \code{top}.
+#'
+#' @return A \code{\link[base]{list}} named by level of
+#' \code{\link[brms]{brmsprior}} rows with untagged \code{nlpar} names, or
+#' \code{NULL}.
+#'
+#' @noRd
 joint_curve_overrides <- function(prior, spec) {
   if (is.null(prior)) return(NULL)
   if (!inherits(prior, "brmsprior")) {

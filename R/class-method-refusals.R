@@ -106,7 +106,7 @@ c.bayesnecjointfit <- function(x, ...) {
 #' @noRd
 refuse_joint_combination <- function(x, generic = "c") {
   refuse_fit_method(generic, x,
-                    "A joint refit cannot join a set. Fit candidate sets",
+                    "A joint fit cannot join a set. Fit candidate sets",
                     " with bnec(..., factorise = TRUE), then name the",
                     " equation to refit in",
                     " crf() of the formula given to refit_joint().")

@@ -1,5 +1,25 @@
 #' Fit or inspect a joint model specified by level
 #'
+#' Checks a formula with \code{by} in \code{crf()} and one equation per level,
+#' then builds the joint model through \code{fit_joint_levels()}.
+#'
+#' @param formula A \code{\link{bayesnecformula}} with \code{by} in
+#' \code{crf()}.
+#' @param data The user's \code{\link[base]{data.frame}}.
+#' @param brm_args Arguments for \code{\link[brms]{brm}}, including
+#' \code{family} and \code{prior} where supplied.
+#' @param link_source What \code{family_link_source()} read from the caller's
+#' \code{family} argument.
+#' @param prior_type,asymptote_observed,predictor_scale,x_control,timeout,x_range
+#' As in \code{\link{bnec}}.
+#' @param prepare \code{NULL} to fit, \code{"formula"} for
+#' \code{\link{make_brmsformula}} or \code{"priors"} for
+#' \code{\link{get_priors}}.
+#'
+#' @return A \code{\link{bayesnecjointfit}} where \code{prepare} is
+#' \code{NULL}, otherwise what \code{fit_joint_levels()} returns for
+#' \code{prepare}.
+#'
 #' @noRd
 direct_joint <- function(formula, data, brm_args, link_source,
                          prior_type = "uninformative", asymptote_observed = TRUE,
