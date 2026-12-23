@@ -56,7 +56,7 @@ fitted.bayesnecfit <- function(object, newdata = NULL, re_formula = NULL,
   scale <- match.arg(scale)
   check_newdata_disp(object$bayesnecformula, newdata)
   fit <- object$fit
-  if (!is_factorised_count_formula(object$bayesnecformula, fit$family) ||
+  if (!computes_count_mean(object$bayesnecformula, fit$family) ||
       scale == "linear" || !is.null(dpar) || !is.null(nlpar)) {
     return(fitted(
       fit, newdata = newdata, re_formula = re_formula, scale = scale,
