@@ -121,6 +121,8 @@ Where the predictor includes negative values, **ecxsigm**, **necsigm**, **nechor
 
 # Model definitions
 
+For ten of the equations below (**ecx4param**, **ecxll3**, **ecxll4**, **ecxll5**, **ecxwb1**, **ecxwb1p3**, **ecxwb2**, **ecxwb2p3**, **ecxhormebc4** and **ecxhormebc5**), the `brmsformula` computes the curve of the equation in a form that does not overflow when the curve is steep. Written directly, $e^{z}$ with $z = e^{\beta}(x_i - \omega)$ exceeds the largest double-precision number once $z$ exceeds about 710, and Stan then cannot compute the gradient of the log density. The logistic term $1 / (1 + e^{\pm z})$ is therefore written with `inv_logit()`, and the term $\log(1 + e^{z})$ of **ecxll5** with `log1p_exp()`. In the four Weibull equations, `50 - log1p_exp(50 - z)` limits the inner exponent to 50, which changes the curve by less than double precision wherever it differs from its asymptote, and `expm1()` keeps the precision of $1 - e^{-e^{-z}}$ close to the lower asymptote.
+
 ## *EC~x~* models
 
 Figure 1 shows the shape of each equation whose name begins with `ecx`.
