@@ -114,7 +114,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   data <- joint_cens$data
   brms_bf <- joint_cens$formula
   if (identical(prepare, "formula")) {
-    return(structure(list(joint = brms_bf), data = data, family = family))
+    return(structure(list(joint = brms_bf), data = data, family = family,
+                     class = "jointbrmsformula"))
   }
   if (identical(prepare, "priors")) brm_args$init <- "random"
   group_spec <- parse_group_terms(formula, model)

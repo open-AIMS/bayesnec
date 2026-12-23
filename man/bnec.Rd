@@ -364,7 +364,9 @@ whatever was requested, with a message. A \code{Beta} or
 A fit with \code{by} and \code{factorise = TRUE} applies the same rule to
 each level. \code{\link{get_priors}}, \code{\link{amend}}, \code{update()}
 and the growth component of a factorised hurdle fit refuse such a response
-unless \code{ecxflat} is named alone. \code{\link{models}} describes the
+unless \code{ecxflat} is named alone. A joint fit with \code{by} and
+\code{factorise = FALSE} refuses a level with such a response unless
+\code{ecxflat} is named for that level. \code{\link{models}} describes the
 estimates \code{ecxflat} gives.
 
 A zero concentration is fitted as recorded. A transformation in

@@ -53,6 +53,9 @@ test_that("a direct joint fit uses the priors of the individual levels", {
   expect_false(identical(fit$init[[1]]$b_top[1], fit$init[[1]]$b_top[2]))
   bf <- make_brmsformula(f, d, family = "Gamma")
   expect_named(bf, "joint")
+  shown <- capture.output(print(bf))
+  expect_lt(length(shown), 15L)
+  expect_false(any(grepl("attr(,\"data\")", shown, fixed = TRUE)))
   code <- brms::make_stancode(bf$joint, attr(bf, "data"),
                               family = attr(bf, "family"), prior = prior)
   expect_match(code, "vector<lower=0>[K_shape] b_shape", fixed = TRUE)
@@ -179,6 +182,17 @@ test_that("the flatness check pools a gaussian dispersion as the fit does", {
     suppressMessages(bnec(f, d, family = "gaussian", chains = 1, seed = 5))
   }
   expect_identical(pooled, c(TRUE, FALSE))
+})
+
+test_that("a level at a bound is refused before the flatness report", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  d$y <- d$y / 25
+  d$y[d$metal == "Zn"] <- 1
+  f <- y ~ crf(x, list(Cu = "nec4param", Zn = "ecxll4"), by = metal)
+  msgs <- capture_messages(expect_error(bnec(f, d, family = "Beta"),
+                                        "level \"Zn\".*ecxflat"))
+  expect_false(any(grepl("flatten|declining", msgs)))
 })
 
 test_that("a family without a dispersion parameter reports none", {

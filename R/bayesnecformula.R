@@ -2556,7 +2556,8 @@ trials <- function(...) {
 #'
 #' @return A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
 #' objects, one for each equation, named by equation.
-#' With \code{by}, a list with one element named \code{joint}. Use
+#' With \code{by}, a list with one element named \code{joint}, which
+#' \code{print()} shows without its attributes. Use
 #' \code{attr(result, "data")} and \code{attr(result, "family")} with
 #' \code{result$joint} to include any indicator columns and adjusted
 #' dispersion link needed by the joint model.
@@ -2612,4 +2613,20 @@ make_brmsformula <- function(formula, data, family = NULL) {
   }
   names(out) <- all_models
   out
+}
+
+#' Print the joint formula returned by make_brmsformula()
+#'
+#' @param x An object of class \code{jointbrmsformula}.
+#' @param ... Unused.
+#'
+#' @return \code{x}, invisibly.
+#' @noRd
+#' @method print jointbrmsformula
+#' @export
+print.jointbrmsformula <- function(x, ...) {
+  print(x$joint)
+  cat("\nThe joint model also needs attr(x, \"data\") and",
+      "attr(x, \"family\").\n")
+  invisible(x)
 }

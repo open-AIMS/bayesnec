@@ -23,7 +23,9 @@
 #' to the response, or \code{NULL} where none were made. Each equation in
 #' \code{requested} is in either \code{attempted} or \code{excluded$model},
 #' with one exception: where the response does not vary, \code{\link{bnec}}
-#' fits the constant equation \code{ecxflat} alone, so \code{attempted} is
+#' fits the constant equation \code{ecxflat} alone (a joint fit with
+#' \code{by} and \code{factorise = FALSE} refuses instead), so
+#' \code{attempted} is
 #' \code{"ecxflat"} whether or not it was requested, and every other requested
 #' equation is in \code{excluded} with that reason. See \emph{The response}
 #' under Details in \code{\link{bnec}}.

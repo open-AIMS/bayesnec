@@ -32,7 +32,8 @@ the formula that \code{bnec(family = Beta())} fits.}
 \value{
 A named \code{\link[base]{list}} of \code{\link[brms]{brmsformula}}
 objects, one for each equation, named by equation.
-With \code{by}, a list with one element named \code{joint}. Use
+With \code{by}, a list with one element named \code{joint}, which
+\code{print()} shows without its attributes. Use
 \code{attr(result, "data")} and \code{attr(result, "family")} with
 \code{result$joint} to include any indicator columns and adjusted
 dispersion link needed by the joint model.

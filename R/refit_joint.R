@@ -592,22 +592,6 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
                       x_range = x_range, predictor_scale = prior_args$predictor_scale)
   prior_spec <- level_spec
   prior_spec$overrides <- joint_curve_overrides(brm_args$prior, level_spec)
-  if (direct && is.null(prepare)) {
-    blocks <- lapply(levs, function(level) {
-      used <- uses_response_range_defaults(prior_spec$overrides[[level]],
-                                           models[[level]], family)
-      names(used)[used]
-    })
-    names(blocks) <- levs
-    if (any(lengths(blocks))) {
-      check_response_flattened(
-        bdat, family, group = data[[group_var]], blocks = blocks,
-        pool_dispersion = is.null(parse_disp_term(formula)),
-        asymptote_observed = prior_args$asymptote_observed,
-        x_control = fitted_x_control(x_control, formula)
-      )
-    }
-  }
   if (supplied_formula || !is.null(x_control)) {
     for (level in levs) {
       level_frame <- bdat[data[[group_var]] == level, , drop = FALSE]
@@ -635,6 +619,24 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
         stop("At level \"", level, "\" (", m, "): ", conditionMessage(e),
              call. = FALSE)
       })
+    }
+  }
+  # Report on the response only after every level has passed its checks, so
+  # that no report precedes the refusal of a level.
+  if (direct && is.null(prepare)) {
+    blocks <- lapply(levs, function(level) {
+      used <- uses_response_range_defaults(prior_spec$overrides[[level]],
+                                           models[[level]], family)
+      names(used)[used]
+    })
+    names(blocks) <- levs
+    if (any(lengths(blocks))) {
+      check_response_flattened(
+        bdat, family, group = data[[group_var]], blocks = blocks,
+        pool_dispersion = is.null(parse_disp_term(formula)),
+        asymptote_observed = prior_args$asymptote_observed,
+        x_control = fitted_x_control(x_control, formula)
+      )
     }
   }
   source <- NULL
