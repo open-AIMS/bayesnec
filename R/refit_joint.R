@@ -295,6 +295,9 @@ refit_joint.bayesnechurdlefit <- function(object, formula = NULL, ...,
     growth_allowed[which.max(rowSums(weights[growth_allowed, , drop = FALSE]))]
   survival <- if (length(survival_allowed) == 1L) survival_allowed else
     survival_allowed[which.max(colSums(weights[, survival_allowed, drop = FALSE]))]
+  # A named scalar would change the keys of c(growth = ..., survival = ...).
+  growth <- unname(growth)
+  survival <- unname(survival)
   crossed_weight <- if (growth %in% rownames(weights) &&
                         survival %in% colnames(weights) &&
                         is.null(hurdle_crossed_refusal(object))) {

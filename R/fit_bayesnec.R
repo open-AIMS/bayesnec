@@ -117,7 +117,10 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
     return(structure(list(joint = brms_bf), data = data, family = family,
                      class = "jointbrmsformula"))
   }
-  if (identical(prepare, "priors")) brm_args$init <- "random"
+  if (identical(prepare, "priors")) {
+    brm_args$init <- "random"
+    brm_args$sample_prior <- "no"
+  }
   group_spec <- parse_group_terms(formula, model)
   brm_args <- add_brm_defaults(brm_args, model, family, x, response,
                                skip_check, custom_name,
@@ -136,6 +139,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                                  formula, "bayesnec_internal_truncation")),
                                tested_range = attr(formula,
                                                    "bayesnec_tested_range"),
+                               tested_levels = attr(formula,
+                                                    "bayesnec_tested_levels"),
                                joint_source = joint_source,
                                brms_formula = brms_bf,
                                model_data = data)

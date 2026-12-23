@@ -523,6 +523,8 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
         call_args$brm_args,
         set_plan$brm_args
       )
+      # Let the default for an added equation account for its own beta bound.
+      if (identical(simdat$sample_prior, "yes")) brm_args$sample_prior <- NULL
       brm_args$prior <- fit_prior
       model_priors <- validate_priors(brm_args$prior, model)
       if (is.null(model_priors)) {
@@ -554,6 +556,7 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
           truncated_response = isTRUE(attr(
             single_form, "bayesnec_internal_truncation")),
           tested_range = attr(single_form, "bayesnec_tested_range"),
+          tested_levels = attr(single_form, "bayesnec_tested_levels"),
           x_control = x_control,
           x_control_fitted = if (is.null(x_control)) NULL else
             sub_x_transformation(x_control, formula)

@@ -100,11 +100,12 @@ prior_samplers <- function() {
 #' Look up the generator for one prior distribution
 #'
 #' @param dist A \code{\link[base]{character}} string naming the distribution.
+#' @param prior_row For initial values, the prior row with its bounds.
 #'
 #' @return A \code{\link[base]{function}}.
 #'
 #' @noRd
-prior_sampler <- function(dist) {
+prior_sampler <- function(dist, prior_row = NULL) {
   fcts <- prior_samplers()
   # The name is parsed out of a prior string, and a string a user wrote by hand
   # can carry surrounding whitespace that prior_string() would not produce.
@@ -115,6 +116,15 @@ prior_sampler <- function(dist) {
          paste(names(fcts), collapse = ", "),
          ". Supply the prior on one of those distributions, or fit with",
          " brms directly.", call. = FALSE)
+  }
+  # A large concentration gap can put the upper bound on beta so far into
+  # the lower tail that rejection sampling exhausts the redraw limit.
+  if (dist == "normal" && !is.null(prior_row$ub)) {
+    upper <- suppressWarnings(as.numeric(prior_row$ub))
+    lower <- suppressWarnings(as.numeric(prior_row$lb))
+    if (is.finite(upper) && (length(lower) == 0 || is.na(lower))) {
+      return(function(n, v1, v2) rnorm_upper(n, v1, v2, upper))
+    }
   }
   fcts[[dist]]
 }
@@ -178,7 +188,7 @@ make_inits <- function(model, fct_args, priors, chains, max_redraws = 1e6) {
       } else {
         bits <- gsub("\\(|\\)", ",", priors$prior[j])
         bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
-        fct_i <- prior_sampler(bits[1])
+        fct_i <- prior_sampler(bits[1], priors[j, ])
         v1 <- as.numeric(bits[2])
         v2 <- as.numeric(bits[3])
         out[[i]][[j]] <- fct_i(1, v1, v2)
@@ -353,7 +363,7 @@ refine_inits <- function(init, x, pred_fct, fct_args, limits,
     if (is_constant_prior(priors$prior[pr_row])) next
     bits <- gsub("\\(|\\)", ",", priors$prior[pr_row])
     bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
-    fct_i <- prior_sampler(bits[1])
+    fct_i <- prior_sampler(bits[1], priors[pr_row, ])
     v1 <- as.numeric(bits[2])
     v2 <- as.numeric(bits[3])
     # Read the bounds once: indexing the data frame for every candidate is
@@ -1098,8 +1108,18 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
                                disp_spec = NULL, rate_response = FALSE,
                                truncated_response = FALSE) {
   n_lev <- length(level_spec$levels)
+  by_level <- needs_level_starts(level_spec, user_prior)
   if (!isTRUE(level_spec$composed) || isTRUE(level_spec$disp)) {
     level_spec$coefs <- level_coef_names(level_spec)
+    # An empty coefficient row supplies no distribution. Keep the separate
+    # vector row, which can set bounds without specifying a distribution.
+    if (!is.null(user_prior)) {
+      blank <- function(p) {
+        p$class == "b" & p$coef %in% level_spec$coefs & !nzchar(p$prior)
+      }
+      user_prior <- user_prior[!blank(user_prior), ]
+      brm_args$prior <- brm_args$prior[!blank(brm_args$prior), ]
+    }
   }
   per_level <- joint_level_priors(level_spec, family, predictor, response,
                                   prior_type, asymptote_observed,
@@ -1112,11 +1132,11 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
     brm_args <- common_level_defaults(brm_args, level_spec, per_level,
                                       user_prior)
   }
-  if (isTRUE(level_spec$composed) || isTRUE(level_spec$direct)) {
+  if (by_level) {
     brm_args <- level_curve_starts(
-      brm_args, level_spec, family, predictor, response, per_level,
-      init_supplied, user_prior, group_spec, disp_spec, prior_type,
-      asymptote_observed, rate_response, truncated_response)
+      brm_args, level_spec, family, predictor, response, init_supplied,
+      group_spec, disp_spec, prior_type, asymptote_observed, rate_response,
+      truncated_response)
   }
   brm_args <- add_level_disp_defaults(brm_args, level_spec, family, response,
                                        n_lev, prior_supplied)
@@ -1144,15 +1164,23 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
 #' @noRd
 level_free_starts <- function(init, priors, coefs) {
   p <- as.data.frame(priors)
-  p <- p[p$class == "b" & is_constant_prior(p$prior), , drop = FALSE]
-  if (!nrow(p)) return(init)
+  if (!any(is_constant_prior(p$prior))) return(init)
+  p <- shared_prior_bounds(p[p$class == "b", , drop = FALSE])
+  p <- p[nzchar(p$prior), , drop = FALSE]
+  constant <- is_constant_prior(p$prior)
   names <- paste0("b_", ifelse(nzchar(p$nlpar), p$nlpar, p$dpar))
   lapply(init, function(chain) {
-    for (name in unique(names)) {
+    for (name in unique(names[constant])) {
       values <- chain[[name]]
+      fixed <- p$coef[names == name & constant]
+      if (length(values) > 1L && "" %in% fixed) {
+        # An individual distribution overrides even a shared constant.
+        free <- p$coef[names == name & !constant]
+        fixed <- setdiff(coefs, free)
+        if (!length(fixed)) next
+      }
       chain[[name]] <- NULL
-      fixed <- p$coef[names == name]
-      if (length(values) > 1L && all(nzchar(fixed))) {
+      if (length(values) > 1L) {
         # When one coefficient is fixed brms moves the vector to transformed
         # parameters and declares one scalar per free coefficient.
         for (i in which(!coefs %in% fixed)) {
@@ -1199,8 +1227,8 @@ level_coef_names <- function(level_spec) {
 #' @details Writes one prior per level coefficient and one bound per
 #' parameter, the union of the levels' bounds, because \pkg{brms} cannot
 #' bound one coefficient at a time. A supplied prior on one coefficient
-#' replaces that level's default. A supplied prior with no coefficient applies
-#' to every level, and no default is written for that parameter.
+#' replaces that level's default. A supplied distribution with no coefficient
+#' applies to every level. A row with bounds alone sets no distribution.
 #'
 #' @return The modified \code{brm_args}.
 #'
@@ -1213,9 +1241,8 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
     supplied <- if (is.null(user_df)) NULL else user_df[
       user_df$class == "b" & user_df$nlpar == p &
         !nzchar(user_df$dpar), , drop = FALSE]
-    if (!is.null(supplied) && any(!nzchar(supplied$coef))) {
-      next
-    }
+    vector_row <- !nzchar(supplied$coef)
+    if (any(vector_row & nzchar(supplied$prior))) next
     rows <- lapply(level_spec$levels, function(level) {
       joint_curve_prior_row(per_level[[level]], p)
     })
@@ -1227,7 +1254,7 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
     }
     brm_args$prior <- brm_args$prior[keep, ]
     bounds <- joint_union_bounds(rows)
-    if (any(!is.na(bounds))) {
+    if (!any(vector_row) && any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(
         brm_args$prior, "", nlpar = p, lb = bounds[["lb"]],
         ub = bounds[["ub"]])
@@ -1282,9 +1309,9 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
   dpar <- disp_dpar(family)
   response_link <- response_link_scale(response, family)
   prior_df <- as.data.frame(brm_args$prior)
-  supplied <- nrow(prior_df) > 0 &&
-    any(prior_df$class == "b" & prior_df$dpar == dpar &
-          !nzchar(prior_df$coef))
+  vector_row <- prior_df$class == "b" & prior_df$dpar == dpar &
+    !nzchar(prior_df$coef)
+  supplied <- any(vector_row & nzchar(prior_df$prior))
   identity_link <- identical(family[[paste0("link_", dpar)]], "identity")
   if (!supplied && identity_link) {
     rows <- lapply(level_spec$levels, function(level) {
@@ -1297,7 +1324,7 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
       p[p$class == dpar & nzchar(p$prior), , drop = FALSE][1L, , drop = FALSE]
     })
     bounds <- joint_union_bounds(rows)
-    if (any(!is.na(bounds))) {
+    if (!any(vector_row) && any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(brm_args$prior, "", class = "b",
                                         dpar = dpar, lb = bounds[["lb"]],
                                         ub = bounds[["ub"]])
@@ -1312,12 +1339,14 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
     }
   } else if (!supplied) {
     for (i in seq_along(level_spec$levels)) {
+      coef <- coefs[[i]]
+      if (any(prior_df$class == "b" & prior_df$dpar == dpar &
+              prior_df$coef == coef)) next
       level_response <- response_link[level_spec$groups ==
                                         level_spec$levels[[i]]]
       entry <- disp_intercept_priors(level_response)[[disp_family_tag(family)]]
       brm_args$prior <- joint_add_prior(
-        brm_args$prior, entry, class = "b", dpar = dpar,
-        coef = coefs[[i]])
+        brm_args$prior, entry, class = "b", dpar = dpar, coef = coef)
     }
   }
   if (is.list(brm_args$init)) {
@@ -1370,12 +1399,17 @@ compose_level_defaults <- function(brm_args, level_spec, per_level, user_prior) 
     curve_names <- names(get(paste0("bf_", level_spec$models[[l]]))[[2]])
     for (name in curve_names) {
       target <- paste0(name, level_spec$tags[[l]])
-      if (!is.null(user_df) && any(user_df$class == "b" &
-                                   user_df$nlpar == target &
-                                   !nzchar(user_df$dpar))) next
+      tagged <- out$class == "b" & out$nlpar == target & !nzchar(out$dpar)
+      if (any(tagged & nzchar(out$prior))) next
       p <- joint_curve_prior_row(per_level[[l]], name)
-      out <- joint_add_prior(out, p$prior[[1]], nlpar = target,
-                             lb = p$lb[[1]], ub = p$ub[[1]])
+      # A bound on the tagged parameter leaves its distribution to the level.
+      bound <- tagged & !nzchar(out$coef)
+      if (any(bound)) {
+        out$prior[bound] <- p$prior[[1]]
+      } else {
+        out <- joint_add_prior(out, p$prior[[1]], nlpar = target,
+                               lb = p$lb[[1]], ub = p$ub[[1]])
+      }
     }
   }
   brm_args$prior <- out
@@ -1390,9 +1424,7 @@ compose_level_defaults <- function(brm_args, level_spec, per_level, user_prior) 
 #' @param family The validated family.
 #' @param predictor The predictor on the fitted scale, all rows.
 #' @param response The response on the response scale, all rows.
-#' @param per_level The default priors of each level.
 #' @param init_supplied Whether the caller supplied \code{init}.
-#' @param user_prior The prior the caller supplied, or \code{NULL}.
 #' @param group_spec,disp_spec The parsed group-level and \code{disp()}
 #' terms.
 #' @param prior_type,asymptote_observed As in \code{\link{bnec}}.
@@ -1408,35 +1440,25 @@ compose_level_defaults <- function(brm_args, level_spec, per_level, user_prior) 
 #'
 #' @noRd
 level_curve_starts <- function(brm_args, level_spec, family, predictor,
-                               response, per_level, init_supplied, user_prior,
-                               group_spec, disp_spec, prior_type,
-                               asymptote_observed, rate_response,
+                               response, init_supplied, group_spec, disp_spec,
+                               prior_type, asymptote_observed, rate_response,
                                truncated_response) {
   composed <- isTRUE(level_spec$composed)
-  supplied <- if (!is.null(user_prior)) as.data.frame(user_prior)
-  # Only the curve coefficients enter the search. A tagged parameter needs
-  # its own bounds check, even when the caller supplies starting values.
+  # Use the distributions and vector bounds passed to brms. A level's
+  # original bound can exclude the entire support of an overriding prior.
+  applied <- as.data.frame(brm_args$prior)
+  applied <- shared_prior_bounds(applied[applied$class == "b", ])
   curves <- lapply(level_spec$levels, function(level) {
     m <- level_spec$models[[level]]
     pars <- names(get(paste0("bf_", m))[[2]])
     rows <- lapply(pars, function(p) {
       if (composed) {
         target <- paste0(p, level_spec$tags[[level]])
-        row <- joint_curve_prior_row(brm_args$prior, target)
+        row <- joint_curve_prior_row(applied, target)
         row$nlpar <- p
         return(row)
       }
-      row <- joint_curve_prior_row(per_level[[level]], p)
-      if (!is.null(supplied)) {
-        coef <- level_spec$coefs[[level]]
-        use <- supplied$class == "b" & supplied$nlpar == p &
-          !nzchar(supplied$dpar) & nzchar(supplied$prior)
-        general <- supplied[use & !nzchar(supplied$coef), , drop = FALSE]
-        specific <- supplied[use & supplied$coef == coef, , drop = FALSE]
-        if (nrow(general)) row <- general
-        if (nrow(specific)) row$prior <- specific$prior[[1L]]
-      }
-      row
+      joint_curve_prior_row(applied, p, level_spec$coefs[[level]])
     })
     pr <- do.call(rbind, rows)
     check_transformed_par_bounds(pr, group_spec, family)

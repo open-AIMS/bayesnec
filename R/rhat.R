@@ -22,9 +22,9 @@
 #'
 #' @section Parameters included:
 #'
-#' The \code{prior_*} variables are excluded. \code{\link{bnec}} sets
-#' \code{sample_prior = "yes"}, so every fit includes independent draws from
-#' the prior, and their Rhat does not measure the convergence of the sampler.
+#' With \code{sample_prior = "yes"}, the \code{prior_*} variables are
+#' independent draws from the prior. These are excluded because their Rhat
+#' does not measure convergence of the sampler.
 #' Parameters with no variance, such as one fixed by a \code{constant()}
 #' prior, are excluded because their Rhat is undefined. \code{lp__} and
 #' \code{lprior} are included, because they are calculated from the posterior

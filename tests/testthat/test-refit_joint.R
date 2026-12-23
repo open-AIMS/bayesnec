@@ -147,6 +147,17 @@ test_that("a supplied hurdle formula selects each block by its declaration", {
                    "nec3param")
 })
 
+test_that("named equations retain the block names for joint priors", {
+  o <- mock_disp_crossed(y ~ crf(x, "ecx4param"), "Gamma")
+  captured <- capture_joint_call()
+  suppressMessages(refit_joint(
+    o, formula = y ~ crf(x, c(a = "ecx4param"), survival = c(b = "ecxll5")),
+    prior_type = "regularizing"
+  ))
+  expect_identical(captured$dots$.bayesnec_joint_source$models,
+                   c(growth = "ecx4param", survival = "ecxll5"))
+})
+
 test_that("the joint refit of a stacked hurdle fit names no crossed weight", {
   o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
   captured <- capture_joint_call()
@@ -402,6 +413,45 @@ mock_group_fit <- function(weights) {
     class = c("bayesnecgroupfit", "bnecfit")
   )
 }
+
+test_that("a new equation respects the bound with one supplied site prior", {
+  g <- mock_group_fit(list(a = c(ecxll4 = 1), b = c(ecxll4 = 1)))
+  d <- expand.grid(site = c("a", "b"), x = (0:5) * 1e4, batch = 1:3)
+  d$y <- ifelse(d$site == "a", 2, 20) / (1 + d$x / 1e4)
+  g$data <- d
+  g$formula <- bnf(y ~ crf(x, "ecxll4", by = site))
+  supplied <- prior_string("normal(0, 5)", nlpar = "beta", coef = "sitea")
+  sent <- NULL
+  local_mocked_bindings(
+    brm = function(..., init, prior) {
+      sent <<- list(init = init, prior = as.data.frame(prior))
+      stop("sampler reached")
+    },
+    .package = "bayesnec"
+  )
+  expect_error(suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), prior_type = "regularizing",
+    prior = supplied, seed = 706, chains = 4
+  ))), "sampler reached")
+  ub <- with(sent$prior, as.numeric(ub[nlpar == "beta" & !nzchar(coef)]))
+  starts <- unlist(lapply(sent$init, function(chain) chain$b_beta))
+  expect_equal(ub, log(log(9) / 1e3))
+  expect_length(starts, 8)
+  expect_true(all(starts < ub))
+
+  # A supplied bound alone leaves both site distributions to the defaults.
+  bound <- prior_string("", nlpar = "beta", ub = -7)
+  expect_error(suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), prior_type = "regularizing",
+    prior = bound, seed = 706, chains = 4
+  ))), "sampler reached")
+  beta <- sent$prior[sent$prior$nlpar == "beta", ]
+  expect_identical(beta$prior[nzchar(beta$coef)], rep("normal(0, 5)", 2))
+  expect_equal(as.numeric(beta$ub[!nzchar(beta$coef)]), -7)
+  starts <- unlist(lapply(sent$init, function(chain) chain$b_beta))
+  expect_length(starts, 8)
+  expect_true(all(starts < -7))
+})
 
 test_that("a joint formula keeps the fitted response and predictor", {
   grouped <- mock_group_fit(list(a = c(nec3param = 1),
@@ -1108,7 +1158,7 @@ test_that("shared priors stay pooled and a joint prior takes precedence", {
   changed <- add_level_defaults(
     list(prior = filled_one, init = "random"), fixture$spec,
     fixture$family, d$y, predictor = d$x, user_prior = one_level,
-    prior_supplied = TRUE)
+    prior_supplied = TRUE, init_supplied = TRUE)
   rows <- as.data.frame(changed$prior)
   expect_identical(rows$prior[rows$nlpar == "bot" &
                                 rows$coef == "sitea"], "normal(99, 3)")

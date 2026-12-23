@@ -49,12 +49,12 @@ joint_level_priors <- function(level_spec, family, predictor, response,
     stop("The joint model frame cannot be aligned with grouped levels.",
          call. = FALSE)
   }
+  level_xs <- joint_level_predictors(level_spec, predictor)
   out <- lapply(level_spec$levels, function(level) {
     rows <- which(level_spec$groups == level)
     model <- level_spec$models[[level]]
     source_values <- level_spec$source_values[[level]]
-    level_x <- if (is.null(source_values)) predictor[rows] else
-      source_values$predictor
+    level_x <- level_xs[[level]]
     level_y <- if (is.null(source_values)) response[rows] else
       source_values$response
     supplied <- validate_priors(level_spec$source_priors[[level]], model)
@@ -72,17 +72,28 @@ joint_level_priors <- function(level_spec, family, predictor, response,
   out
 }
 
-# A supplied Intercept prior overrides the nlpar-wide row.
-joint_curve_prior_row <- function(priors, nlpar) {
+# The predictor each level's priors are built from, named by level.
+joint_level_predictors <- function(level_spec, predictor) {
+  out <- lapply(level_spec$levels, function(level) {
+    source_values <- level_spec$source_values[[level]]
+    if (is.null(source_values)) predictor[level_spec$groups == level] else
+      source_values$predictor
+  })
+  names(out) <- level_spec$levels
+  out
+}
+
+# A prior for an individual coefficient overrides the nlpar-wide row.
+joint_curve_prior_row <- function(priors, nlpar, coef = "Intercept") {
   p <- blank_bounds_to_na(as.data.frame(priors))
   p <- p[p$class == "b" & p$nlpar == nlpar & !nzchar(p$dpar) &
-           nzchar(p$prior) & p$coef %in% c("", "Intercept"), , drop = FALSE]
+           nzchar(p$prior) & p$coef %in% c("", coef), , drop = FALSE]
   if (!nrow(p)) {
     stop("No prior was built for joint curve parameter ", nlpar, ".",
          call. = FALSE)
   }
-  intercept <- which(p$coef == "Intercept")
-  p[if (length(intercept)) intercept[[1]] else 1L, , drop = FALSE]
+  specific <- which(p$coef == coef)
+  p[if (length(specific)) specific[[1]] else 1L, , drop = FALSE]
 }
 
 # brms bounds the whole vector, so use the union of the level bounds.
@@ -149,11 +160,15 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
                                 predictor_scale, x_control,
                                 x_control_fitted, tested_range,
                                 user_prior = NULL, brms_formula = NULL,
-                                model_data = NULL, group_spec = NULL) {
+                                model_data = NULL, group_spec = NULL,
+                                tested_levels = NULL) {
   parts <- split_hurdle_response(predictor, response)
   dpar <- hurdle_dpar(family)
   if (is.null(tested_range)) {
     tested_range <- range(predictor[is.finite(predictor)])
+  }
+  if (is.null(tested_levels)) {
+    tested_levels <- predictor
   }
   models <- source$models
   per_block <- list(
@@ -163,7 +178,7 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
       asymptote_observed = asymptote_observed,
       predictor_scale = predictor_scale, x_control = x_control,
       x_control_fitted = x_control_fitted, tested_range = tested_range,
-      group_spec = group_spec),
+      group_spec = group_spec, tested_levels = tested_levels),
     survival = define_prior(
       models[["survival"]], brms::bernoulli(link = "identity"),
       parts$hu$x, parts$hu$y, prior_type = prior_type,
@@ -251,4 +266,14 @@ joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
                               nlpar = target$nlpar, group = target$group)
   }
   priors
+}
+
+# A pooled prior can omit the shared bound when just one coefficient has
+# a supplied prior. A refit needs valid starts even for an equation with
+# no earlier posterior from which to take them.
+needs_level_starts <- function(level_spec, priors) {
+  if (is.null(level_spec)) return(FALSE)
+  isTRUE(level_spec$direct) || isTRUE(level_spec$composed) ||
+    any(nzchar(priors$coef)) || any(!nzchar(priors$prior)) ||
+    any(lengths(level_spec$source_priors) > 0)
 }
