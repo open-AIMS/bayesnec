@@ -1442,10 +1442,16 @@ level_curve_starts <- function(brm_args, level_spec, family, predictor,
       if (!is.null(supplied)) {
         coef <- level_spec$coefs[[level]]
         use <- supplied$class == "b" & supplied$nlpar == p &
-          !nzchar(supplied$dpar) & nzchar(supplied$prior)
+          !nzchar(supplied$dpar)
         general <- supplied[use & !nzchar(supplied$coef), , drop = FALSE]
-        specific <- supplied[use & supplied$coef == coef, , drop = FALSE]
-        if (nrow(general)) row <- general
+        specific <- supplied[use & supplied$coef == coef &
+                               nzchar(supplied$prior), , drop = FALSE]
+        if (nrow(general)) {
+          # get_priors() can give the bounds on the vector and the
+          # distributions on the individual level coefficients.
+          if (!nzchar(general$prior[[1L]])) general$prior <- row$prior
+          row <- general
+        }
         if (nrow(specific)) row$prior <- specific$prior[[1L]]
       }
       row

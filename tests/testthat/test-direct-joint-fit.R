@@ -62,6 +62,31 @@ test_that("a direct joint fit uses the priors of the individual levels", {
   expect_false(grepl("shape = exp(shape)", code, fixed = TRUE))
 })
 
+test_that("reused joint priors bound the starts for every level", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, "nec3param", by = metal)
+  prior <- get_priors(f, d, family = "Gamma", prior_type = "regularizing")
+  bound <- prior$nlpar == "beta" & !nzchar(prior$coef)
+  ub <- as.numeric(prior$ub[bound])
+  expect_equal(ub, log(log(9) / (0.1 * 0.25)))
+  # The fitted prior has the bound on the vector, with no distribution
+  # on that row. Each level's distribution is on a separate row.
+  search <- bayesnec:::make_good_inits
+  upper <- numeric()
+  local_mocked_bindings(
+    make_good_inits = function(..., priors) {
+      upper <<- c(upper, as.numeric(priors$ub[priors$nlpar == "beta"]))
+      search(..., priors = priors)
+    },
+    .package = "bayesnec"
+  )
+  fit <- suppressMessages(bnec(f, d, family = "Gamma", prior = prior,
+                               chains = 2, seed = 37))
+  expect_equal(upper, rep(ub, 2))
+  expect_equal(get_priors(fit)$prior, prior$prior)
+})
+
 test_that("each level uses its own positive observations to correct zeros", {
   mock_direct_sampler()
   d <- direct_joint_data()
