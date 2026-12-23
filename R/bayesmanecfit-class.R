@@ -58,10 +58,10 @@
 #' \code{x_range}, \code{posterior_epred(x, newdata = bnec_newdata(x,
 #' resolution = 500), re_formula = NA)} returns them, drawn from the equations
 #' in the same weighted proportions where no group term spans concentrations.
-#' Where a fit
-#' saved by an earlier version of \pkg{bayesnec} has a group term that spans
-#' concentrations and lacks either flag, a warning is given when these values
-#' are displayed, naming the \code{\link{amend}} call that rebuilds them.
+#' Where a fit saved by an earlier version of \pkg{bayesnec} has a group term
+#' that spans concentrations and lacks either flag, a warning is given when
+#' these values are displayed, naming the \code{\link{amend}} call that
+#' rebuilds them.
 #' @slot w_ne The median and 95% credible interval of \code{w_ne_posterior}.
 #' @slot ne_type A \code{\link[base]{character}} string giving the type of the
 #' model-averaged no-effect estimate: \code{"NEC"} where every equation has
