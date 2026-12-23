@@ -1399,12 +1399,17 @@ compose_level_defaults <- function(brm_args, level_spec, per_level, user_prior) 
     curve_names <- names(get(paste0("bf_", level_spec$models[[l]]))[[2]])
     for (name in curve_names) {
       target <- paste0(name, level_spec$tags[[l]])
-      if (!is.null(user_df) && any(user_df$class == "b" &
-                                   user_df$nlpar == target &
-                                   !nzchar(user_df$dpar))) next
+      tagged <- out$class == "b" & out$nlpar == target & !nzchar(out$dpar)
+      if (any(tagged & nzchar(out$prior))) next
       p <- joint_curve_prior_row(per_level[[l]], name)
-      out <- joint_add_prior(out, p$prior[[1]], nlpar = target,
-                             lb = p$lb[[1]], ub = p$ub[[1]])
+      # A bound on the tagged parameter leaves its distribution to the level.
+      bound <- tagged & !nzchar(out$coef)
+      if (any(bound)) {
+        out$prior[bound] <- p$prior[[1]]
+      } else {
+        out <- joint_add_prior(out, p$prior[[1]], nlpar = target,
+                               lb = p$lb[[1]], ub = p$ub[[1]])
+      }
     }
   }
   brm_args$prior <- out

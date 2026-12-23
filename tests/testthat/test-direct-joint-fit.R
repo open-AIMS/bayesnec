@@ -161,6 +161,24 @@ test_that("a tagged Intercept overrides the general prior after reuse", {
   expect_identical(fit(saved)$init, z$init)
 })
 
+test_that("a bound alone retains the tagged level's distribution", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, list(Zn = "ecxll4", Cu = "nec3param"), by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  target <- grep("^betaZn", p$nlpar, value = TRUE)
+  expected <- p$prior[p$nlpar == target]
+  p$prior[p$nlpar == target] <- ""
+  p$ub[p$nlpar == target] <- 2
+  fit <- suppressMessages(bnec(f, d, family = "gaussian", prior = p,
+                               prior_type = "regularizing", chains = 1,
+                               seed = 235))
+  actual <- get_priors(fit)
+  expect_identical(actual$prior[actual$nlpar == target], expected)
+  expect_equal(as.numeric(actual$ub[actual$nlpar == target]), 2)
+  expect_lt(fit$init[[1]][[paste0("b_", target)]], 2)
+})
+
 test_that("a shared bound still allows missing level priors to be filled", {
   mock_direct_sampler()
   d <- direct_joint_data()
