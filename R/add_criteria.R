@@ -1,4 +1,4 @@
-#' Adds LOO and WAIC to a \code{\link{prebayesnecfit}} object.
+#' Adds LOO to a \code{\link{prebayesnecfit}} object.
 #'
 #' @inheritParams bnec
 #'
@@ -16,7 +16,7 @@
 #' @noRd
 add_criteria <- function(object, loo_f_controls, model, overwrite = TRUE) {
   fit <- object$fit
-  local_loo_list <- list(x = fit, criterion = c("loo", "waic"),
+  local_loo_list <- list(x = fit, criterion = "loo",
                          overwrite = overwrite)
   if (!"model_name" %in% names(loo_f_controls)) {
     loo_f_controls <- c(loo_f_controls, list(model_name = model))

@@ -79,11 +79,6 @@ extract_loo <- function(x) {
   x$fit$criteria$loo
 }
 
-#' @noRd
-extract_waic_estimate <- function(x) {
-  x$fit$criteria$waic$estimates["waic", "Estimate"]
-}
-
 #' Evaluate an expression with the caller's RNG state restored
 #'
 #' Saves the generator kinds and \code{.Random.seed} on entry and restores

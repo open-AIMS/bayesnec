@@ -27,12 +27,12 @@ level.}
 \item{\code{diagonal}}{The rescaled weights of those equations, in
 decreasing order.}
 \item{\code{pooled}}{Where \code{pooled} is given, a list with
-\code{grouped_models}, \code{pooled_model}, \code{criterion}, \code{diff}
-and \code{se_diff}. Where \code{criterion} is \code{"waic"} it also
-contains \code{waic_grouped}, \code{waic_pooled} and \code{n_obs}; where
-it is \code{"looic"}, \code{looic_grouped}, \code{looic_pooled},
-\code{n_groups} and \code{group}, the group-level term whose levels were
-left out.}
+\code{grouped_models}, \code{pooled_model}, \code{criterion}, which is
+\code{"looic"}, \code{group}, \code{looic_grouped}, \code{looic_pooled},
+\code{diff} and \code{se_diff}. \code{group} names what each score left
+out: the group-level term whose levels were left out, with
+\code{n_groups} the number of levels, or \code{"observation"}, with
+\code{n_obs} the number of observations paired.}
 }
 }
 \description{
@@ -74,24 +74,24 @@ describes all levels. Only equations fitted at every level
 (\code{common_models}) are included.
 
 With \code{pooled}, the grouped and pooled fits are compared on the same
-observations. The grouped WAIC is the sum over levels of the WAIC of each
-level's highest-weighted equation, and \code{diff} is the pooled WAIC minus
-the grouped WAIC. A positive \code{diff} means the grouped fit has the lower
-WAIC, and a negative one that the pooled fit does. The comparison uses the
-highest-weighted equation of each fit, not the model-averaged predictions.
-\code{se_diff} requires the pointwise WAIC values, which are stored only on a
-single-equation fit. It is \code{NA} where any level or the pooled fit is a
-model set, or where the pointwise values do not align by observation, and
-\code{diff} is then a point estimate without a standard error.
+observations by LOOIC, \code{-2} times the elpd computed with each
+observation left out. The grouped LOOIC is the sum over levels of the LOOIC
+of each level's highest-weighted equation, and \code{diff} is the pooled
+LOOIC minus the grouped LOOIC. A positive \code{diff} means the grouped fit
+has the lower LOOIC, and a negative one that the pooled fit does. The
+comparison uses the highest-weighted equation of each fit, not the
+model-averaged predictions. \code{se_diff} pairs the pointwise values by
+observation. It is \code{NA} where they do not align, and \code{diff} is
+then a point estimate without a standard error.
 
-WAIC is computed for each observation. Under a group-level term whose levels
-are each observed at a single concentration, it depends little on the shape
-of the curve (see the \code{loo_controls} argument of \code{\link{bnec}}).
-Where every level and the pooled fit is a model set weighted by leaving out
-each level of the same group-level term, the comparison uses that score
-instead, as LOOIC (\code{-2} times the elpd), and \code{se_diff} pairs the
-left-out levels by name. Where only some of the fits have that score, the
-comparison uses WAIC, with a warning.
+Under a group-level term whose levels are each observed at a single
+concentration, a score computed with each observation left out depends
+little on the shape of the curve (see the \code{loo_controls} argument of
+\code{\link{bnec}}). Where every level and the pooled fit is a model set
+weighted by leaving out each level of the same group-level term, the
+comparison uses that score instead, and \code{se_diff} pairs the left-out
+levels by name. Where only some of the fits have that score, the comparison
+leaves out each observation, with a warning.
 }
 \examples{
 \dontrun{

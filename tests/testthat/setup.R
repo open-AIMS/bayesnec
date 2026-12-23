@@ -220,6 +220,18 @@ with_expand_record <- function(x, record = expand_record()) {
   x
 }
 
+# The model set manec_example rebuilt with a record's arguments. Compare a
+# rebuilt elpd with this, not with the stored one: the stored LOO was computed
+# under earlier dependency versions.
+expanded_manec <- function(record) {
+  fits <- manec_example$mod_fits
+  suppressWarnings(suppressMessages(expand_manec(
+    fits, lapply(fits, bayesnec:::extract_formula), x_range = record$x_range,
+    resolution = record$resolution, sig_val = record$sig_val,
+    loo_controls = record$loo_controls
+  )))
+}
+
 # The estimates of manec_example's ecx4param computed with a record's
 # arguments, as a reference for what the set-building functions return.
 expanded_ecx4param <- function(record) {

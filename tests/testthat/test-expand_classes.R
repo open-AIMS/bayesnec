@@ -13,6 +13,7 @@ test_that("expand_nec defaults work for nec model", {
                                  "slope", "ec50", "dispersion",
                                  "ne_posterior", "ne_type"))
   expect_equal(class(nec_fit$fit), "brmsfit")
+  expect_named(nec_fit$fit$criteria, "loo")
   expect_equal(nec_fit$model, "nec4param")
   # Keep the prediction summary only; do not store the full draw-by-grid matrix.
   expect_named(nec_fit$pred_vals, "data")
@@ -158,6 +159,9 @@ test_that("expand_manec defaults work correctly", {
     suppressMessages() |>
     suppressWarnings()
   expect_false(any(c("w_predicted_y", "w_residuals") %in% names(tt3)))
+  expect_named(tt3$mod_stats, c("model", "elpd", "wi", "dispersion_Estimate",
+                                "dispersion_Q2.5", "dispersion_Q97.5",
+                                "dispersion_P_over_1"))
   # Keep the weighted prediction summary without its full draw-by-grid matrix.
   expect_named(tt3$w_pred_vals, "data")
   expect_null(tt3$w_pred_vals$posterior)

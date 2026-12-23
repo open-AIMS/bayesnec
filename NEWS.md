@@ -241,8 +241,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `ecx()`, `nsec()` and the stored NSEC apply arithmetic inside an inline
   transformation, such as `crf(log(x + 1))`, to the estimate correctly (#196).
 
-- `c()` and `+` recompute the LOO and WAIC criteria of every equation, so
-  the weights of a combined set come from the same settings. In 2.1.3.1,
+- `c()` and `+` recompute the LOO criterion of every equation, so the
+  weights of a combined set come from the same settings. In 2.1.3.1,
   stored criteria scored under different settings could be combined, so
   model weights could be based on incomparable scores (#522).
 
@@ -327,6 +327,14 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `NULL`. For a single equation it returns the summary 2.1.3.1 stored,
   except that a censored response has an `NA` residual. Use `fitted(fit)`
   for the fitted values. Objects saved by 2.1.3.1 keep the elements (#681).
+
+- `bnec()` no longer computes WAIC, so a fit no longer prints the warning
+  that p_waic estimates are greater than 0.4. No model weight was computed
+  from WAIC: the weights use the LOO score in `mod_stats$elpd`. `mod_stats`
+  and the weights table of `summary()` no longer have a `waic` column. For
+  the WAIC of one equation, call
+  `brms::waic(pull_brmsfit(fit, model = "nec4param"))`. Objects saved by
+  2.1.3.1 keep the column (#709).
 
 ### Newly refused input
 
@@ -484,8 +492,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   combination with its weight, and the weights of the equations common to
   every level. Given a pooled fit as well, it compares the grouped and
   pooled fits on the leave-one-group-out score where that was computed for
-  every fit over the same levels, and on WAIC otherwise. It refuses a set
-  weighted by stacking (#33, #531).
+  every fit over the same levels, and otherwise on LOO with each observation
+  left out. It refuses a set weighted by stacking (#33, #531, #709).
 
 - `nec()` and `exceedance()` on a grouped fit or joint refit return `NA`,
   with one message naming the levels, for a level fitted with a smooth
