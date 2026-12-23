@@ -737,3 +737,116 @@ test_that("get_priors refuses a non-finite disp(~...) column as bnec() does (#44
   expect_identical(err, bnec_refusal(f, d, "gaussian"))
   expect_match(err, '"w"', fixed = TRUE)
 })
+
+test_that("a supplied prior completes to the set bnec() would fit", {
+  own_top <- brms::prior_string("beta(5, 1)", nlpar = "top", lb = 0, ub = 1)
+  defaults <- get_priors(y ~ crf(x, "nec4param"), data = nec_data)
+  expect_warning(
+    got <- get_priors(y ~ crf(x, "nec4param"), data = nec_data,
+                      prior = own_top),
+    "has no entry for beta, bot, nec"
+  )
+  expect_identical(got$prior[got$nlpar == "top"], "beta(5, 1)")
+  expect_setequal(got$nlpar, defaults$nlpar)
+  rest <- got[got$nlpar != "top", c("prior", "nlpar", "lb", "ub")]
+  expect_equal(rest[order(rest$nlpar), ],
+               defaults[defaults$nlpar != "top", names(rest)] |>
+                 (\(d) d[order(d$nlpar), ])(),
+               ignore_attr = TRUE)
+  # A named list completes each equation, and an equation it omits takes
+  # the defaults, as in bnec().
+  expect_message(
+    set <- suppressWarnings(get_priors(
+      y ~ crf(x, c("nec4param", "ecx4param")), data = nec_data,
+      prior = list(ecx4param = own_top)
+    )),
+    "does not contain priors for model nec4param"
+  )
+  expect_identical(set$ecx4param$prior[set$ecx4param$nlpar == "top"],
+                   "beta(5, 1)")
+  expect_equal(set$nec4param, defaults)
+  expect_error(get_priors(y ~ crf(x, "nec4param"), data = nec_data,
+                          prior = "normal(0, 1)"),
+               "must be NULL, a brmsprior")
+})
+
+test_that("a supplied prior lifts the refusals it lifts in bnec()", {
+  set.seed(20261223)
+  x <- rep(c(0, 1, 2, 4, 8, 16, 32), each = 4)
+  y <- ifelse(x < 4, 10, 10 * exp(-0.3 * (x - 4))) - 1 +
+    rnorm(length(x), 0, 0.6)
+  dat <- data.frame(x = as.numeric(x), y = y)
+  form <- y ~ crf(x, model = "nec4param")
+  expect_error(
+    get_priors(form, data = dat, family = gaussian(),
+               asymptote_observed = FALSE),
+    "Supply a prior for \"bot\" through the `prior` argument"
+  )
+  bot <- brms::prior_string("normal(0, 1)", nlpar = "bot")
+  got <- suppressWarnings(get_priors(form, data = dat, family = gaussian(),
+                                     asymptote_observed = FALSE,
+                                     prior = bot))
+  expect_identical(got$prior[got$nlpar == "bot"], "normal(0, 1)")
+  expect_setequal(got$nlpar, c("top", "beta", "nec", "bot"))
+  # Without a response at the stated control, the regularizing top prior
+  # needs a supplied one.
+  treated <- dat[dat$x > 0, ]
+  expect_error(
+    get_priors(form, data = treated, family = gaussian(),
+               prior_type = "regularizing", x_control = 0),
+    "No response was observed at `x_control = 0`"
+  )
+  top <- brms::prior_string("normal(9, 2)", nlpar = "top")
+  got <- suppressWarnings(get_priors(form, data = treated,
+                                     family = gaussian(),
+                                     prior_type = "regularizing",
+                                     x_control = 0, prior = top))
+  expect_identical(got$prior[got$nlpar == "top"], "normal(9, 2)")
+})
+
+test_that("get_priors with a prior refuses an unbounded prior bnec() refuses", {
+  d <- nec_data
+  d$plate <- rep(letters[1:4], length.out = nrow(d))
+  form <- y ~ crf(x, "nec4param") + (bot | plate)
+  unbounded <- brms::prior_string("normal(0.2, 0.5)", nlpar = "bot")
+  expect_error(
+    suppressMessages(suppressWarnings(get_priors(form, data = d,
+                                                 family = Beta(),
+                                                 prior = unbounded))),
+    "do not bound the parameter"
+  )
+  bounded <- brms::prior_string("normal(0.2, 0.5)", nlpar = "bot", lb = 0,
+                                ub = 1)
+  got <- suppressMessages(suppressWarnings(get_priors(form, data = d,
+                                                      family = Beta(),
+                                                      prior = bounded)))
+  expect_identical(got$prior[got$class == "b" & got$nlpar == "bot"],
+                   "normal(0.2, 0.5)")
+})
+
+test_that("get_priors with a prior matches the priors of the fit", {
+  skip_on_cran()
+  set.seed(20261223)
+  x <- rep(c(0, 1, 2, 4, 8, 16, 32), each = 4)
+  y <- ifelse(x < 4, 10, 10 * exp(-0.3 * (x - 4))) - 1 +
+    rnorm(length(x), 0, 0.6)
+  dat <- data.frame(x = as.numeric(x), y = y)
+  form <- y ~ crf(x, model = "nec4param")
+  bot <- brms::prior_string("normal(0, 1)", nlpar = "bot")
+  inspected <- suppressWarnings(get_priors(form, data = dat,
+                                           family = gaussian(),
+                                           asymptote_observed = FALSE,
+                                           prior = bot))
+  fit <- bnec(form, data = dat, family = gaussian(),
+              asymptote_observed = FALSE, prior = bot, iter = 400,
+              warmup = 200, chains = 2, seed = 1, refresh = 0) |>
+    suppressMessages() |>
+    suppressWarnings()
+  key <- c("prior", "class", "nlpar", "lb", "ub")
+  ord <- function(p) {
+    p <- as.data.frame(p)[order(p$nlpar), key, drop = FALSE]
+    rownames(p) <- NULL
+    p
+  }
+  expect_equal(ord(inspected), ord(get_priors(fit)))
+})

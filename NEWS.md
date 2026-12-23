@@ -742,7 +742,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   logged (#317).
 
 - `get_priors()` returns priors in the form `bnec(prior = )` accepts, from a
-  fit or from a formula and data before anything is fitted (#141, #578).
+  fit or from a formula and data before anything is fitted. With a formula it
+  takes `prior`, and returns the supplied priors completed from the defaults,
+  which is the set `bnec()` fits with the same arguments. A prior on `bot` or
+  `top` then lifts the refusals of `asymptote_observed = FALSE` and of
+  `prior_type = "regularizing"` that it lifts in `bnec()` (#141, #578, #713).
 
 - `bnec()` takes `prior` as a named argument, and accepts a prior on the
   family's dispersion parameter (`sigma`, `shape` or `phi`) (#207).

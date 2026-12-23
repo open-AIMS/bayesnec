@@ -459,3 +459,21 @@ test_that("different equations use one shift, offset and dispersion model", {
   expect_equal(as.numeric(ne$Cu), as.numeric(get_par("Cu", "nec") + shifts))
   expect_true(all(is.na(ne$Zn)))
 })
+
+test_that("get_priors() with a prior returns the priors of the joint fit", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  f <- y ~ crf(x, "nec3param", by = metal)
+  own <- suppressMessages(get_priors(f, d, family = "Gamma"))
+  own$prior[own$nlpar == "top" & own$coef == "metalCu"] <- "gamma(2, 1)"
+  inspected <- suppressMessages(get_priors(f, d, family = "Gamma",
+                                           prior = own))
+  fit <- suppressMessages(bnec(f, d, family = "Gamma", prior = own,
+                               chains = 2, seed = 37, resolution = 60,
+                               sig_val = 0.05, x_range = c(0.25, 10)))
+  expect_equal(inspected$prior, get_priors(fit)$prior)
+  expect_identical(
+    inspected$prior[inspected$nlpar == "top" & inspected$coef == "metalCu"],
+    "gamma(2, 1)"
+  )
+})

@@ -31,8 +31,16 @@
 #' a response divided by its maximum or its control mean, and where every
 #' observation of a bounded response is at one bound, a set of equations is
 #' refused, whereas \code{\link{bnec}} fits \code{"ecxflat"} alone. For the
-#' same formula, data and family, the two routes give the same priors unless a
-#' prior was supplied to the fit.
+#' same formula, data, family and \code{prior}, the two routes give the same
+#' priors.
+#'
+#' A supplied \code{prior} replaces the default for each parameter it sets.
+#' Two settings that \code{\link{bnec}} refuses without a prior are then
+#' accepted, as they are by \code{\link{bnec}}: \code{asymptote_observed =
+#' FALSE} for a response with no floor, such as a \code{gaussian} response
+#' below zero, given a prior on \code{bot}; and \code{prior_type =
+#' "regularizing"} with no response at the control, given a prior on
+#' \code{top}.
 #'
 #' For a formula with \code{by}, specify one equation per level to obtain
 #' the joint priors. Curve priors use each level's data. Priors on shared
@@ -146,6 +154,12 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' @param family A \code{\link[stats]{family}}, as passed to
 #' \code{\link{bnec}}. The default \code{NULL} chooses it from the data as
 #' \code{\link{bnec}} does.
+#' @param prior Priors to use in place of the defaults, in the forms
+#' \code{\link{bnec}} accepts: a \code{\link[brms]{brmsprior}}, or for a
+#' model set a \code{\link[base]{list}} of them named by equation. A
+#' parameter the prior does not set takes its default, with a warning naming
+#' it, so the result is the full set \code{\link{bnec}} would fit with. The
+#' default \code{NULL} returns the defaults.
 #' @param prior_type A \code{\link[base]{character}} string, either
 #' \code{"uninformative"} (the default) or \code{"regularizing"}. See
 #' \code{\link{bnec}}.
@@ -162,7 +176,8 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' @param x_control The control concentration on the recorded predictor scale,
 #' as in \code{\link{bnec}}. It sets the lower bound of the default
 #' \code{nec} and \code{ec50} priors. A regularising \code{top} prior needs an
-#' observed response at this concentration.
+#' observed response at this concentration, unless \code{prior} sets
+#' \code{top}.
 #'
 #' @inherit get_priors return details examples
 #'
@@ -172,7 +187,7 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' @importFrom chk chk_flag
 #'
 #' @export
-get_priors.formula <- function(object, data, family = NULL,
+get_priors.formula <- function(object, data, family = NULL, prior = NULL,
                                prior_type = "uninformative",
                                asymptote_observed = TRUE,
                                predictor_scale = "auto", x_control = NULL,
@@ -190,9 +205,11 @@ get_priors.formula <- function(object, data, family = NULL,
   prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
   chk_flag(asymptote_observed)
   predictor_scale <- validate_predictor_scale(predictor_scale)
+  check_prior_input(prior)
   if (!is.null(get_by_from_formula(object))) {
     link_source <- family_link_source(substitute(family), env = parent.frame())
     args <- if (is.null(family)) list() else list(family = family)
+    if (!is.null(prior)) args$prior <- prior
     out <- direct_joint(object, data, args, link_source, prior_type,
                         asymptote_observed, predictor_scale, x_control,
                         prepare = "priors")
@@ -231,7 +248,7 @@ get_priors.formula <- function(object, data, family = NULL,
   model_survival <- check_model_survival(
     get_survival_from_formula(object), family, bdat
   )
-  check_control_top_prior(bdat, family, model, NULL, prior_type,
+  check_control_top_prior(bdat, family, model, prior, prior_type,
                           x_control, object, model_survival = model_survival)
   if (length(model) == 0) {
     stop("No valid models have been supplied for this data type.",
@@ -269,21 +286,40 @@ get_priors.formula <- function(object, data, family = NULL,
     if (!is.null(checked$mod_dat$denom)) {
       y <- y / checked$mod_dat$denom
     }
-    define_prior(m, checked$family, checked$mod_dat$x, y,
-                 prior_type = prior_type,
-                 asymptote_observed = asymptote_observed,
-                 model_survival = model_survival,
-                 predictor_scale = predictor_scale,
-                 x_control = x_control,
-                 x_control_fitted = if (is.null(x_control)) NULL else
-                   sub_x_transformation(x_control, single_form),
-                 disp_spec = disp_spec,
-                 group_spec = parse_group_terms(single_form, m),
-                 rate_response = !is.null(checked$mod_dat$denom),
-                 truncated_response = isTRUE(attr(
-                   single_form, "bayesnec_internal_truncation")),
-                 tested_range = attr(single_form, "bayesnec_tested_range"),
-                 tested_levels = attr(single_form, "bayesnec_tested_levels"))
+    group_spec <- parse_group_terms(single_form, m)
+    build <- function(supplied_pars = character(0)) {
+      define_prior(m, checked$family, checked$mod_dat$x, y,
+                   prior_type = prior_type,
+                   asymptote_observed = asymptote_observed,
+                   model_survival = model_survival,
+                   predictor_scale = predictor_scale,
+                   x_control = x_control,
+                   x_control_fitted = if (is.null(x_control)) NULL else
+                     sub_x_transformation(x_control, single_form),
+                   disp_spec = disp_spec,
+                   group_spec = group_spec,
+                   rate_response = !is.null(checked$mod_dat$denom),
+                   truncated_response = isTRUE(attr(
+                     single_form, "bayesnec_internal_truncation")),
+                   tested_range = attr(single_form, "bayesnec_tested_range"),
+                   tested_levels = attr(single_form, "bayesnec_tested_levels"),
+                   supplied_pars = supplied_pars)
+    }
+    supplied <- validate_priors(prior, m)
+    if (is.null(supplied)) {
+      return(build())
+    }
+    # Complete the supplied set as add_brm_defaults() does, so that the result
+    # is the set bnec() fits. Where the defaults cannot be built, bnec() fits
+    # the supplied set as it is.
+    defaults <- try(build(supplied_curve_pars(supplied)), silent = TRUE)
+    completed <- if (inherits(defaults, "try-error")) {
+      supplied
+    } else {
+      fill_missing_priors(supplied, defaults, m)
+    }
+    check_transformed_par_bounds(completed, group_spec, checked$family)
+    completed
   })
   names(out) <- model
   if (length(out) == 1) {
@@ -331,7 +367,7 @@ refuse_fit_dots <- function(...) {
 refuse_formula_dots <- function(...) {
   if (...length() > 0) {
     stop("get_priors() does not use ", dots_label(...), ". With a formula it",
-         " takes data, family, prior_type, asymptote_observed,",
+         " takes data, family, prior, prior_type, asymptote_observed,",
          " predictor_scale and x_control.", call. = FALSE)
   }
   invisible(NULL)
