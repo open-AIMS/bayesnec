@@ -175,7 +175,7 @@ steepness_bounds <- function(model, tested_levels) {
 
 # brms generates independent prior draws by rejection, with no retry limit.
 # Check the applied bound, which may be shared by several level coefficients.
-rare_beta_prior <- function(priors) {
+rare_beta_prior <- function(priors, level_spec = NULL) {
   p <- as.data.frame(priors)
   beta <- p$class == "b" & grepl("^(hu|zi)?beta", p$nlpar)
   p <- shared_prior_bounds(p[beta, , drop = FALSE])
@@ -185,8 +185,16 @@ rare_beta_prior <- function(priors) {
   for (i in normal) {
     args <- strsplit(substring(dist[i], 8, nchar(dist[i]) - 1), ",", fixed = TRUE)
     pars <- suppressWarnings(as.numeric(args[[1]]))
-    if (all(is.finite(pars)) && pars[2] > 0 &&
-        upper[i] < qnorm(1e-6, pars[1], pars[2])) return(TRUE)
+    if (!all(is.finite(pars)) || pars[2] <= 0 ||
+        upper[i] >= qnorm(1e-6, pars[1], pars[2])) next
+    # A vector bound still applies when every level overrides the shared
+    # distribution. Only the individual distributions generate draws.
+    if (!nzchar(p$coef[i]) && !is.null(level_spec) &&
+        !isTRUE(level_spec$composed)) {
+      overrides <- p$coef[p$nlpar == p$nlpar[i] & nzchar(dist)]
+      if (all(level_coef_names(level_spec) %in% overrides)) next
+    }
+    return(TRUE)
   }
   FALSE
 }

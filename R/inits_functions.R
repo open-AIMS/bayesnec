@@ -1122,7 +1122,7 @@ add_level_defaults <- function(brm_args, level_spec, family, response,
     brm_args <- common_level_defaults(brm_args, level_spec, per_level,
                                       user_prior)
   }
-  if (isTRUE(level_spec$composed) || isTRUE(level_spec$direct)) {
+  if (needs_level_starts(level_spec, user_prior)) {
     brm_args <- level_curve_starts(
       brm_args, level_spec, family, predictor, response, per_level,
       init_supplied, user_prior, group_spec, disp_spec, prior_type,

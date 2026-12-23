@@ -414,6 +414,32 @@ mock_group_fit <- function(weights) {
   )
 }
 
+test_that("a new equation respects the bound with one supplied site prior", {
+  g <- mock_group_fit(list(a = c(ecxll4 = 1), b = c(ecxll4 = 1)))
+  d <- expand.grid(site = c("a", "b"), x = (0:5) * 1e4, batch = 1:3)
+  d$y <- ifelse(d$site == "a", 2, 20) / (1 + d$x / 1e4)
+  g$data <- d
+  g$formula <- bnf(y ~ crf(x, "ecxll4", by = site))
+  supplied <- prior_string("normal(0, 5)", nlpar = "beta", coef = "sitea")
+  sent <- NULL
+  local_mocked_bindings(
+    brm = function(..., init, prior) {
+      sent <<- list(init = init, prior = as.data.frame(prior))
+      stop("sampler reached")
+    },
+    .package = "bayesnec"
+  )
+  expect_error(suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), prior_type = "regularizing",
+    prior = supplied, seed = 706, chains = 4
+  ))), "sampler reached")
+  ub <- with(sent$prior, as.numeric(ub[nlpar == "beta" & !nzchar(coef)]))
+  starts <- unlist(lapply(sent$init, function(chain) chain$b_beta))
+  expect_equal(ub, log(log(9) / 1e3))
+  expect_length(starts, 8)
+  expect_true(all(starts < ub))
+})
+
 test_that("a joint formula keeps the fitted response and predictor", {
   grouped <- mock_group_fit(list(a = c(nec3param = 1),
                                  b = c(nec3param = 1)))

@@ -1517,13 +1517,13 @@ add_brm_defaults <- function(
   }
   # level_curve_starts() checks these bounds after resolving each level's
   # overrides, including where the caller supplied starting values.
-  if (!isTRUE(level_spec$direct) && !isTRUE(level_spec$composed)) {
+  by_level <- needs_level_starts(level_spec, priors)
+  if (!by_level) {
     check_transformed_par_bounds(brm_args$prior, group_spec, family)
   }
   # Search only where no `init` was supplied, whatever skip_check says: the
   # search result would overwrite the caller's values.
-  if (!("init" %in% names(brm_args)) && !isTRUE(level_spec$composed) &&
-      !isTRUE(level_spec$direct)) {
+  if (!init_supplied && !by_level) {
     # amend() passes the family stored in the fit, which records Gamma as gamma.
     msg_tag <- canonical_fam_tag(family)
     model_tag <- if (is.null(model_survival) || identical(model_survival,
@@ -1549,9 +1549,6 @@ add_brm_defaults <- function(
     # only the mean curve. disp_inits() adds them back below; leaving them to
     # Stan's own random initialisation is not safe.
     init_priors <- brm_args$prior
-    if (!is.null(level_spec) && !is.null(priors) && any(nzchar(priors$coef))) {
-      init_priors <- joint_init_priors(init_priors, default_priors)
-    }
     disp_par_names <- disp_pars(disp_spec)
     if (length(disp_par_names) > 0) {
       init_priors <- init_priors[!init_priors$nlpar %in% disp_par_names, ]
@@ -1648,7 +1645,7 @@ add_brm_defaults <- function(
   } else {
     isTRUE(as.logical(sampling))
   }
-  if (draws && rare_beta_prior(brm_args$prior)) {
+  if (draws && rare_beta_prior(brm_args$prior, level_spec)) {
     reason <- paste0("The upper bound on beta for ", model, " admits fewer",
                      " than one in a million draws from its normal prior.")
     if (prior_draws_supplied) {

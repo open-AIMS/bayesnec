@@ -87,6 +87,23 @@ test_that("reused joint priors bound the starts for every level", {
   expect_equal(get_priors(fit)$prior, prior$prior)
 })
 
+test_that("only distributions applied to a level can prevent prior draws", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  d$x <- d$x * 1e6
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "Gamma", prior_type = "regularizing")
+  p$prior[p$nlpar == "beta" & !nzchar(p$coef)] <- "normal(0, 1)"
+  fit <- function(prior) {
+    suppressMessages(bnec(f, d, family = "Gamma", prior = prior, chains = 1,
+                          init = 0, sample_prior = "yes"))
+  }
+  expect_s3_class(fit(p), "bayesnecjointfit")
+  # With only one override the other level still uses the narrow prior.
+  p <- p[!(p$nlpar == "beta" & p$coef == "metalCu"), ]
+  expect_error(fit(p), "one in a million")
+})
+
 test_that("each level uses its own positive observations to correct zeros", {
   mock_direct_sampler()
   d <- direct_joint_data()

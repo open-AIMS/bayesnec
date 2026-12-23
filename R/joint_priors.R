@@ -268,20 +268,11 @@ joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
   priors
 }
 
-# The pooled search needs one distribution per curve parameter. Use the
-# pooled default for level-specific distributions, with the fitted bounds.
-# Leave the individual distributions in the prior passed to brms.
-joint_init_priors <- function(priors, defaults) {
-  p <- as.data.frame(priors)
-  p <- shared_prior_bounds(p[p$class == "b" & !nzchar(p$dpar), , drop = FALSE])
-  p <- p[nzchar(p$prior), , drop = FALSE]
-  p <- p[order(nzchar(p$coef)), , drop = FALSE]
-  p <- p[!duplicated(p$nlpar), , drop = FALSE]
-  if (is.data.frame(defaults)) {
-    pooled <- defaults[defaults$class == "b" & !nzchar(defaults$dpar), ]
-    idx <- match(p$nlpar, pooled$nlpar)
-    use <- nzchar(p$coef) & !is.na(idx)
-    p$prior[use] <- pooled$prior[idx[use]]
-  }
-  p
+# A pooled prior can omit the shared bound when just one coefficient has
+# a supplied prior. A refit needs valid starts even for an equation with
+# no earlier posterior from which to take them.
+needs_level_starts <- function(level_spec, priors) {
+  if (is.null(level_spec)) return(FALSE)
+  isTRUE(level_spec$direct) || isTRUE(level_spec$composed) ||
+    any(nzchar(priors$coef)) || any(lengths(level_spec$source_priors) > 0)
 }
