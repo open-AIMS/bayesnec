@@ -224,3 +224,21 @@ joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
   }
   priors
 }
+
+# The pooled search needs one distribution per curve parameter. Use the
+# pooled default for level-specific distributions, with the fitted bounds.
+# Leave the individual distributions in the prior passed to brms.
+joint_init_priors <- function(priors, defaults) {
+  p <- as.data.frame(priors)
+  p <- shared_prior_bounds(p[p$class == "b" & !nzchar(p$dpar), , drop = FALSE])
+  p <- p[nzchar(p$prior), , drop = FALSE]
+  p <- p[order(nzchar(p$coef)), , drop = FALSE]
+  p <- p[!duplicated(p$nlpar), , drop = FALSE]
+  if (is.data.frame(defaults)) {
+    pooled <- defaults[defaults$class == "b" & !nzchar(defaults$dpar), ]
+    idx <- match(p$nlpar, pooled$nlpar)
+    use <- nzchar(p$coef) & !is.na(idx)
+    p$prior[use] <- pooled$prior[idx[use]]
+  }
+  p
+}

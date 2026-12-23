@@ -356,6 +356,12 @@ test_that("rare beta draws cannot stall Stan's generated quantities", {
   expect_message(reused <- args(1e12, prior = prior,
                                 prior_type = "uninformative"), "one in a million")
   expect_identical(reused$sample_prior, "no")
+  edited <- args(1e6)$prior
+  edited$prior[edited$nlpar == "beta"] <- "normal(0, 1)"
+  expect_message(narrow <- args(1e6, prior = edited), "one in a million")
+  expect_identical(narrow$sample_prior, "no")
+  edited$prior[edited$nlpar == "beta"] <- "normal(-11, 1)"
+  expect_identical(args(1e6, prior = edited)$sample_prior, "yes")
   expect_identical(args(1e12, sample_prior = "only")$sample_prior, "only")
   expect_identical(args(1e12, sample_prior = "no")$sample_prior, "no")
   user <- prior_string("normal(0, 5)", nlpar = "beta")
@@ -405,6 +411,32 @@ test_that("a joint fit's initial values fall inside the bound of its levels", {
   expect_equal(shape_ub(as.data.frame(searched_with), "beta"), ub)
   starts <- unlist(lapply(out$init, function(i) i$b_beta))
   expect_true(all(starts < ub))
+
+  # brms stores the vector bounds separately from the site distributions.
+  # Inspecting the fitted model and reusing its priors must preserve both.
+  spec$disp <- TRUE
+  fam <- Beta(link = "identity")
+  f <- brms::bf(y ~ top * exp(-exp(beta) * (x - nec) * step(x - nec)),
+                top + beta + nec ~ 0 + site, phi ~ 0 + site, nl = TRUE)
+  original <- bayesnec:::add_level_disp_defaults(
+    out, spec, fam, d$y, n_lev = 2L
+  )
+  stored <- brms::validate_prior(original$prior, f, d, family = fam)
+  fit <- structure(list(fit = list(prior = stored)), class = "bayesnecjointfit")
+  extracted <- get_priors(fit)
+  beta <- extracted[extracted$nlpar == "beta", ]
+  expect_setequal(beta$coef, c("", "sitea", "siteb"))
+  draws <- sample_priors(beta, n_samples = 100, plot = NA)
+  expect_length(draws, 2)
+  expect_true(all(unlist(draws) < ub))
+  reused <- suppressMessages(bayesnec:::add_brm_defaults(
+    list(chains = 4, seed = 706, prior = extracted), "nec3param", fam,
+    d$x, d$y, skip_check = FALSE, custom_name = NULL,
+    prior_type = "regularizing", level_spec = spec
+  ))
+  expect_equal(shape_ub(as.data.frame(searched_with), "beta"), ub)
+  expect_equal(as.data.frame(brms::validate_prior(reused$prior, f, d, family = fam)),
+               as.data.frame(stored))
 })
 
 test_that("a supplied beta prior replaces the bound", {

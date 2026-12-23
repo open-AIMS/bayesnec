@@ -1532,6 +1532,9 @@ add_brm_defaults <- function(
     # only the mean curve. disp_inits() adds them back below; leaving them to
     # Stan's own random initialisation is not safe.
     init_priors <- brm_args$prior
+    if (!is.null(level_spec) && !is.null(priors) && any(nzchar(priors$coef))) {
+      init_priors <- joint_init_priors(init_priors, default_priors)
+    }
     disp_par_names <- disp_pars(disp_spec)
     if (length(disp_par_names) > 0) {
       init_priors <- init_priors[!init_priors$nlpar %in% disp_par_names, ]
@@ -1626,7 +1629,7 @@ add_brm_defaults <- function(
   }
   if (draws && rare_beta_prior(brm_args$prior)) {
     reason <- paste0("The upper bound on beta for ", model, " admits fewer",
-                     " than one in a million draws from normal(0, 5).")
+                     " than one in a million draws from its normal prior.")
     if (prior_draws_supplied) {
       stop(reason, " Use sample_prior = \"no\" to avoid rejection sampling",
            " in Stan, or rescale the predictor.", call. = FALSE)

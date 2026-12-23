@@ -265,8 +265,8 @@ chooses the family from the response, builds the priors (see
 \code{iter = 1e4}, \code{warmup = floor(iter / 5) * 4} and
 \code{sample_prior = "yes"}. The prior draws can be used, for example, to
 calculate Bayes factors with \code{\link[brms]{hypothesis}}.
-If the upper bound on \code{beta} admits
-fewer than one in a million draws from \code{normal(0, 5)}, rejection
+If the upper bound on \code{beta} admits fewer than one in a million
+draws from its normal prior, rejection
 sampling in Stan can take an impractical time. For that equation the
 default changes to \code{sample_prior = "no"} with a message, and an
 explicit \code{sample_prior = "yes"} is refused. The prior used to fit

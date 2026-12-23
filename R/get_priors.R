@@ -77,8 +77,9 @@
 #' level, or a named list of the results by level. For a
 #' \code{\link{bayesnecjointfit}}, one \code{\link[brms]{brmsprior}},
 #' because the levels share one fit. Where every level was fitted with one
-#' equation, each prior covers that parameter at every level, and the object
-#' can be passed back to \code{\link{refit_joint}} through \code{prior}.
+#' equation, the result includes the distributions for each level and
+#' the bounds they share. It can be passed back to \code{\link{refit_joint}}
+#' through \code{prior}.
 #' Where the levels were fitted with different equations, it names the
 #' parameters of each level, as \code{print()} on the fit describes, and
 #' \code{\link{refit_joint}} does not accept it.
@@ -118,7 +119,7 @@ get_priors.bayesnecfit <- function(object, ...) {
 #' @export
 get_priors.bayesnecjointfit <- function(object, ...) {
   refuse_fit_dots(...)
-  usable_prior(object$fit$prior)
+  usable_prior(object$fit$prior, joint = TRUE)
 }
 
 #' @noRd
@@ -355,6 +356,8 @@ dots_label <- function(...) {
 #' @param prior The \code{\link[brms]{brmsprior}} stored in a
 #' \code{\link[brms]{brmsfit}}.
 #'
+#' @param joint Keep the distributions on individual level coefficients.
+#'
 #' @details \pkg{brms} stores more than was supplied: a duplicated
 #' \code{coef = "Intercept"} row for each population-level prior, and its own
 #' defaults for the dispersion parameter. Passed back as a \code{prior}
@@ -368,14 +371,17 @@ dots_label <- function(...) {
 #' @return An object of class \code{\link[brms]{brmsprior}}.
 #'
 #' @noRd
-usable_prior <- function(prior) {
+usable_prior <- function(prior, joint = FALSE) {
   if (is.null(prior) || nrow(prior) == 0) {
     return(prior)
   }
   # Keep class "b", which holds the curve's parameters and those of a
   # variance-function disp() term, and the auxiliary classes, so that a user
   # prior on any of them round trips. A prior brms chose itself is dropped.
-  keep <- prior$source == "user" & prior$coef == "" &
+  # For a joint fit the row without a coefficient can contain only bounds.
+  # The distributions then appear on the individual level coefficients.
+  level <- joint & prior$class == "b" & prior$coef != "Intercept"
+  keep <- prior$source == "user" & (level | prior$coef == "") &
     (prior$class == "b" | prior$class %in% auxiliary_classes())
   out <- prior[keep, , drop = FALSE]
   for (bound in c("lb", "ub")) {

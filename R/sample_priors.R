@@ -57,18 +57,7 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
   }
   priors <- as.data.frame(priors) |>
     filter(class == "b")
-  priors <- blank_bounds_to_na(priors)
-  # brms can put the bounds on a whole coefficient vector and the
-  # distributions on its individual rows. Keep those bounds when sampling.
-  for (i in which(!nzchar(priors$coef) & !nzchar(priors$prior))) {
-    rows <- nzchar(priors$coef)
-    for (key in intersect(c("nlpar", "dpar", "resp", "group"), names(priors))) {
-      rows <- rows & priors[[key]] == priors[[key]][i]
-    }
-    for (side in c("lb", "ub")) {
-      priors[[side]][rows & is.na(priors[[side]])] <- priors[[side]][i]
-    }
-  }
+  priors <- shared_prior_bounds(priors)
   priors <- priors[priors$prior != "", ]
   par_names <- character(length = nrow(priors))
   for (j in seq_along(par_names)) {
@@ -181,4 +170,20 @@ draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row) {
 rnorm_upper <- function(n, mean, sd, upper) {
   log_p <- pnorm(upper, mean, sd, log.p = TRUE) + log(runif(n))
   pmin(qnorm(log_p, mean, sd, log.p = TRUE), upper)
+}
+
+# Expand the bounds for drawing and checking priors. brms itself requires
+# the bounds on the vector and the distributions on its coefficients.
+shared_prior_bounds <- function(priors) {
+  priors <- blank_bounds_to_na(priors)
+  for (i in which(!nzchar(priors$coef) & !nzchar(priors$prior))) {
+    rows <- nzchar(priors$coef)
+    for (key in intersect(c("nlpar", "dpar", "resp", "group"), names(priors))) {
+      rows <- rows & priors[[key]] == priors[[key]][i]
+    }
+    for (side in c("lb", "ub")) {
+      priors[[side]][rows & is.na(priors[[side]])] <- priors[[side]][i]
+    }
+  }
+  priors
 }

@@ -178,8 +178,15 @@ steepness_bounds <- function(model, tested_levels) {
 rare_beta_prior <- function(priors) {
   p <- as.data.frame(priors)
   beta <- p$class == "b" & grepl("^(hu|zi)?beta", p$nlpar)
+  p <- shared_prior_bounds(p[beta, , drop = FALSE])
   upper <- suppressWarnings(as.numeric(p$ub))
-  rare <- beta & !is.na(upper) & upper < qnorm(1e-6, 0, 5)
-  normal <- gsub(" ", "", p$prior, fixed = TRUE) == "normal(0,5)"
-  any(rare & p$nlpar %in% p$nlpar[beta & normal])
+  dist <- gsub("[[:space:]]", "", p$prior)
+  normal <- which(is.finite(upper) & grepl("^normal[(][^,]+,[^,]+[)]$", dist))
+  for (i in normal) {
+    args <- strsplit(substring(dist[i], 8, nchar(dist[i]) - 1), ",", fixed = TRUE)
+    pars <- suppressWarnings(as.numeric(args[[1]]))
+    if (all(is.finite(pars)) && pars[2] > 0 &&
+        upper[i] < qnorm(1e-6, pars[1], pars[2])) return(TRUE)
+  }
+  FALSE
 }

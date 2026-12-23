@@ -67,8 +67,9 @@ set, a \code{\link[base]{list}} of them named by equation, in the form
 level, or a named list of the results by level. For a
 \code{\link{bayesnecjointfit}}, one \code{\link[brms]{brmsprior}},
 because the levels share one fit. Where every level was fitted with one
-equation, each prior covers that parameter at every level, and the object
-can be passed back to \code{\link{refit_joint}} through \code{prior}.
+equation, the result includes the distributions for each level and
+the bounds they share. It can be passed back to \code{\link{refit_joint}}
+through \code{prior}.
 Where the levels were fitted with different equations, it names the
 parameters of each level, as \code{print()} on the fit describes, and
 \code{\link{refit_joint}} does not accept it.

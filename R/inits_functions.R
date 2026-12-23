@@ -1212,12 +1212,14 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
     }
   } else if (!supplied) {
     for (i in seq_along(level_spec$levels)) {
+      coef <- paste0(level_spec$group_var, level_spec$levels[[i]])
+      if (any(prior_df$class == "b" & prior_df$dpar == dpar &
+              prior_df$coef == coef)) next
       level_response <- response_link[level_spec$groups ==
                                         level_spec$levels[[i]]]
       entry <- disp_intercept_priors(level_response)[[disp_family_tag(family)]]
       brm_args$prior <- joint_add_prior(
-        brm_args$prior, entry, class = "b", dpar = dpar,
-        coef = paste0(level_spec$group_var, level_spec$levels[[i]]))
+        brm_args$prior, entry, class = "b", dpar = dpar, coef = coef)
     }
   }
   if (is.list(brm_args$init)) {
