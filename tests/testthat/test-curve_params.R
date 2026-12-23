@@ -208,6 +208,27 @@ test_that("a two-block fit names each block's own equation", {
   expect_true(is.na(bayesnec:::dpar_models(bad)[["hu"]]))
 })
 
+test_that("saved survival equations retain their names after a rewrite", {
+  o <- joint_mock("nec3param", "ecx4param", x_term = "log(x)")
+  old <- o
+  old$fit$formula$pforms$hu[[3]] <- quote(
+    1 - (hutop + (hubot - hutop)/(1 + exp((huec50 - log(x)) * exp(hubeta))))
+  )
+  expect_identical(bayesnec:::dpar_models(old)[["hu"]], "ecx4param")
+  frame <- model.frame(o$bayesnecformula, o$fit$data)
+  expect_identical(bayesnec:::stored_model_survival(
+    list(nec3param = old, nec4param = o), frame
+  ), "ecx4param")
+  other <- old
+  other$fit$formula$pforms$hu[[3]] <- quote(
+    1 - (hubot + (hutop - hubot) * exp(-exp(exp(hubeta) * (log(x) - huec50))))
+  )
+  expect_identical(bayesnec:::dpar_models(other)[["hu"]], "ecxwb1")
+  expect_null(bayesnec:::stored_model_survival(
+    list(nec3param = old, nec4param = other), frame
+  ))
+})
+
 test_that("a two-block fit reports both blocks, each under its own name", {
   o <- joint_mock("nec3param", "ecx4param")
   # Each block gets exactly the parameters its own equation estimates, in the

@@ -732,19 +732,8 @@ stored_model_survival <- function(mod_fits, bdat) {
   # Read the predictor column as wrangle_model_formula() does, or no
   # generated block matches the stored one.
   x_var <- names(bdat)[which(names(attr(bdat, "bnec_pop")) == "x_var")]
-  generated <- vapply(mod_groups$all, function(eq) {
-    deparse1(hu_block_formula(eq, x_var, dpar)[[3]])
-  }, character(1))
-  survival <- vapply(mod_fits, function(m) {
-    stored <- m$fit$formula$pforms[[dpar]]
-    hit <- if (is.null(stored)) {
-      character()
-    } else {
-      names(generated)[generated == deparse1(stored[[3]])]
-    }
-    if (length(hit) == 1) hit else NA_character_
-  }, character(1))
-  survival <- unique(survival)
+  forms <- lapply(mod_fits, function(m) m$fit$formula$pforms[[dpar]])
+  survival <- unique(match_hu_models(forms, x_var, dpar))
   if (length(survival) != 1 || is.na(survival) ||
         identical(names(mod_fits), survival)) {
     return(NULL)

@@ -227,6 +227,9 @@ bf_nechorme4pwr <- brms::bf(y ~ bot + ((top + x ^ (1 / (1 + exp(slope)))) - bot)
                             bot + top + beta + nec + slope ~ 1,
                             nl = TRUE)
 
+# Write a sigmoid term with inv_logit() or log1p_exp(), not
+# exp() of a term that grows with steepness: exp() overflows above 709.78, and
+# Stan then has a NaN gradient and marks the transition divergent.
 ###############
 # ECXEXP MODELS
 ###############
@@ -246,59 +249,60 @@ bf_ecxsigm <- brms::bf(y ~ top * exp(-exp(beta) * x ^ exp(d)),
                        nl = TRUE)
 
 # ecx4param
-bf_ecx4param <- brms::bf(y ~ top + (bot - top) / (1 + exp((ec50 - x) *
-                           exp(beta))),
+bf_ecx4param <- brms::bf(y ~ top + (bot - top) * inv_logit((x - ec50) *
+                           exp(beta)),
                          bot + ec50 + top + beta ~ 1,
                          nl = TRUE)
 
-# ecxwb1
-bf_ecxwb1 <- brms::bf(y ~ bot + (top - bot) * exp(-exp(exp(beta) *
-                        (x - ec50))),
+# For z = +/-exp(beta) * (x - ec50), 50 - log1p_exp(50 - z) caps z at 50.
+# The correction is below double precision wherever exp(-exp(z)) is nonzero.
+# Subtracting inv_cloglog(z) from 1 would round small positive means to zero.
+bf_ecxwb1 <- brms::bf(y ~ bot + (top - bot) *
+                        exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))),
                       bot + ec50 + top + beta ~ 1,
                       nl = TRUE)
 
-# ecxwb1p3
-bf_ecxwb1p3 <- brms::bf(y ~ 0 + (top - 0) * exp(-exp(exp(beta) * (x - ec50))),
+bf_ecxwb1p3 <- brms::bf(y ~ 0 + (top - 0) *
+                          exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))),
                         ec50 + top + beta ~ 1,
                         nl = TRUE)
 
-# ecxwb2
-bf_ecxwb2 <- brms::bf(y ~ bot + (top - bot) * (1 - exp(-exp(-exp(beta) *
-                        (x - ec50)))),
+# expm1() retains the small positive tail of 1 - exp(-exp(z)).
+bf_ecxwb2 <- brms::bf(y ~ bot - (top - bot) *
+                        expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))),
                       bot + ec50 + top + beta ~ 1,
                       nl = TRUE)
 
-# ecxwb2p3
-bf_ecxwb2p3 <- brms::bf(y ~ 0 + (top - 0) * (1 - exp(-exp(-exp(beta) *
-                          (x - ec50)))),
+bf_ecxwb2p3 <- brms::bf(y ~ 0 - (top - 0) *
+                          expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))),
                         ec50 + top + beta ~ 1,
                         nl = TRUE)
 # ecxll5
 bf_ecxll5 <- brms::bf(y ~ bot + (top - bot) *
-                        exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50)))),
+                        exp(-exp(f) * log1p_exp(exp(beta) * (x - ec50))),
                       bot + top + beta + ec50 + f ~ 1,
                       nl = TRUE)
 # ecxll4
-bf_ecxll4 <- brms::bf(y ~ bot + (top - bot) / (1 + exp(exp(beta) *
-                        (x - ec50))),
+bf_ecxll4 <- brms::bf(y ~ bot + (top - bot) * inv_logit(-exp(beta) *
+                        (x - ec50)),
                       bot + top + beta + ec50 ~ 1,
                       nl = TRUE)
 
 # ecxll3
-bf_ecxll3 <- brms::bf(y ~ 0 + (top - 0) / (1 + exp(exp(beta) *
-                        (x - ec50))),
+bf_ecxll3 <- brms::bf(y ~ 0 + (top - 0) * inv_logit(-exp(beta) *
+                        (x - ec50)),
                       top + beta + ec50 ~ 1,
                       nl = TRUE)
 
 # ecxhormebc5
-bf_ecxhormebc5 <- brms::bf(y ~ bot + (top - bot + exp(slope) * x) /
-                             (1 + exp(exp(beta) * (x - ec50))),
+bf_ecxhormebc5 <- brms::bf(y ~ bot + (top - bot + exp(slope) * x) *
+                             inv_logit(-exp(beta) * (x - ec50)),
                            bot + top + beta + ec50 + slope ~ 1,
                            nl = TRUE)
 
 # ecxhormebc4
-bf_ecxhormebc4 <- brms::bf(y ~ 0 + (top - 0 + exp(slope) * x) /
-                             (1 + exp(exp(beta) * (x - ec50))),
+bf_ecxhormebc4 <- brms::bf(y ~ 0 + (top - 0 + exp(slope) * x) *
+                             inv_logit(-exp(beta) * (x - ec50)),
                            top + beta + ec50 + slope ~ 1,
                            nl = TRUE)
 

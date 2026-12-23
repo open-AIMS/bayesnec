@@ -8,6 +8,25 @@ test_that("is_hurdle_family recognises tags and family objects", {
   expect_false(bayesnec:::is_hurdle_family(brms::bernoulli()))
 })
 
+test_that("a saved zero-inflation block must match a known curve", {
+  forms <- list(zi ~ 1 - (0 + (zitop - 0)/(1 + exp(exp(zibeta) * (x - ziec50)))),
+                zi ~ 1 - (zitop * x), NULL)
+  expect_identical(bayesnec:::match_hu_models(forms, "x", "zi"),
+                   c("ecxll3", NA_character_, NA_character_))
+})
+
+test_that("earlier powered and complementary log-log expressions match", {
+  forms <- list(
+    hu ~ 1 - (hubot + (hutop - hubot)/(1 + exp(exp(hubeta) * (x - huec50)))^exp(huf)),
+    hu ~ 1 - (hubot + (hutop - hubot) * (1 - inv_cloglog(exp(hubeta) * (x - huec50)))),
+    hu ~ 1 - (0 + (hutop - 0) * (1 - inv_cloglog(exp(hubeta) * (x - huec50)))),
+    hu ~ 1 - (hubot + (hutop - hubot) * inv_cloglog(-exp(hubeta) * (x - huec50))),
+    hu ~ 1 - (0 + (hutop - 0) * inv_cloglog(-exp(hubeta) * (x - huec50)))
+  )
+  expect_identical(bayesnec:::match_hu_models(forms, "x", "hu"),
+                   c("ecxll5", "ecxwb1", "ecxwb1p3", "ecxwb2", "ecxwb2p3"))
+})
+
 test_that("make_hu_block prefixes every parameter and inverts the curve", {
   hb <- bayesnec:::make_hu_block("nec3param", "hu")
   expect_equal(sort(hb$pars), sort(c("hutop", "hubeta", "hunec")))

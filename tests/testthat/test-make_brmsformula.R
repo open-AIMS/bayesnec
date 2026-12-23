@@ -152,7 +152,7 @@ test_that("an I() predictor reaches brms without I() (#479)", {
   expect_identical(
     deparse1(make_brmsformula(y ~ crf(log(x), "ecx4param"),
                               crf_data)$ecx4param$formula[[3]]),
-    "top + (bot - top)/(1 + exp((ec50 - log(x)) * exp(beta)))"
+    "top + (bot - top) * inv_logit((log(x) - ec50) * exp(beta))"
   )
   expect_identical(
     deparse1(make_brmsformula(y ~ crf(x, "nec4param"),
