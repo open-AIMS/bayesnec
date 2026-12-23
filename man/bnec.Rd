@@ -142,13 +142,15 @@ response-scaled and group-level priors are narrower, the \code{nec} and
 \code{ec50} priors are set so that their central 98\% covers the tested
 concentrations, and \code{d} and \code{f} take \code{normal(0, 1)} in place
 of \code{normal(0, 5)}. \code{"regularizing"} also bounds \code{beta}
-above, keeping its \code{normal(0, 5)} prior. At the bound, the curve falls
-from 90\% to 10\% of its range over one tenth of the smallest gap between
-adjacent tested concentrations, on the fitted scale and including the
-control. For \code{ecxll5}, \code{f} is also bounded above at 2. For
-\code{ecxsigm} the bound is on \code{d}, with the gap measured on the log
-of the concentration, and \code{necsigm} and \code{neclinhorme} are not
-bounded. With a \code{disp("power")} term on a \code{Gamma},
+above by truncating its \code{normal(0, 5)} prior. The bound is based
+on a decline from 90\% to 10\% of the range of the curve on the link scale
+over one tenth of the smallest gap between adjacent tested concentrations
+(on the fitted scale, including a tested control). For \code{ecxll5},
+\code{f} is also bounded above at 2. For \code{ecxsigm} the bound is on
+\code{d}, with the gap measured between the logs of positive concentrations.
+No steepness bound applies to \code{necsigm} or \code{neclinhorme}.
+The bounds apply to population coefficients. Group-level deviations can
+give steeper curves. With a \code{disp("power")} term on a \code{Gamma},
 \code{gaussian} or \code{negbinomial} response, \code{"regularizing"} also
 centres the prior on \code{c1} on the slope of the log dispersion on the log
 mean, estimated from the predictor values with two or more observations.

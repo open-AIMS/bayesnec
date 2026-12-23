@@ -208,6 +208,21 @@ test_that("the smallest gap follows the stated rules", {
   expect_true(is.na(bayesnec:::steepness_bounds("ecxsigm", c(0, 1))[["d"]]))
 })
 
+test_that("the smallest gap is local to the adjacent concentrations", {
+  x <- c(0, 1e-9, 1, 2, 4, 8)
+  for (scale in c(1, 1e6)) {
+    pr <- regularizing_prior("ecxll4", x = rep(x * scale, each = 3))
+    expect_equal(shape_ub(pr, "beta"), log(log(81) / (0.1 * 1e-9 * scale)))
+    gap <- bayesnec:::smallest_tested_gap(c(0, 1, 1 + 1e-9, 2) * scale,
+                                          log_scale = TRUE)
+    expect_equal(gap / 1e-9, 1, tolerance = 1e-6)
+  }
+  expect_equal(bayesnec:::smallest_tested_gap(c(-2000000000L, 2000000000L)),
+               4e9)
+  expect_true(is.finite(bayesnec:::steepness_bounds(
+    "ecxll4", c(0, 1e-309, 1e-308))[["beta"]]))
+})
+
 test_that("both blocks of a hurdle fit take the gap of the whole design", {
   # The survivors miss the highest concentration, which sets the gap.
   x <- rep(c(0, 1, 2, 3, 3.5), each = 4)
@@ -219,9 +234,10 @@ test_that("both blocks of a hurdle fit take the gap of the whole design", {
   expect_equal(shape_ub(pr, "hubeta"), expected, tolerance = 1e-6)
 })
 
-test_that("bnec_hurdle() bounds the growth steepness by the whole series", {
+test_that("a factorised hurdle fit bounds growth using the whole series", {
   dat <- data.frame(x = rep(c(0, 1, 2, 3, 3.5), each = 4),
                     y = c(rep(c(10, 8, 6, 3), each = 4), rep(0, 4)))
+  fit <- bnec
   growth <- NULL
   fitted_prior <- NULL
   local_mocked_bindings(
@@ -237,9 +253,9 @@ test_that("bnec_hurdle() bounds the growth steepness by the whole series", {
     },
     .package = "bayesnec"
   )
-  suppressMessages(bnec_hurdle(y ~ crf(x, "ecx4param"), data = dat,
-                               family_growth = "Gamma",
-                               prior_type = "regularizing"))
+  suppressMessages(fit(y ~ crf(x, "ecx4param"), data = dat,
+                       family = "hurdle_gamma", factorise = TRUE,
+                       prior_type = "regularizing"))
   expect_equal(attr(growth$formula, "bayesnec_tested_levels"),
                c(0, 1, 2, 3, 3.5))
   inspected <- suppressMessages(get_priors(

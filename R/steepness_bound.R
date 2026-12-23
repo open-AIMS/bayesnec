@@ -99,25 +99,36 @@ steepness_rule <- function(model) {
 #' @param levels A \code{\link[base]{numeric}} vector of predictor values, or
 #' a \code{\link[base]{list}} of them, one per level of a joint fit.
 #'
-#' @details Values that are not finite are dropped. Values closer than
-#' rounding error, relative to the range of the series, count as one value.
-#' For a list, the gap is the smallest over the levels.
+#' @param log_scale Whether to measure the gaps on the log scale of the
+#' positive values.
+#'
+#' @details Ignore non-finite values and differences within rounding error
+#' of adjacent concentrations. For a list, take the smallest gap over levels.
 #'
 #' @return A \code{\link[base]{numeric}} value, or \code{NA} where no series
 #' has two distinct values.
 #'
 #' @noRd
-smallest_tested_gap <- function(levels) {
+smallest_tested_gap <- function(levels, log_scale = FALSE) {
   if (!is.list(levels)) {
     levels <- list(levels)
   }
   gaps <- vapply(levels, function(x) {
-    x <- sort(unique(x[is.finite(x)]))
+    x <- sort(unique(as.numeric(x[is.finite(x)])))
+    if (log_scale) x <- x[x > 0]
     if (length(x) < 2) {
       return(NA_real_)
     }
+    # A tolerance based on the whole range can merge a low dose with zero.
+    # Compare each pair before taking logs so a change of units has no effect.
+    lower <- x[-length(x)]
     d <- diff(x)
-    d <- d[d > sqrt(.Machine$double.eps) * (x[length(x)] - x[1])]
+    distinct <- d > .Machine$double.eps * pmax(abs(lower), abs(x[-1]))
+    if (log_scale) {
+      # Use log1p for close pairs and avoid an overflowing ratio for wide ones.
+      d <- ifelse(d < lower, log1p(d / lower), diff(log(x)))
+    }
+    d <- d[distinct]
     if (length(d)) min(d) else NA_real_
   }, numeric(1))
   if (all(is.na(gaps))) NA_real_ else min(gaps, na.rm = TRUE)
@@ -150,14 +161,9 @@ steepness_bounds <- function(model, tested_levels) {
   if (is.null(rule)) {
     return(out)
   }
-  if (identical(rule$axis, "log")) {
-    series <- if (is.list(tested_levels)) tested_levels else
-      list(tested_levels)
-    tested_levels <- lapply(series, function(x) log(x[x > 0]))
-  }
-  g <- smallest_tested_gap(tested_levels)
+  g <- smallest_tested_gap(tested_levels, log_scale = rule$axis == "log")
   if (is.finite(g)) {
-    out[[rule$par]] <- log(rule$constant / (steepness_rho * g))
+    out[[rule$par]] <- log(rule$constant / steepness_rho) - log(g)
   }
   out
 }

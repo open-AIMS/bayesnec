@@ -742,8 +742,7 @@ predictor_prior <- function(predictor, prior_type = "uninformative",
 #' smallest gap sets the steepness bound of the \code{"regularizing"} set (see
 #' \code{steepness_bounds()}): a vector, or a list of vectors, one per level
 #' of a joint fit. Defaults to \code{prior_predictor}.
-#' \code{\link{bnec_hurdle}} supplies the whole series for its growth
-#' component.
+#' A factorised hurdle fit supplies the whole series for growth.
 #' @param supplied_pars The curve parameters the caller's own prior sets, from
 #' \code{supplied_curve_pars()}. Where it holds \code{"bot"}, the declaration
 #' needs no floor, because the caller's entry replaces the one it would build.

@@ -697,10 +697,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   narrows the default `top`, `bot`, `nec`, `ec50` and group-level priors,
   centring `top` on the response at the lowest concentrations and `bot` on
   the response at the highest, and places `normal(0, 1)` on the curve-shape
-  exponents `d` and `f`. It also bounds `beta` (`d` for `ecxsigm`) above, so
-  that the curve falls from 90% to 10% of its range over no less than one
-  tenth of the smallest gap between tested concentrations, and bounds `f` of
-  `ecxll5` at 2. See `?bnec` and `vignette("example3")` (#535, #537, #706).
+  exponents `d` and `f`. For most equations, the upper bound on
+  `beta` (`d` for `ecxsigm`) depends on the smallest gap between tested
+  concentrations. For `ecxll5`, `f` is also bounded above at 2.
+  See `?bnec` and `vignette("example3")` (#535, #537, #706).
 
 - `bnec()` and `amend()` gain `asymptote_observed`. `FALSE` declares that the
   highest concentration did not reach the lower asymptote: it places the
