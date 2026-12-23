@@ -1,8 +1,8 @@
 #' Calculate the estimates and statistics of one fitted equation
 #'
 #' Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
-#' equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
-#' criteria, the parameter estimates, the predictions over the prediction
+#' equation, the elements of a \code{\link{bayesnecfit}}: the LOO
+#' criterion, the parameter estimates, the predictions over the prediction
 #' grid, the no-effect estimate and its posterior, and the dispersion
 #' statistic. \code{\link{bnec}}, \code{\link{amend}} and
 #' \code{\link[=update.bnecfit]{update}} call it for each equation.
@@ -38,7 +38,7 @@
 #' @importFrom chk chk_numeric
 #'
 #' @export
-expand_nec <- function(object, formula, x_range = NA, resolution = 1000,
+expand_nec <- function(object, formula, x_range = NA, resolution = 500,
                        sig_val = 0.01, loo_controls, ...) {
   check_args_newdata(resolution, x_range)
   chk_numeric(sig_val)
@@ -306,7 +306,7 @@ extract_par_order <- function() {
 #' A term whose levels each occur at one concentration is dropped from a
 #' predicted curve. Terms spanning concentrations are included for each
 #' observed level when the grid posterior is computed. A joint refit
-#' (\code{\link{bnec_joint}} on a
+#' (\code{\link{refit_joint}} on a
 #' \code{\link{bayesnecgroupfit}}) puts the factor in the population-level part
 #' of the curve, so the grid must then name a level through \code{level_spec}.
 #'
@@ -328,7 +328,7 @@ extract_par_order <- function() {
 #' @importFrom stats model.frame
 #'
 #' @noRd
-prediction_grid <- function(fit, formula, x_range = NA, resolution = 1000,
+prediction_grid <- function(fit, formula, x_range = NA, resolution = 500,
                             level_spec = NULL, x_control = NULL) {
   mod_dat <- model.frame(formula, data = fit$data)
   x_var <- attr(mod_dat, "bnec_pop")[["x_var"]]
@@ -414,7 +414,7 @@ add_grid_levels <- function(newdata, level_spec, n_x) {
 #' @importFrom brms posterior_epred
 #'
 #' @noRd
-posterior_on_grid <- function(fit, formula, x_range = NA, resolution = 1000,
+posterior_on_grid <- function(fit, formula, x_range = NA, resolution = 500,
                               x_control = NULL) {
   new_dat <- prediction_grid(fit, formula, x_range = x_range,
                              resolution = resolution,
@@ -520,7 +520,7 @@ check_weight_controls <- function(weights) {
 #' @importFrom chk chk_numeric
 #'
 #' @export
-expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
+expand_manec <- function(object, formula, x_range = NA, resolution = 500,
                          sig_val = 0.01, loo_controls) {
   check_args_newdata(resolution, x_range)
   chk_numeric(sig_val)
@@ -594,7 +594,6 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 1000,
   colnames(disp) <- c("dispersion_Estimate", "dispersion_Q2.5",
                       "dispersion_Q97.5", "dispersion_P_over_1")
   mod_stats <- data.frame(model = success_models)
-  mod_stats$waic <- sapply(object, extract_waic_estimate)
   scores <- weight_criteria(object, retrieve_var(mod_dat, "x_var"),
                             loo_controls$leave_out, loo_controls$refit)
   for (m in names(scores$criteria)) {

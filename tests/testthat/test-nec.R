@@ -24,6 +24,55 @@ test_that("nec says which curve arguments it did not use", {
                  "did not use `x_range`")
   expect_no_message(nec(nec4param))
 })
+
+test_that("nec uses the recorded grid for a smooth equation at an observed level", {
+  fit <- with_expand_record(manec_example)
+  part <- ecx4param
+  local_mocked_bindings(
+    observed_level_spec = function(object) list(combinations = 1),
+    model_set_level_estimates = function(object, what, fun, ...) fun(part),
+    nsec = function(object, sig_val, resolution = 500, x_range = NA, ...) {
+      list(sig_val = sig_val, resolution = resolution, x_range = x_range)
+    },
+    .package = "bayesnec"
+  )
+  read_level <- function(...) {
+    out <- suppressMessages(nec(fit, pool = "none", ...))
+    out[c("sig_val", "resolution", "x_range")]
+  }
+  recorded <- list(sig_val = 0.05, resolution = 200, x_range = c(0.03, 4))
+  expect_identical(read_level(), recorded)
+  expect_identical(read_level(x_range = NA), recorded)
+  expect_identical(read_level(sig_val = 0.1, resolution = 30, x_range = c(0, 3)),
+                   list(sig_val = 0.1, resolution = 30, x_range = c(0, 3)))
+  part <- nec4param
+  part$hurdle <- list(ne_type = "N(S)EC")
+  expect_identical(read_level(sig_val = 0.2, resolution = 25, x_range = c(0, 2)),
+                   list(sig_val = 0.2, resolution = 25, x_range = c(0, 2)))
+})
+
+test_that("a smooth survival block gives an NSEC for the combined curve", {
+  part <- nec4param
+  part$hurdle <- list(ne_type = "N(S)EC")
+  local_mocked_bindings(
+    observed_level_spec = function(object) list(combinations = 1),
+    pull_draw_index = function(...) list(nec4param = 1:2, ecx4param = integer()),
+    pull_equation = function(object, model) part,
+    nsec = function(object, ..., pool) {
+      if (pool == "none") list(plate = c(0.4, 0.5)) else c(0.4, 0.5)
+    },
+    .package = "bayesnec"
+  )
+  expect_message(out <- nec(manec_example, posterior = TRUE),
+                 "All draws in this model average are curve-read NSEC")
+  expect_identical(as.numeric(out), c(0.4, 0.5))
+  expect_identical(attr(out, "toxicity_estimate"), "nsec")
+  for (posterior in c(FALSE, TRUE)) {
+    levels <- suppressMessages(nec(manec_example, pool = "none",
+                                   posterior = posterior))
+    expect_identical(attr(levels, "toxicity_estimate"), "nsec")
+  }
+})
   
 test_that("the class is read off the parameters, not the name (#419)", {
   # Decide NEC support from the sampled parameter, not an equation-name

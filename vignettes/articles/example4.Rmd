@@ -32,11 +32,12 @@ A factor covariate can be fitted in `bayesnec` in three ways, and these answer
 different questions. A group-level term written into the formula (`ogl()`,
 `(par | group)` or `pgl()`) fits one model to all of the data, treating the
 levels as a sample from a population and estimating how far each level departs
-from a curve the levels share. Alternatively, `bnec_group()` fits each level
-separately, so that each level has its own model set and its own functional
-form and shares nothing with the other levels. This is the approach required
-where the levels are fixed and of interest in themselves. A `bnec_group()` fit
-can also be refitted as a single model using `bnec_joint()`, in which each level
+from a curve the levels share. Alternatively, naming the factor as `by` in
+`crf()` and setting `factorise = TRUE` fits each level separately, so that each
+level has its own model set and its own functional form and shares nothing with
+the other levels. This is the approach required where the levels are fixed and
+of interest in themselves. Such a grouped fit can also be refitted as a single
+model using `refit_joint()`, in which each level
 is fitted with the equation its own model weights favour (by default) and has
 its own parameter values, but all levels are estimated in one posterior. Which
 designs admit which of these approaches is set out in the
@@ -48,11 +49,11 @@ from the other within each pair. It returns these differences, and in
 `prob_diff` the proportion of them above zero, that is, the probability that the
 first fit has the higher estimate. This proportion estimates a posterior
 probability where the two posteriors are independent, which is the case for
-fits to separate data that share no parameter, such as the levels of a
-`bnec_group()` fit and every comparison in this article.
+fits to separate data that share no parameter, such as the levels of a grouped
+fit and every comparison in this article.
 
 Where two estimates come from one posterior and share a parameter, for example
-two levels of a `bnec_joint()` refit with a common group-level term, they can
+two levels of a `refit_joint()` refit with a common group-level term, they can
 be correlated. `compare_posterior()` takes such a refit directly and subtracts
 the levels' estimates at the same posterior draw, so that the differences
 reflect any correlation between them. Where the levels are read at their
@@ -66,8 +67,8 @@ directly as a posterior probability (see the section *What the comparison
 estimates* in `?compare_posterior`).
 
 Below we demonstrate `compare_posterior` on two published datasets that are
-included in `bayesnec`, each fitted separately by level using `bnec_group()`. In
-the first, the levels are seven photosystem II herbicides tested on the coral
+included in `bayesnec`, each fitted separately by level with `factorise = TRUE`.
+In the first, the levels are seven photosystem II herbicides tested on the coral
 *Seriatopora hystrix* [@jones2003]. In the second, the levels are three climate
 scenarios under which the coral *Acropora millepora* was exposed to one of those
 herbicides, diuron [@flores2021], and the comparison is the one that study was
@@ -88,7 +89,7 @@ Both concentration series span two or more orders of magnitude, so each figure
 is drawn on a log axis. `ggbnec_data()` and `compare_posterior()` return the
 predictor on the scale it was recorded on, having already inverted any
 transformation written inside `crf()`, so the axis is set by transforming the
-scale and not the values. Called on a `bnec_group()` fit,
+scale and not the values. Called on a grouped fit,
 `ggbnec_data()` collects the fitted curve of each level into one data frame,
 with the level in the column `panel`, so that a single `ggplot()` call can draw
 them together.
@@ -161,16 +162,16 @@ herbicide$fvfm_cens <- ifelse(herbicide$fvfm == 0, 0.005, herbicide$fvfm)
 The seven herbicides are a fixed set chosen for their interest, and not a sample
 from a larger population of herbicides. Their functional forms may differ, and
 there is no common curve towards which they should be shrunk, so we fit each
-herbicide separately using `bnec_group()`. We use the `"decline"` model set,
+herbicide separately, naming `herbicide` as `by` in `crf()` and setting
+`factorise = TRUE`. We use the `"decline"` model set,
 which is the set used for Figure 11 of @fisher2024.
 
 
 ``` r
-fits_herb <- bnec_group(fvfm_cens | cens(censoring) ~
-                          crf(log(concentration), "decline"),
-                        data = herbicide, group_var = "herbicide",
-                        family = Beta(link = "identity"),
-                        seed = 228, refresh = 0)
+fits_herb <- bnec(fvfm_cens | cens(censoring) ~
+                    crf(log(concentration), "decline", by = herbicide),
+                  data = herbicide, family = Beta(link = "identity"),
+                  seed = 228, refresh = 0, factorise = TRUE)
 ```
 
 Each herbicide is screened separately because each was fitted separately, so an
@@ -263,7 +264,7 @@ than how it falls.
 
 ## Comparing toxicity estimates across herbicides
 
-Called on a `bnec_group()` fit, `nec()` returns the model-averaged N(S)EC of
+Called on a grouped fit, `nec()` returns the model-averaged N(S)EC of
 each herbicide, one row for each level. The `bound_` columns mark any quantile
 that is beyond the prediction range, for which `nec()` returns the end of the
 range instead of a value.
@@ -286,7 +287,7 @@ herb_nsec
 
 The N(S)EC estimates span a factor of about 79, from irgarol at 0.133 µg/L (0.106–0.177) and diuron at 0.151 (0.109–0.194), through ametryn at 0.189, hexazinone at 0.624 and atrazine at 1.18, to simazine at 4.19 and tebuthiuron at 10.6 (4.22–13.6).
 
-`compare_posterior` takes a `bnec_group()` fit directly and compares its levels.
+`compare_posterior` takes a grouped fit directly and compares its levels.
 It returns the posterior draws of each herbicide in `posterior_data`, where a
 draw beyond the prediction range is `Inf` above it and `-Inf` below it. We plot
 the finite draws as densities in Figure 4.
@@ -399,7 +400,7 @@ A toxicity estimate is often compared with a fixed concentration, such as a
 water quality guideline value or a concentration measured in the field.
 `exceedance()` returns the posterior probability that an estimate is above such
 a threshold, reading the estimate with `nec()`, `nsec()` or `ecx()` according to
-its `estimate` argument. For a `bnec_group()` fit it returns one row for each
+its `estimate` argument. For a grouped fit it returns one row for each
 level, so the seven herbicides can be compared with one threshold in a single
 call.
 
@@ -528,14 +529,15 @@ coral_pam$yield_cens <- ifelse(coral_pam$yield == 0, yield_floor,
 
 ## Separate fits for each scenario
 
-The three scenarios are fixed levels of interest, so each is fitted separately
-using `bnec_group()`. Each chamber was held at one concentration and contained
-several fragments, so the fragments within a chamber are not independent
-observations, and we include a group-level term on chamber (`ogl(chamber)`) to
-allow for this. The [Grouping and factor covariates][e8] article describes what
-a term of this kind estimates where each of its levels is observed at a single
-concentration, and the model weights of a set fitted with it leave out each
-chamber whole (see the `loo_controls` argument of `bnec()`).
+The three scenarios are fixed levels of interest, so each is fitted separately,
+with `climate` named as `by` in `crf()` and `factorise = TRUE`. Each chamber was
+held at one concentration and contained several fragments, so the fragments
+within a chamber are not independent observations, and we include a group-level
+term on chamber (`ogl(chamber)`) to allow for this. The [Grouping and factor
+covariates][e8] article describes what a term of this kind estimates where each
+of its levels is observed at a single concentration, and the model weights of a
+set fitted with it leave out each chamber whole (see the `loo_controls` argument
+of `bnec()`).
 
 The colour design has five concentrations, which appears to be too few to
 estimate both asymptotes of an equation with four curve parameters reliably. We
@@ -545,19 +547,21 @@ as well, so that the endpoints are compared on one set of equations.
 
 
 ``` r
-fits_colour <- bnec_group(
+fits_colour <- bnec(
   proportion ~ crf(log(diuron_adj),
-                   c("nec3param", "ecxll3", "ecxwb1p3", "ecxwb2p3")) +
+                   c("nec3param", "ecxll3", "ecxwb1p3", "ecxwb2p3"),
+                   by = climate) +
     ogl(chamber),
-  data = coral_colour, group_var = "climate",
-  family = Beta(link = "identity"), seed = 228, refresh = 0)
+  data = coral_colour, family = Beta(link = "identity"),
+  seed = 228, refresh = 0, factorise = TRUE)
 
-fits_yield <- bnec_group(
+fits_yield <- bnec(
   yield_cens | cens(censoring) ~
-    crf(log(diuron_adj), c("nec3param", "ecxll3", "ecxwb1p3", "ecxwb2p3")) +
+    crf(log(diuron_adj), c("nec3param", "ecxll3", "ecxwb1p3", "ecxwb2p3"),
+        by = climate) +
     ogl(chamber),
-  data = coral_pam, group_var = "climate",
-  family = Beta(link = "identity"), seed = 228, refresh = 0)
+  data = coral_pam, family = Beta(link = "identity"),
+  seed = 228, refresh = 0, factorise = TRUE)
 ```
 
 

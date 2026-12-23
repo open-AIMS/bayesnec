@@ -1,8 +1,9 @@
-#' Class \code{bayesnechurdlefit} of models fitted with \code{\link{bnec_hurdle}}
+#' Class \code{bayesnechurdlefit} of factorised hurdle models
 #'
 #' Two ordinary \pkg{bayesnec} fits, one for each component of a hurdle
 #' concentration–response model, from which the combined curve is
-#' calculated.
+#' calculated. Returned by \code{\link{bnec}} with a two-block family and
+#' \code{factorise = TRUE}; see \code{\link{factorised_hurdle}}.
 #'
 #' @name bayesnechurdlefit
 #' @docType class
@@ -24,7 +25,7 @@
 #' @slot n_exposed The number of individuals exposed.
 #' @slot n_dead The number recorded as dead, that is, with a response of zero.
 #'
-#' @seealso \code{\link{bnec_hurdle}}, \code{\link{bnec}}
+#' @seealso \code{\link{factorised_hurdle}}, \code{\link{bnec}}
 NULL
 
 #' @noRd
@@ -68,7 +69,7 @@ is_bayesnechurdlefit <- function(x) {
 #' @importFrom brms posterior_epred
 #'
 #' @noRd
-hurdle_component_preds <- function(object, resolution = 1000, x_range = NA,
+hurdle_component_preds <- function(object, resolution = 500, x_range = NA,
                                    x_control = "own", levels = TRUE,
                                    grid_limits = NULL, x_values = NULL,
                                    re_formula = NULL, fitted_grid = FALSE,
@@ -367,7 +368,9 @@ nec.bayesnechurdlefit <- function(object, posterior = FALSE, xform = NULL,
 #' @param part The \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}
 #' of one component.
 #' @param extrapolate As for \code{\link{nec}}.
-#' @param ... Passed to \code{\link{nec}}.
+#' @param ... The caller's \code{sig_val}, \code{resolution} and
+#' \code{x_range}. An observed level takes \code{sig_val} and
+#' \code{resolution} from the fit's record where the caller gives none.
 #'
 #' @return The posterior on the fitted scale, as
 #' \code{nec(part, posterior = TRUE, x_scale = "fitted")} returns it.
@@ -376,9 +379,10 @@ hurdle_component_ne <- function(part, extrapolate, ...) {
   if (inherits(part, "bayesnecfit") &&
         !sampled_nec_is_no_effect(part$model, part$fit)) {
     if (!is.null(part$observed_group)) {
-      sig <- recorded_expand_args(list(part))$sig_val
-      return(nsec(part, sig_val = sig, posterior = TRUE,
-                  x_scale = "fitted", extrapolate = extrapolate, ...))
+      args <- level_curve_args(part, list(...))
+      return(nsec(part, sig_val = args$sig_val, resolution = args$resolution,
+                  x_range = args$x_range, posterior = TRUE,
+                  x_scale = "fitted", extrapolate = extrapolate))
     }
     return(necfit_ne(part, posterior = TRUE, xform = identity,
                      extrapolate = extrapolate, ...))
@@ -570,7 +574,8 @@ ecx.bayesnechurdlefit <- function(object, ecx_val = 10, resolution = 500,
 #' data(nec_data)
 #' # code a few individuals as having died
 #' nec_data$y[nec_data$x > 2.5] <- 0
-#' fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data)
+#' fit <- bnec(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data,
+#'             family = zero_inflated_beta(), factorise = TRUE)
 #' crossed_weights(fit)
 #' }
 #'

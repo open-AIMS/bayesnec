@@ -16,7 +16,7 @@
 \arguments{
 \item{object}{An object of class \code{\link{bayesnecfit}},
 \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} as returned by
-\code{\link{bnec}} or \code{\link{bnec_hurdle}}.}
+\code{\link{bnec}}.}
 
 \item{...}{Further arguments passed to \code{\link[brms]{pp_check}}, for
 example \code{type} and \code{ndraws}.}

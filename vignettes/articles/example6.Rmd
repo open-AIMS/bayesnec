@@ -153,9 +153,10 @@ survivors can be fitted with a Gamma distribution as recorded.
 # The factorised route
 
 `bayesnec` provides two ways of fitting a hurdle model. In the factorised route,
-`bnec_hurdle()` fits two ordinary `bnec()` models (a zero-bounded model to the
-non-zero responses, and a `bernoulli` model to the survival indicator over all
-individuals) and returns them together as a `bayesnechurdlefit`. The combined
+`bnec()` with `factorise = TRUE` fits two ordinary `bnec()` models (a
+zero-bounded model to the non-zero responses, and a `bernoulli` model to the
+survival indicator over all individuals) and returns them together as a
+`bayesnechurdlefit`. The combined
 endpoint is formed afterwards by multiplying the growth and survival posteriors.
 The joint route, which fits both components as one model, is described in *The
 joint route*.
@@ -175,13 +176,13 @@ factorised fit*).
 ``` r
 # bayesnec does not set cores; unless mc.cores is set, brms then runs the
 # chains one after another. adapt_delta is raised for the reason given below.
-fit_f <- bnec_hurdle(
+fit_f <- bnec(
   # Write the offset as 0.001 / 10: brms writes 1e-04 into the Stan program
   # as `1e - 04`, which Stan cannot parse.
   growth ~ crf(log(dose + 0.001 / 10), model = "ecxll3",
                survival = "nec3param"),
   data = snails, seed = 10, refresh = 0,
-  cores = 4, control = list(adapt_delta = 0.999)
+  cores = 4, control = list(adapt_delta = 0.999), factorise = TRUE
 )
 ```
 
@@ -212,7 +213,7 @@ control value of 1, these data locate the decline at about 15
 but do not limit how steeply it falls: a curve that drops abruptly at 15 fits
 them about as well as one that falls steadily from 10 to 20. The sampler is
 therefore likely to have difficulty where it explores those steep curves, and
-the raised setting reduces the step size it uses there. `bnec_hurdle()` passes
+the raised setting reduces the step size it uses there. A factorised fit passes
 these settings to both components, so growth is fitted with them too. With
 these settings the growth component produced 0
 divergent transitions and the survival component
@@ -360,11 +361,11 @@ does not fit to a negative predictor such as `log(dose + 0.0001)`.
 # number stream.
 set.seed(10)
 
-fit_m <- bnec_hurdle(growth ~ crf(log(dose + 0.001 / 10), model = "decline",
-                                   survival = "decline"),
-                     data = snails, seed = 10,
-                     refresh = 0, cores = 4,
-                     control = list(adapt_delta = 0.999))
+fit_m <- bnec(growth ~ crf(log(dose + 0.001 / 10), model = "decline",
+                            survival = "decline"),
+              data = snails, seed = 10,
+              refresh = 0, cores = 4,
+              control = list(adapt_delta = 0.999), factorise = TRUE)
 ```
 
 `check_sampling()` gives the sampler diagnostics for each equation of the growth
@@ -510,7 +511,7 @@ what each can fit (Table 2).
 
 Table: **Table 2.** The factorised and joint routes to a hurdle model compared.
 
-| | factorised (`bnec_hurdle`) | joint (`family = "hurdle_gamma"`) |
+| | factorised (`factorise = TRUE`) | joint (`family = "hurdle_gamma"`) |
 |---|---|---|
 | different equation on each block | yes, via `crf(..., survival = )` | yes, via `crf(..., survival = )` |
 | model averaging | full crossed set via `crossed_weights()` | response block only |
@@ -521,21 +522,21 @@ We recommend the factorised route by default, because it makes the crossed model
 comparison tractable. The joint route is needed where the growth and survival
 blocks must share structure (e.g. a group-level effect common to both), which
 the factorisation cannot express. The routes are intended to be used in
-sequence: the model sets are fitted with `bnec_hurdle()`, screened with
+sequence: the model sets are fitted with `factorise = TRUE`, screened with
 `screen_models()` and averaged, a combination is selected from
-`crossed_weights()`, and `bnec_joint()` refits that combination jointly, with
+`crossed_weights()`, and `refit_joint()` refits that combination jointly, with
 whatever shared structure is required.
 
 ## Survival in the second block
 
 Both routes model the probability of surviving, which declines with dose, but
 they arrive at it in different ways. In the factorised route the second fit has
-a response of its own: `bnec_hurdle()` constructs an alive/dead indicator (`1`
-for alive) and fits an ordinary `bernoulli` model to it, so nothing is inverted.
-In the joint route, however, `hu` is a distributional parameter of the response
-itself, and `brms` defines it as the probability of a zero (i.e. mortality).
-This definition belongs to the family and cannot be exchanged for its
-complement, so `bayesnec` writes
+a response of its own: the factorised fit constructs an alive/dead indicator
+(`1` for alive) and fits an ordinary `bernoulli` model to it, so nothing is
+inverted. In the joint route, however, `hu` is a distributional parameter of the
+response itself, and `brms` defines it as the probability of a zero (i.e.
+mortality). This definition belongs to the family and cannot be exchanged for
+its complement, so `bayesnec` writes
 
 ```
 hu = 1 - (an ordinary bayesnec equation, parameters prefixed)
@@ -566,7 +567,7 @@ near-complete survival in the controls).
 Model averaging is done on the factorised fit, because the joint route can
 average over the response block only. Where a single fit is required,
 `best_crossed()` identifies the combination with the largest crossed weight, and
-`bnec_joint()` refits a combination as one two-block model, by default the one
+`refit_joint()` refits a combination as one two-block model, by default the one
 `best_crossed()` selects. We apply both to the screened sets, so that the
 selected combination is one whose growth and survival equations both sampled
 properly.
@@ -590,8 +591,8 @@ with `` ecxll3 `` survival (0.26).
 
 
 ``` r
-fit_j <- bnec_joint(fit_ms, seed = 10, refresh = 0, cores = 4,
-                    control = list(adapt_delta = 0.999))
+fit_j <- refit_joint(fit_ms, seed = 10, refresh = 0, cores = 4,
+                     control = list(adapt_delta = 0.999))
 ```
 
 `pull_best()` returns the factorised fit of this combination from the screened
@@ -677,7 +678,7 @@ for the selected combination alone (table above). The interval of the model aver
 The equation for each block is set independently, so a joint fit with any
 combination can also be requested directly, with `crf()` naming the equation for
 the response block and `crf(..., survival = )` the equation for the survival block.
-`bnec_joint()` is a convenience wrapper that fills in these names from
+`refit_joint()` is a convenience wrapper that fills in these names from
 `best_crossed()` where they are not given.
 
 
@@ -692,7 +693,7 @@ a substantial loss of information where the weights are spread across several
 combinations. This step is therefore justified only where the joint form is
 needed for a reason the factorisation cannot accommodate. The main such reason
 is group-level structure spanning both blocks, which is supplied through the
-`formula` argument of `bnec_joint()`.
+`formula` argument of `refit_joint()`.
 
 # Other response families
 
@@ -702,7 +703,7 @@ A structural zero in a count response uses `hurdle_poisson` or
 `hurdle_negbinomial`, not the similarly named zero-inflated family. A hurdle
 states that every zero came from the survival process. Its positive-count
 likelihood is therefore conditional on `Y > 0`, and the two blocks factorise.
-`bnec_hurdle()` applies `trunc(lb = 1)` internally to the growth fit, while the
+A factorised fit applies `trunc(lb = 1)` internally to the growth fit, while the
 joint hurdle families include the same normalisation in their density.
 
 `zero_inflated_poisson` and `zero_inflated_negbinomial` apply where the source
@@ -723,9 +724,9 @@ The fitted `top` and `bot` parameters of the joint equation remain on the
 underlying count-mean scale.
 
 The factorised count route requires brms 2.23.2 or later. Earlier brms versions
-used a different lower-bound convention in `log_lik()`, so `bnec_hurdle()`
-refuses the route before fitting and points to the corresponding joint hurdle
-family.
+used a different lower-bound convention in `log_lik()`, so `bnec()` with
+`factorise = TRUE` refuses the route before fitting and points to the
+corresponding joint hurdle family.
 
 ## The hurdle Beta
 
@@ -860,16 +861,17 @@ concentrations, in increasing numbers instead of all at once, and at least
 concentration, which leaves the response block with data at each dose and the
 survival threshold identifiable (table above).
 
-`bnec_hurdle()` takes the data unchanged. It selects the response family from
-the non-zero rows, and so chooses a Beta here, where it chose a Gamma for the
-snail growth. The joint route would instead name the family, as
-`family = "zero_inflated_beta"`, and its second block is named `zi`, not `hu`,
-so the survival parameters appear as `zitop`, `zibeta` and `zinec`.
+The factorised fit takes the data unchanged. Without `family`, it selects the
+response family from the non-zero rows, and so chooses `zero_inflated_beta`
+here, where it chose `hurdle_gamma` for the snail growth. The joint route names
+the family, as `family = "zero_inflated_beta"`, and its second block is named
+`zi`, not `hu`, so the survival parameters appear as `zitop`, `zibeta` and
+`zinec`.
 
 
 ``` r
-zib_f <- bnec_hurdle(y ~ crf(log(x + 1), model = "nec3param"),
-                     data = zib_dat, seed = 101, refresh = 0)
+zib_f <- bnec(y ~ crf(log(x + 1), model = "nec3param"),
+              data = zib_dat, seed = 101, refresh = 0, factorise = TRUE)
 ```
 
 
@@ -1203,7 +1205,7 @@ magnitude.
 ## Deaths recorded by omission
 
 Deaths are often recorded by omission or by a sentinel code, not as zeros, and
-must be reconstructed before fitting. `bnec_hurdle()` requires each unit that
+must be reconstructed before fitting. A factorised fit requires each unit that
 entered the experiment to be present in the data, with `0` recorded for those
 that gave no response. Rows omitted, instead of recorded as zero, cannot be
 distinguished from rows that were never run, and would be read as a smaller

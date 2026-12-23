@@ -8,7 +8,7 @@
 \method{posterior_epred}{bayesnechurdlefit}(
   object,
   which = "combined",
-  resolution = 1000,
+  resolution = 500,
   x_range = NA,
   newdata = NULL,
   re_formula = NULL,
@@ -22,7 +22,7 @@
 \code{"growth"} or \code{"survival"}.}
 
 \item{resolution}{The number of unique predictor values to predict over.
-Defaults to 1000.}
+Defaults to 500.}
 
 \item{x_range}{A range of predictor values to predict over. The default,
 \code{NA}, is the range of the concentrations tested.}
@@ -51,7 +51,7 @@ The combined curve is the product of the growth curve and the
 probability of survival, that is, the expected response per individual
 exposed. Growth and survival draws are multiplied row by row, which is
 valid because the two components are fitted separately and their
-posteriors are independent (see \code{\link{bnec_hurdle}}). Where the
+posteriors are independent (see \code{\link{factorised_hurdle}}). Where the
 components have different numbers of draws, both are truncated to the
 smaller number.
 

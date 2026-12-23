@@ -61,15 +61,16 @@ mod_fams <- c(gaussian = "gaussian",
 # negbinomial can emit zeros, so the equivalence fails: a zero-inflated count
 # model is a genuine mixture and its likelihood does not factorise into two
 # independent blocks. Note what that argument does and does not settle. It rules
-# out bnec_hurdle(), which is the factorised two-fit procedure. It does NOT rule
-# out a joint fit carrying a curve on zi, which brms can express perfectly well
-# -- that is left out for the separate reasons given in ?bnec, namely that zi
-# and mu are weakly separated exactly where mu is small, and that zi is a latent
-# class rather than anything the experiment observed. Leaving these tags out of
-# this registry is what routes them through the ordinary family path in bnec(),
-# where brms fits the mixture itself with a constant zi. Count hurdles differ:
-# their zeros are observed to be structural, so the positive count likelihood
-# is zero-truncated and the two blocks factorise exactly. See #104 and #209.
+# out bnec(..., factorise = TRUE), the factorised two-fit procedure. It does NOT
+# rule out a joint fit carrying a curve on zi, which brms can express perfectly
+# well -- that is left out for the separate reasons given in ?bnec, namely that
+# zi and mu are weakly separated exactly where mu is small, and that zi is a
+# latent class rather than anything the experiment observed. Leaving these tags
+# out of this registry is what routes them through the ordinary family path in
+# bnec(), where brms fits the mixture itself with a constant zi. Count hurdles
+# differ: their zeros are observed to be structural, so the positive count
+# likelihood is zero-truncated and the two blocks factorise exactly. See #104
+# and #209.
 hurdle_fams <- c(hurdle_gamma = "hu", zero_inflated_beta = "zi",
                  hurdle_poisson = "hu", hurdle_negbinomial = "hu")
 

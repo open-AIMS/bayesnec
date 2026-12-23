@@ -38,8 +38,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                     predictor_scale = predictor_scale,
                     x_control = x_control,
                     prior = brm_args$prior)
-  # A backstop: bnec(), bnec_group() and amend() exclude such an equation
-  # before their loops, but bnec_joint() fits through here directly.
+  # A backstop: bnec(), its grouped fits and amend() exclude such an equation
+  # before their loops, but refit_joint() fits through here directly.
   group_excluded <- group_term_exclusions(formula, model)
   if (nrow(group_excluded) > 0) {
     stop(group_terms_refusal(group_excluded), call. = FALSE)

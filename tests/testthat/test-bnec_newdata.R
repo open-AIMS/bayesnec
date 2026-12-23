@@ -15,3 +15,21 @@ test_that("bnec and amend refuse a fractional resolution before fitting", {
   expect_error(amend(manec_example, drop = "nec4param", resolution = 10.5),
                "must be one whole number")
 })
+
+test_that("every grid default is 500 points, except two named defaults", {
+  ns <- asNamespace("bayesnec")
+  defaults <- unlist(lapply(ls(ns, all.names = TRUE), function(name) {
+    fun <- get(name, envir = ns)
+    if (!is.function(fun)) return(NULL)
+    args <- formals(fun)
+    if (is.numeric(args$resolution)) stats::setNames(args$resolution, name)
+  }))
+  newdata <- grep("^bnec_newdata", names(defaults), value = TRUE)
+  expect_true(all(defaults[newdata] == 100))
+  expect_identical(unname(defaults["compare_fitted"]), 50)
+  # rounded() takes the rounding step, not a grid size.
+  rest <- defaults[setdiff(names(defaults),
+                           c(newdata, "compare_fitted", "rounded"))]
+  expect_true("bnec" %in% names(rest))
+  expect_true(all(rest == 500), info = names(rest)[rest != 500])
+})

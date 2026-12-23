@@ -243,7 +243,7 @@ joint_draw_value <- function(fit, draw, parameter) {
 }
 
 joint_source_parameter <- function(source, parameter) {
-  if (identical(source$route, "hurdle") && startsWith(parameter, "hu")) {
+  if (identical(source$route, "hurdle") && grepl("^(hu|zi)", parameter)) {
     substring(parameter, 3)
   } else {
     parameter
@@ -253,7 +253,7 @@ joint_source_parameter <- function(source, parameter) {
 joint_fixed_sources <- function(source, parameter, index, n, fits, draws,
                                 centres = NULL) {
   if (identical(source$route, "hurdle")) {
-    label <- if (startsWith(parameter, "hu")) "survival" else "growth"
+    label <- if (grepl("^(hu|zi)", parameter)) "survival" else "growth"
     p <- joint_source_parameter(source, parameter)
     value <- joint_disp_value(fits[[label]], draws[[label]], p,
                               centres$joint, centres$fits[[label]])
@@ -411,7 +411,7 @@ joint_group_sources <- function(source, fits, by, parameter = "",
                                 by_var = NULL) {
   labels <- names(fits)[!vapply(fits, is.null, logical(1))]
   if (identical(source$route, "hurdle")) {
-    label <- if (startsWith(parameter, "hu")) "survival" else "growth"
+    label <- if (grepl("^(hu|zi)", parameter)) "survival" else "growth"
     return(intersect(labels, label))
   }
   if (identical(by_var, source$group_var)) intersect(labels, by) else labels

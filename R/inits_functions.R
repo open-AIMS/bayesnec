@@ -1050,7 +1050,7 @@ sd_prior_scales <- function(priors) {
 #' \code{add_brm_defaults()}, with its priors and initial values already
 #' derived for the model with no level term.
 #' @param level_spec The level-term specification built by
-#' \code{\link{bnec_joint}}.
+#' \code{\link{refit_joint}}.
 #' @param family An object of class \code{\link[stats]{family}}.
 #' @param response The response variable, on the response scale.
 #'

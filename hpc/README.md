@@ -183,9 +183,9 @@ The compendium at
 [open-AIMS/grouping-structures](https://github.com/open-AIMS/grouping-structures)
 runs them instead. It reads the fit calls out of `example8.Rmd.orig`, splits each
 model set into one array task per equation --- per equation and level, for the
-`bnec_group()` calls --- reassembles them with `c.bnecfit()`, and writes the nine
+calls with `crf(..., by = )` and `factorise = TRUE` --- reassembles them with `c.bnecfit()`, and writes the nine
 objects the vignette expects to a store. Set `BAYESNEC_FIT_STORE` to that
-directory and `vignettes/fit_store.R` answers `bnec()` and `bnec_group()` from it
+directory and `vignettes/fit_store.R` answers `bnec()` and `refit_joint()` from it
 instead of sampling.
 
 ```sh
