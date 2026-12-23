@@ -1425,9 +1425,8 @@ add_brm_defaults <- function(
   if (!("chains" %in% names(brm_args))) {
     brm_args$chains <- 4
   }
-  if (!("sample_prior" %in% names(brm_args))) {
-    brm_args$sample_prior <- "yes"
-  }
+  prior_draws_supplied <- "sample_prior" %in% names(brm_args)
+  if (!prior_draws_supplied) brm_args$sample_prior <- "yes"
   if (!("iter" %in% names(brm_args))) {
     brm_args$iter <- 1e4
   }
@@ -1616,6 +1615,26 @@ add_brm_defaults <- function(
                                    asymptote_observed = asymptote_observed,
                                    x_control = x_control,
                                    x_control_fitted = x_control_fitted)
+  }
+  # brms accepts partial matches and logical values for sample_prior.
+  # A prior supplied from get_priors() can carry the same bound.
+  sampling <- brm_args$sample_prior
+  draws <- if (is.character(sampling)) {
+    isTRUE(pmatch(sampling, "yes") == 1L)
+  } else {
+    isTRUE(as.logical(sampling))
+  }
+  if (draws && rare_beta_prior(brm_args$prior)) {
+    reason <- paste0("The upper bound on beta for ", model, " admits fewer",
+                     " than one in a million draws from normal(0, 5).")
+    if (prior_draws_supplied) {
+      stop(reason, " Use sample_prior = \"no\" to avoid rejection sampling",
+           " in Stan, or rescale the predictor.", call. = FALSE)
+    }
+    message(reason, " Setting sample_prior = \"no\" to avoid rejection",
+            " sampling in Stan. The fitted prior is unchanged. Use",
+            " sample_priors() for independent prior draws.")
+    brm_args$sample_prior <- "no"
   }
   brm_args
 }

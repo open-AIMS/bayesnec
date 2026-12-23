@@ -699,7 +699,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   the response at the highest, and places `normal(0, 1)` on the curve-shape
   exponents `d` and `f`. For most equations, the upper bound on
   `beta` (`d` for `ecxsigm`) depends on the smallest gap between tested
-  concentrations. For `ecxll5`, `f` is also bounded above at 2.
+  concentrations. For `ecxll5`, `f` is also bounded above at 2. Where the bound
+  on `beta` admits fewer than one in a million prior draws, `bnec()` omits
+  independent prior draws by default. Use `sample_priors()` to obtain them.
   See `?bnec` and `vignette("example3")` (#535, #537, #706).
 
 - `bnec()` and `amend()` gain `asymptote_observed`. `FALSE` declares that the

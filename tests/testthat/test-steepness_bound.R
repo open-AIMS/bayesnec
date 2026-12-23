@@ -332,6 +332,40 @@ test_that("large concentration units allow direct draws below the beta bound", {
   }
 })
 
+test_that("rare beta draws cannot stall Stan's generated quantities", {
+  args <- function(scale, ..., prior_type = "regularizing") {
+    bayesnec:::add_brm_defaults(
+      list(init = 0, ...), "nec3param", Beta(link = "identity"),
+      rep((0:5) * scale, each = 3), bound_y, skip_check = FALSE,
+      custom_name = NULL, prior_type = prior_type
+    )
+  }
+  expect_identical(args(1)$sample_prior, "yes")
+  expect_message(large <- args(1e12), "one in a million")
+  expect_identical(large$sample_prior, "no")
+  expect_equal(shape_ub(as.data.frame(large$prior), "beta"),
+               log(log(9) / 1e11))
+  for (value in list("yes", "ye", "y", TRUE)) {
+    expect_error(args(1e12, sample_prior = value), 'sample_prior = "no"')
+  }
+  prior <- get_priors(
+    y ~ crf(x, "nec3param"),
+    data = data.frame(x = rep((0:5) * 1e12, each = 3), y = bound_y),
+    family = Beta(link = "identity"), prior_type = "regularizing"
+  )
+  expect_message(reused <- args(1e12, prior = prior,
+                                prior_type = "uninformative"), "one in a million")
+  expect_identical(reused$sample_prior, "no")
+  expect_identical(args(1e12, sample_prior = "only")$sample_prior, "only")
+  expect_identical(args(1e12, sample_prior = "no")$sample_prior, "no")
+  user <- prior_string("normal(0, 5)", nlpar = "beta")
+  expect_identical(suppressWarnings(args(1e12, prior = user))$sample_prior, "yes")
+  shared <- prior_string("", nlpar = "beta", ub = -25) +
+    prior_string("normal(0, 5)", nlpar = "beta", coef = "sitea")
+  expect_true(bayesnec:::rare_beta_prior(shared))
+  expect_false(bayesnec:::rare_beta_prior(user))
+})
+
 test_that("a joint fit's initial values fall inside the bound of its levels", {
   # The levels interleave, so the pooled series has a gap of 0.5 while each
   # level's smallest gap is 1 or 1.5.

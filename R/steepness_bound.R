@@ -172,3 +172,14 @@ steepness_bounds <- function(model, tested_levels) {
   }
   out
 }
+
+# brms generates independent prior draws by rejection, with no retry limit.
+# Check the applied bound, which may be shared by several level coefficients.
+rare_beta_prior <- function(priors) {
+  p <- as.data.frame(priors)
+  beta <- p$class == "b" & grepl("^(hu|zi)?beta", p$nlpar)
+  upper <- suppressWarnings(as.numeric(p$ub))
+  rare <- beta & !is.na(upper) & upper < qnorm(1e-6, 0, 5)
+  normal <- gsub(" ", "", p$prior, fixed = TRUE) == "normal(0,5)"
+  any(rare & p$nlpar %in% p$nlpar[beta & normal])
+}
