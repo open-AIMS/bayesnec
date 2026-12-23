@@ -94,8 +94,11 @@ pred_ecxwb2p3 <- function(b_top, b_beta, b_ec50, x) {
 
 #' @noRd
 pred_ecxll5 <- function(b_bot, b_top, b_beta, b_ec50, b_f, x) {
-  b_bot + (b_top - b_bot) *
-    exp(-exp(b_f) * log1p(exp(exp(b_beta) * (x - b_ec50))))
+  z <- exp(b_beta) * (x - b_ec50)
+  # log1p(exp(z)) is Inf above z = 709.78, which gives 0 here although a small
+  # exp(b_f) leaves the curve well above b_bot. This form stays finite.
+  log1p_exp_z <- pmax(z, 0) + log1p(exp(-abs(z)))
+  b_bot + (b_top - b_bot) * exp(-exp(b_f) * log1p_exp_z)
 }
 
 #' @noRd
