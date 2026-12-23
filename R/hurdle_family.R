@@ -442,15 +442,23 @@ match_hu_models <- function(forms, x_var, dpar) {
     ecxll3 = "0 + (top - 0)/(1 + exp(exp(beta) * (x - ec50)))",
     ecxll4 = "bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50)))",
     ecxll5 = "bot + (top - bot) * exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50))))",
+    ecxll5 = "bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50)))^exp(f)",
     ecxwb1 = "bot + (top - bot) * exp(-exp(exp(beta) * (x - ec50)))",
     ecxwb1p3 = "0 + (top - 0) * exp(-exp(exp(beta) * (x - ec50)))",
     ecxwb2 = "bot + (top - bot) * (1 - exp(-exp(-exp(beta) * (x - ec50))))",
     ecxwb2p3 = "0 + (top - 0) * (1 - exp(-exp(-exp(beta) * (x - ec50))))",
+    ecxwb1 = "bot + (top - bot) * (1 - inv_cloglog(exp(beta) * (x - ec50)))",
+    ecxwb1p3 = "0 + (top - 0) * (1 - inv_cloglog(exp(beta) * (x - ec50)))",
+    ecxwb2 = "bot + (top - bot) * inv_cloglog(-exp(beta) * (x - ec50))",
+    ecxwb2p3 = "0 + (top - 0) * inv_cloglog(-exp(beta) * (x - ec50))",
     ecxhormebc4 = "0 + (top - 0 + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50)))",
     ecxhormebc5 = "bot + (top - bot + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50)))"
   )
-  for (model in names(legacy)) {
-    out[which(target == match_rhs(model, legacy[[model]]))] <- model
+  # Several stored expressions can refer to the same equation.
+  for (i in seq_along(legacy)) {
+    model <- names(legacy)[i]
+    out[which(target == match_rhs(model, legacy[[i]]))] <- model
+    if (!anyNA(out)) break
   }
   out
 }
