@@ -370,11 +370,13 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   observation, and a column named `bnecmu`, `ogl`, `topgl`, `bnectop`, `botgl`
   or `bnecbot`. The argument checks refuse a link other than identity, log or
   logit; a user prior on `top` or `bot` without bounds when a group-level term
-  applies to that parameter; an invalid `sig_val`, `resolution`, `x_range`,
-  equation name or `loo_controls$weights` element; a second `crf()` term or one
-  without an equation; and `x_var`, `y_var`, `trials_var`, `model`, `random` and
+  applies to that parameter; a user prior whose scale, shape or rate is zero or
+  negative, such as `normal(10, -1)`, which 2.1.3.1 reported as a failed model;
+  an invalid `sig_val`, `resolution`, `x_range`, equation name or
+  `loo_controls$weights` element; a second `crf()` term or one without an
+  equation; and `x_var`, `y_var`, `trials_var`, `model`, `random` and
   `random_vars`, removed in 2.0 (#210, #211, #232, #256, #257, #294, #325, #400,
-  #578, #583).
+  #578, #583, #712).
 
 - `nsec()`, `pull_out()` and `compare_posterior()` refuse an argument they do
   not use, such as `type` in `nsec()`, which 2.1.3.1 ignored. The estimators
