@@ -227,7 +227,7 @@ bf_nechorme4pwr <- brms::bf(y ~ bot + ((top + x ^ (1 / (1 + exp(slope)))) - bot)
                             bot + top + beta + nec + slope ~ 1,
                             nl = TRUE)
 
-# Write a sigmoid term with inv_logit(), log1p_exp() or inv_cloglog(), not
+# Write a sigmoid term with inv_logit() or log1p_exp(), not
 # exp() of a term that grows with steepness: exp() overflows above 709.78, and
 # Stan then has a NaN gradient and marks the transition divergent.
 ###############
@@ -254,27 +254,27 @@ bf_ecx4param <- brms::bf(y ~ top + (bot - top) * inv_logit((x - ec50) *
                          bot + ec50 + top + beta ~ 1,
                          nl = TRUE)
 
-# ecxwb1
-bf_ecxwb1 <- brms::bf(y ~ bot + (top - bot) * (1 - inv_cloglog(exp(beta) *
-                        (x - ec50))),
+# For z = +/-exp(beta) * (x - ec50), 50 - log1p_exp(50 - z) caps z at 50.
+# The correction is below double precision wherever exp(-exp(z)) is nonzero.
+# Subtracting inv_cloglog(z) from 1 would round small positive means to zero.
+bf_ecxwb1 <- brms::bf(y ~ bot + (top - bot) *
+                        exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))),
                       bot + ec50 + top + beta ~ 1,
                       nl = TRUE)
 
-# ecxwb1p3
-bf_ecxwb1p3 <- brms::bf(y ~ 0 + (top - 0) * (1 - inv_cloglog(exp(beta) *
-                          (x - ec50))),
+bf_ecxwb1p3 <- brms::bf(y ~ 0 + (top - 0) *
+                          exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))),
                         ec50 + top + beta ~ 1,
                         nl = TRUE)
 
-# ecxwb2
-bf_ecxwb2 <- brms::bf(y ~ bot + (top - bot) * inv_cloglog(-exp(beta) *
-                        (x - ec50)),
+# expm1() retains the small positive tail of 1 - exp(-exp(z)).
+bf_ecxwb2 <- brms::bf(y ~ bot - (top - bot) *
+                        expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))),
                       bot + ec50 + top + beta ~ 1,
                       nl = TRUE)
 
-# ecxwb2p3
-bf_ecxwb2p3 <- brms::bf(y ~ 0 + (top - 0) * inv_cloglog(-exp(beta) *
-                          (x - ec50)),
+bf_ecxwb2p3 <- brms::bf(y ~ 0 - (top - 0) *
+                          expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))),
                         ec50 + top + beta ~ 1,
                         nl = TRUE)
 # ecxll5

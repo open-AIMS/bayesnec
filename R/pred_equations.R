@@ -64,32 +64,32 @@ pred_ecxsigm <- function(b_top, b_beta, b_d, x) {
 
 #' @noRd
 pred_ecx4param <- function(b_top, b_bot, b_ec50, b_beta, x) {
-  b_top + (b_bot - b_top) /
-    (1 + exp((b_ec50 - x) * exp(b_beta)))
+  b_top + (b_bot - b_top) * stats::plogis((x - b_ec50) * exp(b_beta))
 }
 
+# exp(-exp(7)) already rounds to zero. Cap the inner argument so the
+# initial-value search never rejects a curve for overflow that Stan avoids.
 #' @noRd
 pred_ecxwb1 <- function(b_bot, b_top, b_beta, b_ec50, x) {
   b_bot + (b_top - b_bot) *
-    exp(-exp(exp(b_beta) * (x - b_ec50)))
+    exp(-exp(pmin(exp(b_beta) * (x - b_ec50), 7)))
 }
 
 #' @noRd
 pred_ecxwb2 <- function(b_bot, b_top, b_beta, b_ec50, x) {
-   b_bot + (b_top - b_bot) *
-    (1 - exp(-exp(-exp(b_beta) * (x - b_ec50))))
+  b_bot - (b_top - b_bot) *
+    expm1(-exp(pmin(-exp(b_beta) * (x - b_ec50), 7)))
 }
 
 #' @noRd
 pred_ecxwb1p3 <- function(b_top, b_beta, b_ec50, x) {
   0 + (b_top - 0) *
-    exp(-exp(exp(b_beta) * (x - b_ec50)))
+    exp(-exp(pmin(exp(b_beta) * (x - b_ec50), 7)))
 }
 
 #' @noRd
 pred_ecxwb2p3 <- function(b_top, b_beta, b_ec50, x) {
-  0 + (b_top - 0) *
-    (1 - exp(-exp(-exp(b_beta) * (x - b_ec50))))
+  -b_top * expm1(-exp(pmin(-exp(b_beta) * (x - b_ec50), 7)))
 }
 
 #' @noRd
@@ -103,24 +103,24 @@ pred_ecxll5 <- function(b_bot, b_top, b_beta, b_ec50, b_f, x) {
 
 #' @noRd
 pred_ecxll4 <- function(b_bot, b_top, b_beta, b_ec50, x) {
-  b_bot + (b_top - b_bot) / (1 + exp(exp(b_beta) * (x - b_ec50)))
+  b_bot + (b_top - b_bot) * stats::plogis(-exp(b_beta) * (x - b_ec50))
 }
 
 #' @noRd
 pred_ecxll3 <- function(b_top, b_beta, b_ec50, x) {
-  0 + (b_top - 0) / (1 + exp(exp(b_beta) * (x - b_ec50)))
+  0 + (b_top - 0) * stats::plogis(-exp(b_beta) * (x - b_ec50))
 }
 
 #' @noRd
 pred_ecxhormebc5 <- function(b_bot, b_top, b_beta, b_ec50, b_slope, x) {
-  b_bot + (b_top - b_bot + exp(b_slope) * x) /
-    (1 + exp(exp(b_beta) * (x - b_ec50)))
+  b_bot + (b_top - b_bot + exp(b_slope) * x) *
+    stats::plogis(-exp(b_beta) * (x - b_ec50))
 }
 
 #' @noRd
 pred_ecxhormebc4 <- function(b_top, b_beta, b_ec50, b_slope, x) {
-  0 + (b_top - 0 + exp(b_slope) * x) /
-    (1 + exp(exp(b_beta) * (x - b_ec50)))
+  0 + (b_top - 0 + exp(b_slope) * x) *
+    stats::plogis(-exp(b_beta) * (x - b_ec50))
 }
 
 #' @noRd

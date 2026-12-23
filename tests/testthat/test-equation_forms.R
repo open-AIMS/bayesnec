@@ -6,7 +6,7 @@ sigmoid_models <- c("ecx4param", "ecxll3", "ecxll4", "ecxll5", "ecxwb1",
 # Stan functions it calls taken from brms, as brms does when it predicts.
 eval_bf_rhs <- function(model, pars, x) {
   rhs <- get(paste0("bf_", model), envir = asNamespace("bayesnec"))$formula[[3]]
-  enclos <- list2env(mget(c("inv_logit", "log1p_exp", "inv_cloglog"),
+  enclos <- list2env(mget(c("inv_logit", "log1p_exp"),
                           envir = asNamespace("brms")),
                      parent = baseenv())
   eval(rhs, c(pars, list(x = x)), enclos)
@@ -31,7 +31,7 @@ test_that("the brms formulas compute the curves of the prediction functions", {
 
 test_that("the brms formulas stay finite where exp() of the term overflows", {
   # exp(8) * 0.5 exceeds 709.78 at both ends of the range.
-  pars <- list(bot = 0.2, top = 0.9, beta = 8, ec50 = 0.5, f = 0.5,
+  pars <- list(bot = 0.2, top = 0.9, beta = 8, ec50 = 0.5, f = -6,
                slope = log(0.3))
   x <- c(0, 1)
   for (m in sigmoid_models) {
@@ -39,6 +39,19 @@ test_that("the brms formulas stay finite where exp() of the term overflows", {
     value <- eval_bf_rhs(m, pars, x)
     expect_true(all(is.finite(value)), info = m)
     expect_equal(value, do.call(fun, pred_args(m, pars, x)), info = m)
+  }
+})
+
+test_that("the Weibull curves retain small positive means", {
+  pars <- list(bot = 0, top = 1, beta = 0, ec50 = 0)
+  for (m in c("ecxwb1", "ecxwb1p3", "ecxwb2", "ecxwb2p3")) {
+    first <- startsWith(m, "ecxwb1")
+    x <- if (first) c(4, 5, 6) else c(40, 100, 700)
+    expected <- if (first) -exp(x) else -x
+    pred <- do.call(bayesnec:::pred_functions[[m]], pred_args(m, pars, x))
+    expect_equal(log(pred), expected, tolerance = 1e-12, info = m)
+    expect_equal(log(eval_bf_rhs(m, pars, x)), expected,
+                 tolerance = 1e-12, info = m)
   }
 })
 
@@ -58,7 +71,7 @@ test_that("steep sigmoid equations initialise where exp() would overflow", {
   ), list(sigma = 0.02))
   # exp(9) * 0.2 exceeds 709.78 at both ends of the range, so the forms
   # written with exp() had no finite gradient at this starting value.
-  for (m in c("ecxll4", "ecxwb2")) {
+  for (m in c("ecxll4", "ecxwb1", "ecxwb2")) {
     # This short run tests initialisation, not posterior diagnostics.
     fit <- suppressWarnings(suppressMessages(bnec(
       y ~ crf(x, m), data = dat, family = gaussian(),

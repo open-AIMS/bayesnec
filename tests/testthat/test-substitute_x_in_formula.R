@@ -124,7 +124,7 @@ test_that("checks that gsub statement is replacing all wanted x correctly", {
   ecxwb1_rhs <- deparse1(rhs_ecxwb1[[1]][[3]])
   new_ecxwb1 <- substitute_x_in_formula("new_x", ecxwb1_rhs)
   expect_identical(
-    new_ecxwb1, "bot + (top - bot) * (1 - inv_cloglog(exp(beta) * (new_x - ec50)))"
+    new_ecxwb1, "bot + (top - bot) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (new_x - ec50))))"
   )
 
   # ecxwb1p3
@@ -132,7 +132,7 @@ test_that("checks that gsub statement is replacing all wanted x correctly", {
   ecxwb1p3_rhs <- deparse1(rhs_ecxwb1p3[[1]][[3]])
   new_ecxwb1p3 <- substitute_x_in_formula("new_x", ecxwb1p3_rhs)
   expect_identical(
-    new_ecxwb1p3, "0 + (top - 0) * (1 - inv_cloglog(exp(beta) * (new_x - ec50)))"
+    new_ecxwb1p3, "0 + (top - 0) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (new_x - ec50))))"
   )
 
   # ecxwb2
@@ -141,7 +141,7 @@ test_that("checks that gsub statement is replacing all wanted x correctly", {
   new_ecxwb2 <- substitute_x_in_formula("new_x", ecxwb2_rhs)
   expect_identical(
     new_ecxwb2,
-    "bot + (top - bot) * inv_cloglog(-exp(beta) * (new_x - ec50))"
+    "bot - (top - bot) * expm1(-exp(50 - log1p_exp(50 + exp(beta) * (new_x - ec50))))"
   )
   
   # ecxwb2p3
@@ -150,7 +150,7 @@ test_that("checks that gsub statement is replacing all wanted x correctly", {
   new_ecxwb2p3 <- substitute_x_in_formula("new_x", ecxwb2p3_rhs)
   expect_identical(
     new_ecxwb2p3,
-    "0 + (top - 0) * inv_cloglog(-exp(beta) * (new_x - ec50))"
+    "0 - (top - 0) * expm1(-exp(50 - log1p_exp(50 + exp(beta) * (new_x - ec50))))"
   )
   
   # ecxll5
