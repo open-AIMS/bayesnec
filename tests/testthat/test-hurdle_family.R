@@ -586,3 +586,103 @@ test_that("the growth family takes the links of the two-block family", {
                              family = fam),
                "requires link_hu = \"identity\"")
 })
+
+test_that("a joint count hurdle mean is finite where the count mean is 0", {
+  # In the first three columns brms's denominator
+  # 1 - (shape / (mu + shape))^shape rounds to 0.
+  mu <- matrix(c(0, 6.5e-43, 1.7e-14, 2), nrow = 1)
+  shape <- matrix(c(473.6, 300.3, 306.5, 5), nrow = 1)
+  hu <- matrix(c(0.9, 0.95, 0.8, 0.1), nrow = 1)
+  brms_mean <- mu / (1 - (shape / (mu + shape))^shape) * (1 - hu)
+  local_mocked_bindings(
+    posterior_epred = function(object, dpar = NULL, ...) {
+      if (is.null(dpar)) {
+        return(brms_mean)
+      }
+      switch(dpar, mu = mu, shape = shape, hu = hu)
+    },
+    .package = "bayesnec"
+  )
+  formula <- bnf(y ~ crf(x, "nec3param"))
+  fit <- list(family = validate_family("hurdle_negbinomial"))
+  expect_false(any(is.finite(brms_mean[1:3])))
+  got <- bayesnec:::factorised_count_epred(fit, formula)
+  expect_true(all(is.finite(got)))
+  # The zero-truncated mean tends to 1 as mu tends to 0.
+  expect_equal(got[1:3], 1 - hu[1:3])
+  expect_equal(got[4], brms_mean[4])
+  # fitted() reads the same draws rather than brms's fitted().
+  object <- structure(list(fit = fit, bayesnecformula = formula),
+                      class = c("bayesnecfit", "bnecfit"))
+  expect_equal(fitted(object, summary = FALSE), got)
+
+  mu <- matrix(c(0, 1e-20, 2), nrow = 1)
+  hu <- matrix(c(0.9, 0.8, 0.1), nrow = 1)
+  brms_mean <- mu / (1 - exp(-mu)) * (1 - hu)
+  fit <- list(family = validate_family("hurdle_poisson"))
+  expect_false(any(is.finite(brms_mean[1:2])))
+  got <- bayesnec:::factorised_count_epred(fit, formula)
+  expect_equal(got[1:2], 1 - hu[1:2])
+  expect_equal(got[3], brms_mean[3])
+})
+
+test_that("a joint count hurdle mean takes every block from the same draws", {
+  fit <- list(family = validate_family("hurdle_negbinomial"))
+  seen_ids <- list()
+  local_mocked_bindings(
+    ndraws = function(object) 6L,
+    posterior_epred = function(object, dpar, ndraws = NULL,
+                               draw_ids = NULL, ...) {
+      seen_ids[[dpar]] <<- draw_ids
+      matrix(0.5, nrow = length(draw_ids), ncol = 1)
+    },
+    .package = "bayesnec"
+  )
+  set.seed(705)
+  bayesnec:::factorised_count_epred(fit, bnf(y ~ crf(x, "nec3param")),
+                                    ndraws = 3)
+  expect_setequal(names(seen_ids), c("mu", "shape", "hu"))
+  expect_length(seen_ids$mu, 3)
+  expect_identical(seen_ids$shape, seen_ids$mu)
+  expect_identical(seen_ids$hu, seen_ids$mu)
+})
+
+test_that("other families and single blocks take posterior_epred() as is", {
+  calls <- list()
+  local_mocked_bindings(
+    posterior_epred = function(object, dpar = NULL, ...) {
+      calls <<- c(calls, list(dpar))
+      matrix(7, nrow = 1)
+    },
+    .package = "bayesnec"
+  )
+  formula <- bnf(y ~ crf(x, "nec3param"))
+  for (tag in c("zero_inflated_negbinomial", "negbinomial", "hurdle_gamma")) {
+    fit <- list(family = validate_family(tag))
+    expect_equal(bayesnec:::factorised_count_epred(fit, formula),
+                 matrix(7, nrow = 1))
+  }
+  fit <- list(family = validate_family("hurdle_negbinomial"))
+  expect_equal(bayesnec:::factorised_count_epred(fit, formula, dpar = "mu"),
+               matrix(7, nrow = 1))
+  expect_identical(calls, list(NULL, NULL, NULL, "mu"))
+})
+
+test_that("bayesnec computes the expected response of a count hurdle", {
+  formula <- bnf(y ~ crf(x, "nec3param"))
+  truncated <- bayesnec:::add_hurdle_truncation(formula)
+  for (tag in c("hurdle_poisson", "hurdle_negbinomial")) {
+    expect_true(bayesnec:::computes_count_mean(formula, validate_family(tag)),
+                label = tag)
+  }
+  for (tag in c("poisson", "negbinomial")) {
+    fam <- validate_family(tag)
+    expect_true(bayesnec:::computes_count_mean(truncated, fam), label = tag)
+    expect_false(bayesnec:::computes_count_mean(formula, fam), label = tag)
+  }
+  for (tag in c("hurdle_gamma", "zero_inflated_beta", "zero_inflated_poisson",
+                "zero_inflated_negbinomial", "gaussian")) {
+    expect_false(bayesnec:::computes_count_mean(formula, validate_family(tag)),
+                 label = tag)
+  }
+})

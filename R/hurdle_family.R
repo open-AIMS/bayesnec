@@ -263,7 +263,24 @@ is_factorised_count_formula <- function(formula, family) {
     family$family %in% c("poisson", "negbinomial")
 }
 
-#' Exact expected response for a factorised count hurdle
+#' Whether bayesnec computes a fit's expected response itself
+#'
+#' @inheritParams is_factorised_count_formula
+#'
+#' @details \code{TRUE} for a joint count hurdle and for the positive block
+#' of a factorised one, whose expected response
+#' \code{factorised_count_epred()} computes from the parameter draws. A
+#' caller that otherwise takes the expected response from brms, such as
+#' \code{fitted()} on the \code{brmsfit}, must test this first.
+#'
+#' @return A logical value.
+#'
+#' @noRd
+computes_count_mean <- function(formula, family) {
+  is_count_hurdle(family) || is_factorised_count_formula(formula, family)
+}
+
+#' Exact expected response of a count fit
 #'
 #' @param fit A fitted \code{brmsfit}.
 #' @param formula The bayesnec formula used for the fit.
@@ -273,21 +290,23 @@ is_factorised_count_formula <- function(formula, family) {
 #' \code{posterior_epred}.
 #' @param ... Further arguments passed to \code{posterior_epred}.
 #'
-#' @return A numeric matrix of posterior draws.
+#' @return A numeric matrix of posterior draws. Any fit other than a joint
+#' count hurdle or the positive block of a factorised one, and any call with
+#' \code{dpar} or \code{nlpar}, returns \code{posterior_epred()} unchanged.
 #'
-#' @details brms obtains expectations for truncated discrete families by
-#' summing a finite grid whose upper end is three times the largest fitted
-#' mean. That approximation can lose most of an overdispersed negative-
-#' binomial tail. For the one-sided truncation used here the conditional mean
-#' is available in closed form, so bayesnec computes it from the underlying
-#' \code{mu} and \code{shape} draws instead.
+#' @details The function computes the zero-truncated mean of the count from
+#' the \code{mu} and \code{shape} draws, and multiplies it by \code{1 - hu}
+#' for a joint count hurdle. For a truncated count, brms sums a grid that can
+#' miss most of an overdispersed negative binomial tail. For a joint count
+#' hurdle, brms's closed form returns \code{NaN} or \code{Inf} where \code{mu}
+#' is near 0 and its denominator rounds to 0.
 #'
 #' @importFrom brms ndraws posterior_epred
 #'
 #' @noRd
 factorised_count_epred <- function(fit, formula, dpar = NULL, nlpar = NULL,
                                    ndraws = NULL, draw_ids = NULL, ...) {
-  if (!is_factorised_count_formula(formula, fit$family) ||
+  if (!computes_count_mean(formula, fit$family) ||
       !is.null(dpar) || !is.null(nlpar)) {
     return(posterior_epred(
       fit, dpar = dpar, nlpar = nlpar, ndraws = ndraws,
@@ -295,22 +314,26 @@ factorised_count_epred <- function(fit, formula, dpar = NULL, nlpar = NULL,
     ))
   }
   # brms samples draw_ids inside each posterior prediction call when only
-  # ndraws is supplied. The mu and shape calls must use the same draws or the
-  # negative-binomial conditional mean combines unrelated parameters.
+  # ndraws is supplied. Every block must use the same draws, or the mean
+  # combines unrelated parameters.
   if (!is.null(ndraws) && is.null(draw_ids)) {
     draw_ids <- sample.int(ndraws(fit), ndraws)
     ndraws <- NULL
   }
-  mu <- posterior_epred(
-    fit, dpar = "mu", ndraws = ndraws, draw_ids = draw_ids, ...
-  )
-  shape <- NULL
-  if (fit$family$family == "negbinomial") {
-    shape <- posterior_epred(
-      fit, dpar = "shape", ndraws = ndraws, draw_ids = draw_ids, ...
-    )
+  block <- function(dpar) {
+    posterior_epred(fit, dpar = dpar, ndraws = ndraws, draw_ids = draw_ids,
+                    ...)
   }
-  hurdle_positive_mean(mu, fit$family$family, shape)
+  family <- fit$family$family
+  shape <- NULL
+  if (family %in% c("negbinomial", "hurdle_negbinomial")) {
+    shape <- block("shape")
+  }
+  out <- hurdle_positive_mean(block("mu"), family, shape)
+  if (is_count_hurdle(fit$family)) {
+    out <- out * (1 - block(hurdle_dpar(fit$family)))
+  }
+  out
 }
 
 #' Posterior draws for one block of a joint hurdle fit

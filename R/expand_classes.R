@@ -74,7 +74,7 @@ expand_nec <- function(object, formula, x_range = NA, resolution = 500,
     }
     pred_posterior
   }
-  if (is_factorised_count_formula(formula, fit$family)) {
+  if (computes_count_mean(formula, fit$family)) {
     y_pred_m <- summarise_epred(get_pred_posterior(), robust = TRUE)
   } else {
     y_pred_m <- fitted(fit, newdata = new_dat, robust = TRUE, re_formula = NA,

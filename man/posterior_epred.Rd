@@ -31,8 +31,16 @@ is the number of draws in the model average.
 \description{
 Returns posterior draws of the expected response of a
 \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, computed by
-\code{\link[brms]{posterior_epred}}. For a model set, the draws of each
-equation are combined in proportion to its model weight, using the draw
+\code{\link[brms]{posterior_epred}}. For \code{hurdle_poisson},
+\code{hurdle_negbinomial} and the growth component of a factorised count
+hurdle, bayesnec instead computes the zero-truncated mean of the counts from
+the draws of \code{mu} and \code{shape}, and for the two hurdle families
+multiplies it by the probability of a non-zero count. brms sums a truncated
+count over a finite grid, which can omit much of its upper tail, and
+returns \code{NaN} or \code{Inf} for a count hurdle where \code{mu} is
+near 0. For a model
+set, the draws of each equation are combined in proportion to its model
+weight, using the draw
 index stored with the set (\code{w_draw_index} in
 \code{\link{bayesmanecfit}}), so that repeated calls return the same draws.
 }
