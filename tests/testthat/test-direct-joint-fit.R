@@ -87,6 +87,25 @@ test_that("reused joint priors bound the starts for every level", {
   expect_equal(get_priors(fit)$prior, prior$prior)
 })
 
+test_that("a single override uses the fitted bound across different gaps", {
+  mock_direct_sampler()
+  d <- direct_joint_data()
+  d$x[d$metal == "Cu"] <- d$x[d$metal == "Cu"] * 1000
+  f <- y ~ crf(x, "nec3param", by = metal)
+  p <- get_priors(f, d, family = "gaussian", prior_type = "regularizing")
+  bound <- p[p$nlpar == "beta" & !nzchar(p$coef), ]
+  # The Cu bound alone is below -2. The fitted bound permits both sites.
+  cu <- brms::prior_string("uniform(-2, 2)", nlpar = "beta", coef = "metalCu")
+  fit <- function(prior) {
+    suppressWarnings(suppressMessages(bnec(
+      f, d, family = "gaussian", prior = prior, prior_type = "regularizing",
+      chains = 1, seed = 706)))
+  }
+  implicit <- fit(cu)
+  expect_identical(implicit$init, fit(bound + cu)$init)
+  expect_true(abs(implicit$init[[1]]$b_beta[2]) < 2)
+})
+
 test_that("a shared bound still allows missing level priors to be filled", {
   mock_direct_sampler()
   d <- direct_joint_data()
@@ -104,6 +123,13 @@ test_that("a shared bound still allows missing level priors to be filled", {
   expect_identical(actual$prior[match(key(p), key(actual))], p$prior)
   expect_equal(as.numeric(actual$ub[actual$nlpar == "beta" &
                                       !nzchar(actual$coef)]), 2)
+  # Leaving the rows in a prior template but clearing their distributions
+  # has the same effect as omitting those rows.
+  p$prior[omit] <- ""
+  empty <- suppressMessages(bnec(f, d, family = "Gamma", prior = p,
+                                 prior_type = "regularizing", chains = 1,
+                                 init = 0))
+  expect_equal(get_priors(empty), actual)
 })
 
 test_that("only distributions applied to a level can prevent prior draws", {

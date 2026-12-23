@@ -83,17 +83,17 @@ joint_level_predictors <- function(level_spec, predictor) {
   out
 }
 
-# A supplied Intercept prior overrides the nlpar-wide row.
-joint_curve_prior_row <- function(priors, nlpar) {
+# A prior for an individual coefficient overrides the nlpar-wide row.
+joint_curve_prior_row <- function(priors, nlpar, coef = "Intercept") {
   p <- blank_bounds_to_na(as.data.frame(priors))
   p <- p[p$class == "b" & p$nlpar == nlpar & !nzchar(p$dpar) &
-           nzchar(p$prior) & p$coef %in% c("", "Intercept"), , drop = FALSE]
+           nzchar(p$prior) & p$coef %in% c("", coef), , drop = FALSE]
   if (!nrow(p)) {
     stop("No prior was built for joint curve parameter ", nlpar, ".",
          call. = FALSE)
   }
-  intercept <- which(p$coef == "Intercept")
-  p[if (length(intercept)) intercept[[1]] else 1L, , drop = FALSE]
+  specific <- which(p$coef == coef)
+  p[if (length(specific)) specific[[1]] else 1L, , drop = FALSE]
 }
 
 # brms bounds the whole vector, so use the union of the level bounds.

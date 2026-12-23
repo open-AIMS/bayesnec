@@ -1158,7 +1158,7 @@ test_that("shared priors stay pooled and a joint prior takes precedence", {
   changed <- add_level_defaults(
     list(prior = filled_one, init = "random"), fixture$spec,
     fixture$family, d$y, predictor = d$x, user_prior = one_level,
-    prior_supplied = TRUE)
+    prior_supplied = TRUE, init_supplied = TRUE)
   rows <- as.data.frame(changed$prior)
   expect_identical(rows$prior[rows$nlpar == "bot" &
                                 rows$coef == "sitea"], "normal(99, 3)")
