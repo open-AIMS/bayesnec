@@ -35,6 +35,13 @@ test_that("single fits and older fits select the recorded or default value", {
                                          resolution = 30)))
   expect_error(nsec(fit, sig_val = 1), "sig_val")
   expect_error(ecnsec(fit, sig_val = 1), "sig_val")
+  # An object that records nothing takes the bnec() defaults.
+  older <- bayesnec:::recorded_expand_args(list(legacy_fit(ecx4param)))
+  expect_identical(older[c("x_range", "resolution", "sig_val")],
+                   list(x_range = NA, resolution = 500, sig_val = 0.01))
+  no_grid <- ecx4param
+  no_grid$pred_vals <- NULL
+  expect_identical(bayesnec:::stored_resolution(no_grid), 500)
 })
 
 test_that("comparisons use an agreed reference and report disagreement", {

@@ -549,14 +549,17 @@ extends_range <- function(lims, bounds) {
 #' The resolution a re-evaluated curve is read on
 #'
 #' The number of points in the grid the fit stored, rather than
-#' \code{\link{nsec}}'s default, or 200 where the fit stores no grid. The
-#' stored range is evaluated at this resolution, and an extension appends
-#' points at the same spacing.
+#' \code{\link{nsec}}'s default, or the \code{\link{bnec}} default where the
+#' fit stores no grid. The stored range is evaluated at this resolution, and an
+#' extension appends points at the same spacing.
 #'
 #' @noRd
 stored_resolution <- function(object) {
   out <- nrow(ne_grid_data(object))
-  if (is.null(out) || !is.finite(out) || out < 2) 200 else out
+  if (is.null(out) || !is.finite(out) || out < 2) {
+    return(formals(bnec)$resolution)
+  }
+  out
 }
 
 #' The no-effect posterior of a single fit, released to a pair of limits

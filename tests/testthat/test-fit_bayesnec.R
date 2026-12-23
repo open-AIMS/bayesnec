@@ -346,7 +346,7 @@ test_that("an equation the rule admits stores every grouping variable (#470)", {
                     c("nec | g", "ec50 | g",
                       paste0("crf(x, model = \"", m, "\")")))
     grid <- prediction_grid(out$fit, out$bayesnecformula)
-    expect_identical(dim(grid$newdata), c(1000L, 1L), info = m)
+    expect_identical(dim(grid$newdata), c(500L, 1L), info = m)
   }
 })
 

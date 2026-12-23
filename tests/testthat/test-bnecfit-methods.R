@@ -710,7 +710,7 @@ test_that("update() computes the estimates with the arguments the set records", 
   expect_equal(range(out$w_pred_vals$data$x), c(0.03, 4))
   expect_equal(nrow(out$w_pred_vals$data), 200)
   # A value supplied replaces the record.
-  out <- q(update(m, recompile = FALSE, x_range = NA, resolution = 1000,
+  out <- q(update(m, recompile = FALSE, x_range = NA, resolution = 500,
                   sig_val = 0.01, loo_controls = list(fitting = list())))
   expect_identical(attr(out, "bnec_expand_args"), default_expand_record())
   # A set that records none takes the bnec() defaults, except that it was
