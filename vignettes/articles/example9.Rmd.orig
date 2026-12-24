@@ -930,7 +930,7 @@ Warmup and sampling took `r total_minutes(seconds_default)` min in total under
 the default priors and `r total_minutes(seconds_regular)` min under the
 regularising priors, and `r failed_share(seconds_default, sampling_default)`%
 and `r failed_share(seconds_regular, sampling_regular)`% of those totals were
-spent on the equations that failed the screen.
+spent on the equations that missed a cutoff before the refits.
 
 ## Refits and screening under the regularising priors
 
@@ -1633,11 +1633,12 @@ priors. Each equation was fitted with four chains of 10,000 iterations, of which
 the first 8,000 were discarded as warmup.
 Equations were excluded where the maximum R-hat exceeded 1.01 or the minimum
 bulk or tail effective sample size was below 400 [@Vehtari2021], or where more
-than 0.125% of the retained draws were divergent transitions; an equation that failed only on R-hat
-or effective sample size was first refitted with twice the number of
-iterations, and one with more than 0.125% divergent draws with a target
-acceptance rate (`adapt_delta`) of 0.99, or 0.999 where its first fit had
-already used 0.99 (S3). `r regular_reason` candidate set was refitted with the
+than 0.125% of the retained draws were divergent transitions. An equation that
+missed any of those cutoffs was refitted once with 60% more iterations, the same
+warmup, and new chains started from values drawn from its priors under a seed
+derived from the one it recorded; the target acceptance rate (`adapt_delta`) was
+raised to 0.99 where the equation had exceeded the divergence cutoff. Only an
+equation that still missed a cutoff after that refit was excluded (S3). `r regular_reason` candidate set was refitted with the
 package's regularising priors, which are narrower and centre the upper and lower
 response levels on the mean response at the lowest and highest concentrations,
 and screened in the same way. The prior set whose screen retained more equations
