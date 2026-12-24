@@ -9,6 +9,7 @@ refit_failing(
   rhat_cutoff = 1.01,
   ess_cutoff = 400,
   divergence_cutoff = 0.00125,
+  weight_cutoff = 0,
   model = NULL,
   ...
 )
@@ -29,6 +30,10 @@ divergent transitions fail an equation. Defaults to 0.00125, which is 10 of
 8,000 draws. \code{Inf} turns the divergence criterion off, and a value of
 1 or more is refused.}
 
+\item{weight_cutoff}{A \code{\link[base]{numeric}} vector of length 1 from 0
+to 1, the smallest share of the model weight an equation can have and
+still be refitted. Defaults to 0, which refits every equation that fails.}
+
 \item{model}{Optional character vector of fitted equation names. If supplied,
 refit these equations irrespective of the diagnostics, at each level
 where they were fitted.}
@@ -46,8 +51,9 @@ apply in place of those below. Specify \code{warmup} as well as
 defaults below.}
 }
 \value{
-An object of the class of \code{x}, unchanged if no equation
-fails and none is named. The original \code{\link{bnec_record}} and
+An object of the class of \code{x}, unchanged if no equation is
+named and either none fails or every failing equation falls below
+\code{weight_cutoff}. The original \code{\link{bnec_record}} and
 \code{\link{failed_models}} are kept. \code{\link{bnec_version}}
 identifies the installation used for each equation.
 }
@@ -57,6 +63,21 @@ prints its new diagnostics, including whether it still fails. For a grouped
 fit the equations are selected separately at each level.
 }
 \details{
+Each equation of a model-averaged set is fitted, including one
+whose shape suits the data badly, and such an equation often both fails the
+sampler diagnostics and receives almost no model weight: the variation its
+curve cannot account for is counted as dispersion, and the sampler struggles
+with the same mismatch. A check it fails says something about that curve and
+nothing about the model-averaged estimates. An equation that fails is
+therefore refitted only where its model weight is \code{weight_cutoff} or
+more. The weights read are those of the level the equation was fitted at,
+the printed rows give the weight each refitted equation had before its
+refit, and a message names the equations left below the cutoff. Where every
+failing equation falls below it the fit is returned unchanged. The default
+of 0 refits every equation that fails. An equation named in \code{model} is
+refitted whatever its weight, and the one equation of a
+\code{\link{bayesnecfit}} has a weight of 1, so no cutoff excludes it.
+
 Unless \code{...} supplies \code{iter}, \code{warmup},
 \code{thin}, \code{chains} or \code{control}, the number of iterations of
 each selected equation is increased by 60\% (rounded up), retaining its
@@ -113,6 +134,7 @@ Use \code{update()} for a joint fit or a whole hurdle fit.
 \dontrun{
 data(manec_example)
 fit <- refit_failing(manec_example)
+fit <- refit_failing(manec_example, weight_cutoff = 0.01)
 fit <- refit_failing(fit, model = "nec4param", iter = 4000,
                      warmup = 1000, seed = 17, recompile = TRUE)
 }

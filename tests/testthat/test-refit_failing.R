@@ -497,3 +497,122 @@ test_that("a backend change clears initial values that brms discards", {
   expect_null(out$init)
   expect_null(out$fit$stan_args$init)
 })
+
+# The rows printed, the messages raised and the object returned by one refit.
+refit_report <- function(...) {
+  messages <- character()
+  res <- NULL
+  printed <- withCallingHandlers(
+    suppressWarnings(utils::capture.output(res <- refit_failing(...))),
+    message = function(m) {
+      messages <<- c(messages, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  list(printed = printed, messages = paste(messages, collapse = " "),
+       out = res)
+}
+
+test_that("the default weight cutoff refits every failing equation", {
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  refitted <- 0L
+  local_refit_update(
+    update = function(object, ...) {
+      refitted <<- refitted + 1L
+      object
+    }, .package = "bayesnec"
+  )
+  expect_true(all(check_sampling(x)$failed))
+  weights <- as.numeric(bayesnec:::fit_model_weights(x))
+  expect_true(min(weights) < 0.5)
+  report <- refit_report(x)
+  expect_identical(refitted, 2L)
+  expect_match(report$printed[1], "model\\s+weight\\s+max_rhat")
+  expect_true(any(grepl("nec4param\\s+0\\.765", report$printed)))
+  expect_true(any(grepl("ecx4param\\s+0\\.234", report$printed)))
+  expect_false(grepl("weight_cutoff", report$messages))
+})
+
+test_that("a named equation is refitted whatever its weight", {
+  set.seed(17)
+  x <- short_grid(manec_example)
+  refitted <- 0L
+  local_refit_update(
+    update = function(object, ...) {
+      refitted <<- refitted + 1L
+      object
+    }, .package = "bayesnec"
+  )
+  # manec_example passes the screen and ecx4param has 0.23 of the weight.
+  report <- refit_report(x, weight_cutoff = 0.9, model = "ecx4param")
+  expect_identical(refitted, 1L)
+  expect_true(any(grepl("ecx4param", report$printed)))
+  expect_false(any(grepl("nec4param", report$printed)))
+  expect_false(grepl("weight_cutoff", report$messages))
+})
+
+test_that("the one equation of a bayesnecfit is refitted at any cutoff", {
+  set.seed(17)
+  refitted <- 0L
+  local_refit_update(
+    count_divergent = function(fit) 100L,
+    update = function(object, ...) {
+      refitted <<- refitted + 1L
+      object
+    }, .package = "bayesnec"
+  )
+  x <- short_grid(nec4param)
+  expect_identical(as.numeric(bayesnec:::fit_model_weights(x)), 1)
+  report <- refit_report(x, weight_cutoff = 1)
+  expect_identical(refitted, 1L)
+  expect_s3_class(report$out, "bayesnecfit")
+  expect_false(grepl("weight_cutoff", report$messages))
+})
+
+test_that("a set whose failing equations are all below the cutoff is kept", {
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  calls <- 0L
+  local_refit_update(
+    update = function(...) {
+      calls <<- calls + 1L
+      stop("unexpected refit")
+    }, .package = "bayesnec"
+  )
+  report <- refit_report(x, weight_cutoff = 0.9)
+  expect_identical(calls, 0L)
+  expect_identical(report$out, x)
+  expect_length(report$printed, 0)
+  expect_match(report$messages, "nec4param \\(0\\.77\\)")
+  expect_match(report$messages, "ecx4param \\(0\\.23\\)")
+  expect_match(report$messages, "received 0\\.9 or more of the model weight")
+  expect_false(grepl("All equations passed", report$messages))
+})
+
+test_that("each level of a grouped fit is screened against its own weights", {
+  set.seed(17)
+  shifted <- short_grid(unconverged_manec())
+  other <- shifted
+  # Reverse level b's weights, so that a different equation falls below the
+  # cutoff at each level.
+  other$mod_stats$wi[] <- rev(as.numeric(other$mod_stats$wi))
+  x <- refit_group(shifted, other)
+  local_refit_update(update = function(object, ...) object,
+                     .package = "bayesnec")
+  report <- refit_report(x, weight_cutoff = 0.5)
+  expect_true(any(grepl("a\\s+nec4param", report$printed)))
+  expect_true(any(grepl("b\\s+ecx4param", report$printed)))
+  expect_false(any(grepl("a\\s+ecx4param", report$printed)))
+  expect_false(any(grepl("b\\s+nec4param", report$printed)))
+  expect_match(report$messages, "ecx4param at \"a\" \\(0\\.23\\)")
+  expect_match(report$messages, "nec4param at \"b\" \\(0\\.23\\)")
+})
+
+test_that("a weight cutoff outside 0 to 1 is refused", {
+  expect_error(refit_failing(manec_example, weight_cutoff = 1.5), "0 to 1")
+  expect_error(refit_failing(manec_example, weight_cutoff = -0.1), "0 to 1")
+  expect_error(refit_failing(manec_example, weight_cutoff = c(0.1, 0.2)),
+               "number")
+  expect_error(refit_failing(manec_example, weight_cutoff = "0.1"), "number")
+})
