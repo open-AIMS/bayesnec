@@ -61,7 +61,7 @@ fitting models. Edit the `.Rmd.orig`; an edit to the `.Rmd` is lost at the next
 precompile.
 
 Only `example1`, `example2`, `example2b` and `example3` ship with the package,
-in `vignettes/`. `example4` to `example11` are pkgdown articles in
+in `vignettes/`. `example4` to `example10` are pkgdown articles in
 `vignettes/articles/`, which `.Rbuildignore` keeps out of the tarball so that it
 stays within CRAN's 5 MB guidance. A
 shipped vignette links to an article by its website address, because the

@@ -679,9 +679,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   equation, and `screen_models()` drops the equations that fail and reports
   why. An equation fails on divergences where more than `divergence_cutoff`
   of its retained draws are divergent, by default 0.00125, which is 10 of the
-  8,000 draws `bnec()` retains by default (#148, #597). See the article
-  [Divergent transitions and the screening of model averages](https://open-aims.github.io/bayesnec/articles/example11.html)
-  on the choice of limit.
+  8,000 draws `bnec()` retains by default (#148, #597).
 
 - Use `refit_failing(fit)` before `screen_models()` to refit just the
   equations that fail `check_sampling()`, separately at each level of a
@@ -1067,11 +1065,6 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   hormesis equations to `symbiont_growth` and to the lettuce series of
   van Ewijk and Hoekstra (1993), distributed as
   `inst/extdata/hormesis_lettuce_1993.csv` (#570, #573).
-  [Divergent transitions and the screening of model averages](https://open-aims.github.io/bayesnec/articles/example11.html)
-  summarises a simulation study of the limit on divergent transitions in
-  model averages. It recommends refitting each equation that fails
-  `check_sampling()` at a higher `adapt_delta`, and then screening with
-  `divergence_cutoff = 0.2` (#670).
 
 - The article
   [Comparisons and exceedance probabilities](https://open-aims.github.io/bayesnec/articles/example4.html),

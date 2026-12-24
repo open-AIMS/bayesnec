@@ -572,61 +572,48 @@ count after many draws while still sampling inefficiently; `check_sampling()`
 returns both. The 1.01 Rhat cutoff is also the one used by `rhat()` and
 `summary()`.
 
-An equation that fails on Rhat or ESS with no more than 0.125% divergent
-draws should be refitted under the same prior with more iterations before
-it is excluded, because changing the prior would not test whether the original
-run was too short. The chunk below refits any such equation with twice the
-iterations and warmup, and replaces it in the set before screening. The refit
-keeps more draws than the other equations, which the model weights allow. An equation
-with more than 0.125% divergent draws is instead refitted with the same
-iterations at `adapt_delta = 0.99`, or at 0.999 if its first fit already used
-0.99. Steps 4 and 5 apply the same rules to their refits. The table that
-`check_sampling()` returns does not record the divergence limit it applied, so
-the chunk takes the limit from the default of `check_sampling()`; a screen made
-with another `divergence_cutoff` would need the same value here.
+A divergent transition means the sampler could not follow the curvature of the
+posterior where it occurred, so the draws of that equation are biased rather
+than only noisy, and keeping more of them does not average the bias away. The
+first response is `refit_failing()`, which refits the failing equations and
+leaves the rest as they are. Where a refit does not remove the failures,
+`prior_type = "regularizing"` narrows the curve parameters to the tested design
+and bounds the steepness, which is where the sampler otherwise explores curves
+steeper than any concentration series can resolve. An equation that fails under
+both has a shape these data cannot support, and `screen_models()` drops it.
+
+`refit_failing()` applies the response each kind of failure calls for. An
+equation that fails on Rhat or ESS with few divergent draws may only have been
+given too few draws, so it is refitted under the same prior with 60% more
+iterations, keeping its warmup and its thinning interval; changing the prior
+instead would not test whether the first run was too short. An equation that
+exceeds the divergence cutoff is refitted at `adapt_delta = 0.99`, where it was
+lower, so that the sampler takes smaller steps. Each refit starts new chains
+from new initial values, under a seed derived from the one the equation
+records, so it does not repeat the run that failed and the same fit always
+gives the same refit. A refitted equation keeps more draws than the others,
+which the model weights allow. The cutoffs are those of `check_sampling()`, and
+`refit_failing()` takes the same arguments, so a screen made with another
+`divergence_cutoff` is refitted under that value. Steps 4 and 5 refit their
+sets the same way.
 
 ```{r zinc-retry, results = "hide"}
-divergence_limit <- formals(check_sampling)$divergence_cutoff
-retry_models <- function(tab) {
-  tab$model[tab$failed & tab$divergent_ratio <= divergence_limit]
-}
-tune_models <- function(tab) {
-  tab$model[tab$failed & tab$divergent_ratio > divergence_limit]
-}
-refit_failed <- function(fit, retry, tune) {
-  if (!length(retry) && !length(tune)) return(fit)
-  longer <- lapply(retry, function(m) {
-    update(pull_out(fit, model = m), iter = 2e4, warmup = 1.6e4,
-           refresh = 0)
-  })
-  tuned <- lapply(tune, function(m) {
-    first <- brms::control_params(pull_brmsfit(fit, model = m))$adapt_delta
-    delta <- if (isTRUE(first >= 0.99)) 0.999 else 0.99
-    update(pull_out(fit, model = m), control = list(adapt_delta = delta),
-           refresh = 0)
-  })
-  # c() keeps the first copy of an equation it is given twice, so the refits
-  # come first.
-  do.call(c, c(longer, tuned, list(fit)))
-}
-retry_default <- retry_models(sampling_default)
-tune_default <- tune_models(sampling_default)
-set.seed(17)
-refit_default <- refit_failed(fit_default, retry_default, tune_default)
+# The returned set does not record which equations were refitted, so take them
+# from the same screen refit_failing() applies.
+refitted_default <- sampling_default$model[sampling_default$failed]
+refit_default <- refit_failing(fit_default, refresh = 0)
 sampling_default_refit <- check_sampling(refit_default)
 ```
 
 ```{r zinc-retried}
-refitted_default <- c(retry_default, tune_default)
 if (length(refitted_default)) {
   print(sampling_default_refit[sampling_default_refit$model %in%
                                  refitted_default, ], digits = 3)
 }
 ```
 
-In this run the longer refit was applied to
-`r name_list(retry_default, "no equation")`, and the refit at a higher
-`adapt_delta` to `r name_list(tune_default, "no equation")`.
+In this run `refit_failing()` was given
+`r name_list(refitted_default, "no equation")`.
 `r if (length(refitted_default)) "The table above gives the diagnostics of each refitted equation after its refit, and the screen below uses those." else "No equation was refitted, so no table is shown."`
 
 ## Screening the model set
@@ -947,15 +934,13 @@ spent on the equations that failed the screen.
 
 ## Refits and screening under the regularising priors
 
-The equations that failed under the regularising priors are refitted by the
-rules of step 3, and the set is then screened, and its cell-level weights
-checked, in the same way.
+The equations that failed under the regularising priors are refitted with
+`refit_failing()` as in step 3, and the set is then screened, and its
+cell-level weights checked, in the same way.
 
 ```{r zinc-retry-regular, results = "hide"}
-retry_regular <- retry_models(sampling_regular)
-tune_regular <- tune_models(sampling_regular)
-set.seed(17)
-refit_regular <- refit_failed(fit_regular, retry_regular, tune_regular)
+refitted_regular <- sampling_regular$model[sampling_regular$failed]
+refit_regular <- refit_failing(fit_regular, refresh = 0)
 sampling_regular_refit <- check_sampling(refit_regular)
 ```
 
@@ -988,10 +973,9 @@ zinc_weights <- merge(
 zinc_weights
 ```
 
-In this run the longer refit was applied to
-`r name_list(retry_regular, "no equation")` under the regularising priors, and
-the refit at a higher `adapt_delta` to
-`r name_list(tune_regular, "no equation")`. After these refits the screen
+In this run `refit_failing()` was given
+`r name_list(refitted_regular, "no equation")` under the regularising priors.
+After these refits the screen
 retained `r length(screened_regular$success_models)` equations
 (`r name_list(screened_regular$success_models)`), against
 `r length(screened_default$success_models)` under the default priors. Under
@@ -1017,7 +1001,6 @@ report of the analysis should give that comparison as well as the rule.
 refit_seconds <- function(refit, models) {
   sum(sampling_seconds(refit)[models], na.rm = TRUE)
 }
-refitted_regular <- c(retry_regular, tune_regular)
 prior_rule <- data.frame(
   prior_type = c("uninformative", "regularizing"),
   retained = c(length(screened_default$success_models),

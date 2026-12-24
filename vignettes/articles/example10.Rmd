@@ -99,7 +99,7 @@ lettuce_set <- c(lettuce_set, lettuce_bc5)
 
 `check_sampling()` tests each equation against the default screen of $\widehat{R}$ at most 1.01, an effective sample size of at least 400 and divergent transitions in no more than 0.125% of the retained draws [@Vehtari2021], and `screen_models()` removes any equation that fails it. The model weights are pseudo-BMA weights computed from leave-one-out predictive densities [@vehtari2017; @Yao2018], and for lettuce `amend()` recomputes them with exact refits for the influential observations.
 
-The code below shows these steps on whole sets. The estimates reported here come from `analysis/hormesis_case_fits.R` in the [research compendium](https://github.com/open-AIMS/hormesis-nsec-compendium), which fits each equation separately with the settings recorded there and screens with no divergent transitions allowed. The same equations pass the default screen. The evidence on the choice of the divergence limit is summarised in [Divergent transitions and the screening of model averages](example11.html).
+The code below shows these steps on whole sets. The estimates reported here come from `analysis/hormesis_case_fits.R` in the [research compendium](https://github.com/open-AIMS/hormesis-nsec-compendium), which fits each equation separately with the settings recorded there and screens with no divergent transitions allowed. The same equations pass the default screen. [A complete analysis workflow](example9.html) gives the response to a failing equation at step 3.
 
 
 ``` r
