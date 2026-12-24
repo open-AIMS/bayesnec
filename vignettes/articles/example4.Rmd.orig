@@ -244,7 +244,7 @@ herb_k <- unlist(Map(function(f, lev) {
   if (length(hit) > 0) paste0("`", hit, "` for ", lev)
 }, fits_herb$fits, fits_herb$levels))
 herb_k_text <- if (length(herb_k) > 0) {
-  paste0(" The messages also note that the leave-one-out score has a Pareto *k* ",
+  paste0(" The leave-one-out score has a Pareto *k* ",
          "at or above 0.7 for at least one observation under ",
          and_list(herb_k), ", so the weights of ",
          if (length(herb_k) == 1) "that equation" else "those equations",
@@ -456,6 +456,7 @@ wide <- names(sort(span, decreasing = TRUE))[1:2]
 herb_width_text <- if (herb_bound) {
   "An interval reaching a censoring bound has no identified width."
 } else paste0(
+  "The posteriors also differ in width as much as in position. ",
   "For example, the interval for ", narrow[1], " spans a factor of ",
   sprintf("%.1f", span[[narrow[1]]]), " from end to end and that for ",
   narrow[2], " a factor of ", sprintf("%.1f", span[[narrow[2]]]),
@@ -484,8 +485,8 @@ herb_mode_text <- if (length(modes) == 0) {
 }
 ```
 
-Figure 4 is the display shown in Figure 11 of @fisher2024. `r herb_top_text` The
-posteriors also differ in width as much as in position. `r herb_width_text`
+Figure 4 is the display shown in Figure 11 of @fisher2024. `r herb_top_text`
+`r herb_width_text`
 `r herb_mode_text` A model-averaged posterior is a mixture, and an equation with
 little weight that places its threshold elsewhere can appear as a second mode
 or a long tail, without changing the median.
