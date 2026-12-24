@@ -109,7 +109,7 @@ steepness_rule <- function(model) {
 #' fall per predictor unit of \code{neclin} and \code{ecxlin}, and the rise per
 #' predictor unit of \code{nechorme}, \code{nechorme4}, \code{neclinhorme},
 #' \code{ecxhormebc4} and \code{ecxhormebc5}. The constant is then
-#' \code{response_range}, which bounds the rate at
+#' \code{response_range}, so that the rate is bounded at
 #' \code{response_range / (steepness_rho * g)}. Under that bound the response
 #' changes by its whole observed range over no less than \code{steepness_rho}
 #' times the smallest tested gap, the distance an equation at the decline bound
@@ -119,7 +119,8 @@ steepness_rule <- function(model) {
 #' \code{1 / (1 + (1 / top - 1) * exp(-exp(slope) * x))}, which climbs from
 #' 10\% to 90\% of its range over \code{log(81) / exp(slope)} at most. That
 #' widest span is approached as \code{top} approaches zero and is the constant,
-#' so the bound reads the predictor alone and leaves \code{top} out of it.
+#' so the bound is derived from the predictor alone and does not depend on
+#' \code{top}.
 #'
 #' \code{nechormepwr} and \code{nechorme4pwr} take no bound. Their rise,
 #' \code{x^(1 / (1 + exp(slope)))}, tends to 1 at every positive predictor
@@ -217,8 +218,7 @@ steepness_bounds <- function(model, tested_levels, response_range = NA_real_) {
   rules <- list(steepness_rule(model), slope_rule(model, response_range))
   for (rule in rules) {
     # A response of one value gives a constant of zero, and no bound.
-    if (is.null(rule) || !isTRUE(rule$constant > 0) ||
-          !is.finite(rule$constant)) {
+    if (is.null(rule) || !is.finite(rule$constant) || rule$constant <= 0) {
       next
     }
     g <- smallest_tested_gap(tested_levels, log_scale = rule$axis == "log")
