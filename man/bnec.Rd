@@ -505,8 +505,10 @@ drawn from the session's stream, which a parallel run leaves in a different
 state from a sequential run. \code{set.seed()} before the call then makes
 either run repeat, but the two runs give different weights.
 \code{\link{amend}} and \code{\link{pull_out}} draw them under the seed
-recorded with the set, and \code{\link[=update.bnecfit]{update}} and
-\code{\link{refit_failing}} under a \code{seed} passed to them.
+recorded with the set, and \code{\link[=update.bnecfit]{update}} under a
+\code{seed} passed to it. \code{\link{refit_failing}} draws them under a
+\code{seed} passed to it, or under one derived from the seed recorded with
+the set.
 \code{\link[=c.bnecfit]{c}}, which can combine sets fitted with different
 seeds, draws them from the session's stream.
 
