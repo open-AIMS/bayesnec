@@ -172,14 +172,14 @@ check_priors(pull_out(exp_5, "nec4param"))
 check_priors(exp_5, filename = "example_5_all_priors")
 ```
 
-Where  a large number of models are failing to converge, obviously it would be better to adjust `iter` and `warmup` in the `bnec` call, as well as some of the other arguments to `brms` such as `adapt_delta`. See the `?brm` documentation for more details. It is possible to investigate if models from a  `bayesmanecfit` class achieved convergence according to Rhat:
+Where several models fail to converge, `refit_failing()` refits each failing model with more iterations, and at a higher target acceptance rate where it produced divergent transitions, and leaves the rest of the set unchanged. [A complete analysis workflow][e9] demonstrates it on a real dataset. Convergence can also be inspected through Rhat alone:
 
 ```{r}
 rhat(exp_5) |>
   sapply("[[", "failed")
 ```
 
-The default cut off is 1.01, following the recommendation of @Vehtari2021 that Rhat should not exceed 1.01 at convergence. Any model returning `TRUE` here did not converge, and should be dropped before the set is averaged. Note that we have also used far fewer than the default `bayesnec` `iter` (10,000) here, which makes convergence harder than it would usually be.
+The default cut off is 1.01, following the recommendation of @Vehtari2021 that Rhat should not exceed 1.01 at convergence. Any model returning `TRUE` here did not converge; refit it with `refit_failing()` and drop it with `screen_models()` only where it still fails. Note that we have also used far fewer than the default `bayesnec` `iter` (10,000) here, which makes convergence harder than it would usually be.
 
 The older and more permissive cut off of 1.05 can also be used by changing the argument, although this is mainly useful for comparison with analyses that predate the current recommendation:
 
