@@ -267,7 +267,7 @@ binom_disp
 #> 2.995225 1.995729 4.931354 1.000000
 ```
 
-Here the dispersion estimate is 3.00 (95% credible interval 2.00 to 4.93), and `P(>1)` is 1.00. These data are therefore overdispersed, although modestly. Modest overdispersion is probably more common in toxicity data than extreme overdispersion, and even modest overdispersion needs to be accommodated. The *NSEC* is defined against a lower quantile of the posterior distribution of the fitted control, so it depends on how precisely the control is estimated, and a binomial fit that ignores the extra variation between replicates estimates the control more precisely than the data support. Such a fit also understates the credible intervals of ECx estimates. We would therefore consider an alternative distribution for these data, such as the Beta-Binomial.
+Here the dispersion estimate is 3.00 (95% credible interval 2.00 to 4.93), and `P(>1)` is 1.00. These data are therefore overdispersed, although modestly, at three times the variance the binomial allows. Modest overdispersion is probably more common in toxicity data than extreme overdispersion, and even modest overdispersion needs to be accommodated. The *NSEC* is defined against a lower quantile of the posterior distribution of the fitted control, so it depends on how precisely the control is estimated, and a binomial fit that ignores the extra variation between replicates estimates the control more precisely than the data support. Such a fit also understates the credible intervals of ECx estimates. We would therefore consider an alternative distribution for these data, such as the Beta-Binomial.
 
 ### Beta-Binomial
 
