@@ -160,9 +160,12 @@ test_that("seed and init alone keep the defaults and are used as given", {
   expect_identical(seeded$args$seed, 42)
   expect_equal(c(seeded$args$iter, seeded$args$warmup), c(2720, 500))
   expect_identical(seeded$out$mod_fits$nec4param$call_args$seed, 42)
-  # The seed of the original fit draws the values it started from.
+  # The seed of the original fit draws the values it started from. Compare
+  # them with a tolerance: the stored values were drawn on another platform,
+  # and the arithmetic that follows the draw differs in the last bit or two
+  # between architectures.
   replay <- refit_args(x, model = "nec4param", seed = 10)
-  expect_identical(replay$args$init, x$mod_fits$nec4param$init)
+  expect_equal(replay$args$init, x$mod_fits$nec4param$init)
   given <- refit_args(x, model = "nec4param", init = "0")
   expect_identical(given$args$init, "0")
   expect_equal(c(given$args$iter, given$args$warmup), c(2720, 500))
