@@ -99,22 +99,22 @@ test_that("update() draws under a seed passed to it", {
   expect_false(identical(unseeded$first$wi, unseeded$second$wi))
 })
 
-test_that("refit_failing() draws under a seed passed to it", {
-  local_mocked_bindings(
-    update = function(object, ...) object,
-    .package = "bayesnec"
-  )
+test_that("refit_failing() draws under a seed passed to it or recorded", {
+  local_refit_update(function(object, ...) object)
   x <- with_expand_record(manec_example,
                           expand_record(resolution = 50, fitting = list()))
-  run <- function(...) {
+  run <- function(x, ...) {
     function() {
       capture.output(out <- quiet(refit_failing(x, model = "nec4param", ...)))
       out
     }
   }
-  seeded <- under_two_streams(run(seed = 42))
+  seeded <- under_two_streams(run(x, seed = 42))
   expect_identical(seeded$first, seeded$second)
-  unseeded <- under_two_streams(run(), a = 3, b = 4)
+  recorded <- under_two_streams(run(x))
+  expect_identical(recorded$first, recorded$second)
+  for (m in names(x$mod_fits)) x$mod_fits[[m]]$call_args$seed <- NULL
+  unseeded <- under_two_streams(run(x), a = 3, b = 4)
   expect_false(identical(unseeded$first$wi, unseeded$second$wi))
 })
 
