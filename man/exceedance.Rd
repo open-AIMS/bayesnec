@@ -40,15 +40,17 @@ fitted by \code{crf()}.}
 
 \item{...}{Further arguments passed to \code{\link{nec}}, \code{\link{nsec}}
 or \code{\link{ecx}}, such as \code{x_range}, \code{resolution},
-\code{type}, \code{sig_val} or \code{extrapolate}, \code{which} for a
+\code{type}, \code{sig_val} or \code{extrapolate}, \code{pool} for a fit
+with a group-level term, \code{which} for a
 \code{\link{bayesnechurdlefit}}, and \code{no_effect} for a
 \code{\link{bayesnecjointfit}}. \code{posterior} is refused, because the
 full posterior is always used.}
 }
 \value{
 A \code{\link[base]{data.frame}} with one row, and for a
-\code{\link{bayesnecgroupfit}} or a \code{\link{bayesnecjointfit}} one
-row per level preceded by a column \code{level}. The columns are:
+\code{\link{bayesnecgroupfit}}, a \code{\link{bayesnecjointfit}} or a fit
+read with \code{pool = "none"} one row per level preceded by a column
+\code{level}. The columns are:
 \describe{
 \item{\code{threshold}}{The threshold supplied.}
 \item{\code{prob}}{The posterior probability that the estimate exceeds
@@ -79,7 +81,8 @@ under \code{"nec"} mixes NEC and NSEC draws where the set contains smooth or
 hormesis threshold equations. For a \code{\link{bayesnechurdlefit}} they
 are the combined endpoint unless \code{which} names a component (see
 \code{\link{nec.bayesnechurdlefit}}). For a \code{\link{bayesnecgroupfit}}
-or a \code{\link{bayesnecjointfit}}, each level is compared in turn. Under
+or a \code{\link{bayesnecjointfit}}, each level is compared in turn, and so
+is each level of a group-level term read with \code{pool = "none"}. Under
 \code{"nec"}, a level whose equation has no \code{nec} parameter has
 \code{NA} probabilities and an \code{n_draws} of 0, with a message, and
 \code{exceedance()} stops where every level lacks one. For a

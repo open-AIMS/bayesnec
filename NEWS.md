@@ -426,7 +426,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `exceedance()` gives the posterior probability that a NEC, NSEC or ECx is
   above a threshold concentration, such as a guideline value. Censored draws
   are counted from their `censored` attribute, and the probability is
-  reported with the lower and upper limits they allow (#44).
+  reported with the lower and upper limits they allow. On a fit with a
+  group-level term, `pool = "none"` gives one row per level, as `nec()`,
+  `nsec()` and `ecx()` do (#44, #725).
 
 - `ecnsec()` gives the percent effect at each posterior draw's own NSEC, and
   `epx()` the percent effect at a stated concentration, with the control and

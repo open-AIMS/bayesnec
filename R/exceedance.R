@@ -24,7 +24,8 @@
 #' fitted by \code{crf()}.
 #' @param ... Further arguments passed to \code{\link{nec}}, \code{\link{nsec}}
 #' or \code{\link{ecx}}, such as \code{x_range}, \code{resolution},
-#' \code{type}, \code{sig_val} or \code{extrapolate}, \code{which} for a
+#' \code{type}, \code{sig_val} or \code{extrapolate}, \code{pool} for a fit
+#' with a group-level term, \code{which} for a
 #' \code{\link{bayesnechurdlefit}}, and \code{no_effect} for a
 #' \code{\link{bayesnecjointfit}}. \code{posterior} is refused, because the
 #' full posterior is always used.
@@ -38,7 +39,8 @@
 #' hormesis threshold equations. For a \code{\link{bayesnechurdlefit}} they
 #' are the combined endpoint unless \code{which} names a component (see
 #' \code{\link{nec.bayesnechurdlefit}}). For a \code{\link{bayesnecgroupfit}}
-#' or a \code{\link{bayesnecjointfit}}, each level is compared in turn. Under
+#' or a \code{\link{bayesnecjointfit}}, each level is compared in turn, and so
+#' is each level of a group-level term read with \code{pool = "none"}. Under
 #' \code{"nec"}, a level whose equation has no \code{nec} parameter has
 #' \code{NA} probabilities and an \code{n_draws} of 0, with a message, and
 #' \code{exceedance()} stops where every level lacks one. For a
@@ -85,8 +87,9 @@
 #' of \pkg{bayesnec}, has every \code{nec} draw compared by its value.
 #'
 #' @return A \code{\link[base]{data.frame}} with one row, and for a
-#' \code{\link{bayesnecgroupfit}} or a \code{\link{bayesnecjointfit}} one
-#' row per level preceded by a column \code{level}. The columns are:
+#' \code{\link{bayesnecgroupfit}}, a \code{\link{bayesnecjointfit}} or a fit
+#' read with \code{pool = "none"} one row per level preceded by a column
+#' \code{level}. The columns are:
 #' \describe{
 #'   \item{\code{threshold}}{The threshold supplied.}
 #'   \item{\code{prob}}{The posterior probability that the estimate exceeds
@@ -175,8 +178,15 @@ exceedance.bayesnecgroupfit <- function(object, threshold,
     ))
   })
   out <- do.call(rbind, lapply(seq_along(rows), function(i) {
-    cbind(data.frame(level = object$levels[i], stringsAsFactors = FALSE),
-          rows[[i]])
+    row <- rows[[i]]
+    # A level fitted with a group-level term of its own, read under
+    # pool = "none", returns one row per level of that term. Name each row by
+    # both levels rather than giving the table two level columns.
+    if ("level" %in% names(row)) {
+      row$level <- paste(object$levels[i], row$level, sep = ", ")
+      return(row)
+    }
+    cbind(data.frame(level = object$levels[i], stringsAsFactors = FALSE), row)
   }))
   rownames(out) <- NULL
   out
@@ -201,12 +211,9 @@ exceedance.bayesnecjointfit <- function(object, threshold,
   # a level whose equation has no nec parameter returns NA draws, which
   # exceedance_from_draws() leaves out, so that level's row is NA.
   post <- exceedance_posterior(object, estimate, ecx_val, xform, x_scale, ...)
-  out <- do.call(rbind, lapply(object$levels, function(lev) {
-    cbind(data.frame(level = lev, stringsAsFactors = FALSE),
-          exceedance_from_draws(post[[lev]], threshold))
-  }))
-  rownames(out) <- NULL
-  out
+  # Read the levels from the object, not the posterior, so the rows follow the
+  # refit's own level order.
+  exceedance_by_level(post, threshold, object$levels)
 }
 
 #' Validate the arguments of exceedance()
@@ -262,10 +269,41 @@ check_exceedance_args <- function(threshold, estimate, ecx_val, ecx_val_given,
 #' @noRd
 exceedance_fit <- function(object, threshold, estimate, ecx_val,
                            xform, x_scale, ...) {
-  exceedance_from_draws(
-    exceedance_posterior(object, estimate, ecx_val, xform, x_scale, ...),
-    threshold
-  )
+  post <- exceedance_posterior(object, estimate, ecx_val, xform, x_scale, ...)
+  # Under pool = "none" the estimators return one element of draws per group
+  # level, named by level, as a joint refit's estimators always do. Any other
+  # pool returns one vector.
+  if (is.list(post)) {
+    return(exceedance_by_level(post, threshold))
+  }
+  exceedance_from_draws(post, threshold)
+}
+
+#' One row of exceedance probabilities per group level
+#'
+#' Each element carries its own censoring record, so a level whose draws are
+#' all censored keeps the bounds its record implies.
+#'
+#' @param post A named \code{\link[base]{list}} of posterior vectors, one per
+#' level.
+#' @param threshold As in \code{exceedance()}.
+#' @param levels The levels to read, in the order of the rows returned.
+#'
+#' @return A \code{\link[base]{data.frame}} with one row per level, preceded
+#' by a column \code{level}; see \code{exceedance()}.
+#'
+#' @noRd
+exceedance_by_level <- function(post, threshold, levels = names(post)) {
+  if (is.null(levels)) {
+    stop("The per-level posterior is not named, so its levels cannot be ",
+         "labelled. This should not happen; please report it.", call. = FALSE)
+  }
+  out <- do.call(rbind, lapply(levels, function(lev) {
+    cbind(data.frame(level = lev, stringsAsFactors = FALSE),
+          exceedance_from_draws(post[[lev]], threshold))
+  }))
+  rownames(out) <- NULL
+  out
 }
 
 #' The posterior of the estimate exceedance() compares

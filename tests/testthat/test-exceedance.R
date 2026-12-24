@@ -301,6 +301,89 @@ test_that("a group fit is compared level by level", {
                "ecx_val applies only")
 })
 
+# Two observed levels of a group-level term on one fit, so that the real
+# pool = "none" machinery runs without sampling. observed_level_fit() must set
+# observed_group, or each level's own estimator call finds the specification
+# again and recurses.
+observed_levels_of <- function(parts) {
+  spec <- list(combinations = data.frame(plate = c("p1", "p2")),
+               x = list(c(1, 2, 4), c(1, 2, 4)), n = c(3L, 3L),
+               re_formula = NA)
+  list(spec = spec, fit = function(object, spec, i, with_ne = FALSE) {
+    part <- parts[[i]]
+    part$observed_group <- spec$combinations[i, , drop = FALSE]
+    part$level_x <- spec$x[[i]]
+    part
+  })
+}
+
+test_that("pool = \"none\" gives one row per group level (#725)", {
+  case <- observed_levels_of(list(eight_draws(),
+                                  with_ne_posterior(nec4param, c(2, 4, 6))))
+  # Read the single-fit result before the mocks, which make every fit grouped.
+  single <- quiet_exceedance(eight_draws(), threshold = 5)
+  local_mocked_bindings(observed_level_spec = function(object) case$spec,
+                        observed_level_fit = case$fit, .package = "bayesnec")
+  out <- quiet_exceedance(nec4param, threshold = 5, pool = "none")
+  expect_equal(out$level, c("plate=p1", "plate=p2"))
+  expect_equal(names(out), c("level", "threshold", "prob", "prob_lower",
+                             "prob_upper", "n_above", "n_below", "n_draws"))
+  expect_equal(rownames(out), c("1", "2"))
+  # Each row compares the draws nec() reports for that level, record included.
+  expect_equal(out[1, -1], single, ignore_attr = TRUE)
+  expect_equal(out$prob, c(5 / 8, 1 / 3))
+  expect_equal(out$n_draws, c(8, 3))
+  # Pooling is unchanged: the mixture of the two levels is one row.
+  mixed <- quiet_exceedance(nec4param, threshold = 5, pool = "mixture")
+  expect_equal(nrow(mixed), 1)
+  expect_equal(names(mixed), names(out)[-1])
+})
+
+test_that("a group whose draws are all censored keeps its bounds (#725)", {
+  # Every draw of the second level lies at or above the upper bound of 10.
+  censored <- with_ne_posterior(nec4param, c(12, 15, 20),
+                                above = rep(TRUE, 3))
+  case <- observed_levels_of(list(eight_draws(), censored))
+  local_mocked_bindings(observed_level_spec = function(object) case$spec,
+                        observed_level_fit = case$fit, .package = "bayesnec")
+  # Inside the range every censored draw is known to exceed the threshold.
+  inside <- quiet_exceedance(nec4param, threshold = 5, pool = "none")
+  expect_equal(inside$prob[2], 1)
+  expect_equal(inside$prob_lower[2], inside$prob_upper[2])
+  expect_equal(c(inside$n_above[2], inside$n_draws[2]), c(3, 3))
+  # Beyond the bound none of them is decidable, so the row is the full
+  # interval rather than a probability read off the sampled values.
+  beyond <- quiet_exceedance(nec4param, threshold = 12, pool = "none")
+  expect_true(is.na(beyond$prob[2]))
+  expect_equal(c(beyond$prob_lower[2], beyond$prob_upper[2]), c(0, 1))
+  expect_equal(beyond$n_draws[2], 3)
+})
+
+test_that("pool = \"none\" reads nsec and ecx per level as well (#725)", {
+  skip_on_cran()
+  case <- observed_levels_of(list(nec4param, nec4param))
+  local_mocked_bindings(observed_level_spec = function(object) case$spec,
+                        observed_level_fit = case$fit, .package = "bayesnec")
+  for (estimate in c("nsec", "ecx")) {
+    args <- list(nec4param, threshold = 1.5, estimate = estimate,
+                 pool = "none")
+    if (estimate == "ecx") args$ecx_val <- 50
+    out <- do.call(quiet_exceedance, args)
+    expect_equal(out$level, c("plate=p1", "plate=p2"))
+    # The probabilities are those of the draws the estimator reports for each
+    # level, which is what exceedance() is defined to compare.
+    post <- suppressWarnings(suppressMessages(do.call(
+      if (estimate == "nsec") nsec else ecx,
+      c(args[-(2:3)], list(posterior = TRUE))
+    )))
+    for (i in seq_along(out$level)) {
+      expect_equal(out[i, -1],
+                   bayesnec:::exceedance_from_draws(post[[i]], 1.5),
+                   ignore_attr = TRUE)
+    }
+  }
+})
+
 # Mock each joint level with a packaged fit so estimator dispatch runs
 # without sampling. The joint object's brmsfit supplies only a draw count;
 # it is not a fitted posterior for these synthetic levels.

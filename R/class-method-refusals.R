@@ -144,7 +144,8 @@ ecnsec.bayesmanecfit <- function(object, ...) ecnsec.bnecfit(object, ...)
 #' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}}.
 #' @param ... Arguments of \code{\link{exceedance}}, including
 #' \code{threshold}.
-#' @return A \code{\link[base]{data.frame}} with one row, as described in
+#' @return A \code{\link[base]{data.frame}} with one row, or one row per level
+#' of a group-level term read with \code{pool = "none"}, as described in
 #' \code{\link{exceedance}}. For a \code{\link{bayesnechurdlefit}}, the
 #' estimate compared is that of the curve selected by \code{which}, passed
 #' in \code{...}, and by default of the combined curve.
