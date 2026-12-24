@@ -679,14 +679,15 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   equation, and `screen_models()` drops the equations that fail and reports
   why. An equation fails on divergences where more than `divergence_cutoff`
   of its retained draws are divergent, by default 0.00125, which is 10 of the
-  8,000 draws `bnec()` retains by default (#148, #597). See the article
-  [Divergent transitions and the screening of model averages](https://open-aims.github.io/bayesnec/articles/example11.html)
-  on the choice of limit.
+  8,000 draws `bnec()` retains by default (#148, #597).
 
 - Use `refit_failing(fit)` before `screen_models()` to refit just the
   equations that fail `check_sampling()`, separately at each level of a
   grouped fit. The new diagnostics are printed so you can decide which
-  equations to keep (#692).
+  equations to keep. Each refit starts its chains from new initial values
+  and, without `seed`, uses a new seed derived from the seed recorded with
+  the fit, so a refit is repeatable and a chain that did not converge is not
+  restarted from the same point. See `?refit_failing` (#692, #721).
 
 - `check_priors()` and `check_chains()` no longer print a message for each
   equation of a model set. With `filename` supplied, each component of a
@@ -934,7 +935,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - The model weights and the model-averaging draw of a set fitted with a
   `seed` are computed under that seed: by `bnec()` under the `seed` of the
   call, by `amend()` and `pull_out()` under the seed recorded with the set,
-  and by `update()` and `refit_failing()` under a `seed` passed to them.
+  by `update()` under a `seed` passed to it, and by `refit_failing()` under a
+  `seed` passed to it or one derived from the seed recorded with the set.
   Repeated calls give the same model-averaged estimates without `set.seed()`.
   In 2.1.3.1 the model-averaging draw was taken from the session's random
   number stream. See `?bnec` (#685).
@@ -1067,11 +1069,6 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   hormesis equations to `symbiont_growth` and to the lettuce series of
   van Ewijk and Hoekstra (1993), distributed as
   `inst/extdata/hormesis_lettuce_1993.csv` (#570, #573).
-  [Divergent transitions and the screening of model averages](https://open-aims.github.io/bayesnec/articles/example11.html)
-  summarises a simulation study of the limit on divergent transitions in
-  model averages. It recommends refitting each equation that fails
-  `check_sampling()` at a higher `adapt_delta`, and then screening with
-  `divergence_cutoff = 0.2` (#670).
 
 - The article
   [Comparisons and exceedance probabilities](https://open-aims.github.io/bayesnec/articles/example4.html),

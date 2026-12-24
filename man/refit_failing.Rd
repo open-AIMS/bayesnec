@@ -39,13 +39,11 @@ using their full names. Accepted arguments are \code{iter}, \code{warmup},
 \code{cores}, \code{threads}, \code{opencl}, \code{future}, \code{backend},
 \code{refresh}, \code{silent}, \code{stan_model_args} and \code{recompile}.
 Supply \code{seed} and \code{init} directly, outside \code{control}.
-A supplied \code{seed} fixes the model weights and the model-averaging
-draw as well as the sampling. For a grouped fit, it determines a separate
-seed for each level, as in \code{\link{factorised_levels}}.
-If you supply sampler settings, the usual
-\code{\link[=update.bnecfit]{update}} defaults apply. Specify
-\code{warmup} as well as \code{iter} to fix the length of warmup.
-Supplying only \code{recompile} retains the defaults below.}
+If you supply \code{iter}, \code{warmup}, \code{thin}, \code{chains} or
+\code{control}, the usual \code{\link[=update.bnecfit]{update}} defaults
+apply in place of those below. Specify \code{warmup} as well as
+\code{iter} to fix the length of warmup. The other arguments retain the
+defaults below.}
 }
 \value{
 An object of the class of \code{x}, unchanged if no equation
@@ -59,7 +57,8 @@ prints its new diagnostics, including whether it still fails. For a grouped
 fit the equations are selected separately at each level.
 }
 \details{
-With no sampler settings in \code{...}, the number of iterations of
+Unless \code{...} supplies \code{iter}, \code{warmup},
+\code{thin}, \code{chains} or \code{control}, the number of iterations of
 each selected equation is increased by 60\% (rounded up), retaining its
 warmup and thinning interval. For an equation that exceeds the divergence
 cutoff, \code{adapt_delta} is raised to 0.99 if it was lower.
@@ -72,14 +71,37 @@ among equations. The size of the model-averaged sample is limited by the
 equation with the fewest draws.
 
 Each refit starts new chains, including warmup, and replaces the previous
-draws. If sampling raises an error, returns no draws or returns fewer chains
+draws. The chains start from new initial values, drawn under the seed of
+the refit from the priors of the equation, as \code{\link{bnec}} draws
+them. Without new values, \pkg{brms} would start each chain where the
+original chain started, and a chain that did not converge because of where
+it started would start there again. Initial values supplied to
+\code{bnec()} are not reused; supply \code{init} to set them.
+If sampling raises an error, returns no draws or returns fewer chains
 than requested, a message names the equation and the original fit is kept.
 Inspect the printed rows before deciding whether to refit again or to
 remove any equations with \code{\link{screen_models}}.
 
+Without \code{seed}, each equation is refitted under a new seed derived
+from the seed recorded on it, which is the \code{seed} of the
+\code{bnec()} call or, for a grouped fit, the seed of the level. The same
+fit therefore gives the same refit, a refit of the result uses a further
+seed, and the levels of a grouped fit keep separate seeds. The seed used is
+recorded on the refitted equation. Where an equation records no seed, its
+initial values and sampler seed are drawn from the session's random number
+stream. A supplied \code{seed} is used as given; for a grouped fit, it
+determines a separate seed for each level, as in
+\code{\link{factorised_levels}}. Passing the seed the fit was made with
+draws the initial values it started from, and can reproduce its chains,
+including a chain that did not converge. \code{seed = NA} refits without a
+seed.
+
 The weights and estimates are recomputed once per changed set using the
 recorded \code{x_range}, \code{resolution}, \code{sig_val} and
-\code{loo_controls}. The weights use the stored scores of equations
+\code{loo_controls}. The model weights and the model-averaging draw are
+computed under the supplied \code{seed}, or without one under a seed
+derived as above from the seed recorded on the first equation of the set.
+The weights use the stored scores of equations
 that were not refitted. With \code{loo_controls$refit = TRUE}, only
 the new fits may require further sampling to score omitted groups.
 For a set weighted by exact K-fold scores, first

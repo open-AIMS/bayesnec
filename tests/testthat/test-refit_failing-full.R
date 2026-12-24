@@ -33,3 +33,12 @@ test_that("a real grouped refit changes and prints only the failing level", {
   expect_true(any(grepl("a +nec4param", printed)))
   expect_false(any(grepl("b +nec4param", printed)))
 })
+
+test_that("a real refit starts its chains from the new initial values", {
+  refit <- refitted$fits$a$mod_fits$nec4param
+  pars <- names(refit$init[[1]])
+  used <- lapply(refit$fit$fit@inits, function(chain) unlist(chain[pars]))
+  expect_equal(used, lapply(refit$init, unlist))
+  expect_identical(refit$fit$stan_args$init, refit$init)
+  expect_false(isTRUE(all.equal(refit$init, first$mod_fits$nec4param$init)))
+})
