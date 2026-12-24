@@ -456,7 +456,7 @@ wide <- names(sort(span, decreasing = TRUE))[1:2]
 herb_width_text <- if (herb_bound) {
   "An interval reaching a censoring bound has no identified width."
 } else paste0(
-  "The posteriors also differ in width as much as in position. ",
+  "The posteriors also differ in width, and not only in position. ",
   "For example, the interval for ", narrow[1], " spans a factor of ",
   sprintf("%.1f", span[[narrow[1]]]), " from end to end and that for ",
   narrow[2], " a factor of ", sprintf("%.1f", span[[narrow[2]]]),
@@ -713,7 +713,7 @@ with four coral fragments in each. @jones2003 found the effect of diuron on
 *S. hystrix* to be inversely related to temperature, which is the observation
 @flores2021 tested by crossing diuron with warming.
 
-Both endpoints were measured on each fragment. `yield` in `coral_pam` is the
+Both endpoints were measured on the same fragments. `yield` in `coral_pam` is the
 effective quantum yield of photosystem II, the quantity also recorded in
 `herbicide`, read by pulse-amplitude modulated fluorometry. `proportion` in
 `coral_colour` is a colour index used as a measure of bleaching, derived from

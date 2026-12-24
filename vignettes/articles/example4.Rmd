@@ -316,7 +316,7 @@ ranges.
 
 
 Figure 4 is the display shown in Figure 11 of @fisher2024. Irgarol and diuron, the most potent of the herbicides, overlap substantially: their intervals run from 0.106 to 0.176 and from 0.110 to 0.196 µg/L.
-The posteriors also differ in width as much as in position. For example, the interval for irgarol spans a factor of 1.7 from end to end and that for diuron a factor of 1.8, against 10.6 for simazine and 8.3 for atrazine.
+The posteriors also differ in width, and not only in position. For example, the interval for irgarol spans a factor of 1.7 from end to end and that for diuron a factor of 1.8, against 10.6 for simazine and 8.3 for atrazine.
  The posteriors of ametryn, atrazine, hexazinone, simazine and tebuthiuron have a second mode, near 0.62, 1.8, 1.5, 11 and 7.2 µg/L respectively. A model-averaged posterior is a mixture, and an equation with
 little weight that places its threshold elsewhere can appear as a second mode
 or a long tail, without changing the median.
@@ -456,7 +456,7 @@ with four coral fragments in each. @jones2003 found the effect of diuron on
 *S. hystrix* to be inversely related to temperature, which is the observation
 @flores2021 tested by crossing diuron with warming.
 
-Both endpoints were measured on each fragment. `yield` in `coral_pam` is the
+Both endpoints were measured on the same fragments. `yield` in `coral_pam` is the
 effective quantum yield of photosystem II, the quantity also recorded in
 `herbicide`, read by pulse-amplitude modulated fluorometry. `proportion` in
 `coral_colour` is a colour index used as a measure of bleaching, derived from
