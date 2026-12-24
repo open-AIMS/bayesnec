@@ -561,7 +561,7 @@ bnec_version(fit_lettuce)
 
 ## The equations in a default set {#t3-sets}
 
-Version 3 corrects a defect of v2, which attempted `nechormepwr` and `nechorme4pwr` on a Beta or binomial response on the identity link, although its own vignette ruled them out for those families. The other changes to a default set are changes of design. `bnec()` drops from a requested set the equations that the family cannot fit, and fits the rest. Version 2 dropped the zero-bounded equations whenever the likelihood was gaussian, whereas v3 keeps them, because a gaussian mean is unconstrained and a curve that cannot fall below zero can still describe a response that does (see [model suitability](example2b.html#model-suitability-for-response-types) and [zero-asymptote equations](example7.html#zero-asymptote-equations-under-a-gaussian-family)). Version 3 also adds the constant equation `ecxflat` to the `ecx`, `all` and `decline` groups, so a default call fits one more equation. We passed every equation of each version’s `"all"` group to `bnec()` for eight ways of naming a family (five chosen by `bnec()` from responses built from `nec_data`, and three written as constructors), and recorded the equations it went on to fit, without fitting any (<a href="#fig-t3-sets" class="quarto-xref">Figure 18</a>).
+Version 3 corrects a defect of v2, which attempted `nechormepwr` and `nechorme4pwr` on a Beta or binomial response on the identity link, although its own vignette ruled them out for those families. The other changes to a default set are changes of design. `bnec()` drops from a requested set the equations that the family cannot fit, and fits the rest. Version 2 dropped the zero-bounded equations whenever the likelihood was gaussian, whereas v3 keeps them, because a gaussian mean is unconstrained and a curve that cannot fall below zero can still describe a response that does (see [model suitability](example2b.html#model-suitability-for-response-types) and [zero-asymptote equations](example7.html#zero-asymptote-equations-under-a-gaussian-family)). Version 3 also adds the constant equation `ecxflat`, which is in the `ecx`, `all` and `decline` groups, so a default call fits one more equation. We passed every equation of each version’s `"all"` group to `bnec()` for eight ways of naming a family (five chosen by `bnec()` from responses built from `nec_data`, and three written as constructors), and recorded the equations it went on to fit, without fitting any (<a href="#fig-t3-sets" class="quarto-xref">Figure 18</a>).
 
 <div id="fig-t3-sets">
 
@@ -656,7 +656,7 @@ Version 3 corrects a defect of v2 in a model-averaged estimate, which differed b
 
 <img src="v3-fig-t3-repeat-1.png" alt="Two panels of lines over 20 calls, one for the NSEC and one for the EC10 lower bound, with a varying line for v2 and a flat line for v3." />
 
-<p class="caption">**Figure 21.** Lower bound (2.5% quantile) of the model-averaged NSEC (left) and EC10 (right) of `fit_set`, over 20 repeated calls in v2 (blue) and v3 (orange).</p>
+<p class="caption">**Figure 21.** Lower bound (2.5% quantile) of the model-averaged NSEC and EC10 of `fit_set`, over 20 repeated calls in v2 (blue) and v3 (orange).</p>
 
 </div>
 
