@@ -1059,7 +1059,7 @@ the higher is `r p_coral("colour", "2018-2050", "EC50")` against the 2050
 scenario and `r p_coral("colour", "2018-2100", "EC50")` against the 2100
 scenario, where @flores2021 report 0.956 and 0.970. These could not be expected
 to match exactly, because our model differs from theirs in two respects. The
-fits here use four equations with three curve parameters, because the five
+fits here use equations with three curve parameters, because the five
 colour concentrations are too few to estimate both asymptotes of the equations
 with four, whereas @flores2021 averaged over a larger set (their Table S2). The
 fits here also include a group-level term for chamber (`ogl(chamber)`), which

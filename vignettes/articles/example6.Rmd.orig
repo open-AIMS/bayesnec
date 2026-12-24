@@ -396,23 +396,27 @@ sampling_m
 ```
 
 ```{r sampling-names, include = FALSE}
-# For example "2 of the 6 growth equations (`nec4param` and `ecxwb1`)".
+# A whole clause, because one verb cannot serve both a count and none.
+# For example "2 of the 6 growth equations (`nec4param` and `ecxwb1`) fail at
+# least one check".
 failed_text <- function(tab, component) {
   set <- paste(nrow(tab), component, "equations")
   if (!any(tab$failed)) {
-    return(paste("none of the", set))
+    return(paste("no", component, "equation fails a check"))
   }
   failed <- paste0("`", tab$model[tab$failed], "`")
   if (length(failed) > 1) {
     failed <- paste(paste(failed[-length(failed)], collapse = ", "), "and",
                     failed[length(failed)])
   }
-  paste0(sum(tab$failed), " of the ", set, " (", failed, ")")
+  n <- sum(tab$failed)
+  paste0(n, " of the ", set, " (", failed, ") ",
+         if (n > 1) "fail" else "fails", " at least one check")
 }
 ```
 
 In this fit, `r failed_text(sampling_m$growth, "growth")` and
-`r failed_text(sampling_m$survival, "survival")` fail at least one check (table
+`r failed_text(sampling_m$survival, "survival")` (table
 above).
 `r if (any(sampling_m$survival$failed)) "The survival failures are likely to follow from the design, because the data do not limit how steeply survival falls at 15 (see *The factorised route*)." else ""`
 A combination of a growth and a survival equation should contribute to the
@@ -1002,7 +1006,8 @@ inside_text <- if (all(inside)) {
   "Every generating value lies inside its 95% credible interval"
 } else {
   paste0("Each generating value lies inside its 95% credible interval except ",
-         "that of the ", paste(zib_labels[!inside], collapse = " and the "))
+         if (sum(!inside) > 1) "those of the " else "that of the ",
+         paste(zib_labels[!inside], collapse = " and the "))
 }
 zib_ci <- function(row) {
   paste0(sig2(zib_est[row, "Q50"]), " (", sig2(zib_est[row, "Q2.5"]), "--",

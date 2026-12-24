@@ -406,7 +406,7 @@ sampling_m
 
 
 
-In this fit, none of the 12 growth equations and
+In this fit, no growth equation fails a check and
 3 of the 12 survival equations (`nec4param`, `ecxexp` and `ecx4param`) fail at least one check (table
 above).
 The survival failures are likely to follow from the design, because the data do not limit how steeply survival falls at 15 (see *The factorised route*).
@@ -901,7 +901,7 @@ data.frame(generating = signif(generating, 3), signif(zib_est, 3))
 
 The combined no-effect estimate is the per-draw minimum of the growth and
 survival NECs, so its generating value is the smaller threshold, 3.
-Each generating value lies inside its 95% credible interval except that of the growth NEC and the combined no-effect estimate (table above). In this simulated data set the mean of the cultures that grew is 0.73 at the control and 0.69 at a concentration of 2, whereas the generating curve is at 0.70 for both, so the data decline from below the generating threshold, and the growth NEC is estimated below it. The precision of the thresholds is limited by the
+Each generating value lies inside its 95% credible interval except those of the growth NEC and the combined no-effect estimate (table above). In this simulated data set the mean of the cultures that grew is 0.73 at the control and 0.69 at a concentration of 2, whereas the generating curve is at 0.70 for both, so the data decline from below the generating threshold, and the growth NEC is estimated below it. The precision of the thresholds is limited by the
 design, not by the family. A threshold model can locate a change point only as
 sharply as the dose spacing around it allows. The generating growth threshold
 of 3 falls in the gap between the doses at 2 and 4, and the survival threshold
