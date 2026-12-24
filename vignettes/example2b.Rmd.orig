@@ -52,7 +52,7 @@ fitted.
 
 Model averaging is achieved through a weighted sample of each fitted model's posterior predictions, with weights derived using the `loo_model_weights` function from `loo` [@vehtari2020; @vehtari2017]. Individual `brms` model fits can be extracted from the `mod_fits` element and can be examined individually.
 
-The `model` may also be one of `"all"`, meaning all of the available models will be fit; `"ecx"` meaning only models excluding the $\eta = \text{NEC}$ step parameter will be fit; `"nec"` meaning only models with a specific $\eta = \text{NEC}$ step parameter will be fit; `"bot_free"` meaning only models without a `"bot"` parameter (without a bottom plateau) will be fit; `"zero_bounded"` are models that are bounded to be zero; or `"decline"` excludes all hormesis models, that is, only allows a strict decline in response across the whole predictor range, or no change, for the constant equation **ecxflat** (see below **Parameter definitions**). There are a range of other pre-defined model groups available. The full list of currently implemented model groups can be seen using:
+The `model` may also be one of `"all"`, meaning all of the available models will be fit; `"ecx"` meaning only models excluding the $\eta = \text{NEC}$ step parameter will be fit; `"nec"` meaning only models with a specific $\eta = \text{NEC}$ step parameter will be fit; `"bot_free"` meaning only models without a `"bot"` parameter (without a bottom plateau), and whose mean changes with concentration, will be fit; `"zero_bounded"` are models that are bounded to be zero; or `"decline"` excludes the hormesis models and **necsigm**, which is in neither group, that is, only allows a strict decline in response across the whole predictor range, or no change, for the constant equation **ecxflat** (see below **Parameter definitions**). There are a range of other pre-defined model groups available. The full list of currently implemented model groups can be seen using:
 
 ```{r}
 library(bayesnec)
@@ -120,6 +120,8 @@ An exclusion also applies to the 0–1-bounded families (Binomial, Beta and Beta
 Where the predictor includes negative values, **ecxsigm**, **necsigm**, **nechormepwr** and **nechorme4pwr**, each of which includes a fractional power, are also dropped. The predictor is checked on the scale the model is fitted on, so they are dropped from a fit using `crf(log(x), ...)` whenever a concentration is below 1.
 
 # Model definitions
+
+For ten of the equations below (**ecx4param**, **ecxll3**, **ecxll4**, **ecxll5**, **ecxwb1**, **ecxwb1p3**, **ecxwb2**, **ecxwb2p3**, **ecxhormebc4** and **ecxhormebc5**), the `brmsformula` computes the curve of the equation in a form that does not overflow when the curve is steep. Written directly, $e^{z}$ with $z = e^{\beta}(x_i - \omega)$ exceeds the largest double-precision number once $z$ exceeds about 710, and Stan then cannot compute the gradient of the log density. The logistic term $1 / (1 + e^{\pm z})$ is therefore written with `inv_logit()`, and the term $\log(1 + e^{z})$ of **ecxll5** with `log1p_exp()`. In the four Weibull equations, `50 - log1p_exp(50 - z)` limits the inner exponent to 50, which changes the curve by less than double precision wherever it differs from its asymptote, and `expm1()` keeps the precision of $1 - e^{-e^{-z}}$ close to the lower asymptote.
 
 ## *EC~x~* models
 

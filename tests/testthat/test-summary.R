@@ -320,7 +320,7 @@ test_that("a model over the divergence cutoff is named in the summary warning", 
   # fails here.
   expect_match(out$warnings, paste0(
     "(see ?check_sampling):\n",
-    "  -  ecx4param (14, 0.58% of 2400 draws, model weight 0.17)\n",
+    "  -  ecx4param (14, 0.58% of 2400 draws, model weight 0.23)\n",
     "Consider dropping"
   ), fixed = TRUE)
   expect_no_match(out$warnings, "nec4param", fixed = TRUE)

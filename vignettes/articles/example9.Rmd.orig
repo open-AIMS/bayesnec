@@ -98,8 +98,8 @@ in the order in which they occur:
    terms the design requires.
 2. Fit the candidate set under the default priors, and read its summary.
 3. Check the sampler, refit each equation that fails a check, with longer chains
-   or smaller sampler steps according to the check it failed, and screen out
-   those that still fail.
+   and with smaller sampler steps where its divergent transitions exceeded the
+   cutoff, and screen out those that still fail.
 4. Refit the set under regularising priors, check the sampler again, and choose
    the prior set used for inference.
 5. Check the fit of the retained equations, including whether the dispersion
@@ -223,7 +223,9 @@ floor_text <- if (n_floor == 0) {
         "changes nothing here, and we keep it so that the same call fits any",
         "plate.")
 } else {
-  paste(n_floor, "readings on this plate are censored.")
+  paste0(n_of(n_floor, "reading"),
+         if (n_floor == 1) " on this plate is censored."
+         else " on this plate are censored.")
 }
 cens_check_text <- if (n_floor == 0) {
   "No reading on this plate is censored, so every concentration enters the checks unchanged."
@@ -320,7 +322,7 @@ Up to `r signif(conc_levels[n_steady], 2)` mg/L the coefficient of variation is
 between `r sprintf("%.2f", min(cv_obs[seq_len(n_steady)]))` and
 `r sprintf("%.2f", max(cv_obs[seq_len(n_steady)]))`, and at
 `r if (length(cv_high) == 1) "the highest concentration" else paste("the", count_word(length(cv_high)), "higher concentrations")`
-it is `r paste(sprintf("%.2f", cv_high), collapse = " and ")`, as the response falls
+it is `r words(sprintf("%.2f", cv_high))`, as the response falls
 towards zero. One `shape` cannot describe both, so each fit below includes
 `disp("power")`, which lets the dispersion parameter change with the fitted mean
 (see *Non-constant dispersion* in [*Single model
@@ -572,61 +574,46 @@ count after many draws while still sampling inefficiently; `check_sampling()`
 returns both. The 1.01 Rhat cutoff is also the one used by `rhat()` and
 `summary()`.
 
-An equation that fails on Rhat or ESS with no more than 0.125% divergent
-draws should be refitted under the same prior with more iterations before
-it is excluded, because changing the prior would not test whether the original
-run was too short. The chunk below refits any such equation with twice the
-iterations and warmup, and replaces it in the set before screening. The refit
-keeps more draws than the other equations, which the model weights allow. An equation
-with more than 0.125% divergent draws is instead refitted with the same
-iterations at `adapt_delta = 0.99`, or at 0.999 if its first fit already used
-0.99. Steps 4 and 5 apply the same rules to their refits. The table that
-`check_sampling()` returns does not record the divergence limit it applied, so
-the chunk takes the limit from the default of `check_sampling()`; a screen made
-with another `divergence_cutoff` would need the same value here.
+A divergent transition means the sampler could not follow the curvature of the
+posterior where it occurred, so the draws of that equation are biased rather
+than only noisy, and keeping more of them does not average the bias away. The
+first response is `refit_failing()`, which refits the failing equations and
+leaves the rest as they are. Where a refit does not remove the failures,
+`prior_type = "regularizing"` narrows the curve parameters to the tested design
+and bounds the steepness, which is where the sampler otherwise explores curves
+steeper than any concentration series can resolve. An equation that fails under
+both has a shape these data cannot support, and `screen_models()` drops it.
+
+`refit_failing()` refits every failing equation under the same prior with 60%
+more iterations, keeping its warmup and its thinning interval, because a failure
+on Rhat or ESS may mean only that the first run was too short, and changing the
+prior instead would not test that. An equation that exceeded the divergence
+cutoff is refitted at `adapt_delta = 0.99` as well, where it was lower, so that
+the sampler takes smaller steps. Each refit starts new chains
+from new initial values, under a seed derived from the one the equation
+records, so it does not repeat the run that failed and the same fit always
+gives the same refit. A refitted equation keeps more draws than the others,
+which the model weights allow. The cutoffs are those of `check_sampling()`, and
+`refit_failing()` takes the same arguments, so a screen made with another
+`divergence_cutoff` is refitted under that value. Step 4 refits its set the same way.
 
 ```{r zinc-retry, results = "hide"}
-divergence_limit <- formals(check_sampling)$divergence_cutoff
-retry_models <- function(tab) {
-  tab$model[tab$failed & tab$divergent_ratio <= divergence_limit]
-}
-tune_models <- function(tab) {
-  tab$model[tab$failed & tab$divergent_ratio > divergence_limit]
-}
-refit_failed <- function(fit, retry, tune) {
-  if (!length(retry) && !length(tune)) return(fit)
-  longer <- lapply(retry, function(m) {
-    update(pull_out(fit, model = m), iter = 2e4, warmup = 1.6e4,
-           refresh = 0)
-  })
-  tuned <- lapply(tune, function(m) {
-    first <- brms::control_params(pull_brmsfit(fit, model = m))$adapt_delta
-    delta <- if (isTRUE(first >= 0.99)) 0.999 else 0.99
-    update(pull_out(fit, model = m), control = list(adapt_delta = delta),
-           refresh = 0)
-  })
-  # c() keeps the first copy of an equation it is given twice, so the refits
-  # come first.
-  do.call(c, c(longer, tuned, list(fit)))
-}
-retry_default <- retry_models(sampling_default)
-tune_default <- tune_models(sampling_default)
-set.seed(17)
-refit_default <- refit_failed(fit_default, retry_default, tune_default)
+# The returned set does not record which equations were refitted, so take them
+# from the same screen refit_failing() applies.
+refitted_default <- sampling_default$model[sampling_default$failed]
+refit_default <- refit_failing(fit_default, refresh = 0)
 sampling_default_refit <- check_sampling(refit_default)
 ```
 
 ```{r zinc-retried}
-refitted_default <- c(retry_default, tune_default)
 if (length(refitted_default)) {
   print(sampling_default_refit[sampling_default_refit$model %in%
                                  refitted_default, ], digits = 3)
 }
 ```
 
-In this run the longer refit was applied to
-`r name_list(retry_default, "no equation")`, and the refit at a higher
-`adapt_delta` to `r name_list(tune_default, "no equation")`.
+In this run `refit_failing()` was given
+`r name_list(refitted_default, "no equation")`.
 `r if (length(refitted_default)) "The table above gives the diagnostics of each refitted equation after its refit, and the screen below uses those." else "No equation was refitted, so no table is shown."`
 
 ## Screening the model set
@@ -943,19 +930,17 @@ Warmup and sampling took `r total_minutes(seconds_default)` min in total under
 the default priors and `r total_minutes(seconds_regular)` min under the
 regularising priors, and `r failed_share(seconds_default, sampling_default)`%
 and `r failed_share(seconds_regular, sampling_regular)`% of those totals were
-spent on the equations that failed the screen.
+spent on the equations that missed a cutoff before the refits.
 
 ## Refits and screening under the regularising priors
 
-The equations that failed under the regularising priors are refitted by the
-rules of step 3, and the set is then screened, and its cell-level weights
-checked, in the same way.
+The equations that failed under the regularising priors are refitted with
+`refit_failing()` as in step 3, and the set is then screened, and its
+cell-level weights checked, in the same way.
 
 ```{r zinc-retry-regular, results = "hide"}
-retry_regular <- retry_models(sampling_regular)
-tune_regular <- tune_models(sampling_regular)
-set.seed(17)
-refit_regular <- refit_failed(fit_regular, retry_regular, tune_regular)
+refitted_regular <- sampling_regular$model[sampling_regular$failed]
+refit_regular <- refit_failing(fit_regular, refresh = 0)
 sampling_regular_refit <- check_sampling(refit_regular)
 ```
 
@@ -988,11 +973,10 @@ zinc_weights <- merge(
 zinc_weights
 ```
 
-In this run the longer refit was applied to
-`r name_list(retry_regular, "no equation")` under the regularising priors, and
-the refit at a higher `adapt_delta` to
-`r name_list(tune_regular, "no equation")`. After these refits the screen
-retained `r length(screened_regular$success_models)` equations
+In this run `refit_failing()` was given
+`r name_list(refitted_regular, "no equation")` under the regularising priors.
+After these refits the screen
+retained `r n_of(length(screened_regular$success_models), "equation")`
 (`r name_list(screened_regular$success_models)`), against
 `r length(screened_default$success_models)` under the default priors. Under
 the regularising priors
@@ -1017,7 +1001,6 @@ report of the analysis should give that comparison as well as the rule.
 refit_seconds <- function(refit, models) {
   sum(sampling_seconds(refit)[models], na.rm = TRUE)
 }
-refitted_regular <- c(retry_regular, tune_regular)
 prior_rule <- data.frame(
   prior_type = c("uninformative", "regularizing"),
   retained = c(length(screened_default$success_models),
@@ -1160,10 +1143,10 @@ ctrl_power <- cf_power$sd_ratio[cf_power$control]
 power_flag_text <- if (flagged_sd(cf_power) == 0) {
   "no concentration is flagged"
 } else {
-  paste0(flagged_sd(cf_power), " of the ", nrow(cf_power),
-         " concentrations ", if (flagged_sd(cf_power) == 1) "is" else "are",
-         " flagged (at ", paste(flagged_at(cf_power), collapse = " and "),
-         " mg/L)")
+  k <- flagged_sd(cf_power)
+  paste0(k_of_n(k, nrow(cf_power), "concentration"), " ",
+         if (k == 1) "is" else "are", " flagged (at ",
+         words(flagged_at(cf_power)), " mg/L)")
 }
 # The control check of bnec() and summary() accepts a ratio from 1/1.15 to 1.15.
 outside_tolerance <- function(r) r > 1.15 | r < 1 / 1.15
@@ -1650,11 +1633,12 @@ priors. Each equation was fitted with four chains of 10,000 iterations, of which
 the first 8,000 were discarded as warmup.
 Equations were excluded where the maximum R-hat exceeded 1.01 or the minimum
 bulk or tail effective sample size was below 400 [@Vehtari2021], or where more
-than 0.125% of the retained draws were divergent transitions; an equation that failed only on R-hat
-or effective sample size was first refitted with twice the number of
-iterations, and one with more than 0.125% divergent draws with a target
-acceptance rate (`adapt_delta`) of 0.99, or 0.999 where its first fit had
-already used 0.99 (S3). `r regular_reason` candidate set was refitted with the
+than 0.125% of the retained draws were divergent transitions. An equation that
+missed any of those cutoffs was refitted once with 60% more iterations, the same
+warmup, and new chains started from values drawn from its priors under a seed
+derived from the one it recorded; the target acceptance rate (`adapt_delta`) was
+raised to 0.99 where the equation had exceeded the divergence cutoff. Only an
+equation that still missed a cutoff after that refit was excluded (S3). `r regular_reason` candidate set was refitted with the
 package's regularising priors, which are narrower and centre the upper and lower
 response levels on the mean response at the lowest and highest concentrations,
 and screened in the same way. The prior set whose screen retained more equations

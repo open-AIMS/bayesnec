@@ -206,7 +206,7 @@ summary(exp_1)
 #> 
 #>  Family: binomial 
 #>   Links: mu = identity 
-#> Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(exp(beta) * (log(tah + 8) - ec50))) 
+#> Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (log(tah + 8) - ec50)))) 
 #>          ec50 ~ 1
 #>          top ~ 1
 #>          beta ~ 1
@@ -216,9 +216,9 @@ summary(exp_1)
 #> 
 #> Regression Coefficients:
 #>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> ec50     7.70      0.02     7.66     7.74 1.00     5568     5584
-#> top      0.96      0.00     0.96     0.97 1.00     5119     4938
-#> beta     0.41      0.03     0.35     0.47 1.00     5192     5550
+#> ec50     7.70      0.02     7.66     7.74 1.00     6006     5061
+#> top      0.96      0.00     0.96     0.97 1.00     5460     5145
+#> beta     0.41      0.03     0.35     0.47 1.00     5644     5701
 #> 
 #> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -230,7 +230,7 @@ summary(exp_1)
 #> NB: Model ecxwb1p3 is an ECx model, thus the NEC estimate is an
 #>     NSEC surrogate.
 #>      Estimate  Q2.5  Q97.5
-#> NSEC    82.38 22.72 120.30
+#> NSEC    81.88 22.59 118.64
 #> 
 #> 
 #> Bayesian R2 estimates:
@@ -264,10 +264,10 @@ For models whose response data are Binomial- or Poisson-distributed, an estimate
 binom_disp <- dispersion(exp_1, summary = TRUE)
 binom_disp
 #> Estimate     Q2.5    Q97.5    P(>1) 
-#> 2.995875 2.000629 4.987003 1.000000
+#> 2.995225 1.995729 4.931354 1.000000
 ```
 
-Here the dispersion estimate is 3.00 (95% credible interval 2.00 to 4.99), and `P(>1)` is 1.00. These data are therefore overdispersed, although modestly. Modest overdispersion is probably more common in toxicity data than extreme overdispersion, and even modest overdispersion needs to be accommodated. The *NSEC* is defined against a lower quantile of the posterior distribution of the fitted control, so it depends on how precisely the control is estimated, and a binomial fit that ignores the extra variation between replicates estimates the control more precisely than the data support. Such a fit also understates the credible intervals of ECx estimates. We would therefore consider an alternative distribution for these data, such as the Beta-Binomial.
+Here the dispersion estimate is 3.00 (95% credible interval 2.00 to 4.93), and `P(>1)` is 1.00. These data are therefore overdispersed, although modestly, at three times the variance the binomial allows. Modest overdispersion is probably more common in toxicity data than extreme overdispersion, and even modest overdispersion needs to be accommodated. The *NSEC* is defined against a lower quantile of the posterior distribution of the fitted control, so it depends on how precisely the control is estimated, and a binomial fit that ignores the extra variation between replicates estimates the control more precisely than the data support. Such a fit also understates the credible intervals of ECx estimates. We would therefore consider an alternative distribution for these data, such as the Beta-Binomial.
 
 ### Beta-Binomial
 
@@ -313,17 +313,17 @@ binom_cmp <- rbind(tox_table(exp_1, "binomial"),
                    tox_table(exp_1b, "beta_binomial"))
 binom_cmp
 #>             fit estimate median  lower upper width
-#> 1      binomial     nsec   82.4   22.7   120  97.6
-#> 2      binomial     ec10  492.0  443.0   544 101.0
+#> 1      binomial     nsec   81.9   22.6   119  96.1
+#> 2      binomial     ec10  492.0  443.0   544 100.0
 #> 3      binomial     ec50 1730.0 1650.0  1810 152.0
-#> 4 beta_binomial     nsec  106.0   33.4   157 123.0
-#> 5 beta_binomial     ec10  462.0  387.0   539 153.0
-#> 6 beta_binomial     ec50 1720.0 1600.0  1840 246.0
+#> 4 beta_binomial     nsec  106.0   33.1   155 122.0
+#> 5 beta_binomial     ec10  461.0  386.0   542 156.0
+#> 6 beta_binomial     ec50 1720.0 1600.0  1850 251.0
 ```
 
 
 
-Allowing for the overdispersion changes the *NSEC* much more than the EC10 and EC50. Under the beta-binomial family, the median *NSEC* is 1.29 times its value under the binomial family (106 against 82.4 µg/L), whereas the medians of the EC10 and EC50 are 0.94 and 0.99 times theirs. The beta-binomial fit estimates the control less precisely, so the lower quantile of the fitted control, against which the *NSEC* is defined, is lower, and the *NSEC* is at a higher concentration. An ECx, in contrast, is measured at a fixed percentage of the fitted control in each draw, so allowing for the overdispersion changes it only through the fitted curve. The credible intervals of the *NSEC*, EC10 and EC50 are also wider under the beta-binomial family, by factors of 1.3, 1.5 and 1.6, so the binomial fit understated the uncertainty in each of these estimates. See the [Model details][e2b] vignette for the definitions of the *NEC*, *NSEC* and ECx, and the [Comparisons and exceedance probabilities][e4] article for comparing such estimates.
+Allowing for the overdispersion changes the *NSEC* much more than the EC10 and EC50. Under the beta-binomial family, the median *NSEC* is 1.29 times its value under the binomial family (106 against 81.9 µg/L), whereas the medians of the EC10 and EC50 are 0.94 and 0.99 times theirs. The beta-binomial fit estimates the control less precisely, so the lower quantile of the fitted control, against which the *NSEC* is defined, is lower, and the *NSEC* is at a higher concentration. An ECx, in contrast, is measured at a fixed percentage of the fitted control in each draw, so allowing for the overdispersion changes it only through the fitted curve. The credible intervals of the *NSEC*, EC10 and EC50 are also wider under the beta-binomial family, by factors of 1.3, 1.6 and 1.7, so the binomial fit understated the uncertainty in each of these estimates. See the [Model details][e2b] vignette for the definitions of the *NEC*, *NSEC* and ECx, and the [Comparisons and exceedance probabilities][e4] article for comparing such estimates.
 
 A summary method has also been developed for `bayesnecfit` objects that gives an overall summary of the model statistics. The `ec50` population-level effect is on the scale on which the predictor was fitted (here `log(tah + 8)`), whereas the no-effect estimate is on the data scale. For an ECx equation such as `ecxwb1p3`, the summary notes that this estimate is an *NSEC*.
 
@@ -334,7 +334,7 @@ summary(exp_1b)
 #> 
 #>  Family: beta_binomial 
 #>   Links: mu = identity 
-#> Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(exp(beta) * (log(tah + 8) - ec50))) 
+#> Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (log(tah + 8) - ec50)))) 
 #>          ec50 ~ 1
 #>          top ~ 1
 #>          beta ~ 1
@@ -344,13 +344,13 @@ summary(exp_1b)
 #> 
 #> Regression Coefficients:
 #>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> ec50     7.71      0.03     7.64     7.77 1.00     6830     5730
-#> top      0.96      0.00     0.95     0.97 1.00     6442     5416
-#> beta     0.37      0.05     0.28     0.46 1.00     6945     5440
+#> ec50     7.71      0.03     7.64     7.77 1.00     5913     5264
+#> top      0.96      0.00     0.95     0.97 1.00     6449     4748
+#> beta     0.37      0.05     0.28     0.46 1.00     6005     5946
 #> 
 #> Further Distributional Parameters:
 #>     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> phi    60.45     16.00    35.65   106.49 1.00     6647     5406
+#> phi    60.02     16.17    35.94   106.76 1.00     6447     5187
 #> 
 #> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -362,7 +362,7 @@ summary(exp_1b)
 #> NB: Model ecxwb1p3 is an ECx model, thus the NEC estimate is an
 #>     NSEC surrogate.
 #>      Estimate  Q2.5  Q97.5
-#> NSEC   106.33 33.44 156.56
+#> NSEC   106.08 33.07 155.50
 #> 
 #> 
 #> Bayesian R2 estimates:
@@ -415,7 +415,7 @@ autoplot(exp_2) +
 <p class="caption">**Figure 3.** `ecxwb2p3` fitted with the Beta family to the tebuthiuron series of `herbicide`, with the predictor fitted as `log(concentration)`. Points are the readings of effective quantum yield, the dashed line and grey band are the posterior median and 95% credible interval of the fitted curve, and the solid and dashed vertical lines are the median NSEC and its 95% credible interval. The concentration axis is on a log scale, and the leftmost points are the control, recorded as 0.1.</p>
 </div>
 
-The median *NSEC* in Figure 3 is 11 µg/L, with a 95% credible interval of 8 to 13 µg/L.
+The median *NSEC* in Figure 3 is 11 µg/L, with a 95% credible interval of 7.8 to 13 µg/L.
 
 ### Poisson data
 
@@ -485,10 +485,10 @@ In Figure 4 the daphnids at each exposed concentration are spread widely about t
 pois_disp <- dispersion(exp_3, summary = TRUE)
 pois_disp
 #> Estimate     Q2.5    Q97.5    P(>1) 
-#> 4.539454 3.216263 6.703451 1.000000
+#> 4.551003 3.211800 6.657995 1.000000
 ```
 
-The dispersion estimate is 4.54 (95% credible interval 3.22 to 6.70), with `P(>1)` of 1.00, so the counts are more variable than this Poisson fit allows, as the variance-to-mean ratios above suggested. @delignettemuller2014 also found a Poisson model inadequate for these data.
+The dispersion estimate is 4.55 (95% credible interval 3.21 to 6.66), with `P(>1)` of 1.00, so the counts are more variable than this Poisson fit allows, as the variance-to-mean ratios above suggested. @delignettemuller2014 also found a Poisson model inadequate for these data.
 
 ### Negative binomial
 
@@ -520,19 +520,19 @@ count_cmp <- rbind(tox_table(exp_3, "poisson"),
                    tox_table(exp_3b, "negbinomial"))
 count_cmp
 #>           fit estimate median  lower upper  width
-#> 1     poisson     nsec 0.0613 0.0104 0.110 0.0998
-#> 2     poisson     ec10 0.1240 0.0913 0.170 0.0788
-#> 3     poisson     ec50 1.5800 1.3300 1.850 0.5170
-#> 4 negbinomial     nsec 0.2310 0.0475 0.434 0.3870
-#> 5 negbinomial     ec10 0.1090 0.0486 0.269 0.2210
-#> 6 negbinomial     ec50 1.5000 0.8620 2.360 1.5000
+#> 1     poisson     nsec 0.0633 0.0117 0.111 0.0993
+#> 2     poisson     ec10 0.1230 0.0898 0.169 0.0791
+#> 3     poisson     ec50 1.5700 1.3300 1.850 0.5210
+#> 4 negbinomial     nsec 0.2250 0.0459 0.430 0.3840
+#> 5 negbinomial     ec10 0.1060 0.0473 0.254 0.2070
+#> 6 negbinomial     ec50 1.4700 0.8510 2.320 1.4700
 ```
 
 
 
-Again the *NSEC* changes much more than the EC10 and EC50. Under the negative binomial family, the median *NSEC* is 3.77 times its value under the Poisson family, whereas the medians of the EC10 and EC50 are 0.88 and 0.95 times theirs. The credible intervals of the *NSEC*, EC10 and EC50 are 3.9, 2.8 and 2.9 times as wide, so the Poisson fit understated the uncertainty in each of these estimates.
+Again the *NSEC* changes much more than the EC10 and EC50. Under the negative binomial family, the median *NSEC* is 3.55 times its value under the Poisson family, whereas the medians of the EC10 and EC50 are 0.86 and 0.94 times theirs. The credible intervals of the *NSEC*, EC10 and EC50 are 3.9, 2.6 and 2.8 times as wide, so the Poisson fit understated the uncertainty in each of these estimates.
 
-The negative binomial distribution is not an exact description of these counts. With a single shape parameter it implies a variance-to-mean ratio that increases with the mean, whereas in these data the ratio is lowest in the control (0.91), where the mean count is highest. The negative binomial fit therefore overstates the variation among the control daphnids, and its credible band at the control (Figure 5) is much wider than that of the Poisson fit (Figure 4). As in the binomial example, the less precise control gives the higher *NSEC*, and under the negative binomial family the median *NSEC* (0.231 µg/L) exceeds the median EC10 of the same fit (0.109 µg/L).
+The negative binomial distribution is not an exact description of these counts. With a single shape parameter it implies a variance-to-mean ratio that increases with the mean, whereas in these data the ratio is lowest in the control (0.91), where the mean count is highest. The negative binomial fit therefore overstates the variation among the control daphnids, and its credible band at the control (Figure 5) is much wider than that of the Poisson fit (Figure 4). As in the binomial example, the less precise control gives the higher *NSEC*, and under the negative binomial family the median *NSEC* (0.225 µg/L) exceeds the median EC10 of the same fit (0.106 µg/L).
 
 The low ratio in the control does not appear to be a consequence of its high mean. At 0.18 µg/L the mean count (103) is close to that of the control (116), but the variance-to-mean ratio is 4.5 against 0.91, so the control daphnids appear to be less variable than exposed daphnids with a similar mean, and no variance function of the mean can give such different ratios at such similar means. In addition, for a negative binomial response the default prior bounds the exponent `c1` of `disp("power")` to 0–1, within which the variance-to-mean ratio cannot fall as the mean rises (`?bayesnecformula`), so the section on non-constant dispersion below does not resolve this.
 
@@ -570,20 +570,20 @@ autoplot(exp_3d, x_scale = "fitted")
 count_cmp <- rbind(count_cmp, tox_table(exp_3d, "negbinomial, rate"))
 count_cmp
 #>                 fit estimate median  lower upper  width
-#> 1           poisson     nsec 0.0613 0.0104 0.110 0.0998
-#> 2           poisson     ec10 0.1240 0.0913 0.170 0.0788
-#> 3           poisson     ec50 1.5800 1.3300 1.850 0.5170
-#> 4       negbinomial     nsec 0.2310 0.0475 0.434 0.3870
-#> 5       negbinomial     ec10 0.1090 0.0486 0.269 0.2210
-#> 6       negbinomial     ec50 1.5000 0.8620 2.360 1.5000
-#> 7 negbinomial, rate     nsec 0.1310 0.0224 0.246 0.2240
-#> 8 negbinomial, rate     ec10 0.0926 0.0501 0.189 0.1390
-#> 9 negbinomial, rate     ec50 1.6300 1.0600 2.400 1.3400
+#> 1           poisson     nsec 0.0633 0.0117 0.111 0.0993
+#> 2           poisson     ec10 0.1230 0.0898 0.169 0.0791
+#> 3           poisson     ec50 1.5700 1.3300 1.850 0.5210
+#> 4       negbinomial     nsec 0.2250 0.0459 0.430 0.3840
+#> 5       negbinomial     ec10 0.1060 0.0473 0.254 0.2070
+#> 6       negbinomial     ec50 1.4700 0.8510 2.320 1.4700
+#> 7 negbinomial, rate     nsec 0.1250 0.0188 0.239 0.2200
+#> 8 negbinomial, rate     ec10 0.0925 0.0497 0.187 0.1370
+#> 9 negbinomial, rate     ec50 1.6300 1.0500 2.380 1.3300
 ```
 
 
 
-Declaring the exposure changes the endpoint. The Poisson and negative binomial fits estimate the total offspring per daphnid at the start of the test, which combines the effects of chlordane on survival and on reproduction, whereas the fit with `rate(days_alive)` estimates offspring per day alive, which @delignettemuller2014 proposed so that reproduction can be modelled separately from mortality without discarding the offspring of daphnids that died. With the exposure declared, the credible band of the fitted curve is narrower in proportion to the curve (Figure 6 against Figure 5), and the credible intervals of the *NSEC*, EC10 and EC50 are 0.58, 0.63 and 0.89 times as wide as under the negative binomial fit to the total offspring, which is consistent with the smaller dispersion of the offspring given the days alive. The median EC50 is 1.63 µg/L (95% credible interval 1.06 to 2.40) for offspring per day alive, against 1.50 µg/L (0.862 to 2.36) for the total offspring. The two differ little, as expected, because the exposure varies substantially only at 7 µg/L, where the mean of either response is less than a quarter of that in the control. The medians of the *NSEC* and EC10 are lower for offspring per day alive, at 0.131 and 0.0926 µg/L against 0.231 and 0.109 µg/L.
+Declaring the exposure changes the endpoint. The Poisson and negative binomial fits estimate the total offspring per daphnid at the start of the test, which combines the effects of chlordane on survival and on reproduction, whereas the fit with `rate(days_alive)` estimates offspring per day alive, which @delignettemuller2014 proposed so that reproduction can be modelled separately from mortality without discarding the offspring of daphnids that died. With the exposure declared, the credible band of the fitted curve is narrower in proportion to the curve (Figure 6 against Figure 5), and the credible intervals of the *NSEC*, EC10 and EC50 are 0.57, 0.66 and 0.90 times as wide as under the negative binomial fit to the total offspring, which is consistent with the smaller dispersion of the offspring given the days alive. The median EC50 is 1.63 µg/L (95% credible interval 1.05 to 2.38) for offspring per day alive, against 1.47 µg/L (0.851 to 2.32) for the total offspring. The two differ little, as expected, because the exposure varies substantially only at 7 µg/L, where the mean of either response is less than a quarter of that in the control. The medians of the *NSEC* and EC10 are lower for offspring per day alive, at 0.125 and 0.0925 µg/L against 0.225 and 0.106 µg/L.
 
 The interpretation of a `rate` fit therefore depends on why the exposure varies. Where it varies for reasons unrelated to the treatment (e.g. a replicate simply received fewer animals), `rate` accounts for the exposure without changing the endpoint. Where the exposure is itself an effect of the treatment, as the days alive are here, the endpoint changes from reproductive output to reproduction conditional on survival. Both are legitimate, but they are different endpoints and will not return the same estimates.
 
@@ -627,7 +627,7 @@ summary(exp_4)
 #> 
 #>  Family: gamma 
 #>   Links: mu = identity 
-#> Formula: rlu ~ bot + (top - bot) * exp(-exp(exp(beta) * (log(conc) - ec50))) 
+#> Formula: rlu ~ bot + (top - bot) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (log(conc) - ec50)))) 
 #>          bot ~ 1
 #>          ec50 ~ 1
 #>          top ~ 1
@@ -638,14 +638,14 @@ summary(exp_4)
 #> 
 #> Regression Coefficients:
 #>       Estimate Est.Error  l-95% CI  u-95% CI Rhat Bulk_ESS Tail_ESS
-#> bot     228.24    120.97     46.82    476.71 1.00     2952     2736
-#> ec50      1.11      0.10      0.92      1.30 1.00     2468     2920
-#> top  272276.15  14327.51 245327.42 303565.68 1.00     3213     4227
-#> beta     -0.06      0.06     -0.17      0.08 1.00     2365     2715
+#> bot     225.51    120.68     43.18    469.12 1.00     2797     2424
+#> ec50      1.11      0.10      0.92      1.30 1.00     2487     3271
+#> top  272311.24  15247.99 244503.13 304303.43 1.00     2886     3758
+#> beta     -0.06      0.06     -0.17      0.07 1.00     2428     3412
 #> 
 #> Further Distributional Parameters:
 #>       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> shape    19.23      4.27    12.05    28.82 1.00     4174     4232
+#> shape    19.34      4.32    11.82    28.78 1.00     4114     4411
 #> 
 #> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -657,7 +657,7 @@ summary(exp_4)
 #> NB: Model ecxwb1 is an ECx model, thus the NEC estimate is an
 #>     NSEC surrogate.
 #>      Estimate Q2.5 Q97.5
-#> NSEC     0.32 0.06  0.55
+#> NSEC     0.34 0.08  0.57
 #> 
 #> 
 #> Bayesian R2 estimates:
@@ -668,7 +668,7 @@ summary(exp_4)
 #> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.
 ```
 
-Because `ecxwb1` has no threshold parameter, its no-effect estimate is the *NSEC*, which is estimated at 0.32 mg/L (95% credible interval 0.059 to 0.55, Figure 7). As for the other examples, the Rhat values and the effective sample sizes in the summary should be checked before the estimate is interpreted. A Gamma distribution with a single `shape` parameter implies a constant coefficient of variation, and the section on non-constant dispersion below examines whether the coefficient of variation is constant on this plate.
+Because `ecxwb1` has no threshold parameter, its no-effect estimate is the *NSEC*, which is estimated at 0.34 mg/L (95% credible interval 0.076 to 0.57, Figure 7). As for the other examples, the Rhat values and the effective sample sizes in the summary should be checked before the estimate is interpreted. A Gamma distribution with a single `shape` parameter implies a constant coefficient of variation, and the section on non-constant dispersion below examines whether the coefficient of variation is constant on this plate.
 
 ### Gaussian data
 
@@ -735,7 +735,7 @@ autoplot(exp_5, x_scale = "fitted")
 
 
 
-As in the Gamma example, the no-effect estimate of `ecxwb1` is the *NSEC*, here estimated at a dose of 91 (95% credible interval 42 to 120, Figure 8). The fitted growth rate declines from 0.167 per day at the control to −0.295 at a dose of 1000. The Gaussian family places no lower bound on the mean, so the fitted curve falls below zero with the growth rates at the two highest doses.
+As in the Gamma example, the no-effect estimate of `ecxwb1` is the *NSEC*, here estimated at a dose of 89 (95% credible interval 40 to 110, Figure 8). The fitted growth rate declines from 0.167 per day at the control to −0.295 at a dose of 1000. The Gaussian family places no lower bound on the mean, so the fitted curve falls below zero with the growth rates at the two highest doses.
 
 The [Modelling growth data and other potentially negative response values][e7] article analyses population growth rate data in more detail, including how negative growth rates and populations that fell below the counting limit are best handled, and fits all four series of `alga`.
 
@@ -866,10 +866,10 @@ disp_loo <- brms::loo_compare(loo_const, loo_power)
 disp_loo
 #>                     model elpd_diff se_diff p_worse diag_diff      diag_elpd
 #>  pull_brmsfit(disp_power)       0.0     0.0      NA                         
-#>  pull_brmsfit(disp_const)     -29.1    10.7    1.00   N < 100 2 k_psis > 0.7
+#>  pull_brmsfit(disp_const)     -28.5    10.4    1.00   N < 100 2 k_psis > 0.7
 ```
 
-The model with the variance function has the higher expected log predictive density (the constant-dispersion model has an `elpd_diff` of −29.1, with a standard error of 10.7).
+The model with the variance function has the higher expected log predictive density (the constant-dispersion model has an `elpd_diff` of −28.5, with a standard error of 10.4).
 
 For a `Gamma` response, `disp("power")` models `shape`, and the standard deviation it implies is proportional to $\mu^{1 - c_1/2}$, so that `c1 = 0` gives the constant coefficient of variation of `exp_4`. The default prior bounds `c1` to 0–4 for a `Gamma` response, and the table of variance functions in `?bayesnecformula` gives what `c1` implies for each family.
 
@@ -878,11 +878,11 @@ For a `Gamma` response, `disp("power")` models `shape`, and the standard deviati
 disp_coef <- brms::fixef(pull_brmsfit(disp_power))[c("c0_Intercept", "c1_Intercept"), ]
 disp_coef
 #>               Estimate Est.Error      Q2.5    Q97.5
-#> c0_Intercept 4.8312090 0.2650929 4.2844473 5.313768
-#> c1_Intercept 0.9192014 0.2399900 0.5414612 1.477582
+#> c0_Intercept 4.8384309 0.2692903 4.2910633 5.330054
+#> c1_Intercept 0.9228415 0.2274230 0.5539736 1.421658
 ```
 
-The posterior mean of `c1` is 0.92 (95% credible interval 0.54 to 1.48), well inside that range, which suggests that the estimate reflects the data and not the bound. The estimate of `c1` and the comparison of `elpd_loo` do not show whether the fit reproduces the spread of the wells at each concentration. In [A complete analysis workflow][e9] we make that check with `check_fit()` for another zinc plate (*Checking the dispersion sub-model*), and compare the *NSEC* and EC10 with and without the sub-model (*The dispersion structure and the estimates*).
+The posterior mean of `c1` is 0.92 (95% credible interval 0.55 to 1.42), well inside that range, which suggests that the estimate reflects the data and not the bound. The estimate of `c1` and the comparison of `elpd_loo` do not show whether the fit reproduces the spread of the wells at each concentration. In [A complete analysis workflow][e9] we make that check with `check_fit()` for another zinc plate (*Checking the dispersion sub-model*), and compare the *NSEC* and EC10 with and without the sub-model (*The dispersion structure and the estimates*).
 
 ## Consequences for the intervals and estimates
 
@@ -933,7 +933,7 @@ ggplot(bands, aes(x = x)) +
 
 
 
-In Figure 9, the median curves of the constant-dispersion and `disp("power")` fits differ by at most 0.8 per cent of the largest fitted response. At the lowest concentration, where the coefficient of variation of the wells is 0.045, the constant-dispersion prediction interval is 2.7 times as wide as the interval from the variance function, and at the highest concentration, where the coefficient of variation is 0.72, the constant-dispersion interval is 0.08 times as wide. A single coefficient of variation therefore gives a prediction interval that is wider than the data warrant at the control end of the series and narrower at the other end, which is the uneven error described at the start of this section. We calculate the *NSEC*, EC10 and EC50 from each fit, with the width of each 95% credible interval.
+In Figure 9, the median curves of the constant-dispersion and `disp("power")` fits differ by at most 0.8 per cent of the largest fitted response. At the lowest concentration, where the coefficient of variation of the wells is 0.045, the constant-dispersion prediction interval is 2.7 times as wide as the interval from the variance function, and at the highest concentration, where the coefficient of variation is 0.72, the constant-dispersion interval is 0.07 times as wide. A single coefficient of variation therefore gives a prediction interval that is wider than the data warrant at the control end of the series and narrower at the other end, which is the uneven error described at the start of this section. We calculate the *NSEC*, EC10 and EC50 from each fit, with the width of each 95% credible interval.
 
 
 ``` r
@@ -941,16 +941,16 @@ disp_tox <- rbind(tox_table(disp_const, "constant dispersion"),
                   tox_table(disp_power, "disp(\"power\")"))
 disp_tox
 #>                   fit estimate median  lower upper width
-#> 1 constant dispersion     nsec  0.319 0.0592 0.553 0.494
-#> 2 constant dispersion     ec10  0.283 0.1850 0.462 0.277
-#> 3 constant dispersion     ec50  2.070 1.6400 2.620 0.978
-#> 4       disp("power")     nsec  0.144 0.0324 0.239 0.207
-#> 5       disp("power")     ec10  0.301 0.2180 0.423 0.205
-#> 6       disp("power")     ec50  2.070 1.8100 2.350 0.545
+#> 1 constant dispersion     nsec  0.342 0.0761 0.571 0.495
+#> 2 constant dispersion     ec10  0.281 0.1820 0.449 0.266
+#> 3 constant dispersion     ec50  2.070 1.6400 2.610 0.970
+#> 4       disp("power")     nsec  0.152 0.0430 0.247 0.204
+#> 5       disp("power")     ec10  0.302 0.2140 0.426 0.212
+#> 6       disp("power")     ec50  2.070 1.8000 2.360 0.562
 ```
 
 
 
-Under the variance function, the median *NSEC* is 0.45 times its value under constant dispersion, and the medians of the EC10 and EC50 are 1.06 and 1.00 times theirs. The widths of the credible intervals of the *NSEC*, EC10 and EC50 are 0.42, 0.74 and 0.56 times those under constant dispersion. The *NSEC* changes most because it is the concentration at which the curve falls below a lower quantile of the posterior of the fitted control. Under `disp("power")` the closely grouped control wells are given more weight, and at the lowest concentration the credible interval of the fitted mean is 0.42 times as wide as under constant dispersion (Figure 9), so that quantile is higher and the *NSEC* is at a lower concentration. In contrast, an ECx is measured at a fixed percentage of the fitted control in each draw (with `type = "absolute"`, the default), and not at a quantile of its posterior, so the variance function changes it only through the precision of the curve. An *NSEC* reported from a constant-dispersion fit therefore depends on an assumption about the variation of the controls that the fit has not checked, and in this example that assumption gave the higher *NSEC*, which is the less protective direction.
+Under the variance function, the median *NSEC* is 0.44 times its value under constant dispersion, and the medians of the EC10 and EC50 are 1.07 and 1.00 times theirs. The widths of the credible intervals of the *NSEC*, EC10 and EC50 are 0.41, 0.80 and 0.58 times those under constant dispersion. The *NSEC* changes most because it is the concentration at which the curve falls below a lower quantile of the posterior of the fitted control. Under `disp("power")` the closely grouped control wells are given more weight, and at the lowest concentration the credible interval of the fitted mean is 0.42 times as wide as under constant dispersion (Figure 9), so that quantile is higher and the *NSEC* is at a lower concentration. In contrast, an ECx is measured at a fixed percentage of the fitted control in each draw (with `type = "absolute"`, the default), and not at a quantile of its posterior, so the variance function changes it only through the precision of the curve. An *NSEC* reported from a constant-dispersion fit therefore depends on an assumption about the variation of the controls that the fit has not checked, and in this example that assumption gave the higher *NSEC*, which is the less protective direction.
 
 # References

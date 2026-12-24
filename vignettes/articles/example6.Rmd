@@ -357,8 +357,6 @@ does not fit to a negative predictor such as `log(dose + 0.0001)`.
 
 
 ``` r
-# The pseudo-BMA weights use a Bayesian bootstrap, which draws from R's random
-# number stream.
 set.seed(10)
 
 fit_m <- bnec(growth ~ crf(log(dose + 0.001 / 10), model = "decline",
@@ -377,39 +375,39 @@ sampling_m <- check_sampling(fit_m)
 sampling_m
 #> $growth
 #>        model max_rhat  min_ess min_ess_ratio n_divergent divergent_ratio failed
-#> 1  nec3param 1.002629 1823.844     0.2279805           0        0.000000  FALSE
-#> 2  nec4param 1.002323 2032.782     0.2540978           0        0.000000  FALSE
-#> 3     ecxexp 1.001427 3224.339     0.4030424           0        0.000000  FALSE
-#> 4  ecx4param 1.002173 2520.494     0.3150618           0        0.000000  FALSE
-#> 5     ecxwb1 1.001704 1758.125     0.2197656           0        0.000000  FALSE
-#> 6     ecxwb2 1.001461 3002.143     0.3752678           0        0.000000  FALSE
-#> 7   ecxwb1p3 1.001153 1993.339     0.2491674           0        0.000000  FALSE
-#> 8   ecxwb2p3 1.001604 2307.141     0.2883926           0        0.000000  FALSE
-#> 9     ecxll5 1.001743 2037.953     0.2547441           1        0.000125  FALSE
-#> 10    ecxll4 1.001674 2268.232     0.2835289           0        0.000000  FALSE
-#> 11    ecxll3 1.002435 2521.702     0.3152127           0        0.000000  FALSE
-#> 12   ecxflat 1.001778 2548.752     0.3185940           0        0.000000  FALSE
+#> 1  nec3param 1.002629 1823.844     0.2279805           0               0  FALSE
+#> 2  nec4param 1.002323 2032.782     0.2540978           0               0  FALSE
+#> 3     ecxexp 1.001427 3224.339     0.4030424           0               0  FALSE
+#> 4  ecx4param 1.002173 2520.494     0.3150618           0               0  FALSE
+#> 5     ecxwb1 1.001684 1886.171     0.2357714           0               0  FALSE
+#> 6     ecxwb2 1.002035 2870.575     0.3588219           0               0  FALSE
+#> 7   ecxwb1p3 1.001153 1993.339     0.2491674           0               0  FALSE
+#> 8   ecxwb2p3 1.001604 2307.141     0.2883926           0               0  FALSE
+#> 9     ecxll5 1.004384 1049.057     0.1311322           0               0  FALSE
+#> 10    ecxll4 1.001674 2268.232     0.2835289           0               0  FALSE
+#> 11    ecxll3 1.002435 2521.702     0.3152127           0               0  FALSE
+#> 12   ecxflat 1.001778 2548.752     0.3185940           0               0  FALSE
 #> 
 #> $survival
 #>        model max_rhat    min_ess min_ess_ratio n_divergent divergent_ratio failed
 #> 1  nec3param 1.005095  476.29149   0.059536436          10        0.001250  FALSE
 #> 2  nec4param 1.002213 1112.19432   0.139024290          18        0.002250   TRUE
 #> 3     ecxexp 1.078749   35.33660   0.004417075        6886        0.860750   TRUE
-#> 4  ecx4param 1.002185 1814.41538   0.226801922         911        0.113875   TRUE
-#> 5     ecxwb1 1.001495 1499.57394   0.187446743           9        0.001125  FALSE
-#> 6     ecxwb2 1.003233 1402.65127   0.175331409        1065        0.133125   TRUE
-#> 7   ecxwb1p3 1.013816   51.72488   0.006465610         120        0.015000   TRUE
-#> 8   ecxwb2p3 1.003284 1091.15806   0.136394758        1124        0.140500   TRUE
-#> 9     ecxll5 1.008115  860.82080   0.107602599         422        0.052750   TRUE
-#> 10    ecxll4 1.001835  467.40989   0.058426237          23        0.002875   TRUE
-#> 11    ecxll3 1.002536 1834.76340   0.229345425           0        0.000000  FALSE
+#> 4  ecx4param 1.093525   19.25922   0.002407403           5        0.000625   TRUE
+#> 5     ecxwb1 1.003712 1286.64662   0.160830827           3        0.000375  FALSE
+#> 6     ecxwb2 1.003862  956.44012   0.119555015           9        0.001125  FALSE
+#> 7   ecxwb1p3 1.001576 1615.54389   0.201942986           6        0.000750  FALSE
+#> 8   ecxwb2p3 1.004902 1383.37240   0.172921550           0        0.000000  FALSE
+#> 9     ecxll5 1.003407 1330.82300   0.166352875           4        0.000500  FALSE
+#> 10    ecxll4 1.003126 1194.56257   0.149320321           5        0.000625  FALSE
+#> 11    ecxll3 1.003856 1035.50253   0.129437816           0        0.000000  FALSE
 #> 12   ecxflat 1.004722 1612.38942   0.201548678           0        0.000000  FALSE
 ```
 
 
 
-In this fit, none of the 12 growth equations and
-8 of the 12 survival equations (`nec4param`, `ecxexp`, `ecx4param`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll5` and `ecxll4`) fail at least one check (table
+In this fit, no growth equation fails a check and
+3 of the 12 survival equations (`nec4param`, `ecxexp` and `ecx4param`) fail at least one check (table
 above).
 The survival failures are likely to follow from the design, because the data do not limit how steeply survival falls at 15 (see *The factorised route*).
 A combination of a growth and a survival equation should contribute to the
@@ -441,25 +439,25 @@ different objective whose solution is not in general a product of this kind.
 crossed_ms <- crossed_weights(fit_ms)
 round(crossed_ms, 2)
 #>            survival
-#> growth      nec3param ecxwb1 ecxll3 ecxflat
-#>   nec3param      0.00   0.00   0.00       0
-#>   nec4param      0.00   0.00   0.00       0
-#>   ecxexp         0.00   0.00   0.00       0
-#>   ecx4param      0.02   0.01   0.02       0
-#>   ecxwb1         0.05   0.02   0.07       0
-#>   ecxwb2         0.01   0.00   0.01       0
-#>   ecxwb1p3       0.19   0.09   0.26       0
-#>   ecxwb2p3       0.01   0.00   0.01       0
-#>   ecxll5         0.01   0.01   0.02       0
-#>   ecxll4         0.02   0.01   0.03       0
-#>   ecxll3         0.05   0.02   0.06       0
-#>   ecxflat        0.00   0.00   0.00       0
+#> growth      nec3param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxflat
+#>   nec3param      0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
+#>   nec4param      0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
+#>   ecxexp         0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
+#>   ecx4param      0.01   0.00   0.00     0.02     0.01   0.00   0.00   0.01       0
+#>   ecxwb1         0.02   0.01   0.00     0.05     0.02   0.00   0.00   0.02       0
+#>   ecxwb2         0.00   0.00   0.00     0.01     0.00   0.00   0.00   0.00       0
+#>   ecxwb1p3       0.08   0.03   0.01     0.21     0.09   0.02   0.01   0.10       0
+#>   ecxwb2p3       0.00   0.00   0.00     0.01     0.00   0.00   0.00   0.00       0
+#>   ecxll5         0.01   0.00   0.00     0.01     0.01   0.00   0.00   0.01       0
+#>   ecxll4         0.01   0.00   0.00     0.02     0.01   0.00   0.00   0.01       0
+#>   ecxll3         0.02   0.01   0.00     0.05     0.02   0.00   0.00   0.02       0
+#>   ecxflat        0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
 ```
 
 
 
-No growth equation failed a check, so `screen_models()` returns the growth weights unchanged. Before screening, the survival equations that failed a check were given 0.61 of the survival weight, and `screen_models()` drops them from the average. After screening, 4 survival equations remain, and the weight is spread across their combinations with the growth equations.
-Of the growth weight after screening, 0.53
+No growth equation failed a check, so `screen_models()` returns the growth weights unchanged. Before screening, the survival equations that failed a check were given 0.04 of the survival weight, and `screen_models()` drops them from the average. After screening, 9 survival equations remain, and the weight is spread across their combinations with the growth equations.
+Of the growth weight after screening, 0.54
 is given to `` ecxwb1p3 `` and
 less than 0.01 to the threshold equations (`nec3param` and `nec4param`) (table above). The model
 average is compared with a single combination in *Refitting a selected
@@ -496,7 +494,7 @@ autoplot(fit_ms, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose")
 
 
 
-On the growth panel, the no-effect estimate of the average is an N(S)EC of 0.034 (0.0042--0.11), close to the NSEC of `ecxll3` in the single factorised fit, 0.034 (0.0038--0.092). On the survival panel, 0.64 of the weight is given to smooth equations, whose contribution to the no-effect estimate is an NSEC, so the survival no-effect estimate of the average is an N(S)EC of 13 (7.3--15). This is below the NEC of `nec3param` in the single factorised fit, 14 (11--15), and its interval is 1.8 times as wide. The combined no-effect estimate of the average is an N(S)EC of 0.033 (0.0022--0.11), close to its growth estimate.
+On the growth panel, the no-effect estimate of the average is an N(S)EC of 0.034 (0.0044--0.11), close to the NSEC of `ecxll3` in the single factorised fit, 0.034 (0.0038--0.092). On the survival panel, 0.84 of the weight is given to smooth equations, whose contribution to the no-effect estimate is an NSEC, so the survival no-effect estimate of the average is an N(S)EC of 12 (6.8--15). This is below the NEC of `nec3param` in the single factorised fit, 14 (11--15), and its interval is 1.8 times as wide. The combined no-effect estimate of the average is an N(S)EC of 0.034 (0.0024--0.11), close to its growth estimate.
 
 # The joint route
 
@@ -580,14 +578,14 @@ best
 #> [1] "ecxwb1p3"
 #> 
 #> $survival
-#> [1] "ecxll3"
+#> [1] "ecxwb1p3"
 #> 
 #> $weight
-#> [1] 0.2552985
+#> [1] 0.2072417
 ```
 
 Here the combination with the largest weight is `` ecxwb1p3 `` growth
-with `` ecxll3 `` survival (0.26).
+with `` ecxwb1p3 `` survival (0.21).
 
 
 ``` r
@@ -626,22 +624,22 @@ ec10 <- rbind(
 signif(ec10, 2)
 #>                            Q50  Q2.5 Q97.5
 #> growth, factorised       0.068 0.013  0.28
-#> growth, joint            0.069 0.011  0.28
-#> growth, model average    0.076 0.013  0.32
-#> survival, factorised    13.000 9.900 15.00
-#> survival, joint         13.000 9.700 15.00
-#> survival, model average 13.000 9.700 15.00
+#> growth, joint            0.068 0.012  0.29
+#> growth, model average    0.077 0.014  0.32
+#> survival, factorised    12.000 9.200 15.00
+#> survival, joint         12.000 9.100 15.00
+#> survival, model average 13.000 9.600 15.00
 #> combined, factorised     0.068 0.013  0.28
-#> combined, joint          0.069 0.011  0.28
-#> combined, model average  0.076 0.013  0.32
+#> combined, joint          0.068 0.012  0.29
+#> combined, model average  0.077 0.014  0.32
 ```
 
 
 
 The EC10 medians of the factorised and joint fits of the selected combination
-differ by at most 0.9% across the three endpoints
+differ by at most 0.2% across the three endpoints
 (computed from the unrounded estimates in the table above). Both routes fit the equations with identical likelihoods and
-priors, so they estimate one posterior, and the difference is therefore likely to reflect Monte Carlo error. The joint fit produced 0 divergent transitions and passes the checks of `check_sampling()`, as both of its equations did in the factorised fit.
+priors, so they estimate one posterior, and the difference is therefore likely to reflect Monte Carlo error. The joint fit produced 6 divergent transitions and passes the checks of `check_sampling()`, as both of its equations did in the factorised fit.
 These results suggest that the factorised and joint routes differ in the models they can fit, and not in the estimates they give for a model both can fit.
 
 `autoplot()` takes the same `which` argument for a joint fit as for a
@@ -662,18 +660,18 @@ autoplot(fit_j, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose",
 
 
 On the combined panel the grey lines mark the combined NSEC of the joint
-refit, 0.035 (0.0032--0.097), and the blue lines its combined EC10, and the EC10
+refit, 0.032 (0.0027--0.091), and the blue lines its combined EC10, and the EC10
 of each block is in the table above. At a dose of 15, where
 survival has fallen to about half its control value, the median expected growth
-per snail exposed is 3.5 for the joint
-refit and 3.6 for the model average (Figure 3),
+per snail exposed is 3.6 for the joint
+refit and 3.7 for the model average (Figure 3),
 against 3.7 for the single factorised fit of `ecxll3` with
 `nec3param` (Figure 2). At this dose, selecting one combination therefore changes the combined response little from that of the model average.
 
-The model average gives a growth EC10 of 0.076
-(0.013–0.32), against
+The model average gives a growth EC10 of 0.077
+(0.014–0.32), against
 0.068 (0.013–0.28)
-for the selected combination alone (table above). The interval of the model average is wider than that of the selected combination, which is likely to reflect the 0.47 of the growth weight given to equations other than `ecxwb1p3`, whose curves may begin to decline at different doses.
+for the selected combination alone (table above). The interval of the model average is wider than that of the selected combination, which is likely to reflect the 0.46 of the growth weight given to equations other than `ecxwb1p3`, whose curves may begin to decline at different doses.
 
 The equation for each block is set independently, so a joint fit with any
 combination can also be requested directly, with `crf()` naming the equation for
@@ -903,7 +901,7 @@ data.frame(generating = signif(generating, 3), signif(zib_est, 3))
 
 The combined no-effect estimate is the per-draw minimum of the growth and
 survival NECs, so its generating value is the smaller threshold, 3.
-Each generating value lies inside its 95% credible interval except that of the growth NEC and the combined no-effect estimate (table above). In this simulated data set the mean of the cultures that grew is 0.73 at the control and 0.69 at a concentration of 2, whereas the generating curve is at 0.70 for both, so the data decline from below the generating threshold, and the growth NEC is estimated below it. The precision of the thresholds is limited by the
+Each generating value lies inside its 95% credible interval except those of the growth NEC and the combined no-effect estimate (table above). In this simulated data set the mean of the cultures that grew is 0.73 at the control and 0.69 at a concentration of 2, whereas the generating curve is at 0.70 for both, so the data decline from below the generating threshold, and the growth NEC is estimated below it. The precision of the thresholds is limited by the
 design, not by the family. A threshold model can locate a change point only as
 sharply as the dose spacing around it allows. The generating growth threshold
 of 3 falls in the gap between the doses at 2 and 4, and the survival threshold
