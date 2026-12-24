@@ -1487,15 +1487,22 @@ add_brm_defaults <- function(
   if (is.null(priors)) {
     brm_args$prior <- build_defaults()
   } else {
-    # A failure to build the defaults must not block a user's own prior. Use
-    # the user's set as supplied, without a warning: without the defaults
-    # there is no way to tell whether it is incomplete.
+    # A failure to build the defaults must not block a user's own prior. Fit
+    # the user's set as it stands, and warn where it leaves a curve parameter
+    # with no prior, which brms leaves flat.
     supplied <- supplied_curve_pars(priors)
     if (isTRUE(level_spec$composed)) {
       supplied <- supplied_curve_pars(level_spec$overrides[[1L]])
     }
     default_priors <- try(build_defaults(supplied), silent = TRUE)
     brm_args$prior <- if (inherits(default_priors, "try-error")) {
+      # joint_hurdle_priors() rebuilds each block's curve rows below, so the
+      # hurdle route fills what the caller left out without these defaults.
+      if (is.null(joint_source) ||
+            !identical(joint_source$route, "hurdle")) {
+        warn_unfilled_prior(priors, model,
+                            composed = isTRUE(level_spec$composed))
+      }
       priors
     } else {
       if (isTRUE(level_spec$composed)) {
@@ -1505,7 +1512,9 @@ add_brm_defaults <- function(
         default_priors <- default_priors[
           !(default_priors$class == "b" & default_priors$nlpar %in% curve), ]
       }
-      fill_missing_priors(priors, default_priors, model)
+      fill_missing_priors(priors, default_priors, model,
+                          prior_type = prior_type,
+                          asymptote_observed = asymptote_observed)
     }
   }
   if (!is.null(joint_source) && identical(joint_source$route, "hurdle")) {
@@ -2285,6 +2294,52 @@ check_transformed_par_bounds <- function(priors, group_spec, family) {
   invisible(NULL)
 }
 
+#' The two switches that choose a set of default priors, as a message reads
+#'
+#' @param prior_type The \code{prior_type} of the call.
+#' @param asymptote_observed The \code{asymptote_observed} of the call.
+#'
+#' @return A \code{\link[base]{character}} string.
+#' @noRd
+prior_switch_phrase <- function(prior_type, asymptote_observed) {
+  paste0("prior_type = \"", prior_type, "\" and asymptote_observed = ",
+         if (isTRUE(asymptote_observed)) "TRUE" else "FALSE")
+}
+
+#' Warn that a curve parameter is left on a flat prior
+#'
+#' \code{define_prior()} can fail on data a user's own prior would otherwise
+#' let through, and the supplied set is then fitted as it stands. Only the
+#' curve parameters are named: \pkg{brms} leaves a coefficient with no prior
+#' flat, while its own defaults for the dispersion and for a group-level
+#' standard deviation are proper.
+#'
+#' @param priors A \code{\link[brms]{brmsprior}} supplied by the user.
+#' @param model A \code{\link[base]{character}} string naming the model.
+#' @param composed Whether the fit composes different equations across the
+#' levels of a group. Such a fit names each level's parameters with its own
+#' suffix, so they cannot be matched against one equation's parameters, and
+#' nothing is warned about.
+#'
+#' @return \code{NULL}, invisibly. Called for the warning.
+#' @noRd
+warn_unfilled_prior <- function(priors, model, composed = FALSE) {
+  if (isTRUE(composed)) {
+    return(invisible(NULL))
+  }
+  unset <- setdiff(equation_par_names(model), supplied_curve_pars(priors))
+  if (length(unset) == 0) {
+    return(invisible(NULL))
+  }
+  warning("The bayesnec default priors for model ", model,
+          " could not be built, so the prior supplied is fitted as it",
+          " stands. It sets no prior for ", paste0(unset, collapse = ", "),
+          ", and brms leaves a curve parameter with no prior flat; see",
+          " ?show_params for the parameters of each equation.",
+          call. = FALSE)
+  invisible(NULL)
+}
+
 #' Fill a user-supplied prior set from the bayesnec defaults
 #'
 #' \code{validate_priors()} checks only that a supplied prior is a
@@ -2297,10 +2352,19 @@ check_transformed_par_bounds <- function(priors, group_spec, family) {
 #' @param defaults A \code{\link[brms]{brmsprior}} from
 #' \code{define_prior()}.
 #' @param model A \code{\link[base]{character}} string naming the model.
+#' @param prior_type The \code{prior_type} the defaults were built with.
+#' @param asymptote_observed The \code{asymptote_observed} the defaults were
+#' built with.
+#'
+#' @details The warning names \code{prior_type} and \code{asymptote_observed}
+#' every time, including at their defaults, because the rows it adds are the
+#' defaults for those two switches and not for any other pair.
 #'
 #' @return An object of class \code{\link[brms]{brmsprior}}.
 #' @noRd
-fill_missing_priors <- function(priors, defaults, model) {
+fill_missing_priors <- function(priors, defaults, model,
+                                prior_type = "uninformative",
+                                asymptote_observed = TRUE) {
   if (is.null(defaults) || nrow(defaults) == 0) {
     return(priors)
   }
@@ -2319,6 +2383,7 @@ fill_missing_priors <- function(priors, defaults, model) {
           paste0(named, collapse = ", "),
           ". Using the bayesnec default for ",
           if (length(named) > 1) "those parameters" else "that parameter",
+          " under ", prior_switch_phrase(prior_type, asymptote_observed),
           " rather than leaving ",
           if (length(named) > 1) "them" else "it",
           " on a flat prior; see ?get_priors to inspect the full set.",

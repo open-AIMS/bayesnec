@@ -43,7 +43,10 @@ formula names. It is required with a formula.}
 \code{\link{bnec}} accepts: a \code{\link[brms]{brmsprior}}, or for a
 model set a \code{\link[base]{list}} of them named by equation. A
 parameter the prior does not set takes its default, with a warning naming
-it, so the result is the full set \code{\link{bnec}} would fit with. The
+it and the switches the default was built with, so the result is the full
+set \code{\link{bnec}} would fit with. Where the defaults cannot be built
+for the data, the prior is returned as supplied, with a warning naming the
+curve parameters it leaves on a flat prior. The
 default \code{NULL} returns the defaults.}
 
 \item{prior_type}{A \code{\link[base]{character}} string, either

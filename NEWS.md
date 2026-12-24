@@ -179,10 +179,13 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   are scaled from its positive values. Group-level standard deviations and
   the `ogl()` intercept have new default priors. A user prior that omits a
   parameter is completed from the default priors, with a warning naming each
-  parameter filled. In 2.1.3.1 the initial-value search refused an incomplete
-  prior; if the user supplied
+  parameter filled and the `prior_type` and `asymptote_observed` the defaults
+  were built with. Where those defaults cannot be built for the data, the
+  supplied prior is fitted as it stands, with a warning naming the curve
+  parameters left on a flat prior. In 2.1.3.1 the initial-value search refused
+  an incomplete prior; if the user supplied
   `init`, the omitted parameters used the flat brms prior (#207, #210, #232,
-  #245, #257, #269, #302, #314, #483).
+  #245, #257, #269, #302, #314, #483, #720).
 
 - On the identity link, a group-level deviation on a family whose mean is
   bounded is applied multiplicatively: on the odds for `Beta`, `binomial`,

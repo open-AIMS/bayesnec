@@ -66,7 +66,9 @@ joint_level_priors <- function(level_spec, family, predictor, response,
       predictor_scale = predictor_scale, x_control = x_control,
       x_control_fitted = x_control_fitted)
     if (is.null(supplied)) return(defaults)
-    fill_missing_priors(supplied, defaults, model)
+    fill_missing_priors(supplied, defaults, model,
+                        prior_type = prior_type,
+                        asymptote_observed = asymptote_observed)
   })
   names(out) <- level_spec$levels
   out
@@ -196,7 +198,9 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
       supplied <- validate_priors(source$source_priors[[block]], model)
       if (!is.null(supplied)) {
         per_block[[block]] <- fill_missing_priors(
-          supplied, per_block[[block]], model)
+          supplied, per_block[[block]], model,
+          prior_type = prior_type,
+          asymptote_observed = asymptote_observed)
       }
     }
     for (name in names(get(paste0("bf_", model))[[2]])) {

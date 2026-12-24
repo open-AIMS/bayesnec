@@ -194,6 +194,43 @@ test_that("empty defaults are a no-op", {
   expect_identical(out, supplied)
 })
 
+test_that("the warning names the switches the defaults were built with", {
+  defaults <- do.call(rbind, lapply(c("top", "beta", "bot", "nec"),
+                                    fake_prior))
+  supplied <- defaults[defaults$nlpar == "top", ]
+  expect_warning(
+    bayesnec:::fill_missing_priors(supplied, defaults, "nec4param",
+                                   prior_type = "regularizing",
+                                   asymptote_observed = FALSE),
+    'prior_type = "regularizing" and asymptote_observed = FALSE',
+    fixed = TRUE
+  )
+  # Both are named at their defaults as well, so the message keeps one shape.
+  expect_warning(
+    bayesnec:::fill_missing_priors(supplied, defaults, "nec4param"),
+    'prior_type = "uninformative" and asymptote_observed = TRUE',
+    fixed = TRUE
+  )
+})
+
+test_that("a prior fitted without the defaults warns and names what is unset", {
+  # supplied_curve_pars() reads a brmsprior, so fake_prior() is not enough.
+  one <- brms::prior_string("normal(0, 1)", nlpar = "bot")
+  expect_warning(
+    bayesnec:::warn_unfilled_prior(one, "nec4param"),
+    "sets no prior for top, beta, nec"
+  )
+  # A complete set leaves no curve parameter flat, so nothing is warned about.
+  whole <- Reduce(`+`, lapply(c("top", "bot", "beta", "nec"), function(p) {
+    brms::prior_string("normal(0, 1)", nlpar = p)
+  }))
+  expect_silent(bayesnec:::warn_unfilled_prior(whole, "nec4param"))
+  # A composed joint refit names each level's parameters with its own suffix,
+  # so they cannot be matched against one equation's parameters.
+  expect_silent(bayesnec:::warn_unfilled_prior(one, "nec4param",
+                                               composed = TRUE))
+})
+
 
 
 test_that("sub_x_transformation keeps arithmetic inside the crf() call", {

@@ -124,7 +124,11 @@ terms in \code{formula} instead.}
 \item{prior}{A \code{\link[brms]{brmsprior}} object or, where more than one
 equation is fitted, a \code{\link[base]{list}} of them named by equation,
 each name at most once. A supplied prior is used as written, and any
-parameter or equation it omits takes its default from \code{prior_type}.
+parameter or equation it omits takes its default from \code{prior_type}
+and \code{asymptote_observed}, both of which the warning names. Where
+those defaults cannot be built for the data, the prior is fitted as
+supplied and a warning names the curve parameters \pkg{brms} then leaves
+on a flat prior.
 Where \code{crf()} names a group of equations, the names of the list are
 the names of the equations, for example \code{names(models("ecx"))}, not
 the name of the group. The default \code{NULL} builds every prior from
