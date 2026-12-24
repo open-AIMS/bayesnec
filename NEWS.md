@@ -689,7 +689,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   equations to keep. Each refit starts its chains from new initial values
   and, without `seed`, uses a new seed derived from the seed recorded with
   the fit, so a refit is repeatable and a chain that did not converge is not
-  restarted from the same point. See `?refit_failing` (#692).
+  restarted from the same point. See `?refit_failing` (#692, #721).
 
 - `check_priors()` and `check_chains()` no longer print a message for each
   equation of a model set. With `filename` supplied, each component of a
