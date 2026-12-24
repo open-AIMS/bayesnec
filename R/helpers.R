@@ -2309,7 +2309,7 @@ prior_switch_phrase <- function(prior_type, asymptote_observed) {
 #' Warn that a curve parameter is left on a flat prior
 #'
 #' \code{define_prior()} can fail on data a user's own prior would otherwise
-#' let through, and the supplied set is then fitted as it stands. Only the
+#' let through, and the supplied set is then used as it stands. Only the
 #' curve parameters are named: \pkg{brms} leaves a coefficient with no prior
 #' flat, while its own defaults for the dispersion and for a group-level
 #' standard deviation are proper.
@@ -2332,7 +2332,7 @@ warn_unfilled_prior <- function(priors, model, composed = FALSE) {
     return(invisible(NULL))
   }
   warning("The bayesnec default priors for model ", model,
-          " could not be built, so the prior supplied is fitted as it",
+          " could not be built, so the prior supplied is used as it",
           " stands. It sets no prior for ", paste0(unset, collapse = ", "),
           ", and brms leaves a curve parameter with no prior flat; see",
           " ?show_params for the parameters of each equation.",
