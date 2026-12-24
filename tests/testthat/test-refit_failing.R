@@ -616,3 +616,135 @@ test_that("a weight cutoff outside 0 to 1 is refused", {
                "number")
   expect_error(refit_failing(manec_example, weight_cutoff = "0.1"), "number")
 })
+
+# What a refit must reproduce whatever plan ran it. The compiled Stan program
+# is left out: R rebuilds the Rcpp class definitions of a stanfit that was
+# deserialised in another process, so two identical refits differ there.
+refit_signature <- function(x) {
+  one <- function(fit) {
+    list(draws = lapply(fit$mod_fits, function(eq) {
+           brms::as_draws_matrix(eq$fit)
+         }),
+         init = lapply(fit$mod_fits, function(eq) eq$init),
+         seed = lapply(fit$mod_fits, function(eq) eq$call_args$seed),
+         weights = fit$mod_stats,
+         draw_seed = fit$w_draw_seed,
+         draw_index = fit$w_draw_index,
+         ne_posterior = fit$w_ne_posterior,
+         pred_vals = fit$w_pred_vals)
+  }
+  if (inherits(x, "bayesnecgroupfit")) lapply(x$fits, one) else one(x)
+}
+
+# Record where each refit ran and what compile directory it wrote to, so that
+# a test can tell a worker's refit from the calling session's.
+local_branded_refit <- function(.env = parent.frame()) {
+  local_refit_update(
+    update = function(object, ...) {
+      attr(object, "refit_pid") <- Sys.getpid()
+      attr(object, "refit_cache") <- getOption("cmdstanr_write_stan_file_dir")
+      object
+    }, .package = "bayesnec", .env = .env
+  )
+}
+
+refit_pids <- function(fit) {
+  vapply(fit$mod_fits, function(eq) attr(eq$fit, "refit_pid"), integer(1))
+}
+
+test_that("a parallel refit of a set reproduces a sequential one", {
+  skip_unless_future()
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  local_branded_refit()
+  expect_true(all(check_sampling(x)$failed))
+  capture.output(sequential <- quiet_refit(x))
+  parallel <- NULL
+  messages <- capture_messages(
+    capture.output(parallel <- suppressWarnings(
+      with_fork_plan(refit_failing(x))
+    ))
+  )
+  expect_match(paste(messages, collapse = " "),
+               "Fitting 2 models in parallel over 2 workers")
+  expect_match(paste(messages, collapse = " "),
+               "pass `cores` to refit_failing\\(\\)")
+  # Two equations over two forked workers, neither in this session.
+  expect_length(unique(refit_pids(parallel)), 2L)
+  expect_false(any(refit_pids(parallel) == Sys.getpid()))
+  expect_true(all(refit_pids(sequential) == Sys.getpid()))
+  expect_equal(refit_signature(parallel), refit_signature(sequential))
+})
+
+test_that("a grouped refit under a plan refits the levels in parallel", {
+  skip_unless_future()
+  set.seed(17)
+  # One failing equation per level, so that the levels take fewer rounds than
+  # the equations and plan_group_levels() dispatches them.
+  shifted <- short_grid(unconverged_manec(shift = c(nec4param = 0.16,
+                                                    ecx4param = 0)))
+  x <- refit_group(shifted, shifted)
+  local_branded_refit()
+  capture.output(sequential <- quiet_refit(x, seed = 42))
+  parallel <- NULL
+  messages <- capture_messages(
+    capture.output(parallel <- suppressWarnings(
+      with_fork_plan(refit_failing(x, seed = 42))
+    ))
+  )
+  expect_match(paste(messages, collapse = " "),
+               "Fitting 2 levels in parallel over 2 workers")
+  pids <- vapply(parallel$fits, function(fit) {
+    attr(fit$mod_fits$nec4param$fit, "refit_pid")
+  }, integer(1))
+  expect_length(unique(pids), 2L)
+  expect_false(any(pids == Sys.getpid()))
+  # Concurrent levels refit the same equation, so each worker needs its own
+  # Stan compile directory.
+  caches <- vapply(parallel$fits, function(fit) {
+    attr(fit$mod_fits$nec4param$fit, "refit_cache")
+  }, character(1))
+  expect_length(unique(caches), 2L)
+  expect_match(basename(caches), "^bayesnec-stan-.+-[0-9]+$")
+  expect_equal(refit_signature(parallel), refit_signature(sequential))
+})
+
+test_that("the draws do not depend on the order the refits run in", {
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  local_branded_refit()
+  capture.output(forward <- quiet_refit(x))
+  # Evaluate the refits in the reverse order and restore the order of the
+  # results, which is what a worker pool does when one equation finishes first.
+  local_mocked_bindings(
+    bnec_parallel_lapply = function(X, FUN, parallel = FALSE) {
+      rev(lapply(rev(X), FUN))
+    }, .package = "bayesnec"
+  )
+  capture.output(backward <- quiet_refit(x))
+  expect_equal(refit_signature(backward), refit_signature(forward))
+})
+
+test_that("a plan of one worker refits one equation at a time", {
+  skip_unless_future()
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  args <- list()
+  local_refit_update(
+    update = function(object, ...) {
+      args[[length(args) + 1L]] <<- list(...)
+      object
+    }, .package = "bayesnec"
+  )
+  messages <- capture_messages(
+    capture.output(suppressWarnings(
+      with_fork_plan(refit_failing(x), workers = 1)
+    ))
+  )
+  expect_match(paste(messages, collapse = " "),
+               "resolves to a single worker")
+  # A single worker keeps chain parallelism: no cores limit is applied.
+  expect_length(args, 2)
+  expect_false(any(vapply(args, function(a) "cores" %in% names(a),
+                          logical(1))))
+})

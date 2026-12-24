@@ -103,6 +103,17 @@ than requested, a message names the equation and the original fit is kept.
 Inspect the printed rows before deciding whether to refit again or to
 remove any equations with \code{\link{screen_models}}.
 
+Under a parallel \pkg{future} plan the selected equations are refitted in
+parallel, and for a grouped fit the selected levels are, as
+\code{\link{bnec}} and \code{\link{factorised_levels}} fit them: one plan
+drives one of the two loops, a message states which, and a plan that is a
+list drives both. Every rule those functions apply to a plan applies here.
+A plan that resolves to a single worker refits one equation at a time and
+takes no chains away from \pkg{brms}, and a list whose strategies are all
+sequential refits one level at a time. The seed and the initial values of
+every refit are decided in the calling session before any of them samples,
+so a refit gives the same draws under any plan and in any order.
+
 Without \code{seed}, each equation is refitted under a new seed derived
 from the seed recorded on it, which is the \code{seed} of the
 \code{bnec()} call or, for a grouped fit, the seed of the level. The same

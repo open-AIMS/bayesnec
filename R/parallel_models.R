@@ -45,9 +45,11 @@ bnec_plan_is_parallel <- function() {
 #' \code{\link[brms]{brm}}.
 #' @param n_models A \code{\link[base]{numeric}} vector of length 1 giving the
 #' number of models that will actually be fitted.
-#' @param caller A \code{\link[base]{character}} vector of length 1, either
-#' \code{"bnec"} or \code{"amend"}. \code{amend()} takes no \pkg{brms}
-#' arguments, so its message cannot suggest passing \code{cores}.
+#' @param caller A \code{\link[base]{character}} vector of length 1 naming the
+#' function the message advises, such as \code{"bnec"} or
+#' \code{"refit_failing"}. \code{"amend"} is the exception: \code{amend()}
+#' takes no \pkg{brms} arguments, so its message cannot suggest passing
+#' \code{cores}.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{parallel}, a
 #' \code{\link[base]{logical}} vector of length 1, and \code{brm_args}.
@@ -103,8 +105,8 @@ plan_model_set <- function(brm_args, n_models, caller = "bnec") {
                           " two levels of parallelism refit the set with",
                           " bnec().")
                  } else {
-                   paste0(" pass `cores` to bnec() to nest the two levels of",
-                          " parallelism.")
+                   paste0(" pass `cores` to ", caller, "() to nest the two",
+                          " levels of parallelism.")
                  })
         },
         "\nPer-model messages from a worker may arrive out of order, or not",
