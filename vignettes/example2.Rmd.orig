@@ -86,7 +86,7 @@ We have created some plotting method functions for both the `bayesnecfit` and `b
 autoplot(exp_5)
 ```
 
-The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
+The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the settings of the call above. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
 
 The fitted `bayesmanecfit` object contains different elements to the `bayesnecfit`. In particular, `mod_stats` contains the table of model fit statistics for all the fitted models. This includes the model name, elpd (the expected log predictive density estimated by cross-validation with `loo`, from which the weights are calculated), wi (the model weight, currently defaulting to `"pseudobma"` using Bayesian bootstrap from `loo`), and the dispersion estimates (only reported if response is modelled with a Poisson or Binomial distribution, otherwise NA).
 
@@ -117,12 +117,14 @@ sampling_text <- if (n_failed == 0) {
 }
 screen_text <- if (n_failed == 0) {
   paste0("Here `screen_models()` dropped none of the ", nrow(exp_5_sampling),
-         " candidates.")
+         " candidates, so `exp_5_screened` is the same set as `exp_5`.")
 } else {
   paste0("Here `screen_models()` dropped ", n_failed, " of the ",
          nrow(exp_5_sampling), " candidates, and its message names ",
          if (n_failed == 1) "it" else "each of them", " and the diagnostic ",
-         if (n_failed == 1) "it" else "each", " failed.")
+         if (n_failed == 1) "it" else "each", " failed. The screened object ",
+         "`exp_5_screened` contains only the candidates that passed, while ",
+         "`exp_5` still contains all of them.")
 }
 ```
 
@@ -194,7 +196,7 @@ The `rhat()` function returns only Rhat, whereas `check_sampling()` returns all 
 check_sampling(exp_5)
 ```
 
-The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming each model dropped and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
+The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming any model it drops and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
 
 ```{r, message = TRUE}
 exp_5_screened <- screen_models(exp_5)
@@ -225,7 +227,7 @@ k_text <- if (length(k_named) > 0) {
 }
 ```
 
-`r screen_text``r k_text` The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
+`r screen_text``r k_text`
 
 ### Extracting toxicity values
 

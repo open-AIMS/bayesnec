@@ -76,7 +76,7 @@ autoplot(exp_5)
 <p class="caption">**Figure 1.** The model-averaged fit of the `"decline"` set to the simulated data `df_`. Points are the observations, the dashed line and grey band are the posterior median and 95% credible interval of the model-averaged curve, and the solid and dashed vertical lines are the median N(S)EC and its 95% credible interval.</p>
 </div>
 
-The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
+The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the settings of the call above. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
 
 The fitted `bayesmanecfit` object contains different elements to the `bayesnecfit`. In particular, `mod_stats` contains the table of model fit statistics for all the fitted models. This includes the model name, elpd (the expected log predictive density estimated by cross-validation with `loo`, from which the weights are calculated), wi (the model weight, currently defaulting to `"pseudobma"` using Bayesian bootstrap from `loo`), and the dispersion estimates (only reported if response is modelled with a Poisson or Binomial distribution, otherwise NA).
 
@@ -315,7 +315,7 @@ check_sampling(exp_5)
 #> 15   ecxflat 1.005368 1004.6148     0.3139421           0               0  FALSE
 ```
 
-The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming each model dropped and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
+The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming any model it drops and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
 
 
 ``` r
@@ -325,7 +325,7 @@ exp_5_screened <- screen_models(exp_5)
 
 
 
-Here `screen_models()` dropped none of the 15 candidates. The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
+Here `screen_models()` dropped none of the 15 candidates, so `exp_5_screened` is the same set as `exp_5`.
 
 ### Extracting toxicity values
 

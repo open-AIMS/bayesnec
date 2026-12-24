@@ -17,8 +17,8 @@ in the order in which they occur:
    terms the design requires.
 2. Fit the candidate set under the default priors, and read its summary.
 3. Check the sampler, refit each equation that fails a check, with longer chains
-   or smaller sampler steps according to the check it failed, and screen out
-   those that still fail.
+   and with smaller sampler steps where its divergent transitions exceeded the
+   cutoff, and screen out those that still fail.
 4. Refit the set under regularising priors, check the sampler again, and choose
    the prior set used for inference.
 5. Check the fit of the retained equations, including whether the dispersion
@@ -601,20 +601,18 @@ and bounds the steepness, which is where the sampler otherwise explores curves
 steeper than any concentration series can resolve. An equation that fails under
 both has a shape these data cannot support, and `screen_models()` drops it.
 
-`refit_failing()` applies the response each kind of failure calls for. An
-equation that fails on Rhat or ESS with few divergent draws may only have been
-given too few draws, so it is refitted under the same prior with 60% more
-iterations, keeping its warmup and its thinning interval; changing the prior
-instead would not test whether the first run was too short. An equation that
-exceeds the divergence cutoff is refitted at `adapt_delta = 0.99`, where it was
-lower, so that the sampler takes smaller steps. Each refit starts new chains
+`refit_failing()` refits every failing equation under the same prior with 60%
+more iterations, keeping its warmup and its thinning interval, because a failure
+on Rhat or ESS may mean only that the first run was too short, and changing the
+prior instead would not test that. An equation that exceeded the divergence
+cutoff is refitted at `adapt_delta = 0.99` as well, where it was lower, so that
+the sampler takes smaller steps. Each refit starts new chains
 from new initial values, under a seed derived from the one the equation
 records, so it does not repeat the run that failed and the same fit always
 gives the same refit. A refitted equation keeps more draws than the others,
 which the model weights allow. The cutoffs are those of `check_sampling()`, and
 `refit_failing()` takes the same arguments, so a screen made with another
-`divergence_cutoff` is refitted under that value. Steps 4 and 5 refit their
-sets the same way.
+`divergence_cutoff` is refitted under that value. Step 4 refits its set the same way.
 
 
 ``` r
