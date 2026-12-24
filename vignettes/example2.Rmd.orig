@@ -212,7 +212,9 @@ k_named <- names(wi_screened)[wi_screened >= 0.01 & vapply(
     k <- exp_5_screened$mod_fits[[m]]$fit$criteria$loo$diagnostics$pareto_k
     any(k >= 0.7, na.rm = TRUE)
   }, logical(1))]
-k_text <- if (length(k_named) > 0) {
+k_text <- if (length(k_named) == 0) {
+  ""
+} else if (n_failed > 0) {
   paste0(" A further message names ",
          if (length(k_named) == 1) "the equation" else "the equations",
          " given at least 0.01 of the weight whose leave-one-out score has a ",
@@ -223,7 +225,14 @@ k_text <- if (length(k_named) > 0) {
          "`loo_controls = list(report_k = FALSE)` silences the message without ",
          "changing the scores or the weights.")
 } else {
-  ""
+  # screen_models() prints the Pareto k message only where it drops an
+  # equation, so state the diagnostic rather than attribute it to a message.
+  paste0(" The leave-one-out score has a Pareto *k* at or above 0.7 for at ",
+         "least one observation under ",
+         paste0("**", k_named, "**", collapse = ", "),
+         ", given at least 0.01 of the weight, so the scores of those ",
+         "observations are approximate, and so are the model weights computed ",
+         "from them.")
 }
 ```
 

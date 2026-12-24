@@ -223,7 +223,9 @@ floor_text <- if (n_floor == 0) {
         "changes nothing here, and we keep it so that the same call fits any",
         "plate.")
 } else {
-  paste(n_floor, "readings on this plate are censored.")
+  paste0(n_of(n_floor, "reading"),
+         if (n_floor == 1) " on this plate is censored."
+         else " on this plate are censored.")
 }
 cens_check_text <- if (n_floor == 0) {
   "No reading on this plate is censored, so every concentration enters the checks unchanged."
@@ -320,7 +322,7 @@ Up to `r signif(conc_levels[n_steady], 2)` mg/L the coefficient of variation is
 between `r sprintf("%.2f", min(cv_obs[seq_len(n_steady)]))` and
 `r sprintf("%.2f", max(cv_obs[seq_len(n_steady)]))`, and at
 `r if (length(cv_high) == 1) "the highest concentration" else paste("the", count_word(length(cv_high)), "higher concentrations")`
-it is `r paste(sprintf("%.2f", cv_high), collapse = " and ")`, as the response falls
+it is `r words(sprintf("%.2f", cv_high))`, as the response falls
 towards zero. One `shape` cannot describe both, so each fit below includes
 `disp("power")`, which lets the dispersion parameter change with the fitted mean
 (see *Non-constant dispersion* in [*Single model
@@ -974,7 +976,7 @@ zinc_weights
 In this run `refit_failing()` was given
 `r name_list(refitted_regular, "no equation")` under the regularising priors.
 After these refits the screen
-retained `r length(screened_regular$success_models)` equations
+retained `r n_of(length(screened_regular$success_models), "equation")`
 (`r name_list(screened_regular$success_models)`), against
 `r length(screened_default$success_models)` under the default priors. Under
 the regularising priors
@@ -1141,10 +1143,10 @@ ctrl_power <- cf_power$sd_ratio[cf_power$control]
 power_flag_text <- if (flagged_sd(cf_power) == 0) {
   "no concentration is flagged"
 } else {
-  paste0(flagged_sd(cf_power), " of the ", nrow(cf_power),
-         " concentrations ", if (flagged_sd(cf_power) == 1) "is" else "are",
-         " flagged (at ", paste(flagged_at(cf_power), collapse = " and "),
-         " mg/L)")
+  k <- flagged_sd(cf_power)
+  paste0(k_of_n(k, nrow(cf_power), "concentration"), " ",
+         if (k == 1) "is" else "are", " flagged (at ",
+         words(flagged_at(cf_power)), " mg/L)")
 }
 # The control check of bnec() and summary() accepts a ratio from 1/1.15 to 1.15.
 outside_tolerance <- function(r) r > 1.15 | r < 1 / 1.15
