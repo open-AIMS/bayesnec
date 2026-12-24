@@ -152,7 +152,19 @@ refuse_removed_factorise_args <- function(args) {
 #' (on the fitted scale, including a tested control). For \code{ecxll5},
 #' \code{f} is also bounded above at 2. For \code{ecxsigm} the bound is on
 #' \code{d}, with the gap measured between the logs of positive concentrations.
-#' No steepness bound applies to \code{necsigm} or \code{neclinhorme}.
+#' No bound on the decline applies to \code{necsigm} or \code{neclinhorme}.
+#' \code{slope} is bounded above by the same rule, applied to the change it
+#' sets. \code{exp(slope)} is a rate of change of the response per unit of
+#' concentration in \code{neclin} and \code{ecxlin}, where the response falls,
+#' and in \code{nechorme}, \code{nechorme4}, \code{neclinhorme},
+#' \code{ecxhormebc4} and \code{ecxhormebc5}, where it rises; the bound is the
+#' rate that changes the response by its whole observed range, on the link
+#' scale, over one tenth of that smallest gap. In \code{nechormepwr01} the rise
+#' is a logistic in \code{exp(slope)} times the concentration, and the bound is
+#' the rate whose climb from 10% to 90% spans that same distance.
+#' \code{nechormepwr} and \code{nechorme4pwr} take no bound on \code{slope},
+#' because a larger value flattens their rise instead of steepening it, and
+#' neither does an equation fitted to a response with one value.
 #' The bounds apply to population coefficients. Group-level deviations can
 #' give steeper curves. With a \code{disp("power")} term on a \code{Gamma},
 #' \code{gaussian} or \code{negbinomial} response, \code{"regularizing"} also

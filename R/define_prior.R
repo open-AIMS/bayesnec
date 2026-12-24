@@ -1051,11 +1051,15 @@ define_prior <- function(model, family, predictor, response,
   } else {
     c(beta = 5, slope = 5, d = 5, f = 5)
   }
-  # The steepness bound is in the units of the predictor, as beta is.
+  # The steepness bound is in the units of the predictor, as beta is. The
+  # bound on slope reads the response as well, because exp(slope) is a rate of
+  # response per predictor unit in most of the equations that have it; see
+  # slope_rule(). Measure that range on the link scale, which is where top and
+  # bot are and so where slope adds to them.
   shape_ubs <- if (prior_type == "regularizing") {
-    steepness_bounds(model, tested_levels)
+    steepness_bounds(model, tested_levels, diff(range(response)))
   } else {
-    c(beta = NA_real_, d = NA_real_, f = NA_real_)
+    c(beta = NA_real_, slope = NA_real_, d = NA_real_, f = NA_real_)
   }
   shape_prior <- function(par) {
     ub <- if (par %in% names(shape_ubs)) shape_ubs[[par]] else NA

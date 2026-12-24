@@ -721,10 +721,15 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   the response at the highest, and places `normal(0, 1)` on the curve-shape
   exponents `d` and `f`. For most equations, the upper bound on
   `beta` (`d` for `ecxsigm`) depends on the smallest gap between tested
-  concentrations. For `ecxll5`, `f` is also bounded above at 2. Where the bound
+  concentrations. `slope`, which sets the rise of a hormesis equation and the
+  fall of `neclin` and `ecxlin`, takes an upper bound under the same rule,
+  from that gap and the observed range of the response (from the gap alone in
+  `nechormepwr01`). `nechormepwr` and `nechorme4pwr` are the exception: a
+  larger `slope` flattens their rise rather than steepening it, so it is not
+  bounded. For `ecxll5`, `f` is also bounded above at 2. Where the bound
   on `beta` admits fewer than one in a million prior draws, `bnec()` omits
   independent prior draws by default. Use `sample_priors()` to obtain them.
-  See `?bnec` and `vignette("example3")` (#535, #537, #706).
+  See `?bnec` and `vignette("example3")` (#535, #537, #706, #731).
 
 - `bnec()` and `amend()` gain `asymptote_observed`. `FALSE` declares that the
   highest concentration did not reach the lower asymptote: it places the

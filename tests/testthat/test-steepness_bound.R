@@ -167,6 +167,155 @@ test_that("a hormesis term widens the span at the bound", {
   expect_equal(dominated, rho_g, tolerance = 1e-3)
 })
 
+# The bound on slope. bound_y spans 0.8 on the identity link, so a rate at its
+# bound changes the response by 0.8 over one tenth of bound_gap.
+slope_ub <- function(model, ...) shape_ub(regularizing_prior(model, ...),
+                                          "slope")
+
+test_that("each equation with slope takes the bound of its own rule", {
+  rate_models <- c("neclin", "ecxlin", "nechorme", "nechorme4", "neclinhorme",
+                   "ecxhormebc4", "ecxhormebc5")
+  rate_bound <- log(diff(range(bound_y)) / (bound_rho * bound_gap))
+  for (model in rate_models) {
+    expect_equal(slope_ub(model), rate_bound, tolerance = 1e-6, info = model)
+  }
+  # The rise of nechormepwr01 is a logistic in the predictor, so its bound is
+  # the span of that logistic and does not read the response.
+  expect_equal(slope_ub("nechormepwr01"),
+               log(log(81) / (bound_rho * bound_gap)), tolerance = 1e-6)
+  # A larger slope flattens an unscaled power term, so no bound limits it.
+  for (model in c("nechormepwr", "nechorme4pwr")) {
+    expect_true(is.na(slope_ub(model)), info = model)
+  }
+  # Every equation with slope is covered by one of the three rules above.
+  has_slope <- Filter(function(model) {
+    "slope" %in% bayesnec:::equation_par_names(model)
+  }, bayesnec:::equation_names())
+  expect_setequal(unlist(has_slope),
+                  c(rate_models, "nechormepwr01", "nechormepwr",
+                    "nechorme4pwr"))
+})
+
+test_that("a rate at its bound changes the response by its observed range", {
+  rho_g <- bound_rho * bound_gap
+  # Switch the decline off, so that the change over rho_g is the rate alone.
+  # beta of -30 leaves every decay factor within 1e-12 of one, and an ec50 far
+  # above the interval leaves the logistic factor at one.
+  curves <- list(
+    neclin = function(s) function(x) bayesnec:::pred_neclin(s, 0, 1, x),
+    ecxlin = function(s) function(x) bayesnec:::pred_ecxlin(1, s, x),
+    nechorme = function(s) function(x) {
+      bayesnec:::pred_nechorme(1, s, -30, 0, x)
+    },
+    nechorme4 = function(s) function(x) {
+      bayesnec:::pred_nechorme4(-30, 0.2, s, 0, 1, x)
+    },
+    neclinhorme = function(s) function(x) {
+      bayesnec:::pred_neclinhorme(1, s, -30, 0, x)
+    },
+    ecxhormebc4 = function(s) function(x) {
+      bayesnec:::pred_ecxhormebc4(1, 0, 1e6, s, x)
+    },
+    ecxhormebc5 = function(s) function(x) {
+      bayesnec:::pred_ecxhormebc5(0.2, 1, 0, 1e6, s, x)
+    }
+  )
+  for (model in names(curves)) {
+    curve <- curves[[model]](slope_ub(model))
+    expect_equal(abs(curve(rho_g) - curve(0)), diff(range(bound_y)),
+                 tolerance = 1e-6, info = model)
+  }
+})
+
+test_that("the logistic rise of nechormepwr01 spans the gap at its bound", {
+  rho_g <- bound_rho * bound_gap
+  s <- slope_ub("nechormepwr01")
+  # The rise climbs from top to 1, with the decline switched off as above.
+  span <- function(top) {
+    rise <- function(x) bayesnec:::pred_nechormepwr01(top, s, -30, 0, x)
+    at <- function(p) {
+      uniroot(function(x) rise(x) - (top + p * (1 - top)), c(0, 100),
+              tol = 1e-12)$root
+    }
+    at(0.9) - at(0.1)
+  }
+  # log(81) is the widest span, reached as top approaches zero.
+  for (top in c(0.1, 0.5, 0.9)) {
+    expect_lt(span(top), rho_g)
+  }
+  expect_equal(span(1e-8), rho_g, tolerance = 1e-6)
+})
+
+test_that("the bound on slope scales with the response and the predictor", {
+  # A gaussian response, so that scaling it stays inside the support.
+  rate_bound <- log(diff(range(bound_y)) / (bound_rho * bound_gap))
+  logistic_bound <- log(log(81) / (bound_rho * bound_gap))
+  for (y_scale in c(0.01, 1, 100)) {
+    for (x_scale in c(0.001, 1, 1000)) {
+      args <- list(x = bound_x * x_scale, y = bound_y * y_scale,
+                   family = gaussian())
+      rate <- do.call(slope_ub, c(list("nechorme"), args))
+      expect_equal(rate, rate_bound + log(y_scale) - log(x_scale),
+                   tolerance = 1e-6,
+                   info = paste(y_scale, x_scale))
+      # The logistic rise is bounded by the predictor scale alone.
+      logistic <- do.call(slope_ub, c(list("nechormepwr01"), args))
+      expect_equal(logistic, logistic_bound - log(x_scale), tolerance = 1e-6,
+                   info = paste(y_scale, x_scale))
+    }
+  }
+})
+
+test_that("the bound on slope reads the response on the link scale", {
+  logit <- regularizing_prior("nechorme", family = Beta(link = "logit"))
+  expect_equal(shape_ub(logit, "slope"),
+               log(diff(range(qlogis(bound_y))) / (bound_rho * bound_gap)),
+               tolerance = 1e-6)
+  # top and bot are on the link scale, where the range is the wider of the two.
+  expect_gt(shape_ub(logit, "slope"), slope_ub("nechorme"))
+})
+
+test_that("the bound on slope needs a spread in the response", {
+  bounds <- function(model, levels, ...) {
+    bayesnec:::steepness_bounds(model, levels, ...)[["slope"]]
+  }
+  # A response of one value, and a response range that was not measured.
+  expect_true(is.na(bounds("nechorme", bound_x, 0)))
+  expect_true(is.na(bounds("nechorme", bound_x)))
+  expect_true(is.na(bounds("nechorme", rep(1, 5), diff(range(bound_y)))))
+  flat <- regularizing_prior("nechorme", y = rep(0.5, length(bound_x)))
+  expect_true(is.na(shape_ub(flat, "slope")))
+  # nechormepwr01 reads the predictor alone, so a flat response bounds it.
+  expect_equal(bounds("nechormepwr01", bound_x, 0),
+               log(log(81) / (bound_rho * bound_gap)), tolerance = 1e-6)
+})
+
+test_that("initial values are drawn inside the bound on slope", {
+  # Concentrations in the hundreds put the bound below zero, where an
+  # unbounded draw from normal(0, 5) would usually fall above it.
+  x <- rep(c(0, 100, 200, 400, 800), each = 3)
+  y <- rep(c(0.9, 0.85, 0.6, 0.2, 0.05), each = 3)
+  for (model in c("nechorme", "ecxhormebc4")) {
+    pr <- bayesnec:::define_prior(model, Beta(link = "identity"), x, y,
+                                  prior_type = "regularizing")
+    pr_df <- as.data.frame(pr)
+    ub <- shape_ub(pr_df, "slope")
+    expect_equal(ub, log(diff(range(y)) / (bound_rho * 100)), info = model)
+    expect_lt(ub, 0)
+    set.seed(706)
+    drawn <- bayesnec:::make_inits(model, paste0("b_", pr_df$nlpar), pr,
+                                   chains = 200)
+    expect_true(all(vapply(drawn, function(i) i$b_slope < ub, logical(1))),
+                info = model)
+    searched <- suppressMessages(bayesnec:::make_good_inits(
+      model, x, y, family = Beta(link = "identity"), priors = pr,
+      chains = 4, seed = 706
+    ))
+    expect_true(all(vapply(searched, function(i) i$b_slope < ub, logical(1))),
+                info = model)
+  }
+})
+
 test_that("the ecxsigm bound on d holds the span on the log scale", {
   ub_d <- shape_ub(regularizing_prior("ecxsigm"), "d")
   for (b in c(-2, 0, 3)) {
@@ -457,6 +606,56 @@ test_that("a supplied beta prior replaces the bound", {
   expect_true(is.na(shape_ub(pr, "beta")))
   # The parameters it omits keep their bounds.
   expect_equal(shape_ub(pr, "f"), 2)
+})
+
+test_that("a rise well inside its bound leaves the fit unchanged", {
+  skip_on_cran()
+  skip_unless_full_suite()
+  set.seed(706)
+  x <- rep(c(0, 0.5, 1, 2, 4, 8), each = 4)
+  # A modest rise of 0.02 per unit, which exp(slope) = 0.02 describes, against
+  # a bound of log(range(y) / (0.1 * 0.5)) near 3.
+  mu <- bayesnec:::pred_nechorme(1, log(0.02), log(0.4), log(1.5), x)
+  d <- data.frame(x = x, y = stats::rnorm(length(x), mu, 0.05))
+  fits <- lapply(c("bounded", "unbounded"), function(which) {
+    prior <- if (which == "unbounded") {
+      brms::prior_string("normal(0, 5)", nlpar = "slope")
+    } else {
+      NULL
+    }
+    suppressWarnings(suppressMessages(bnec(
+      y ~ crf(x, "nechorme"), data = d, family = gaussian(), prior = prior,
+      prior_type = "regularizing", chains = 2, iter = 2000, warmup = 1000,
+      seed = 706, refresh = 0
+    )))
+  })
+  names(fits) <- c("bounded", "unbounded")
+  # brms stores the bound beside the distribution, so read the row that has
+  # no coef, as the fitted-bound test below does.
+  priors <- lapply(fits, function(f) {
+    pr <- as.data.frame(pull_prior(f)[[1]])
+    pr[!nzchar(pr$coef), ]
+  })
+  ub <- shape_ub(priors$bounded, "slope")
+  expect_equal(ub, log(diff(range(d$y)) / (bound_rho * 0.5)), tolerance = 1e-6)
+  expect_true(is.na(shape_ub(priors$unbounded, "slope")))
+  draws <- lapply(fits, function(f) {
+    as.data.frame(brms::as_draws_df(pull_brmsfit(f)))
+  })
+  pars <- paste0("b_", c("top", "beta", "nec", "slope"), "_Intercept")
+  # The bound excludes no draw, so the two posteriors differ by Monte Carlo
+  # error alone. Compare each mean against the standard error of the
+  # difference. min_ess is the smallest effective sample size over the
+  # parameters of a fit, so each standard error is an overstatement.
+  expect_true(all(draws$bounded[[pars[4]]] < ub))
+  ess <- vapply(fits, function(f) check_sampling(f)$min_ess, numeric(1))
+  for (par in pars) {
+    a <- draws$bounded[[par]]
+    b <- draws$unbounded[[par]]
+    se <- sqrt(stats::var(a) / ess[["bounded"]] +
+                 stats::var(b) / ess[["unbounded"]])
+    expect_lt(abs(mean(a) - mean(b)), 4 * se)
+  }
 })
 
 test_that("a fit under the steepness bound samples inside it", {

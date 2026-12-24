@@ -1,9 +1,10 @@
-#' The share of the smallest tested gap that a decline must span
+#' The share of the smallest tested gap that a change in the curve must span
 #'
 #' Under \code{prior_type = "regularizing"} the steepness of each equation is
 #' bounded so that its curve falls from 90\% to 10\% of its range over no less
 #' than \code{steepness_rho} times the smallest gap between adjacent tested
-#' predictor values. See \code{steepness_bounds()}.
+#' predictor values. The bound on \code{slope} applies the same share to the
+#' rise or fall that \code{slope} sets. See \code{steepness_bounds()}.
 #'
 #' @noRd
 steepness_rho <- 0.1
@@ -98,6 +99,51 @@ steepness_rule <- function(model) {
   )
 }
 
+#' The constant in the bound on \code{slope}, and what it measures
+#'
+#' @param model The name of one equation.
+#' @param response_range The observed range of the response on the link scale.
+#'
+#' @details \code{slope} sets a rate of change of the response with the
+#' predictor in most of the equations that have it: \code{exp(slope)} is the
+#' fall per predictor unit of \code{neclin} and \code{ecxlin}, and the rise per
+#' predictor unit of \code{nechorme}, \code{nechorme4}, \code{neclinhorme},
+#' \code{ecxhormebc4} and \code{ecxhormebc5}. The constant is then
+#' \code{response_range}, which bounds the rate at
+#' \code{response_range / (steepness_rho * g)}. Under that bound the response
+#' changes by its whole observed range over no less than \code{steepness_rho}
+#' times the smallest tested gap, the distance an equation at the decline bound
+#' takes to fall from 90\% to 10\% of its range.
+#'
+#' In \code{nechormepwr01} the rise is the logistic
+#' \code{1 / (1 + (1 / top - 1) * exp(-exp(slope) * x))}, which climbs from
+#' 10\% to 90\% of its range over \code{log(81) / exp(slope)} at most. That
+#' widest span is approached as \code{top} approaches zero and is the constant,
+#' so the bound reads the predictor alone and leaves \code{top} out of it.
+#'
+#' \code{nechormepwr} and \code{nechorme4pwr} take no bound. Their rise,
+#' \code{x^(1 / (1 + exp(slope)))}, tends to 1 at every positive predictor
+#' value as \code{slope} grows, so a larger \code{slope} flattens the rise
+#' instead of steepening it.
+#'
+#' @return A \code{\link[base]{list}} with elements \code{par},
+#' \code{constant} and \code{axis}, or \code{NULL} for an equation whose
+#' \code{slope} takes no bound.
+#'
+#' @noRd
+slope_rule <- function(model, response_range) {
+  rule <- function(constant) {
+    list(par = "slope", constant = constant, axis = "fitted")
+  }
+  switch(
+    model,
+    neclin = , ecxlin = , nechorme = , nechorme4 = , neclinhorme = ,
+    ecxhormebc4 = , ecxhormebc5 = rule(response_range),
+    nechormepwr01 = rule(log(81)),
+    NULL
+  )
+}
+
 #' The smallest gap between adjacent tested predictor values
 #'
 #' @param levels A \code{\link[base]{numeric}} vector of predictor values, or
@@ -144,31 +190,41 @@ smallest_tested_gap <- function(levels, log_scale = FALSE) {
 #' @param model The name of one equation.
 #' @param tested_levels The tested predictor values on the fitted scale, as
 #' \code{smallest_tested_gap()} takes them.
+#' @param response_range The observed range of the response on the link scale,
+#' which \code{slope_rule()} reads for the equations whose \code{slope} is a
+#' rate. \code{NA} leaves those equations unbounded.
 #'
-#' @details The bound is \code{log(constant / (steepness_rho * g))}, with the
-#' constant from \code{steepness_rule()} and \code{g} the smallest gap between
-#' tested values on the rule's axis. The control is included on the fitted
-#' axis and dropped on the log axis, where only positive values have a
+#' @details Each bound is \code{log(constant / (steepness_rho * g))}, with the
+#' constant from \code{steepness_rule()} for the decline and from
+#' \code{slope_rule()} for \code{slope}, and \code{g} the smallest gap between
+#' tested values on the rule's axis. The two differ in what the constant
+#' measures: a distance along the predictor for the decline, and a response
+#' range or a logistic span for \code{slope}. The control is included on the
+#' fitted axis and dropped on the log axis, where only positive values have a
 #' position. Where no gap exists the bound is \code{NA}. \code{f} of
 #' \code{ecxll5} is bounded at \code{ecxll5_f_max} whatever the gap.
 #'
 #' @return A named \code{\link[base]{numeric}} vector with elements
-#' \code{beta}, \code{d} and \code{f}, \code{NA} where a parameter is
-#' unbounded.
+#' \code{beta}, \code{slope}, \code{d} and \code{f}, \code{NA} where a
+#' parameter is unbounded.
 #'
 #' @noRd
-steepness_bounds <- function(model, tested_levels) {
-  out <- c(beta = NA_real_, d = NA_real_, f = NA_real_)
+steepness_bounds <- function(model, tested_levels, response_range = NA_real_) {
+  out <- c(beta = NA_real_, slope = NA_real_, d = NA_real_, f = NA_real_)
   if (model == "ecxll5") {
     out[["f"]] <- ecxll5_f_max
   }
-  rule <- steepness_rule(model)
-  if (is.null(rule)) {
-    return(out)
-  }
-  g <- smallest_tested_gap(tested_levels, log_scale = rule$axis == "log")
-  if (is.finite(g)) {
-    out[[rule$par]] <- log(rule$constant / steepness_rho) - log(g)
+  rules <- list(steepness_rule(model), slope_rule(model, response_range))
+  for (rule in rules) {
+    # A response of one value gives a constant of zero, and no bound.
+    if (is.null(rule) || !isTRUE(rule$constant > 0) ||
+          !is.finite(rule$constant)) {
+      next
+    }
+    g <- smallest_tested_gap(tested_levels, log_scale = rule$axis == "log")
+    if (is.finite(g)) {
+      out[[rule$par]] <- log(rule$constant / steepness_rho) - log(g)
+    }
   }
   out
 }
