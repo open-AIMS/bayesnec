@@ -381,6 +381,13 @@ test_that("pool = \"none\" reads nsec and ecx per level as well (#725)", {
                    bayesnec:::exceedance_from_draws(post[[i]], 1.5),
                    ignore_attr = TRUE)
     }
+    # Every other pool returns one vector of draws, and so one row.
+    for (pool in c("mixture", "mean_curve")) {
+      args$pool <- pool
+      pooled <- do.call(quiet_exceedance, args)
+      expect_equal(nrow(pooled), 1)
+      expect_false("level" %in% names(pooled))
+    }
   }
 })
 
