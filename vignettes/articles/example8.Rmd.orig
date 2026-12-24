@@ -1003,20 +1003,34 @@ set once for each level, on that level's
 data alone, and returns both model sets as one object. Each metal therefore
 has its own curve parameters, group-level SDs, dispersion and model weights, and
 no parameter is shared between them. Each level is fitted with the arm
-structure, `pgl(plate)` and the horizontal dilution term, at
-`adapt_delta = 0.99`, and with `model = "all"`, because zinc rises above its
-control at low concentrations. The chains are run for twice `bnec()`'s default
-length, 20000 iterations with 16000 of warmup, and thinned by two, so that each
-equation keeps the default 8000 draws (see *Provenance*).
+structure, `pgl(plate)` and the horizontal dilution term, and with
+`model = "all"`, because zinc rises above its control at low concentrations.
+
+This is the most complex fit in the article: each level estimates five curve
+parameters, a deviation on five of them for each of 15 plates, a deviation on
+`ec50` for each dilution, and two dispersion parameters, from one plate's worth
+of observations per dilution. The default priors are wide enough on a response
+whose control reads about 660000 that a chain can start where the likelihood is
+almost flat and stay there. We therefore fit both levels under the
+`"regularizing"` set, which bounds the steepness parameters and narrows `bot`
+towards the censored floor (see the [Priors][e3] vignette). The sampler
+settings are `bnec()`'s own.
 
 ```{r fit-metals, results = "hide"}
 fits_tox <- bnec(
   rlu_cens | cens(censoring) ~ crf(log(conc), "all", by = toxicant) +
     pgl(plate) + hgl(conc_group) + disp("power"),
-  data = zn_cu_15, family = gfam,
-  iter = 2e4, warmup = 1.6e4, thin = 2,
-  seed = 228, refresh = 0, control = list(adapt_delta = 0.99),
-  factorise = TRUE)
+  data = zn_cu_15, family = gfam, prior_type = "regularizing",
+  seed = 228, refresh = 0, factorise = TRUE)
+```
+
+Even under those priors a single chain can settle away from the rest, so each
+equation that fails `check_sampling()` is refitted once with
+`refit_failing()`, which refits only the equations that need it, level by
+level, with 60% more iterations and new starting values.
+
+```{r refit-metals, results = "hide"}
+fits_tox <- refit_failing(fits_tox)
 ```
 
 Because each metal's model set was fitted independently, its sampling is also
@@ -1715,11 +1729,8 @@ raised <- unique(unlist(lapply(grouped_sets, function(x) {
 
 The single-plate fit without a group-level term, the fits with the horizontal
 dilution term, and plate structure C set `adapt_delta = 0.99`, and plate
-structure A sets 0.9. The
-fit of copper and zinc runs its chains for twice the default length, which keeps
-the chains of `ecxll5` for copper, the equation given most of copper's weight,
-within the R-hat limit of `screen_models()`. The other fits take `bnec()`'s
-default of four chains of 10000 iterations with 8000 of warmup, and every fit is
+structure A sets 0.9. Every fit takes `bnec()`'s
+default of four chains of 10000 iterations with 8000 of warmup, and is
 run under `seed = 228`. Where a call does not set `adapt_delta`, `bnec()` raises
 it from Stan's 0.8 to 0.99 for an equation whose mean a group-level term could
 place outside the family's support. In the two fits with a group-level term that
@@ -1727,6 +1738,19 @@ set no `adapt_delta`, the vertical dilution term on one plate and plate
 structure B, that applied to the retained equations `r eqs(raised)`, and the
 others sampled at 0.8. @luter2025 sampled their analysis of these data
 for longer, at 20000 iterations with 19000 of warmup and `adapt_delta = 0.99`.
+
+The fit of copper and zinc is the only fit here under the `"regularizing"`
+set. Under the default priors, zinc's `ecxll5` did not converge at 20000
+iterations with `adapt_delta = 0.99`: one chain adapted to a step size of
+4e-08, the other three settled at three values of `bot` between 204 and 24500,
+and the largest R-hat was 3.5. Three seeds were then run at 3000 iterations
+under each prior set. Under
+the default priors the seed the level had been given failed in the same way and
+two other seeds converged; under the `"regularizing"` set all three converged
+at `bnec()`'s own settings, with no divergent transitions and a largest R-hat
+of 1.009. The `"regularizing"` set draws `bot` towards the censored floor, and
+the two prior sets place it at about 88 and about 200 respectively on a
+response whose control reads about 660000.
 The behaviour of nested `future` plans described under *Fitting the levels in
 parallel* was measured on R 4.6.1 with `future` 1.70.0.
 
