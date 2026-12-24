@@ -686,7 +686,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - Use `refit_failing(fit)` before `screen_models()` to refit just the
   equations that fail `check_sampling()`, separately at each level of a
   grouped fit. The new diagnostics are printed so you can decide which
-  equations to keep (#692).
+  equations to keep. Each refit starts its chains from new initial values
+  and, without `seed`, uses a new seed derived from the seed recorded with
+  the fit, so a refit is repeatable and a chain that did not converge is not
+  restarted from the same point. See `?refit_failing` (#692).
 
 - `check_priors()` and `check_chains()` no longer print a message for each
   equation of a model set. With `filename` supplied, each component of a
@@ -934,7 +937,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - The model weights and the model-averaging draw of a set fitted with a
   `seed` are computed under that seed: by `bnec()` under the `seed` of the
   call, by `amend()` and `pull_out()` under the seed recorded with the set,
-  and by `update()` and `refit_failing()` under a `seed` passed to them.
+  by `update()` under a `seed` passed to it, and by `refit_failing()` under a
+  `seed` passed to it or one derived from the seed recorded with the set.
   Repeated calls give the same model-averaged estimates without `set.seed()`.
   In 2.1.3.1 the model-averaging draw was taken from the session's random
   number stream. See `?bnec` (#685).

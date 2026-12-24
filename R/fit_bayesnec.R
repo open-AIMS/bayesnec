@@ -12,12 +12,17 @@
 #' @param timeout A positive \code{\link[base]{numeric}} giving the maximum
 #' number of seconds allowed for the underlying \code{\link[brms]{brm}} call.
 #' The default \code{Inf} imposes no limit. See \code{\link{bnec}}.
+#' @param prepare \code{NULL} to fit. \code{"formula"} returns the
+#' \pkg{brms} formula with the data and family, \code{"priors"} the
+#' \code{\link[brms]{brmsprior}}, and \code{"init"} the initial values
+#' \code{\link[brms]{brm}} would be given. None of them samples.
 #'
 #' @importFrom brms brm
 #' @importFrom stats model.frame
 #'
 #' @seealso \code{\link{bnec}}
-#' @return An object of class \code{\link{prebayesnecfit}}.
+#' @return An object of class \code{\link{prebayesnecfit}}, or what
+#' \code{prepare} asks for.
 #'
 #' @noRd
 fit_bayesnec <- function(formula, data, model = NA, brm_args,
@@ -185,6 +190,7 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
     brm_args$init <- starts$init
     init_source <- starts$record
   }
+  if (identical(prepare, "init")) return(brm_args$init)
   all_args <- c(list(formula = brms_bf, data = quote(data)), brm_args)
   # Re-raise any failure with the priors and initial values this attempt was
   # given. They are built here, so a caller that catches the error, as bnec()
