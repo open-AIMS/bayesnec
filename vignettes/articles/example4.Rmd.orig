@@ -220,7 +220,9 @@ herb_screen_text <- if (length(removed_eq) == 0) {
     lv <- names(herb_removed)[vapply(herb_removed, `%in%`, x = m, logical(1))]
     paste0("`", m, "` for ", words(lv))
   }, character(1))),
-  " (the messages above give the criterion each failed)")
+  " (the messages above give the criterion ",
+  # One equation can be removed at more than one level, so count the fits.
+  if (sum(lengths(herb_removed)) == 1) "it failed)" else "each failed)")
 }
 herb_n_kept <- knitr::combine_words(sort(unique(lengths(herb_kept))),
                                     and = " or ", oxford_comma = FALSE)
@@ -841,14 +843,15 @@ removed <- unlist(Map(function(fits, endpoint) {
   }, fits$fits, fits$levels))
 }, list(fits_colour, fits_yield), c("colour", "yield")))
 removed_text <- if (length(removed)) {
-  knitr::combine_words(removed, oxford_comma = FALSE)
+  paste0(knitr::combine_words(removed, oxford_comma = FALSE),
+         ", and the messages above give the criterion ",
+         if (length(removed) == 1) "that it failed" else "that each failed")
 } else {
   "no equation"
 }
 ```
 
-The screen removes `r removed_text`, and the messages above give the criterion
-that each failed. Where the leave-one-group-out score has a Pareto *k* at or above
+The screen removes `r removed_text`. Where the leave-one-group-out score has a Pareto *k* at or above
 0.7 for a chamber, the messages also name the equation, and the contribution of
 that chamber to the model weights is approximate.
 `loo_controls = list(refit = TRUE)` would replace it by refitting each equation

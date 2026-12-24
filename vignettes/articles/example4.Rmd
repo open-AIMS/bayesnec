@@ -205,7 +205,7 @@ fits_herb <- screen_models(fits_herb, group_action = "per_level")
 
 
 
-The screen removes `ecxll5` for atrazine (the messages above give the criterion each failed), so each herbicide keeps 11 or 12 equations of
+The screen removes `ecxll5` for atrazine (the messages above give the criterion it failed), so each herbicide keeps 11 or 12 equations of
 `"decline"`.
 
 `summary()` on a `bayesnecgroupfit` prints a full summary for each level, which
@@ -590,8 +590,7 @@ fits_yield <- screen_models(fits_yield, group_action = "per_level")
 
 
 
-The screen removes `ecxwb2p3` from the 2050 colour fit, `nec3param` from the 2100 colour fit and `nec3param` from the 2018 yield fit, and the messages above give the criterion
-that each failed. Where the leave-one-group-out score has a Pareto *k* at or above
+The screen removes `ecxwb2p3` from the 2050 colour fit, `nec3param` from the 2100 colour fit and `nec3param` from the 2018 yield fit, and the messages above give the criterion that each failed. Where the leave-one-group-out score has a Pareto *k* at or above
 0.7 for a chamber, the messages also name the equation, and the contribution of
 that chamber to the model weights is approximate.
 `loo_controls = list(refit = TRUE)` would replace it by refitting each equation
