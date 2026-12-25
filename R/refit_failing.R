@@ -1,18 +1,18 @@
 #' Refit equations that fail the sampler diagnostics
 #'
-#' Refits each equation that fails \code{\link{check_sampling}} once and
-#' prints its new diagnostics, including whether it still fails. For a grouped
-#' fit the equations are selected separately at each level.
+#' By default, refits each equation that fails \code{\link{check_sampling}}
+#' once and prints its new diagnostics, including whether it still fails.
+#' For a grouped fit the equations are selected separately at each level.
 #'
 #' @param x A \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
 #'   \code{\link{bayesnecgroupfit}}.
 #' @inheritParams check_sampling
-#' @param weight_cutoff A \code{\link[base]{numeric}} vector of length 1 from 0
-#'   to 1, the smallest share of the model weight an equation can have and
-#'   still be refitted. Defaults to 0, which refits every equation that fails.
 #' @param model Optional character vector of fitted equation names. If supplied,
-#'   refit these equations irrespective of the diagnostics, at each level
-#'   where they were fitted.
+#'   refit these equations at each level where they were fitted, regardless of
+#'   the diagnostics and model weights.
+#' @param weight_cutoff A \code{\link[base]{numeric}} vector of length 1 from 0
+#'   to 1. Skip failing equations with a model weight below this value.
+#'   Defaults to 0, which refits every equation that fails.
 #' @param ... Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
 #'   using their full names. Accepted arguments are \code{iter}, \code{warmup},
 #'   \code{thin}, \code{chains}, \code{control}, \code{init}, \code{seed},
@@ -25,20 +25,17 @@
 #'   \code{iter} to fix the length of warmup. The other arguments retain the
 #'   defaults below.
 #'
-#' @details Each equation of a model-averaged set is fitted, including one
-#' whose shape suits the data badly, and such an equation often both fails the
-#' sampler diagnostics and receives almost no model weight: the variation its
-#' curve cannot account for is counted as dispersion, and the sampler struggles
-#' with the same mismatch. A check it fails says something about that curve and
-#' nothing about the model-averaged estimates. An equation that fails is
-#' therefore refitted only where its model weight is \code{weight_cutoff} or
-#' more. The weights read are those of the level the equation was fitted at,
-#' the printed rows give the weight each refitted equation had before its
-#' refit, and a message names the equations left below the cutoff. Where every
-#' failing equation falls below it the fit is returned unchanged. The default
-#' of 0 refits every equation that fails. An equation named in \code{model} is
-#' refitted whatever its weight, and the one equation of a
-#' \code{\link{bayesnecfit}} has a weight of 1, so no cutoff excludes it.
+#' @details An equation with little model weight contributes little to the
+#' model average. To skip refitting such equations, set \code{weight_cutoff}
+#' to the smallest weight to include. For a grouped fit, the cutoff applies
+#' to the weights at each level. A failing equation with a missing weight
+#' is still refitted. The single equation of a \code{\link{bayesnecfit}}
+#' has weight 1.
+#'
+#' A message names the failing equations below the cutoff and gives their
+#' weights. The printed table shows the weight of each refitted equation
+#' before the refit alongside its new diagnostics. Skipped equations remain
+#' in the set and their weights can change when other equations are refitted.
 #'
 #' Unless \code{...} supplies \code{iter}, \code{warmup},
 #' \code{thin}, \code{chains} or \code{control}, the number of iterations of
@@ -123,8 +120,8 @@
 #' }
 #' @export
 refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
-                          divergence_cutoff = 0.00125, weight_cutoff = 0,
-                          model = NULL, ...) {
+                          divergence_cutoff = 0.00125, model = NULL,
+                          weight_cutoff = 0, ...) {
   if (is_bayesnecjointfit(x)) {
     stop("A joint fit has one posterior. Use update() to refit it.",
          call. = FALSE)
@@ -159,7 +156,8 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   }
   if (nrow(left)) {
     message("Not refitted, below weight_cutoff = ", weight_cutoff, ": ",
-            paste(weight_labels(left, grouped), collapse = ", "), ".")
+            paste(weight_labels(left, grouped, weight_cutoff), collapse = ", "),
+            ".")
   }
   if (!nrow(selected)) {
     message(if (nrow(left)) {
@@ -198,7 +196,12 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   plans <- lapply(changed, function(i) {
     fit <- fits[[i]]
     equations <- recover_prebayesnecfit(fit)
-    args <- recorded_expand_args(list(fit), method = fit_weights_method(fit),
+    method <- fit_weights_method(fit)
+    # Subsetting the weights table can strip the method from the weight vector.
+    if (is.null(method) && is_bayesmanecfit(fit)) {
+      method <- attr(fit, "bnec_expand_args")$loo_controls$weights$method
+    }
+    args <- recorded_expand_args(list(fit), method = method,
                                  fam_tag = equations[[1]]$fit$family$family)
     check_refit_scores(equations, args$loo_controls)
     sel <- selected[selected$level == levels[i], , drop = FALSE]
@@ -343,19 +346,20 @@ check_weight_cutoff <- function(weight_cutoff) {
 #' @param fits The fit of each level, in the order of \code{levels}.
 #' @param levels The levels, or \code{""} for a fit that is not grouped.
 #'
-#' @details One equation is fitted at a \code{\link{bayesnecfit}} level, and
-#' \code{fit_model_weights()} gives it a weight of 1, so no cutoff excludes it.
+#' @details The single equation of a \code{\link{bayesnecfit}} has weight 1.
 #'
 #' @return \code{tab} with a \code{\link[base]{numeric}} \code{weight} column,
 #' \code{NA} for a row whose level records no weight for that equation.
 #'
 #' @noRd
 screen_weights <- function(tab, fits, levels) {
-  weights <- lapply(fits, fit_model_weights)
-  tab$weight <- vapply(seq_len(nrow(tab)), function(i) {
-    w <- weights[[match(tab$level[i], levels)]][tab$model[i]]
-    if (length(w) != 1L) NA_real_ else as.numeric(w)
-  }, numeric(1))
+  tab$weight <- 1
+  for (i in seq_along(fits)) {
+    if (!is_bayesmanecfit(fits[[i]])) next
+    rows <- tab$level == levels[i]
+    tab$weight[rows] <- model_weights_for(fits[[i]], tab$model[rows],
+                                          allow_missing = TRUE)
+  }
   tab
 }
 
@@ -381,14 +385,16 @@ weight_below <- function(weight, cutoff) {
 #' and \code{weight}.
 #' @param grouped Whether the fit is a \code{\link{bayesnecgroupfit}}, whose
 #' levels weight their equations separately.
+#' @param cutoff The smallest weight eligible for refitting.
 #'
 #' @return A \code{\link[base]{character}} vector as long as \code{nrow(rows)}.
 #'
 #' @noRd
-weight_labels <- function(rows, grouped) {
-  shown <- ifelse(is.na(rows$weight), "weight not read",
-                  format(signif(rows$weight, 2), scientific = FALSE,
-                         trim = TRUE))
+weight_labels <- function(rows, grouped, cutoff) {
+  # Rounding up to the cutoff would suggest the equation qualified.
+  rounded <- signif(rows$weight, 2)
+  shown <- as.character(ifelse(rounded >= cutoff, rows$weight, rounded))
+  shown[shown == as.character(cutoff)] <- paste0("<", cutoff)
   if (grouped) {
     paste0(rows$model, " at \"", rows$level, "\" (", shown, ")")
   } else {

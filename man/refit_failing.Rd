@@ -9,8 +9,8 @@ refit_failing(
   rhat_cutoff = 1.01,
   ess_cutoff = 400,
   divergence_cutoff = 0.00125,
-  weight_cutoff = 0,
   model = NULL,
+  weight_cutoff = 0,
   ...
 )
 }
@@ -30,13 +30,13 @@ divergent transitions fail an equation. Defaults to 0.00125, which is 10 of
 8,000 draws. \code{Inf} turns the divergence criterion off, and a value of
 1 or more is refused.}
 
-\item{weight_cutoff}{A \code{\link[base]{numeric}} vector of length 1 from 0
-to 1, the smallest share of the model weight an equation can have and
-still be refitted. Defaults to 0, which refits every equation that fails.}
-
 \item{model}{Optional character vector of fitted equation names. If supplied,
-refit these equations irrespective of the diagnostics, at each level
-where they were fitted.}
+refit these equations at each level where they were fitted, regardless of
+the diagnostics and model weights.}
+
+\item{weight_cutoff}{A \code{\link[base]{numeric}} vector of length 1 from 0
+to 1. Skip failing equations with a model weight below this value.
+Defaults to 0, which refits every equation that fails.}
 
 \item{...}{Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
 using their full names. Accepted arguments are \code{iter}, \code{warmup},
@@ -58,25 +58,22 @@ named and either none fails or every failing equation falls below
 identifies the installation used for each equation.
 }
 \description{
-Refits each equation that fails \code{\link{check_sampling}} once and
-prints its new diagnostics, including whether it still fails. For a grouped
-fit the equations are selected separately at each level.
+By default, refits each equation that fails \code{\link{check_sampling}}
+once and prints its new diagnostics, including whether it still fails.
+For a grouped fit the equations are selected separately at each level.
 }
 \details{
-Each equation of a model-averaged set is fitted, including one
-whose shape suits the data badly, and such an equation often both fails the
-sampler diagnostics and receives almost no model weight: the variation its
-curve cannot account for is counted as dispersion, and the sampler struggles
-with the same mismatch. A check it fails says something about that curve and
-nothing about the model-averaged estimates. An equation that fails is
-therefore refitted only where its model weight is \code{weight_cutoff} or
-more. The weights read are those of the level the equation was fitted at,
-the printed rows give the weight each refitted equation had before its
-refit, and a message names the equations left below the cutoff. Where every
-failing equation falls below it the fit is returned unchanged. The default
-of 0 refits every equation that fails. An equation named in \code{model} is
-refitted whatever its weight, and the one equation of a
-\code{\link{bayesnecfit}} has a weight of 1, so no cutoff excludes it.
+An equation with little model weight contributes little to the
+model average. To skip refitting such equations, set \code{weight_cutoff}
+to the smallest weight to include. For a grouped fit, the cutoff applies
+to the weights at each level. A failing equation with a missing weight
+is still refitted. The single equation of a \code{\link{bayesnecfit}}
+has weight 1.
+
+A message names the failing equations below the cutoff and gives their
+weights. The printed table shows the weight of each refitted equation
+before the refit alongside its new diagnostics. Skipped equations remain
+in the set and their weights can change when other equations are refitted.
 
 Unless \code{...} supplies \code{iter}, \code{warmup},
 \code{thin}, \code{chains} or \code{control}, the number of iterations of
