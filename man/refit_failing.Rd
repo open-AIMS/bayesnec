@@ -10,6 +10,7 @@ refit_failing(
   ess_cutoff = 400,
   divergence_cutoff = 0.00125,
   model = NULL,
+  weight_cutoff = 0,
   ...
 )
 }
@@ -30,8 +31,12 @@ divergent transitions fail an equation. Defaults to 0.00125, which is 10 of
 1 or more is refused.}
 
 \item{model}{Optional character vector of fitted equation names. If supplied,
-refit these equations irrespective of the diagnostics, at each level
-where they were fitted.}
+refit these equations at each level where they were fitted, regardless of
+the diagnostics and model weights.}
+
+\item{weight_cutoff}{A \code{\link[base]{numeric}} vector of length 1 from 0
+to 1. Skip failing equations with a model weight below this value.
+Defaults to 0, which refits every equation that fails.}
 
 \item{...}{Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
 using their full names. Accepted arguments are \code{iter}, \code{warmup},
@@ -46,17 +51,30 @@ apply in place of those below. Specify \code{warmup} as well as
 defaults below.}
 }
 \value{
-An object of the class of \code{x}, unchanged if no equation
-fails and none is named. The original \code{\link{bnec_record}} and
+An object of the class of \code{x}, unchanged if no equation is
+named and either none fails or every failing equation falls below
+\code{weight_cutoff}. The original \code{\link{bnec_record}} and
 \code{\link{failed_models}} are kept. \code{\link{bnec_version}}
 identifies the installation used for each equation.
 }
 \description{
-Refits each equation that fails \code{\link{check_sampling}} once and
-prints its new diagnostics, including whether it still fails. For a grouped
-fit the equations are selected separately at each level.
+By default, refits each equation that fails \code{\link{check_sampling}}
+once and prints its new diagnostics, including whether it still fails.
+For a grouped fit the equations are selected separately at each level.
 }
 \details{
+An equation with little model weight contributes little to the
+model average. To skip refitting such equations, set \code{weight_cutoff}
+to the smallest weight to include. For a grouped fit, the cutoff applies
+to the weights at each level. A failing equation with a missing weight
+is still refitted. The single equation of a \code{\link{bayesnecfit}}
+has weight 1.
+
+A message names the failing equations below the cutoff and gives their
+weights. The printed table shows the weight of each refitted equation
+before the refit alongside its new diagnostics. Skipped equations remain
+in the set and their weights can change when other equations are refitted.
+
 Unless \code{...} supplies \code{iter}, \code{warmup},
 \code{thin}, \code{chains} or \code{control}, the number of iterations of
 each selected equation is increased by 60\% (rounded up), retaining its
@@ -82,19 +100,41 @@ than requested, a message names the equation and the original fit is kept.
 Inspect the printed rows before deciding whether to refit again or to
 remove any equations with \code{\link{screen_models}}.
 
+Under a parallel \pkg{future} plan, \code{refit_failing()} refits the
+selected equations or, for a grouped fit, the selected levels in parallel.
+As in \code{\link{factorised_levels}}, a single strategy applies to one
+loop. With a list of strategies the first applies to levels and the
+second to equations within each level, even if only one level needs a
+refit. When several workers refit equations in parallel, each samples
+its chains in sequence unless you supply \code{cores}.
+
+An \pkg{rstan} fit made with \code{stan_model_args = list(save_dso = FALSE)}
+omits the compiled model when sent to another R session. If \pkg{rstan}
+cannot load the compiled model, \code{refit_failing()} recompiles it once
+with the same initial values and seed. Set \code{recompile = FALSE} to
+keep the original fit in that case, or \code{recompile = TRUE} to
+request compilation from the outset.
+
+The calling session prepares the sampler settings and draws the default
+initial values before any refit starts. For the same starting random
+number stream, the choice of plan and the order of completion do not
+affect the refits or the model averages. The conditions for reproducible
+sampling in \code{\link{bnec}} also apply here.
+
 Without \code{seed}, each equation is refitted under a new seed derived
 from the seed recorded on it, which is the \code{seed} of the
 \code{bnec()} call or, for a grouped fit, the seed of the level. The same
 fit therefore gives the same refit, a refit of the result uses a further
 seed, and the levels of a grouped fit keep separate seeds. The seed used is
-recorded on the refitted equation. Where an equation records no seed, its
-initial values and sampler seed are drawn from the session's random number
-stream. A supplied \code{seed} is used as given; for a grouped fit, it
+recorded on the refitted equation. Where an equation records no seed, the
+calling session draws the initial values and a random sampler seed from its
+own stream. The equation remains unseeded for subsequent refits.
+A supplied \code{seed} is used as given. For a grouped fit, it
 determines a separate seed for each level, as in
 \code{\link{factorised_levels}}. Passing the seed the fit was made with
 draws the initial values it started from, and can reproduce its chains,
-including a chain that did not converge. \code{seed = NA} refits without a
-seed.
+including a chain that did not converge. Use \code{seed = NA} to ignore
+the recorded seed and draw from the session's stream.
 
 The weights and estimates are recomputed once per changed set using the
 recorded \code{x_range}, \code{resolution}, \code{sig_val} and
@@ -113,6 +153,7 @@ Use \code{update()} for a joint fit or a whole hurdle fit.
 \dontrun{
 data(manec_example)
 fit <- refit_failing(manec_example)
+fit <- refit_failing(manec_example, weight_cutoff = 0.01)
 fit <- refit_failing(fit, model = "nec4param", iter = 4000,
                      warmup = 1000, seed = 17, recompile = TRUE)
 }

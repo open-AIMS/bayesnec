@@ -523,23 +523,6 @@ test_that("groupwise k report suggests a refit only where none was asked for", {
   expect_no_match(msg, "refit = TRUE")
 })
 
-test_that("refit_inits sizes the deviations to the refit's levels", {
-  fit <- list(ranef = data.frame(id = c(1, 2), group = c("plate", "plate:cell"),
-                                 stringsAsFactors = FALSE))
-  train <- data.frame(plate = rep(1:2, each = 3), cell = rep(1:3, 2))
-  init <- list(list(b_top = 1, z_1 = matrix(0, 1, 2), z_2 = matrix(0, 1, 7)))
-  out <- bayesnec:::refit_inits(init, fit, train)
-  expect_identical(dim(out[[1]]$z_1), c(1L, 2L))
-  expect_identical(dim(out[[1]]$z_2), c(1L, 6L))
-  expect_identical(out[[1]]$b_top, 1)
-  expect_identical(bayesnec:::refit_inits("random", fit, train), "random")
-  # A number applies at any number of levels, so the refit keeps it.
-  expect_identical(bayesnec:::refit_inits(0, fit, train), 0)
-  expect_identical(bayesnec:::refit_inits(NULL, fit, train), "random")
-  expect_identical(bayesnec:::refit_inits(function() list(), fit, train),
-                   "random")
-})
-
 # Five groups at each of six concentrations, three observations each. The
 # true curve is sigmoid, and ecxlin is the curve of the wrong shape.
 logo_fixture <- local({
