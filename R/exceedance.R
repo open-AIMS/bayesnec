@@ -24,9 +24,8 @@
 #' fitted by \code{crf()}.
 #' @param ... Further arguments passed to \code{\link{nec}}, \code{\link{nsec}}
 #' or \code{\link{ecx}}, such as \code{x_range}, \code{resolution},
-#' \code{type}, \code{sig_val} or \code{extrapolate}, \code{pool} for a fit
-#' with a group-level term, \code{which} for a
-#' \code{\link{bayesnechurdlefit}}, and \code{no_effect} for a
+#' \code{type}, \code{sig_val}, \code{extrapolate} or \code{pool},
+#' \code{which} for a \code{\link{bayesnechurdlefit}}, and \code{no_effect} for a
 #' \code{\link{bayesnecjointfit}}. \code{posterior} is refused, because the
 #' full posterior is always used.
 #'
@@ -38,12 +37,24 @@
 #' under \code{"nec"} mixes NEC and NSEC draws where the set contains smooth or
 #' hormesis threshold equations. For a \code{\link{bayesnechurdlefit}} they
 #' are the combined endpoint unless \code{which} names a component (see
-#' \code{\link{nec.bayesnechurdlefit}}). For a \code{\link{bayesnecgroupfit}}
-#' or a \code{\link{bayesnecjointfit}}, each level is compared in turn, and so
-#' is each level of a group-level term read with \code{pool = "none"}. Under
-#' \code{"nec"}, a level whose equation has no \code{nec} parameter has
-#' \code{NA} probabilities and an \code{n_draws} of 0, with a message, and
-#' \code{exceedance()} stops where every level lacks one. For a
+#' \code{\link{nec.bayesnechurdlefit}}).
+#'
+#' For a fit with a group-level term, \code{pool = "none"} gives one
+#' probability per observed combination of levels that spans more than one
+#' concentration. For a model average, the labels of these combinations
+#' must be distinct so that the groups can be matched across equations.
+#' By default the estimator combines the levels in a mixture (see
+#' \code{\link{nsec}}). For a \code{\link{bayesnecgroupfit}}
+#' or \code{\link{bayesnecjointfit}}, \code{pool} applies to the levels of
+#' the \code{by} column and defaults to \code{"none"}. For example, where
+#' plates are grouped within sites and \code{by = site}, the comparison is
+#' per site. To compare the plates within a site fitted separately, call
+#' \code{exceedance()} on that site's fit with \code{pool = "none"}.
+#'
+#' Under \code{"nec"}, a level whose equation has no \code{nec} parameter has
+#' \code{NA} probabilities and an \code{n_draws} of 0, with a message.
+#' The estimator refuses to pool these levels or to return a NEC where
+#' every level lacks a \code{nec} parameter. For a
 #' \code{\link{bayesnecjointfit}}, \code{no_effect = TRUE} compares the NSEC
 #' of such a level instead, as \code{nec(x, no_effect = TRUE)} returns it.
 #'
@@ -86,10 +97,10 @@
 #' posterior has no censoring record, such as one saved from an earlier version
 #' of \pkg{bayesnec}, has every \code{nec} draw compared by its value.
 #'
-#' @return A \code{\link[base]{data.frame}} with one row, and for a
-#' \code{\link{bayesnecgroupfit}}, a \code{\link{bayesnecjointfit}} or a fit
-#' read with \code{pool = "none"} one row per level preceded by a column
-#' \code{level}. The columns are:
+#' @return A \code{\link[base]{data.frame}} with one row per posterior.
+#' Where the estimator returns separate draws for each level, the first
+#' column, \code{level}, identifies the level. A pooled posterior gives
+#' one row without this column. The other columns are:
 #' \describe{
 #'   \item{\code{threshold}}{The threshold supplied.}
 #'   \item{\code{prob}}{The posterior probability that the estimate exceeds
@@ -136,85 +147,22 @@ exceedance.bnecfit <- function(object, threshold,
   check_exceedance_args(threshold, estimate, ecx_val, !missing(ecx_val),
                         list(...))
   xform <- resolve_estimator_xform(object, xform, x_scale)
-  exceedance_fit(object, threshold, estimate, ecx_val, xform, x_scale, ...)
-}
-
-#' @inheritParams exceedance
-#'
-#' @noRd
-#'
-#' @export
-exceedance.bayesnecgroupfit <- function(object, threshold,
-                                        estimate = c("nec", "nsec", "ecx"),
-                                        ecx_val = 10, xform = NULL,
-                                        x_scale = c("recorded", "fitted"), ...) {
-  estimate <- match.arg(estimate)
-  # Validated once, before the first level, so that an argument error is
-  # raised before any level's curve is evaluated.
-  check_exceedance_args(threshold, estimate, ecx_val, !missing(ecx_val),
-                        list(...))
-  xform <- resolve_estimator_xform(object, xform, x_scale)
-  # Under "nec" a level with no nec parameter has no draws to compare, so its
-  # row is NA, as nec() returns NA for it.
-  lacking <- if (estimate == "nec") {
-    vapply(object$fits, level_lacks_nec, logical(1))
-  } else {
-    rep(FALSE, length(object$fits))
-  }
-  if (any(lacking)) {
-    models <- vapply(object$fits, group_model_label, character(1))
-    if (all(lacking)) {
-      refuse_every_level_lacks_nec(object$levels, models)
-    }
-    message_levels_lack_nec(object$levels[lacking], models[lacking])
-  }
-  rows <- lapply(seq_along(object$fits), function(i) {
-    if (lacking[i]) {
-      return(exceedance_from_draws(NA_real_, threshold))
-    }
-    with_level_error(object$levels[i], exceedance_fit(
-      object$fits[[i]], threshold = threshold, estimate = estimate,
-      ecx_val = ecx_val, xform = xform, x_scale = x_scale, ...
-    ))
-  })
-  out <- do.call(rbind, lapply(seq_along(rows), function(i) {
-    row <- rows[[i]]
-    # A level fitted with a group-level term of its own, read under
-    # pool = "none", returns one row per level of that term. Name each row by
-    # both levels rather than giving the table two level columns.
-    if ("level" %in% names(row)) {
-      row$level <- paste(object$levels[i], row$level, sep = ", ")
-      return(row)
-    }
-    cbind(data.frame(level = object$levels[i], stringsAsFactors = FALSE), row)
-  }))
-  rownames(out) <- NULL
-  out
-}
-
-#' @inheritParams exceedance
-#'
-#' @noRd
-#'
-#' @export
-exceedance.bayesnecjointfit <- function(object, threshold,
-                                        estimate = c("nec", "nsec", "ecx"),
-                                        ecx_val = 10, xform = NULL,
-                                        x_scale = c("recorded", "fitted"), ...) {
-  estimate <- match.arg(estimate)
-  # Validated once, before any level is read, as for a bayesnecgroupfit.
-  check_exceedance_args(threshold, estimate, ecx_val, !missing(ecx_val),
-                        list(...))
-  xform <- resolve_estimator_xform(object, xform, x_scale)
-  # A joint refit has no per-level fits to map over, but its estimators return
-  # one element of draws per level, so read them once. Under estimate = "nec",
-  # a level whose equation has no nec parameter returns NA draws, which
-  # exceedance_from_draws() leaves out, so that level's row is NA.
   post <- exceedance_posterior(object, estimate, ecx_val, xform, x_scale, ...)
-  # Read the levels from the object, not the posterior, so the rows follow the
-  # refit's own level order.
-  exceedance_by_level(post, threshold, object$levels)
+  if (is.list(post)) {
+    return(exceedance_by_level(post, threshold))
+  }
+  exceedance_from_draws(post, threshold)
 }
+
+#' @method exceedance bayesnecgroupfit
+#' @noRd
+#' @export
+exceedance.bayesnecgroupfit <- exceedance.bnecfit
+
+#' @method exceedance bayesnecjointfit
+#' @noRd
+#' @export
+exceedance.bayesnecjointfit <- exceedance.bnecfit
 
 #' Validate the arguments of exceedance()
 #'
@@ -236,6 +184,9 @@ check_exceedance_args <- function(threshold, estimate, ecx_val, ecx_val_given,
   }
   if (estimate == "ecx") {
     chk_number(ecx_val)
+    if (!identical(dots[["type"]], "direct") && ecx_val <= 0) {
+      stop("Supply a percentage ecx_val greater than 0.", call. = FALSE)
+    }
   } else if (ecx_val_given) {
     # Refused rather than ignored: a caller who names an effect level and
     # leaves estimate at its default would otherwise receive the probability
@@ -256,75 +207,57 @@ check_exceedance_args <- function(threshold, estimate, ecx_val, ecx_val_given,
   invisible(TRUE)
 }
 
-#' The exceedance probability for one fit
-#'
-#' @param object A \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
-#' \code{\link{bayesnechurdlefit}}.
-#' @param threshold,estimate,ecx_val As in \code{exceedance()}.
-#' @param xform A function, or \code{NULL}.
-#' @param ... Passed to the estimator.
-#'
-#' @return A one-row \code{\link[base]{data.frame}}; see \code{exceedance()}.
-#'
-#' @noRd
-exceedance_fit <- function(object, threshold, estimate, ecx_val,
-                           xform, x_scale, ...) {
-  post <- exceedance_posterior(object, estimate, ecx_val, xform, x_scale, ...)
-  # Under pool = "none" the estimators return one element of draws per group
-  # level, named by level, as a joint refit's estimators always do. Any other
-  # pool returns one vector.
-  if (is.list(post)) {
-    return(exceedance_by_level(post, threshold))
-  }
-  exceedance_from_draws(post, threshold)
-}
-
 #' One row of exceedance probabilities per group level
-#'
-#' Each element carries its own censoring record, so a level whose draws are
-#' all censored keeps the bounds its record implies.
 #'
 #' @param post A named \code{\link[base]{list}} of posterior vectors, one per
 #' level.
 #' @param threshold As in \code{exceedance()}.
-#' @param levels The levels to read, in the order of the rows returned.
 #'
 #' @return A \code{\link[base]{data.frame}} with one row per level, preceded
 #' by a column \code{level}; see \code{exceedance()}.
 #'
 #' @noRd
-exceedance_by_level <- function(post, threshold, levels = names(post)) {
-  if (is.null(levels)) {
+exceedance_by_level <- function(post, threshold) {
+  if (is.null(names(post))) {
     stop("The per-level posterior is not named, so its levels cannot be ",
-         "labelled. This should not happen; please report it.", call. = FALSE)
+         "labelled. This should not happen. Please report it.", call. = FALSE)
   }
-  out <- do.call(rbind, lapply(levels, function(lev) {
-    cbind(data.frame(level = lev, stringsAsFactors = FALSE),
-          exceedance_from_draws(post[[lev]], threshold))
-  }))
-  rownames(out) <- NULL
-  out
+  # Different combinations of group values can have the same printed label.
+  # Read the draws in the estimator's order and use the labels only for display.
+  rows <- lapply(unname(post), exceedance_from_draws, threshold = threshold)
+  data.frame(level = names(post), do.call(rbind, rows), row.names = NULL)
 }
 
 #' The posterior of the estimate exceedance() compares
 #'
-#' Kept apart from \code{exceedance_fit()} so that the method for a
-#' \code{\link{bayesnecjointfit}}, whose estimators return one element of
-#' draws per level, reads its posterior through the same call.
-#'
-#' @param object A \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}},
-#' \code{\link{bayesnechurdlefit}} or \code{\link{bayesnecjointfit}}.
-#' @param estimate,ecx_val As in \code{exceedance()}.
+#' @param object A fitted object accepted by \code{exceedance()}.
+#' @param estimate,ecx_val,x_scale As in \code{exceedance()}.
 #' @param xform A function, or \code{NULL}.
 #' @param ... Passed to the estimator.
 #'
-#' @return What the estimator returns under \code{posterior = TRUE}: a vector
-#' of draws, or for a \code{\link{bayesnecjointfit}} a named
-#' \code{\link[base]{list}} of them, one per level.
+#' @return A vector of draws or a named list of vectors, one per level.
 #'
 #' @noRd
 exceedance_posterior <- function(object, estimate, ecx_val,
                                   xform, x_scale, ...) {
+  # Grouped and joint estimators consume some arguments before passing them
+  # to the levels. The mean curve bypasses the levels' argument checks.
+  if (is_bayesnecgroupfit(object) || is_bayesnecjointfit(object)) {
+    dots <- list(...)
+    check_component_arg(dots, object)
+    check_removed_args(dots)
+    if (estimate == "nsec") check_nsec_no_type(dots)
+    if (estimate == "nec") check_nec_no_dpar(dots)
+    estimator <- switch(estimate, nec = nec, nsec = nsec, ecx = ecx)
+    allowed <- names(formals(estimator))
+    if (estimate == "nec") allowed <- c(allowed, nec_curve_args)
+    check_unused_dots(dots, "exceedance", allowed)
+    if (identical(dots$pool, "mean_curve")) {
+      if ("resolution" %in% names(dots)) check_resolution(dots$resolution)
+      if ("type" %in% names(dots)) validate_ecx_type(dots$type, dots)
+      check_prob_vals(dots$prob_vals)
+    }
+  }
   read_posterior <- switch(
     estimate,
     nec = function(...) nec(object, posterior = TRUE, ...),
