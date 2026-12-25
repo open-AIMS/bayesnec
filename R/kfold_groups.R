@@ -437,7 +437,7 @@ kfold_refit <- function(o, data, group, level, fold_map, fold, settings) {
   seed <- o$call_args$seed
   args$seed <- if (is.null(seed) || is.na(seed)) settings$seed else seed
   start <- proc.time()[["elapsed"]]
-  refit <- suppressWarnings(suppressMessages(do.call(stats::update, args)))
+  refit <- suppressWarnings(suppressMessages(refit_held_out(args)))
   seconds <- proc.time()[["elapsed"]] - start
   if (brms::ndraws(refit) == 0L) stop("the refit returned no draws.",
                                     call. = FALSE)

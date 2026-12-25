@@ -30,6 +30,31 @@ test_that("K-fold refits use the fold seed when the equation has no seed", {
   expect_error(run(42L), "sampler seed 42")
 })
 
+test_that("rebuilding a model for scoring leaves the weighting stream intact", {
+  set.seed(17)
+  calls <- list()
+  local_mocked_bindings(
+    update = function(object, seed, recompile = NULL, ...) {
+      value <- stats::runif(1)
+      calls[[length(calls) + 1L]] <<- list(seed = seed, draw = value)
+      if (!isTRUE(recompile)) {
+        stop("the compiled object from C++ code for this model is invalid")
+      }
+      value
+    }, .package = "stats"
+  )
+  args <- list(list(), seed = 42L)
+  before <- .Random.seed
+  value <- bayesnec:::refit_held_out(args)
+  expect_identical(.Random.seed, before)
+  expect_length(calls, 2L)
+  expect_identical(calls[[1]], calls[[2]])
+  expect_identical(value, calls[[1]]$draw)
+  expect_error(bayesnec:::refit_held_out(args, FALSE), "compiled object")
+  expect_length(calls, 3L)
+  expect_identical(.Random.seed, before)
+})
+
 test_that("level folds are stratified, stored and accepted from the caller", {
   level <- factor(rep(paste0("cell", seq_len(18)), each = 2))
   concentration <- rep(rep(1:3, each = 6), each = 2)

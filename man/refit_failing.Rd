@@ -108,6 +108,13 @@ second to equations within each level, even if only one level needs a
 refit. When several workers refit equations in parallel, each samples
 its chains in sequence unless you supply \code{cores}.
 
+An \pkg{rstan} fit made with \code{stan_model_args = list(save_dso = FALSE)}
+omits the compiled model when sent to another R session. If \pkg{rstan}
+cannot load the compiled model, \code{refit_failing()} recompiles it once
+with the same initial values and seed. Set \code{recompile = FALSE} to
+keep the original fit in that case, or \code{recompile = TRUE} to
+request compilation from the outset.
+
 The calling session prepares the sampler settings and draws the default
 initial values before any refit starts. For the same starting random
 number stream, the choice of plan and the order of completion do not

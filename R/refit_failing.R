@@ -70,6 +70,13 @@
 #' refit. When several workers refit equations in parallel, each samples
 #' its chains in sequence unless you supply \code{cores}.
 #'
+#' An \pkg{rstan} fit made with \code{stan_model_args = list(save_dso = FALSE)}
+#' omits the compiled model when sent to another R session. If \pkg{rstan}
+#' cannot load the compiled model, \code{refit_failing()} recompiles it once
+#' with the same initial values and seed. Set \code{recompile = FALSE} to
+#' keep the original fit in that case, or \code{recompile = TRUE} to
+#' request compilation from the outset.
+#'
 #' The calling session prepares the sampler settings and draws the default
 #' initial values before any refit starts. For the same starting random
 #' number stream, the choice of plan and the order of completion do not
@@ -418,26 +425,8 @@ refit_selected <- function(plan, recompile) {
   })
   sampled <- bnec_parallel_lapply(
     steps,
-    narrow_environment(function(step) {
-      # rstan can start chain processes before drawing a missing seed.
-      # Give all chains the same sampler seed, regardless of the core count.
-      args <- step$args
-      args$seed <- step$rng_seed
-      updated <- with_averaging_seed(step$rng_seed, update_equation(
-        step$equation, NULL, recompile, args, silent = TRUE
-      ))
-      failure <- if (inherits(updated, "somethingwentwrong")) {
-        conditionMessage(attr(updated$fit, "condition"))
-      } else if (!isTRUE(ndraws(updated$fit) > 0)) {
-        "The sampler returned no draws."
-      } else if (!are_chains_correct(updated$fit, step$chains)) {
-        paste0("Expected ", step$chains, " chains but received ",
-               extract_simdat(updated)$chains, ".")
-      }
-      if (!is.null(failure)) return(list(model = step$model, failure = failure))
-      list(model = step$model, equation = updated, seed = step$args[["seed"]],
-           version = version_table(step$model, version_record()))
-    }, list(recompile = recompile)),
+    narrow_environment(function(step) sample_refit(step, recompile),
+                       list(recompile = recompile)),
     parallel = set_plan$parallel
   )
   versions <- plan$version
@@ -456,6 +445,7 @@ refit_selected <- function(plan, recompile) {
   # Reuse scores before weighting. Restoring them afterwards could leave
   # weights computed from a different sample of draws.
   attr(equations, "reuse_criteria") <- setdiff(names(equations), refitted)
+  if (isFALSE(recompile)) attr(equations, "recompile") <- FALSE
   out <- with_averaging_seed(plan$averaging_seed,
                              expand_updated_fits(equations, plan$expand_args))
   # Exact leave-one-group-out refits use the sampler seed during expansion.
@@ -474,6 +464,47 @@ refit_selected <- function(plan, recompile) {
   out <- attach_failed_models(out, plan$failed)
   out <- attach_expand_args(out, plan$expand_args)
   list(fit = out, models = refitted)
+}
+
+#' @noRd
+sample_refit <- function(step, recompile) {
+  # rstan can start chain processes before drawing a missing seed.
+  # Give all chains the same sampler seed, regardless of the core count.
+  args <- step$args
+  args$seed <- step$rng_seed
+  fit <- function(recompile) {
+    with_averaging_seed(step$rng_seed, update_equation(
+      step$equation, NULL, recompile, args, silent = TRUE
+    ))
+  }
+  failed <- function(reason) list(model = step$model, failure = reason)
+  updated <- fit(recompile)
+  if (inherits(updated, "somethingwentwrong")) {
+    reason <- conditionMessage(attr(updated$fit, "condition"))
+    # rstan signals a simple error before sampling if this process cannot
+    # load the compiled model. Never retry an error from sampling itself.
+    if (!invalid_stan_model(reason)) return(failed(reason))
+    if (isFALSE(recompile)) {
+      return(failed(paste0("Use recompile = TRUE to rebuild the model. ",
+                           reason)))
+    }
+    if (!is.null(recompile)) return(failed(reason))
+    message("Recompiling ", step$model,
+            " because rstan cannot load the compiled model in this R session.")
+    updated <- fit(TRUE)
+    if (inherits(updated, "somethingwentwrong")) {
+      return(failed(conditionMessage(attr(updated$fit, "condition"))))
+    }
+  }
+  if (!isTRUE(ndraws(updated$fit) > 0)) {
+    return(failed("The sampler returned no draws."))
+  }
+  if (!are_chains_correct(updated$fit, step$chains)) {
+    return(failed(paste0("Expected ", step$chains, " chains but received ",
+                         extract_simdat(updated)$chains, ".")))
+  }
+  list(model = step$model, equation = updated, seed = step$args[["seed"]],
+       version = version_table(step$model, version_record()))
 }
 
 #' Sampler settings and initial values for one refit

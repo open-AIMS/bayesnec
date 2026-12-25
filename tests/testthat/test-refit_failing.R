@@ -365,7 +365,7 @@ test_that("only the new fit needs exact leave-one-group-out refits", {
   x$mod_fits$ecx4param$fit$criteria$logo <- held
   approximate <- character()
   exact <- character()
-  sampler_seed <- score_seed <- NULL
+  sampler_seed <- score_seed <- score_recompile <- NULL
   score <- bayesnec:::weight_criteria
   local_refit_update(
     update = function(object, ...) {
@@ -389,6 +389,7 @@ test_that("only the new fit needs exact leave-one-group-out refits", {
     },
     logo_refit_level = function(base, o, group, level, g) {
       score_seed <<- o$call_args$seed
+      score_recompile <<- o[["recompile"]]
       exact <<- c(exact, paste(o$model, g))
       list(elpd = -3, rhat = 1, fit = base)
     },
@@ -397,6 +398,7 @@ test_that("only the new fit needs exact leave-one-group-out refits", {
   capture.output(out <- quiet_refit(x, model = "ecx4param", seed = NA))
   expect_type(sampler_seed, "integer")
   expect_identical(score_seed, sampler_seed)
+  expect_null(score_recompile)
   expect_true(is.na(out$mod_fits$ecx4param$call_args$seed))
   expect_identical(approximate, "ecx4param")
   expect_identical(exact, "ecx4param b")
@@ -404,6 +406,9 @@ test_that("only the new fit needs exact leave-one-group-out refits", {
   updated <- out$mod_fits$ecx4param$fit$criteria$logo
   expect_identical(attr(updated, "refitted"), "b")
   expect_equal(unname(updated$pointwise[2, "elpd_loo"]), -3)
+  capture.output(out <- quiet_refit(x, model = "ecx4param", recompile = FALSE))
+  expect_false(score_recompile)
+  expect_null(out$mod_fits$ecx4param[["recompile"]])
   expect_stored_weights(out, "logo")
 })
 
@@ -902,4 +907,48 @@ test_that("a plan of one worker refits one equation at a time", {
   expect_length(args, 2)
   expect_false(any(vapply(args, function(a) "cores" %in% names(a),
                           logical(1))))
+})
+
+test_that("an unavailable compiled model is rebuilt with the same starts and seed", {
+  set.seed(17)
+  calls <- list()
+  local_refit_update(update = function(object, ...) {
+    calls[[length(calls) + 1L]] <<- c(list(...), list(draw = stats::runif(1)))
+    if (length(calls) == 1L) {
+      stop("the compiled object from C++ code for this model is invalid")
+    }
+    object
+  })
+  report <- refit_report(short_grid(nec4param), model = "nec4param", seed = NA)
+  expect_match(report$messages, "Recompiling nec4param")
+  expect_length(calls, 2L)
+  expect_null(calls[[1]]$recompile)
+  expect_true(calls[[2]]$recompile)
+  expect_identical(calls[[1]]$init, calls[[2]]$init)
+  expect_identical(calls[[1]]$seed, calls[[2]]$seed)
+  expect_identical(calls[[1]]$draw, calls[[2]]$draw)
+  expect_identical(report$out$init, calls[[2]]$init)
+})
+
+test_that("recompilation honours explicit settings and stops after one retry", {
+  set.seed(17)
+  x <- short_grid(nec4param)
+  calls <- 0L
+  reason <- "the compiled object from C++ code for this model is invalid"
+  local_refit_update(update = function(...) {
+    calls <<- calls + 1L
+    stop(reason)
+  })
+  refit <- function(...) refit_report(x, model = "nec4param", ...)
+  disabled <- refit(recompile = FALSE)
+  expect_match(disabled$messages, "Use recompile = TRUE")
+  expect_identical(disabled$out, x)
+  expect_identical(calls, 1L)
+  expect_identical(refit(recompile = TRUE)$out, x)
+  expect_identical(calls, 2L)
+  expect_identical(refit()$out, x)
+  expect_identical(calls, 4L)
+  reason <- "sampler error"
+  expect_identical(refit()$out, x)
+  expect_identical(calls, 5L)
 })
