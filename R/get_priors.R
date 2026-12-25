@@ -156,13 +156,16 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' \code{\link{bnec}} does.
 #' @param prior Priors to use in place of the defaults, in the forms
 #' \code{\link{bnec}} accepts: a \code{\link[brms]{brmsprior}}, or for a
-#' model set a \code{\link[base]{list}} of them named by equation. A
-#' parameter the prior does not set takes its default, with a warning naming
-#' it and the switches the default was built with, so the result is the full
-#' set \code{\link{bnec}} would fit with. Where the defaults cannot be built
-#' for the data, the prior is returned as supplied, with a warning naming the
-#' curve parameters it leaves on a flat prior. The
-#' default \code{NULL} returns the defaults.
+#' model set a \code{\link[base]{list}} of them named by equation. As in
+#' \code{\link{bnec}}, a warning names the parameters completed from the
+#' defaults and a message names any equation omitted from the list. Both
+#' give the values of \code{prior_type} and \code{asymptote_observed}.
+#' If the defaults cannot be built, a warning names the coefficients
+#' that would have flat priors, including those of the survival equation,
+#' a variance function or \code{ogl()}. For a single curve or a hurdle
+#' component, a row with bounds alone leaves the prior flat within those
+#' bounds. See \code{\link{bnec}}. The default \code{NULL} returns
+#' the defaults.
 #' @param prior_type A \code{\link[base]{character}} string, either
 #' \code{"uninformative"} (the default) or \code{"regularizing"}. See
 #' \code{\link{bnec}}.
@@ -308,7 +311,7 @@ get_priors.formula <- function(object, data, family = NULL, prior = NULL,
                    tested_levels = attr(single_form, "bayesnec_tested_levels"),
                    supplied_pars = supplied_pars)
     }
-    supplied <- validate_priors(prior, m)
+    supplied <- validate_priors(prior, m, prior_type, asymptote_observed)
     if (is.null(supplied)) {
       return(build())
     }
@@ -316,12 +319,17 @@ get_priors.formula <- function(object, data, family = NULL, prior = NULL,
     # is the set bnec() fits, including the warning each path raises.
     defaults <- try(build(supplied_curve_pars(supplied)), silent = TRUE)
     completed <- if (inherits(defaults, "try-error")) {
-      warn_unfilled_prior(supplied, m)
+      warn_unfilled_prior(supplied, m, checked$family, model_survival,
+                          disp_spec, group_spec)
       supplied
     } else {
-      fill_missing_priors(supplied, defaults, m,
-                          prior_type = prior_type,
-                          asymptote_observed = asymptote_observed)
+      fill_missing_priors(
+        supplied, defaults, m, prior_type, asymptote_observed,
+        group_terms = brms::get_prior(
+          wrangle_model_formula(m, single_form, m_dat, checked$family,
+                                model_survival = model_survival),
+          write_back_checks(data, m_dat, "y_var", checked$mod_dat$y),
+          family = checked$family))
     }
     check_transformed_par_bounds(completed, group_spec, checked$family)
     completed

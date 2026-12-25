@@ -159,19 +159,26 @@ prior_row_label <- function(row) {
 #' Validate priors for one model
 #' @param priors A \code{brmsprior}, a named list of them, or \code{NULL}.
 #' @param model The model equation name.
+#' @param prior_type,asymptote_observed The settings for the default priors.
+#' @param report_missing Whether to announce a missing equation. A joint
+#' refit can still supply the priors missing from an earlier fit.
 #' @return A \code{brmsprior} for the model, or \code{NULL} when defaults
 #' are needed.
 #' @noRd
-validate_priors <- function(priors, model) {
+validate_priors <- function(priors, model, prior_type = "uninformative",
+                            asymptote_observed = TRUE, report_missing = TRUE) {
   check_prior_input(priors)
   if (is.null(priors)) {
     return(NULL)
   }
   if (is.list(priors) && !inherits(priors, "brmsprior")) {
     if (!model %in% names(priors)) {
-      message("Named prior list does not contain ",
-              "priors for model ", model, ".\n",
-              "Using bayesnec default priors.")
+      if (report_missing) {
+        message("Named prior list does not contain ",
+                "priors for model ", model, ".\n",
+                "Using bayesnec default priors under ",
+                prior_switch_phrase(prior_type, asymptote_observed), ".")
+      }
       return(NULL)
     }
     priors <- priors[[model]]

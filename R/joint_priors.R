@@ -57,7 +57,9 @@ joint_level_priors <- function(level_spec, family, predictor, response,
     level_x <- level_xs[[level]]
     level_y <- if (is.null(source_values)) response[rows] else
       source_values$response
-    supplied <- validate_priors(level_spec$source_priors[[level]], model)
+    supplied <- validate_priors(
+      level_spec$source_priors[[level]], model, prior_type, asymptote_observed,
+      report_missing = is.null(level_spec$overrides))
     given <- c(supplied_curve_pars(supplied),
                supplied_curve_pars(level_spec$overrides[[level]]))
     defaults <- define_prior(
@@ -65,10 +67,16 @@ joint_level_priors <- function(level_spec, family, predictor, response,
       prior_type = prior_type, asymptote_observed = asymptote_observed,
       predictor_scale = predictor_scale, x_control = x_control,
       x_control_fitted = x_control_fitted)
+    if (!is.null(supplied) || !is.null(level_spec$overrides)) {
+      missing <- setdiff(defaults$nlpar, given)
+      if (isTRUE(level_spec$composed)) {
+        missing <- paste0(missing, level_spec$tags[[level]], recycle0 = TRUE)
+      }
+      label <- paste0(model, " at level \"", level, "\"")
+      warn_default_priors(missing, label, prior_type, asymptote_observed)
+    }
     if (is.null(supplied)) return(defaults)
-    fill_missing_priors(supplied, defaults, model,
-                        prior_type = prior_type,
-                        asymptote_observed = asymptote_observed)
+    fill_missing_priors(supplied, defaults, model, report = FALSE)
   })
   names(out) <- level_spec$levels
   out
@@ -173,34 +181,53 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
     tested_levels <- predictor
   }
   models <- source$models
-  per_block <- list(
-    growth = define_prior(
-      models[["growth"]], hurdle_mu_family(family), parts$mu$x,
-      parts$mu$y, prior_type = prior_type,
-      asymptote_observed = asymptote_observed,
-      predictor_scale = predictor_scale, x_control = x_control,
-      x_control_fitted = x_control_fitted, tested_range = tested_range,
-      group_spec = group_spec, tested_levels = tested_levels),
-    survival = define_prior(
-      models[["survival"]], brms::bernoulli(link = "identity"),
-      parts$hu$x, parts$hu$y, prior_type = prior_type,
-      asymptote_observed = asymptote_observed,
-      predictor_scale = predictor_scale, x_control = x_control,
-      x_control_fitted = x_control_fitted)
-  )
+  per_block <- list()
+  rebuilt_sd <- character(0)
   user_df <- if (is.null(user_prior)) NULL else as.data.frame(user_prior)
-  for (block in names(per_block)) {
+  for (block in c("growth", "survival")) {
     model <- models[[block]]
     applied <- source$fits[[block]]$prior
     if (isTRUE(source$reuse_applied_prior) && !is.null(applied)) {
       per_block[[block]] <- applied
     } else {
-      supplied <- validate_priors(source$source_priors[[block]], model)
-      if (!is.null(supplied)) {
-        per_block[[block]] <- fill_missing_priors(
-          supplied, per_block[[block]], model,
-          prior_type = prior_type,
-          asymptote_observed = asymptote_observed)
+      supplied <- validate_priors(
+        source$source_priors[[block]], model, prior_type, asymptote_observed,
+        report_missing = is.null(user_prior))
+      # The joint prior prefixes the survival parameters. Each component
+      # uses the equation's own names when it checks for a supplied prior.
+      pars <- equation_par_names(model)
+      targets <- if (block == "growth") pars else paste0(dpar, pars)
+      given <- c(supplied_curve_pars(supplied),
+                 pars[targets %in% supplied_curve_pars(user_prior)])
+      defaults <- if (block == "growth") {
+        define_prior(
+          model, hurdle_mu_family(family), parts$mu$x, parts$mu$y,
+          prior_type = prior_type, asymptote_observed = asymptote_observed,
+          predictor_scale = predictor_scale, x_control = x_control,
+          x_control_fitted = x_control_fitted, tested_range = tested_range,
+          group_spec = group_spec, tested_levels = tested_levels,
+          supplied_pars = given)
+      } else {
+        define_prior(
+          model, brms::bernoulli(link = "identity"), parts$hu$x, parts$hu$y,
+          prior_type = prior_type, asymptote_observed = asymptote_observed,
+          predictor_scale = predictor_scale, x_control = x_control,
+          x_control_fitted = x_control_fitted, supplied_pars = given)
+      }
+      if (!is.null(supplied) || !is.null(user_prior)) {
+        label <- paste0(model, " (", block, ")")
+        warn_default_priors(targets[!pars %in% given], label, prior_type,
+                            asymptote_observed)
+        if (block == "growth") {
+          pooled <- supplied$class == "sd" & !nzchar(supplied$group)
+          rebuilt_sd <- setdiff(defaults$nlpar[defaults$class == "sd"],
+                                supplied$nlpar[pooled])
+        }
+      }
+      per_block[[block]] <- if (is.null(supplied)) {
+        defaults
+      } else {
+        fill_missing_priors(supplied, defaults, model, report = FALSE)
       }
     }
     for (name in names(get(paste0("bf_", model))[[2]])) {
@@ -227,30 +254,46 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
       !is.null(model_data)) {
     priors <- joint_hurdle_group_priors(
       priors, per_block$growth, source$fits$growth, brms_formula,
-      model_data, family, user_df)
+      model_data, family, user_df, models[["growth"]], prior_type,
+      asymptote_observed, rebuilt_sd)
   }
   priors
 }
 
 # A group-specific row preserves an old term beside a new one.
 joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
-                                      formula, data, family, user_df = NULL) {
-  if (is.null(source_fit$formula) || is.null(source_fit$data)) return(priors)
-  source_terms <- as.data.frame(brms::get_prior(
-    source_fit$formula, source_fit$data, family = source_fit$family))
+                                      formula, data, family, user_df = NULL,
+                                      model = NULL, prior_type = "uninformative",
+                                      asymptote_observed = TRUE,
+                                      rebuilt_sd = character(0)) {
   target_terms <- as.data.frame(brms::get_prior(formula, data, family = family))
-  source_terms <- source_terms[source_terms$class == "sd" &
-                                 nzchar(source_terms$group), , drop = FALSE]
   target_terms <- target_terms[target_terms$class == "sd" &
                                  nzchar(target_terms$group), , drop = FALSE]
-  available <- paste(source_terms$nlpar, source_terms$group, sep = "\r")
+  available <- character(0)
+  if (!is.null(source_fit$formula) && !is.null(source_fit$data)) {
+    source_terms <- as.data.frame(brms::get_prior(
+      source_fit$formula, source_fit$data, family = source_fit$family))
+    source_terms <- source_terms[source_terms$class == "sd" &
+                                   nzchar(source_terms$group), , drop = FALSE]
+    available <- paste(source_terms$nlpar, source_terms$group, sep = "\r")
+  }
   defaults <- as.data.frame(growth_priors)
+  # Only groups without their own prior use the pooled standard deviation.
+  pooled <- priors$nlpar[priors$class == "sd" & !nzchar(priors$group)]
+  added <- if (!is.null(user_df)) {
+    setdiff(pooled, user_df$nlpar[user_df$class == "sd" &
+                                   !nzchar(user_df$group)])
+  }
+  report <- target_terms$nlpar %in% added
   for (i in seq_len(nrow(target_terms))) {
     target <- target_terms[i, , drop = FALSE]
-    if (!paste(target$nlpar, target$group, sep = "\r") %in% available) next
     if (!is.null(user_df) && any(user_df$class == "sd" &
                                  user_df$nlpar == target$nlpar &
-                                 user_df$group %in% c("", target$group))) next
+                                 user_df$group %in% c("", target$group))) {
+      report[i] <- FALSE
+      next
+    }
+    if (!paste(target$nlpar, target$group, sep = "\r") %in% available) next
     own <- defaults[defaults$class == "sd" &
                       defaults$nlpar == target$nlpar &
                       defaults$group == target$group &
@@ -260,6 +303,9 @@ joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
                                    !nzchar(defaults$group) &
                                    nzchar(defaults$prior), , drop = FALSE]
     if (!nrow(own)) next
+    # The earlier fit can supply the group term while the refit rebuilds
+    # its prior under the new settings.
+    report[i] <- target$nlpar %in% rebuilt_sd && !nzchar(own$group[[1]])
     current <- as.data.frame(priors)
     matched <- current[current$class == "sd" &
                          current$nlpar == target$nlpar &
@@ -268,6 +314,11 @@ joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
     if (nrow(matched) && identical(matched$prior[[1]], own$prior[[1]])) next
     priors <- joint_add_prior(priors, own$prior[[1]], class = "sd",
                               nlpar = target$nlpar, group = target$group)
+  }
+  if (any(report)) {
+    used <- unique(target_terms$nlpar[report])
+    warn_default_priors(sd_prior_labels(used, target_terms, report), model,
+                        prior_type, asymptote_observed)
   }
   priors
 }

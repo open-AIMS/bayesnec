@@ -133,9 +133,6 @@ test_that("pull_draw_index prefers the stored index over rebuilding it", {
                    bayesnec:::weighted_draw_index(models, 100, stats, NULL))
 })
 
-# Fill missing prior rows from bayesnec defaults and report them, so brms
-# does not silently assign flat priors.
-
 fake_prior <- function(nlpar, class = "b", prior = "normal(0, 1)") {
   data.frame(prior = prior, class = class, coef = "", group = "", resp = "",
              dpar = "", nlpar = nlpar, lb = NA_character_, ub = NA_character_,
@@ -217,21 +214,40 @@ test_that("a prior fitted without the defaults warns and names what is unset", {
   # supplied_curve_pars() reads a brmsprior, so fake_prior() is not enough.
   one <- brms::prior_string("normal(0, 1)", nlpar = "bot")
   expect_warning(
-    bayesnec:::warn_unfilled_prior(one, "nec4param"),
+    bayesnec:::warn_unfilled_prior(one, "nec4param", gaussian()),
     "sets no prior for top, beta, nec"
   )
   # A complete set leaves no curve parameter flat, so nothing is warned about.
   whole <- Reduce(`+`, lapply(c("top", "bot", "beta", "nec"), function(p) {
     brms::prior_string("normal(0, 1)", nlpar = p)
   }))
-  expect_silent(bayesnec:::warn_unfilled_prior(whole, "nec4param"))
-  # A composed joint refit names each level's parameters with its own suffix,
-  # so they cannot be matched against one equation's parameters.
-  expect_silent(bayesnec:::warn_unfilled_prior(one, "nec4param",
-                                               composed = TRUE))
+  expect_silent(warn_unfilled_prior(whole, "nec4param", gaussian()))
+  bounds <- brms::prior_string("", nlpar = "nec", lb = 0)
+  expect_warning(
+    warn_unfilled_prior(whole[whole$nlpar != "nec", ] + bounds,
+                        "nec4param", gaussian()),
+    "sets no prior for nec"
+  )
 })
 
+test_that("a missing group-level standard deviation is distinct from top", {
+  supplied <- fake_prior("top")
+  defaults <- rbind(supplied, fake_prior("top", class = "sd"))
+  out <- collect_warnings(fill_missing_priors(supplied, defaults, "nec4param"))
+  expect_length(out$warnings, 1L)
+  expect_match(out$warnings, "has no entry for sd(top).", fixed = TRUE)
+  expect_false(grepl("flat prior", out$warnings))
+  expect_equal(out$value, defaults)
+})
 
+test_that("sd labels name only the factors that need a default", {
+  terms <- data.frame(nlpar = c("beta", "beta", "beta", "top"),
+                      group = c("site", "batch", "batch", "site"))
+  expect_identical(sd_prior_labels(c("beta", "top"), terms,
+                                   c(FALSE, TRUE, TRUE, TRUE)),
+                   c("sd(beta) for batch", "sd(top)"))
+  expect_identical(sd_prior_labels(character(), NULL, NULL), character())
+})
 
 test_that("sub_x_transformation keeps arithmetic inside the crf() call", {
   # Substitute the predictor symbol, not the first argument expression:

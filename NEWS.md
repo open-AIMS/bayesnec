@@ -177,12 +177,15 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   longer shift it; it is still bounded to the tested range. The `top` and
   `bot` priors of a `poisson` or `negbinomial` response that contains zeros
   are scaled from its positive values. Group-level standard deviations and
-  the `ogl()` intercept have new default priors. A user prior that omits a
-  parameter is completed from the default priors, with a warning naming each
-  parameter filled and the `prior_type` and `asymptote_observed` the defaults
-  were built with. Where those defaults cannot be built for the data, the
-  supplied prior is fitted as it stands, with a warning naming the curve
-  parameters left on a flat prior. In 2.1.3.1 the initial-value search refused
+  the `ogl()` intercept have new default priors. A prior on a standard
+  deviation for one grouping factor leaves the default in place for other
+  grouping factors on the same parameter. A warning names the parameters
+  completed from the default priors and a message names any equation omitted
+  from a prior list. Both give the values of `prior_type` and
+  `asymptote_observed` used to build the defaults. Joint fits identify the
+  level or component that uses each default curve prior. If the defaults
+  cannot be built, a warning names the coefficients that would have flat
+  priors. In 2.1.3.1 the initial-value search refused
   an incomplete prior; if the user supplied
   `init`, the omitted parameters used the flat brms prior (#207, #210, #232,
   #245, #257, #269, #302, #314, #483, #720).
