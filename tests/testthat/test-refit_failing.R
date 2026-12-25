@@ -896,13 +896,8 @@ test_that("a plan of one worker refits one equation at a time", {
       object
     }, .package = "bayesnec"
   )
-  messages <- capture_messages(
-    capture.output(suppressWarnings(
-      with_fork_plan(refit_failing(x), workers = 1)
-    ))
-  )
-  expect_match(paste(messages, collapse = " "),
-               "resolves to a single worker")
+  report <- with_fork_plan(refit_report(x), workers = 1)
+  expect_match(report$messages, "resolves to a single worker")
   # A single worker keeps chain parallelism: no cores limit is applied.
   expect_length(args, 2)
   expect_false(any(vapply(args, function(a) "cores" %in% names(a),
