@@ -139,6 +139,13 @@ best_crossed <- function(object) {
 #' \code{\link{bayesnecjointfit}}, such as \code{topCuLv1}. The \pkg{brms}
 #' control arguments return to their defaults unless supplied.
 #'
+#' When no response was observed at \code{x_control}, a regularising refit
+#' accepts a prior on \code{top} from the earlier fit or the current call
+#' for each affected level or component. For a group-level standard
+#' deviation in a hurdle refit, an existing growth term keeps its prior
+#' and bounds. A new grouping factor takes its default from the pooled
+#' data. A prior supplied for one factor overrides only that factor.
+#'
 #' Each chain starts from a different posterior draw of the earlier fit, for
 #' every parameter the earlier fit also estimated. Any other parameter, such
 #' as a new group-level term, and any value outside a bound of the joint
@@ -613,7 +620,7 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
                                       prior_args$asymptote_observed, supplied)
           check_response_at_bound(level_frame, family, model = m,
                                   flat_remedy = "specify ecxflat for this level.")
-        } else if (is.null(supplied)) {
+        } else if (!"top" %in% supplied_curve_pars(supplied)) {
           supplied <- level_spec$source_priors[[level]]
         }
         check_control_top_prior(level_frame, family, m, supplied,

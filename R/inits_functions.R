@@ -782,6 +782,17 @@ make_good_inits <- function(model, x, y, family, n_trials = 1e4, seed = NULL,
   dots <- list(...)
   priors_df <- blank_bounds_to_na(as.data.frame(dots$priors))
   priors_df <- priors_df[priors_df$prior != "", ]
+  # Resolve arithmetic on the copy used for drawing starts. Leave the
+  # original expressions on the bounds passed to Stan.
+  for (side in intersect(c("lb", "ub"), names(priors_df))) {
+    bound_values <- vapply(priors_df[[side]], prior_bound_number, numeric(1))
+    if (any(is.na(bound_values) & !is.na(priors_df[[side]]))) {
+      stop("Supply initial values with init for a curve bound that",
+           " depends on Stan data or functions.", call. = FALSE)
+    }
+    priors_df[[side]] <- bound_values
+  }
+  dots$priors <- priors_df
   chains <- dots$chains
   x_sorted <- sort(x)
   # make_inits() takes the number of chains through the same `...` the caller
@@ -987,7 +998,7 @@ make_good_hurdle_inits <- function(model, predictor, response, priors, chains,
 #' the \code{ogl} offset at 0), which is valid for any family.
 #'
 #' With \code{z} at zero, \code{sd} only sets where exploration begins; it
-#' takes the median of the \code{sd} prior scales.
+#' takes the median of the \code{sd} prior scales where the bounds allow it.
 #'
 #' The indices are read from \code{\link[brms]{make_standata}}, because
 #' \pkg{brms} numbers group-level terms in its own order: one \code{pgl} term
@@ -1026,19 +1037,37 @@ group_inits <- function(brms_bf, data, family, priors, group_spec = NULL) {
   }
   sd_scales <- sd_prior_scales(priors)
   start_sd <- if (length(sd_scales) > 0) median(sd_scales) else 0.1
+  # brms resolves group and pooled bounds in its own order. Check the
+  # declarations for non-default bounds, including arithmetic expressions.
+  declarations <- NULL
+  sd <- priors$class == "sd"
+  if (any(!priors$lb[sd] %in% c(NA, "", "0")) ||
+      any(!priors$ub[sd] %in% c(NA, ""))) {
+    code <- with_fixed_notation(brms::make_stancode(
+      brms_bf, data = data, family = family, prior = priors))
+    declarations <- joint_stan_parameters(code, sdata, sd_only = TRUE)
+  }
   out <- list()
   for (k in sort(as.integer(sub("^M_", "", m_names)))) {
     n_terms <- sdata[[paste0("M_", k)]]
     n_levels <- sdata[[paste0("N_", k)]]
+    value <- start_sd
+    bound <- declarations[[paste0("sd_", k)]]
+    out[[paste0("z_", k)]] <- matrix(0, nrow = n_terms, ncol = n_levels)
+    # Leave just this sd to Stan if a bound needs a Stan function or data.
+    if (!is.null(bound) && (is.na(bound$lower) || is.na(bound$upper))) next
+    if (!is.null(bound) && (value <= bound$lower || value >= bound$upper)) {
+      lo <- max(0, bound$lower)
+      value <- if (is.finite(bound$upper)) (lo + bound$upper) / 2 else lo + value
+    }
     # A gr(g, by = h) term declares sd_k as a matrix, one column per level
     # of h, and a vector of the wrong shape stops every chain at initialisation.
     n_by <- sdata[[paste0("Nby_", k)]]
     out[[paste0("sd_", k)]] <- if (is.null(n_by)) {
-      as.array(rep(start_sd, n_terms))
+      as.array(rep(value, n_terms))
     } else {
-      matrix(start_sd, nrow = n_terms, ncol = n_by)
+      matrix(value, nrow = n_terms, ncol = n_by)
     }
-    out[[paste0("z_", k)]] <- matrix(0, nrow = n_terms, ncol = n_levels)
   }
   for (nm in group_zero_intercepts(group_spec, family)) {
     out[[paste0("b_", nm)]] <- as.array(0)
@@ -1244,7 +1273,7 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
     vector_row <- !nzchar(supplied$coef)
     if (any(vector_row & nzchar(supplied$prior))) next
     rows <- lapply(level_spec$levels, function(level) {
-      joint_curve_prior_row(per_level[[level]], p)
+      joint_curve_prior_row(per_level[[level]], p, allow_bounds = TRUE)
     })
     old <- as.data.frame(brm_args$prior)
     keep <- !(old$class == "b" & old$nlpar == p & !nzchar(old$dpar))
@@ -1253,8 +1282,8 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
                         old$coef %in% supplied$coef)
     }
     brm_args$prior <- brm_args$prior[keep, ]
-    bounds <- joint_union_bounds(rows)
-    if (!any(vector_row) && any(!is.na(bounds))) {
+    bounds <- if (!any(vector_row)) joint_union_bounds(rows)
+    if (any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(
         brm_args$prior, "", nlpar = p, lb = bounds[["lb"]],
         ub = bounds[["ub"]])
@@ -1262,6 +1291,7 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
     for (i in seq_along(rows)) {
       coef <- level_spec$coefs[[i]]
       if (!is.null(supplied) && coef %in% supplied$coef) next
+      if (!nzchar(rows[[i]]$prior[[1]])) next
       brm_args$prior <- joint_add_prior(
         brm_args$prior, rows[[i]]$prior[[1]], nlpar = p,
         coef = coef)
@@ -1323,8 +1353,8 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
       p <- blank_bounds_to_na(as.data.frame(default))
       p[p$class == dpar & nzchar(p$prior), , drop = FALSE][1L, , drop = FALSE]
     })
-    bounds <- joint_union_bounds(rows)
-    if (!any(vector_row) && any(!is.na(bounds))) {
+    bounds <- if (!any(vector_row)) joint_union_bounds(rows)
+    if (any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(brm_args$prior, "", class = "b",
                                         dpar = dpar, lb = bounds[["lb"]],
                                         ub = bounds[["ub"]])
@@ -1401,7 +1431,7 @@ compose_level_defaults <- function(brm_args, level_spec, per_level, user_prior) 
       target <- paste0(name, level_spec$tags[[l]])
       tagged <- out$class == "b" & out$nlpar == target & !nzchar(out$dpar)
       if (any(tagged & nzchar(out$prior))) next
-      p <- joint_curve_prior_row(per_level[[l]], name)
+      p <- joint_curve_prior_row(per_level[[l]], name, allow_bounds = TRUE)
       # A bound on the tagged parameter leaves its distribution to the level.
       bound <- tagged & !nzchar(out$coef)
       if (any(bound)) {
@@ -1454,11 +1484,12 @@ level_curve_starts <- function(brm_args, level_spec, family, predictor,
     rows <- lapply(pars, function(p) {
       if (composed) {
         target <- paste0(p, level_spec$tags[[level]])
-        row <- joint_curve_prior_row(applied, target)
+        row <- joint_curve_prior_row(applied, target, allow_bounds = init_supplied)
         row$nlpar <- p
         return(row)
       }
-      joint_curve_prior_row(applied, p, level_spec$coefs[[level]])
+      joint_curve_prior_row(applied, p, level_spec$coefs[[level]],
+                            allow_bounds = init_supplied)
     })
     pr <- do.call(rbind, rows)
     check_transformed_par_bounds(pr, group_spec, family)

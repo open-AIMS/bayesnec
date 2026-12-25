@@ -694,7 +694,7 @@ amend_call_args <- function(mod_fits, bdat) {
   if (!is_hurdle_family(first$fit$family)) {
     model_survival <- NULL
   }
-  list(model_survival = model_survival, prior = rec$prior,
+  list(model_survival = model_survival, prior = rec[["prior"]],
        x_control = recorded_x_control(first),
        brm_args = brm_args)
 }

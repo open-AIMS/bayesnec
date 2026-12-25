@@ -320,9 +320,16 @@ refit_inits <- function(equation, seed, chains) {
       prepare = what
     )
   }
-  # Rebuilding repeats the messages and warnings of the original fit.
-  prior <- suppressWarnings(suppressMessages(prepare(rec$prior, "priors")))
   fitted <- fitted_user_prior(fit)
+  # A joint fit can inherit a prior absent from its recorded call. Without
+  # it the defaults may be impossible to rebuild, as at an unobserved control.
+  prior <- tryCatch(
+    suppressWarnings(suppressMessages(prepare(rec[["prior"]], "priors"))),
+    error = function(e) {
+      if (is.null(fitted)) stop(e)
+      fitted
+    }
+  )
   if (!is.null(fitted) && !same_priors(prior, fitted)) prior <- fitted
   if (is.null(seed) || (length(seed) == 1 && is.na(seed))) {
     return(prepare(prior, "init"))
@@ -350,8 +357,9 @@ fitted_user_prior <- function(fit) {
 #' @param a,b Objects of class \code{\link[brms]{brmsprior}}.
 #'
 #' @details A blank bound and \code{NA} compare equal, because a fitted object
-#' records an absent bound as \code{""}. Bounds are compared only for class
-#' \code{"b"}: \pkg{brms} adds a lower bound of zero to a standard deviation.
+#' records an absent bound as \code{""}. Curve and group-level starts depend
+#' on their bounds. \pkg{brms} adds a lower bound of zero to a pooled
+#' standard deviation. A group without bounds inherits the pooled bounds.
 #'
 #' @return A \code{\link[base]{logical}} value.
 #'
@@ -365,7 +373,11 @@ same_priors <- function(a, b) {
       v <- if (col %in% names(p)) as.character(p[[col]]) else
         rep("", nrow(p))
       v[is.na(v)] <- ""
-      if (col %in% c("lb", "ub")) v[p$class != "b"] <- ""
+      if (col %in% c("lb", "ub")) v[!p$class %in% c("b", "sd")] <- ""
+      if (col == "lb") {
+        pooled_sd <- p$class == "sd" & !nzchar(p$group)
+        v[pooled_sd & !nzchar(v)] <- "0"
+      }
       v
     })
     sort(do.call(paste, c(values, sep = "\r")))

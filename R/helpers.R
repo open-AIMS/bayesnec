@@ -1462,7 +1462,19 @@ add_brm_defaults <- function(
         length(level_spec$groups) == length(predictor)) {
     tested_levels <- joint_level_predictors(level_spec, predictor)
   }
+  hurdle_refit <- identical(joint_source$route, "hurdle")
   build_defaults <- function(supplied_pars = character(0)) {
+    # The pooled equation must allow the asymptote priors inherited by the
+    # first level or by each hurdle component. Each level is checked again
+    # on its own data in joint_level_priors().
+    if (!is.null(level_spec)) {
+      earlier <- validate_priors(level_spec$source_priors[[1]], model,
+                                 report_missing = FALSE)
+      supplied_pars <- c(supplied_pars, supplied_curve_pars(earlier))
+    } else if (hurdle_refit) {
+      supplied_pars <- c(supplied_pars,
+                         hurdle_inherited_pars(joint_source, family))
+    }
     define_prior(
       model,
       family,
@@ -1483,9 +1495,10 @@ add_brm_defaults <- function(
       tested_levels = tested_levels
     )
   }
-  hurdle_refit <- identical(joint_source$route, "hurdle")
+  may_inherit <- hurdle_refit || (!is.null(level_spec) &&
+                                   !isTRUE(level_spec$direct))
   priors <- validate_priors(brm_args$prior, model, prior_type,
-                            asymptote_observed)
+                            asymptote_observed, may_inherit = may_inherit)
   if (is.null(priors)) {
     brm_args$prior <- build_defaults()
   } else {
@@ -1565,16 +1578,16 @@ add_brm_defaults <- function(
     # Remove the disp() parameters before the init search, which evaluates
     # only the mean curve. disp_inits() adds them back below; leaving them to
     # Stan's own random initialisation is not safe.
-    init_priors <- brm_args$prior
+    # An Intercept can override the distribution but shares the vector's
+    # bounds. Draw one start from the distribution brms uses.
+    all_priors <- as.data.frame(brm_args$prior)
+    all_priors <- shared_prior_bounds(all_priors[all_priors$class == "b", ])
+    init_priors <- all_priors
     disp_par_names <- disp_pars(disp_spec)
     if (length(disp_par_names) > 0) {
       init_priors <- init_priors[!init_priors$nlpar %in% disp_par_names, ]
     }
-    # Remove the group-level parameters too: the standard deviations by class,
-    # and the deviation intercepts (ogl, topgl, botgl) by name, because they
-    # have class "b" and pass every class filter. The names are reserved, so
-    # no row with one is a curve coefficient.
-    init_priors <- init_priors[init_priors$class != "sd", ]
+    # The deviation intercepts (ogl, topgl, botgl) also have class "b".
     init_priors <- init_priors[!init_priors$nlpar %in%
                                  generated_term_names(), ]
     inits <- if (is_hurdle_family(family)) {
@@ -1619,13 +1632,11 @@ add_brm_defaults <- function(
       inits <- lapply(inits, function(chain) c(chain, d_init))
     }
     # Drop the init of a parameter whose prior is constant: Stan declares it a
-    # transformed parameter, so the init initialises nothing. Read the priors
-    # from brm_args$prior, so that a constant disp() prior is caught too.
+    # transformed parameter, so the init initialises nothing. Include any
+    # constant disp() prior too.
     if (!is.character(inits)) {
-      all_priors <- as.data.frame(brm_args$prior)
       # nzchar(), not !is.na(): brms records an absent nlpar as "", never NA.
-      is_const <- is_constant_prior(all_priors$prior) &
-        all_priors$class == "b" & nzchar(all_priors$nlpar)
+      is_const <- is_constant_prior(all_priors$prior) & nzchar(all_priors$nlpar)
       const_pars <- paste0("b_", all_priors$nlpar[is_const])
       if (length(const_pars) > 0) {
         inits <- lapply(inits, function(chain) {
@@ -2375,15 +2386,16 @@ fill_missing_priors <- function(priors, defaults, model,
   }
   # Group-level standard deviations can share a name with a curve parameter.
   key <- function(p) paste(p$class, p$nlpar, p$dpar, p$group, sep = "\r")
-  missing <- !key(defaults) %in% key(priors)
+  # A bound on an sd limits the distribution inherited from its parent.
+  has_prior <- priors$class != "sd" | nzchar(priors$prior)
+  missing <- !key(defaults) %in% key(priors)[has_prior]
   # A prior for one grouping factor leaves the pooled default in force for
   # any other factor on the same parameter. brms expands nested groups here.
   terms <- uncovered <- NULL
   if (any(priors$class == "sd" & nzchar(priors$group)) &&
       !is.null(group_terms)) {
-    sd <- priors[priors$class == "sd", ]
-    terms <- group_terms[group_terms$class == "sd" &
-                           nzchar(group_terms$group), ]
+    sd <- priors[priors$class == "sd" & has_prior, ]
+    terms <- sd_group_terms(group_terms)
     group_key <- function(p) paste(p$nlpar, p$group, sep = "\r")
     uncovered <- !group_key(terms) %in% group_key(sd)
     missing <- missing & (defaults$class != "sd" |
@@ -2398,9 +2410,23 @@ fill_missing_priors <- function(priors, defaults, model,
   named[sd_rows] <- sd_prior_labels(named[sd_rows], terms, uncovered)
   named[!nzchar(named)] <- add$class[!nzchar(named)]
   warn_default_priors(named, model, prior_type, asymptote_observed)
+  # Retain user bounds on the pooled sd without duplicating its row.
+  fill <- match(key(priors), key(defaults))
+  bounded <- !has_prior & !is.na(fill) & missing[fill]
+  if (any(bounded)) {
+    priors$prior[bounded] <- defaults$prior[fill[bounded]]
+    missing[fill[bounded]] <- FALSE
+  }
   out <- rbind(priors, defaults[missing, , drop = FALSE])
   rownames(out) <- NULL
   out
+}
+
+# brms lists each group and its Intercept separately.
+sd_group_terms <- function(terms) {
+  terms <- as.data.frame(terms)
+  terms[terms$class == "sd" & nzchar(terms$group) & !nzchar(terms$coef),
+        , drop = FALSE]
 }
 
 # Name the grouping factors when only some of them use the default.

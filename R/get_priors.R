@@ -163,8 +163,9 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' If the defaults cannot be built, a warning names the coefficients
 #' that would have flat priors, including those of the survival equation,
 #' a variance function or \code{ogl()}. For a single curve or a hurdle
-#' component, a row with bounds alone leaves the prior flat within those
-#' bounds. See \code{\link{bnec}}. The default \code{NULL} returns
+#' component, a curve coefficient with bounds alone has a flat prior within
+#' those bounds. Bounds on a group-level standard deviation restrict its
+#' distribution. See \code{\link{bnec}}. The default \code{NULL} returns
 #' the defaults.
 #' @param prior_type A \code{\link[base]{character}} string, either
 #' \code{"uninformative"} (the default) or \code{"regularizing"}. See
@@ -428,10 +429,12 @@ usable_prior <- function(prior, joint = FALSE) {
   # Keep class "b", which holds the curve's parameters and those of a
   # variance-function disp() term, and the auxiliary classes, so that a user
   # prior on any of them round trips. A prior brms chose itself is dropped.
-  # A user Intercept can override a tagged parameter's distribution. The
-  # empty Intercept rows added by brms have source "default".
-  coef <- prior$coef == "" | (joint & prior$class == "b" &
-    (prior$coef != "Intercept" | nzchar(prior$prior)))
+  # A user Intercept can override a curve parameter or the sd for a group.
+  # The empty Intercept rows added by brms have source "default".
+  coef <- prior$coef == "" |
+    (prior$class %in% c("b", "sd") & prior$coef == "Intercept" &
+       nzchar(prior$prior)) |
+    (joint & prior$class == "b" & prior$coef != "Intercept")
   keep <- prior$source == "user" & coef &
     (prior$class == "b" | prior$class %in% auxiliary_classes())
   out <- prior[keep, , drop = FALSE]

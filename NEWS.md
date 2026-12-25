@@ -179,7 +179,9 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   are scaled from its positive values. Group-level standard deviations and
   the `ogl()` intercept have new default priors. A prior on a standard
   deviation for one grouping factor leaves the default in place for other
-  grouping factors on the same parameter. A warning names the parameters
+  grouping factors on the same parameter. A hurdle refit retains the
+  prior and bounds for an existing growth term and uses the pooled
+  default for a new grouping factor. A warning names the parameters
   completed from the default priors and a message names any equation omitted
   from a prior list. Both give the values of `prior_type` and
   `asymptote_observed` used to build the defaults. Joint fits identify the
@@ -415,8 +417,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   the lowest observed concentration. A control below the lowest concentration
   tested is reported as an extrapolation. A grouped or factorised hurdle fit
   applies it to every level or component, `amend()`, `update()` and
-  `refit_joint()` reuse it, and `c()` refuses fits with different controls
-  (#586).
+  `refit_joint()` reuse it, and `c()` refuses fits with different controls.
+  A regularising joint refit accepts a prior on `top` from the earlier fit
+  or the current call for each level or component with no observation at
+  the stated control (#586, #720).
 
 - `nec()`, `nsec()`, `ecx()` and `ecnsec()` gain `extrapolate`, which widens
   the bound at which a draw is censored. A finite limit extends the

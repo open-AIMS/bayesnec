@@ -48,8 +48,9 @@ give the values of \code{prior_type} and \code{asymptote_observed}.
 If the defaults cannot be built, a warning names the coefficients
 that would have flat priors, including those of the survival equation,
 a variance function or \code{ogl()}. For a single curve or a hurdle
-component, a row with bounds alone leaves the prior flat within those
-bounds. See \code{\link{bnec}}. The default \code{NULL} returns
+component, a curve coefficient with bounds alone has a flat prior within
+those bounds. Bounds on a group-level standard deviation restrict its
+distribution. See \code{\link{bnec}}. The default \code{NULL} returns
 the defaults.}
 
 \item{prior_type}{A \code{\link[base]{character}} string, either

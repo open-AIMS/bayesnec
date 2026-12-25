@@ -327,7 +327,16 @@ joint_disp_value <- function(fit, draw, parameter, joint_centre,
   value
 }
 
-joint_stan_parameters <- function(code, data) {
+# For automatic starts, read only numeric constants and arithmetic.
+prior_bound_number <- function(bound) {
+  value <- suppressWarnings(as.numeric(bound))
+  if (!is.na(value) || is.na(bound)) return(value)
+  value <- tryCatch(prior_constant(list(str2lang(bound)), 1L),
+                    error = function(e) NULL)
+  if (is.null(value)) NA_real_ else value
+}
+
+joint_stan_parameters <- function(code, data, sd_only = FALSE) {
   lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
   first <- which(trimws(lines) == "parameters {")[[1]]
   last <- first + which(trimws(lines[(first + 1L):length(lines)]) == "}")[[1]]
@@ -337,6 +346,7 @@ joint_stan_parameters <- function(code, data) {
     match <- regmatches(line, regexec(" ([A-Za-z][A-Za-z0-9_]*)\\s*;", line))[[1]]
     if (length(match) < 2L) next
     name <- match[[2]]
+    if (sd_only && !grepl("^sd_[0-9]+$", name)) next
     dim <- if (startsWith(name, "b_")) {
       data[[paste0("K_", substring(name, 3))]]
     } else if (grepl("^(sd|z|L)_[0-9]+$", name)) {
@@ -355,9 +365,14 @@ joint_stan_parameters <- function(code, data) {
       part <- regmatches(bounds, regexec(paste0(which, "=([^,]+)"),
                                        bounds))[[1]]
       if (length(part) < 2L) return(fallback)
-      value <- try(eval(parse(text = part[[2]]), envir = data), silent = TRUE)
+      value <- if (sd_only) {
+        prior_bound_number(part[[2]])
+      } else {
+        try(eval(parse(text = part[[2]]), envir = data), silent = TRUE)
+      }
       if (inherits(value, "try-error") || length(value) != 1L ||
           !is.finite(as.numeric(value))) {
+        if (sd_only) return(NA_real_)
         stop("Could not read the joint Stan ", which, " bound for ", name,
              ".", call. = FALSE)
       }

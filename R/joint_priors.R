@@ -94,10 +94,18 @@ joint_level_predictors <- function(level_spec, predictor) {
 }
 
 # A prior for an individual coefficient overrides the nlpar-wide row.
-joint_curve_prior_row <- function(priors, nlpar, coef = "Intercept") {
-  p <- blank_bounds_to_na(as.data.frame(priors))
+joint_curve_prior_row <- function(priors, nlpar, coef = "Intercept",
+                                  allow_bounds = FALSE) {
+  p <- as.data.frame(priors)
   p <- p[p$class == "b" & p$nlpar == nlpar & !nzchar(p$dpar) &
-           nzchar(p$prior) & p$coef %in% c("", coef), , drop = FALSE]
+           p$coef %in% c("", coef), , drop = FALSE]
+  p <- shared_prior_bounds(p)
+  if (allow_bounds && !any(nzchar(p$prior))) {
+    # A component may have had a flat prior within explicit bounds.
+    bounded <- !nzchar(p$coef) & (!is.na(p$lb) | !is.na(p$ub))
+    if (any(bounded)) return(p[which(bounded)[1], , drop = FALSE])
+  }
+  p <- p[nzchar(p$prior), , drop = FALSE]
   if (!nrow(p)) {
     stop("No prior was built for joint curve parameter ", nlpar, ".",
          call. = FALSE)
@@ -108,14 +116,23 @@ joint_curve_prior_row <- function(priors, nlpar, coef = "Intercept") {
 
 # brms bounds the whole vector, so use the union of the level bounds.
 joint_union_bounds <- function(rows) {
-  bounds <- vapply(c("lb", "ub"), function(side) {
-    values <- vapply(rows, function(row) {
-      suppressWarnings(as.numeric(row[[side]][[1]]))
-    }, numeric(1))
-    if (anyNA(values)) return(NA_real_)
-    if (side == "lb") min(values) else max(values)
-  }, numeric(1))
-  bounds
+  combine <- function(side, extreme) {
+    values <- unique(vapply(rows, function(row) {
+      as.character(row[[side]][[1]])
+    }, character(1)))
+    if (anyNA(values) || any(!nzchar(values))) return(NA_real_)
+    # Leave a shared Stan expression intact. Coercion to NA would remove
+    # the bound from every level, even for a flat prior.
+    if (length(values) == 1L) return(values[[1]])
+    numbers <- suppressWarnings(as.numeric(values))
+    if (anyNA(numbers)) {
+      stop("Cannot combine different ", side, " expressions across levels.",
+           " Supply a common bound on the joint coefficient vector.",
+           call. = FALSE)
+    }
+    extreme(numbers)
+  }
+  list(lb = combine("lb", min), ub = combine("ub", max))
 }
 
 
@@ -129,7 +146,8 @@ joint_recorded_prior <- function(object, model) {
     if (model %in% names(object$mod_fits)) object$mod_fits[[model]]
     else object$mod_fits[[1]]
   } else object
-  fit$call_args$prior
+  # A saved call can record prior_type without recording prior.
+  fit$call_args[["prior"]]
 }
 
 joint_recorded_disp_prior <- function(object, model, family) {
@@ -162,6 +180,23 @@ joint_prior_values <- function(object, model, formula, family) {
   denominator <- retrieve_var(frame, "rate_var")
   if (!is.null(denominator)) y <- y / denominator
   list(predictor = x, response = y)
+}
+
+# The control check precedes the joint fit. Use the same component priors
+# and the survival prefix that the joint fit will use.
+hurdle_inherited_pars <- function(source, family) {
+  if (!identical(source$route, "hurdle")) return(character())
+  inherited <- function(block) {
+    applied <- source$fits[[block]]$prior
+    if (isTRUE(source$reuse_applied_prior) && !is.null(applied)) {
+      return(supplied_curve_pars(usable_prior(applied)))
+    }
+    supplied_curve_pars(validate_priors(
+      source$source_priors[[block]], source$models[[block]],
+      report_missing = FALSE))
+  }
+  c(inherited("growth"),
+    paste0(hurdle_dpar(family), inherited("survival"), recycle0 = TRUE))
 }
 
 # The growth prior can differ when only survivors inform its distribution.
@@ -219,7 +254,8 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
         warn_default_priors(targets[!pars %in% given], label, prior_type,
                             asymptote_observed)
         if (block == "growth") {
-          pooled <- supplied$class == "sd" & !nzchar(supplied$group)
+          pooled <- supplied$class == "sd" & !nzchar(supplied$group) &
+            nzchar(supplied$prior)
           rebuilt_sd <- setdiff(defaults$nlpar[defaults$class == "sd"],
                                 supplied$nlpar[pooled])
         }
@@ -235,7 +271,7 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
       if (!is.null(user_df) && any(user_df$class == "b" &
                                    user_df$nlpar == target &
                                    !nzchar(user_df$dpar))) next
-      row <- joint_curve_prior_row(per_block[[block]], name)
+      row <- joint_curve_prior_row(per_block[[block]], name, allow_bounds = TRUE)
       old <- as.data.frame(priors)
       current <- old[old$class == "b" & old$nlpar == target &
                        !nzchar(old$dpar) & nzchar(old$prior), , drop = FALSE]
@@ -260,24 +296,45 @@ joint_hurdle_priors <- function(priors, source, family, predictor, response,
   priors
 }
 
+# The Intercept distribution takes precedence, but brms puts bounds on the
+# group or on the pooled row. Copy the effective prior onto one group row.
+joint_sd_prior_row <- function(priors, nlpar, group) {
+  rows <- priors[priors$class == "sd" & priors$nlpar == nlpar &
+                   priors$group %in% c("", group), , drop = FALSE]
+  rows <- rows[order(rows$group == group, rows$coef == "Intercept",
+                     decreasing = TRUE), , drop = FALSE]
+  has_prior <- which(nzchar(rows$prior))
+  if (!length(has_prior)) return(NULL)
+  own <- rows[has_prior[1], , drop = FALSE]
+  bounds <- which(!is.na(rows$lb) | !is.na(rows$ub))
+  if (length(bounds)) {
+    own$lb <- rows$lb[bounds[1]]
+    own$ub <- rows$ub[bounds[1]]
+  }
+  own
+}
+
 # A group-specific row preserves an old term beside a new one.
 joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
                                       formula, data, family, user_df = NULL,
                                       model = NULL, prior_type = "uninformative",
                                       asymptote_observed = TRUE,
                                       rebuilt_sd = character(0)) {
-  target_terms <- as.data.frame(brms::get_prior(formula, data, family = family))
-  target_terms <- target_terms[target_terms$class == "sd" &
-                                 nzchar(target_terms$group), , drop = FALSE]
+  target_terms <- sd_group_terms(brms::get_prior(formula, data, family = family))
   available <- character(0)
   if (!is.null(source_fit$formula) && !is.null(source_fit$data)) {
-    source_terms <- as.data.frame(brms::get_prior(
+    source_terms <- sd_group_terms(brms::get_prior(
       source_fit$formula, source_fit$data, family = source_fit$family))
-    source_terms <- source_terms[source_terms$class == "sd" &
-                                   nzchar(source_terms$group), , drop = FALSE]
     available <- paste(source_terms$nlpar, source_terms$group, sep = "\r")
   }
-  defaults <- as.data.frame(growth_priors)
+  defaults <- blank_bounds_to_na(as.data.frame(growth_priors))
+  pooled_bounds <- character(0)
+  if (!is.null(user_df)) {
+    pooled_bounds <- user_df$nlpar[user_df$class == "sd" &
+                                     !nzchar(user_df$group) &
+                                     !nzchar(user_df$prior)]
+    user_df <- user_df[nzchar(user_df$prior), , drop = FALSE]
+  }
   # Only groups without their own prior use the pooled standard deviation.
   pooled <- priors$nlpar[priors$class == "sd" & !nzchar(priors$group)]
   added <- if (!is.null(user_df)) {
@@ -294,26 +351,22 @@ joint_hurdle_group_priors <- function(priors, growth_priors, source_fit,
       next
     }
     if (!paste(target$nlpar, target$group, sep = "\r") %in% available) next
-    own <- defaults[defaults$class == "sd" &
-                      defaults$nlpar == target$nlpar &
-                      defaults$group == target$group &
-                      nzchar(defaults$prior), , drop = FALSE]
-    if (!nrow(own)) own <- defaults[defaults$class == "sd" &
-                                   defaults$nlpar == target$nlpar &
-                                   !nzchar(defaults$group) &
-                                   nzchar(defaults$prior), , drop = FALSE]
-    if (!nrow(own)) next
+    own <- joint_sd_prior_row(defaults, target$nlpar, target$group)
+    if (is.null(own)) next
     # The earlier fit can supply the group term while the refit rebuilds
     # its prior under the new settings.
     report[i] <- target$nlpar %in% rebuilt_sd && !nzchar(own$group[[1]])
-    current <- as.data.frame(priors)
-    matched <- current[current$class == "sd" &
-                         current$nlpar == target$nlpar &
-                         current$group == target$group &
-                         nzchar(current$prior), , drop = FALSE]
-    if (nrow(matched) && identical(matched$prior[[1]], own$prior[[1]])) next
-    priors <- joint_add_prior(priors, own$prior[[1]], class = "sd",
-                              nlpar = target$nlpar, group = target$group)
+    bounded <- priors$class == "sd" & priors$nlpar == target$nlpar &
+      priors$group == target$group & !nzchar(priors$prior)
+    if (any(bounded)) {
+      priors$prior[bounded] <- own$prior
+    } else {
+      # Even a copied lower bound of zero would mask the new pooled bounds.
+      if (target$nlpar %in% pooled_bounds) own$lb <- own$ub <- NA
+      priors <- joint_add_prior(priors, own$prior, class = "sd",
+                                nlpar = target$nlpar, group = target$group,
+                                lb = own$lb, ub = own$ub)
+    }
   }
   if (any(report)) {
     used <- unique(target_terms$nlpar[report])

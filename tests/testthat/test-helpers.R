@@ -240,6 +240,91 @@ test_that("a missing group-level standard deviation is distinct from top", {
   expect_equal(out$value, defaults)
 })
 
+test_that("sd bounds retain the default distribution", {
+  d <- nec_data
+  d$site <- factor(rep(1:2, length.out = nrow(d)))
+  f <- y ~ crf(x, "nec3param") + (beta | site)
+  for (group in c("", "site")) {
+    bounds <- brms::prior_string("", class = "sd", group = group,
+                                 nlpar = "beta", ub = 1)
+    expect_warning(
+      p <- get_priors(f, d, family = "gaussian", prior = bounds,
+                      prior_type = "regularizing"),
+      "sd(beta)", fixed = TRUE
+    )
+    sd <- p[p$class == "sd", ]
+    expect_identical(sd$prior[!nzchar(sd$group)], "student_t(3, 0, 0.2)")
+    expect_equal(as.numeric(sd$ub[sd$group == group]), 1)
+  }
+})
+
+test_that("a saved Intercept prior overrides the distribution for starts", {
+  d <- nec_data
+  f <- bnf(y ~ crf(x, "nec3param"))
+  p <- get_priors(f, d, family = "gaussian")
+  i <- p$nlpar == "top"
+  p$prior[i] <- "constant(4)"
+  p$lb[i] <- 0.85
+  p$ub[i] <- 1.05
+  p <- p + brms::prior(normal(0.95, 0.1), nlpar = "top", coef = "Intercept")
+  saved <- get_priors(structure(list(fit = list(prior = p)), class = "bayesnecfit"))
+  expect_identical(saved$prior[saved$coef == "Intercept"], "normal(0.95, 0.1)")
+  starts <- suppressMessages(fit_bayesnec(
+    f, d, "nec3param", list(family = validate_family("gaussian"),
+                             seed = 720, chains = 1, prior = saved),
+    prepare = "init"
+  ))
+  expect_gt(as.numeric(starts[[1]]$b_top), 0.85)
+  expect_lt(as.numeric(starts[[1]]$b_top), 1.05)
+  saved$ub[saved$nlpar == "top" & !nzchar(saved$coef)] <- "2.1/2.0"
+  args <- list(family = validate_family("gaussian"), seed = 720,
+               chains = 1, prior = saved)
+  arithmetic <- suppressMessages(fit_bayesnec(
+    f, d, "nec3param", args, prepare = "init"
+  ))
+  expect_identical(arithmetic, starts)
+  args$prior$ub[args$prior$nlpar == "top" & !nzchar(args$prior$coef)] <- "N"
+  expect_error(suppressMessages(fit_bayesnec(
+    f, d, "nec3param", args, prepare = "init"
+  )), "Supply initial values with init")
+})
+
+test_that("sd starts respect the bounds of each grouping factor", {
+  d <- nec_data
+  d$site <- factor(rep(1:2, length.out = nrow(d)))
+  d$batch <- factor(rep(1:3, length.out = nrow(d)))
+  f <- bnf(y ~ crf(x, "nec3param") + (beta | site) + (beta | batch))
+  bounds <- brms::prior_string("", class = "sd", nlpar = "beta",
+                               group = "site", ub = 0.15) +
+    brms::prior_string("", class = "sd", nlpar = "beta", group = "batch", lb = 1)
+  args <- list(family = validate_family("gaussian"), seed = 11, chains = 1,
+               prior = bounds)
+  starts <- suppressWarnings(suppressMessages(fit_bayesnec(
+    f, d, "nec3param", args, prior_type = "regularizing", prepare = "init"
+  )))
+  expect_gt(as.numeric(starts[[1]]$sd_1), 1)
+  expect_gt(as.numeric(starts[[1]]$sd_2), 0)
+  expect_lt(as.numeric(starts[[1]]$sd_2), 0.15)
+
+  args$prior <- brms::prior_string("", class = "sd", nlpar = "beta",
+                                   ub = "1.0/20.0")
+  starts <- suppressWarnings(suppressMessages(fit_bayesnec(
+    f, d, "nec3param", args, prior_type = "regularizing", prepare = "init"
+  )))
+  expect_equal(as.numeric(starts[[1]]$sd_1), 0.025)
+  expect_equal(as.numeric(starts[[1]]$sd_2), 0.025)
+
+  args$prior <- brms::prior_string("normal(0, 0.3)", class = "sd",
+                                   nlpar = "beta", group = "site",
+                                   ub = "sqrt(4.0)")
+  starts <- suppressWarnings(suppressMessages(fit_bayesnec(
+    f, d, "nec3param", args, prior_type = "regularizing", prepare = "init"
+  )))
+  expect_false("sd_2" %in% names(starts[[1]]))
+  expect_true("sd_1" %in% names(starts[[1]]))
+  expect_equal(starts[[1]]$z_2, matrix(0, nrow = 1, ncol = 2))
+})
+
 test_that("sd labels name only the factors that need a default", {
   terms <- data.frame(nlpar = c("beta", "beta", "beta", "top"),
                       group = c("site", "batch", "batch", "site"))
