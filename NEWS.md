@@ -688,13 +688,11 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `weight_cutoff` leaves unrefitted an equation that fails but has less than
   that share of the model weight, whose diagnostics say nothing about the
   model-averaged estimates; it defaults to 0, which refits every failing
-  equation. Under a parallel `future` plan the selected equations are refitted
-  in parallel, and for a grouped fit the selected levels are, as `bnec()`
-  fits a model set; set the plan before the call, since no argument changes
-  it. Each refit starts its chains from new initial values
-  and, without `seed`, uses a new seed derived from the seed recorded with
-  the fit, so a refit is repeatable, a chain that did not converge is not
-  restarted from the same point, and the result does not depend on the plan.
+  equation. Set a `future` plan before the call to refit equations or
+  group levels in parallel. A nested plan can do both. Each refit starts
+  its chains from new initial values and uses a seed derived from the
+  recorded seed unless you supply one. If the fit has no recorded seed,
+  use `set.seed()` before the call to reproduce the refit under any plan.
   See `?refit_failing` (#692, #721, #723, #724).
 
 - `check_priors()` and `check_chains()` no longer print a message for each

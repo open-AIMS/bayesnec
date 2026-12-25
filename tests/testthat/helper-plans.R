@@ -33,3 +33,18 @@ skip_unless_future <- function() {
   skip_if_not_installed("future")
   skip_if_not_installed("future.apply")
 }
+
+# Multisession workers load the installed package, not load_all() internals.
+# Skip when that installation lacks the required helpers; R CMD check
+# installs the package before running these tests.
+skip_unless_worker_sees_internals <- function() {
+  ok <- tryCatch(
+    future.apply::future_lapply(1, function(i) {
+      exists("bnec_parallel_lapply", envir = asNamespace("bayesnec"),
+             inherits = FALSE)
+    }, future.seed = TRUE)[[1]],
+    error = function(e) FALSE
+  )
+  skip_if(!isTRUE(ok),
+          "worker cannot reach the bayesnec internals under test")
+}

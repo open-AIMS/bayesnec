@@ -1,23 +1,5 @@
 skip_unless_full_suite()
 
-# with_parallel_plan(), with_fork_plan() and skip_unless_future() are in
-# helper-plans.R, because test-refit_failing.R needs them too.
-
-# Multisession workers load the installed package, not load_all() internals.
-# Skip when that installation lacks the required helpers; R CMD check
-# installs the package before running these tests.
-skip_unless_worker_sees_internals <- function() {
-  ok <- tryCatch(
-    future.apply::future_lapply(1, function(i) {
-      exists("bnec_parallel_lapply", envir = asNamespace("bayesnec"),
-             inherits = FALSE)
-    }, future.seed = TRUE)[[1]],
-    error = function(e) FALSE
-  )
-  skip_if(!isTRUE(ok),
-          "worker cannot reach the bayesnec internals under test")
-}
-
 test_that("a sequential plan is not a parallel one, and a multisession is", {
   skip_unless_future()
   old <- future::plan(future::sequential)
@@ -246,6 +228,19 @@ test_that("only what the applied function names travels to a worker", {
   expect_false(exists("hidden", envir = environment(fn)))
   # Package internals still resolve, because the namespace is the parent.
   expect_identical(parent.env(environment(fn)), asNamespace("bayesnec"))
+})
+
+test_that("a worker does not receive the input list through the RNG wrapper", {
+  skip_unless_future()
+  set.seed(17)
+  has_list <- function(i) {
+    exists("X", envir = parent.env(parent.frame()), inherits = FALSE)
+  }
+  seen <- with_parallel_plan(
+    bnec_parallel_lapply(as.list(1:3), has_list, parallel = TRUE),
+    workers = I(1)
+  )
+  expect_identical(seen, rep(list(FALSE), 3L))
 })
 
 test_that("brm_args does not export a family object's calling environment", {

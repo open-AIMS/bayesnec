@@ -103,30 +103,34 @@ than requested, a message names the equation and the original fit is kept.
 Inspect the printed rows before deciding whether to refit again or to
 remove any equations with \code{\link{screen_models}}.
 
-Under a parallel \pkg{future} plan the selected equations are refitted in
-parallel, and for a grouped fit the selected levels are, as
-\code{\link{bnec}} and \code{\link{factorised_levels}} fit them: one plan
-drives one of the two loops, a message states which, and a plan that is a
-list drives both. Every rule those functions apply to a plan applies here.
-A plan that resolves to a single worker refits one equation at a time and
-takes no chains away from \pkg{brms}, and a list whose strategies are all
-sequential refits one level at a time. The seed and the initial values of
-every refit are decided in the calling session before any of them samples,
-so a refit gives the same draws under any plan and in any order.
+Under a parallel \pkg{future} plan, \code{refit_failing()} refits the
+selected equations or, for a grouped fit, the selected levels in parallel.
+As in \code{\link{factorised_levels}}, a single strategy applies to one
+loop. With a list of strategies the first applies to levels and the
+second to equations within each level, even if only one level needs a
+refit. When several workers refit equations in parallel, each samples
+its chains in sequence unless you supply \code{cores}.
+
+The calling session prepares the sampler settings and draws the default
+initial values before any refit starts. For the same starting random
+number stream, the choice of plan and the order of completion do not
+affect the refits or the model averages. The conditions for reproducible
+sampling in \code{\link{bnec}} also apply here.
 
 Without \code{seed}, each equation is refitted under a new seed derived
 from the seed recorded on it, which is the \code{seed} of the
 \code{bnec()} call or, for a grouped fit, the seed of the level. The same
 fit therefore gives the same refit, a refit of the result uses a further
 seed, and the levels of a grouped fit keep separate seeds. The seed used is
-recorded on the refitted equation. Where an equation records no seed, its
-initial values and sampler seed are drawn from the session's random number
-stream. A supplied \code{seed} is used as given; for a grouped fit, it
+recorded on the refitted equation. Where an equation records no seed, the
+calling session draws the initial values and a random sampler seed from its
+own stream. The equation remains unseeded for subsequent refits.
+A supplied \code{seed} is used as given. For a grouped fit, it
 determines a separate seed for each level, as in
 \code{\link{factorised_levels}}. Passing the seed the fit was made with
 draws the initial values it started from, and can reproduce its chains,
-including a chain that did not converge. \code{seed = NA} refits without a
-seed.
+including a chain that did not converge. Use \code{seed = NA} to ignore
+the recorded seed and draw from the session's stream.
 
 The weights and estimates are recomputed once per changed set using the
 recorded \code{x_range}, \code{resolution}, \code{sig_val} and

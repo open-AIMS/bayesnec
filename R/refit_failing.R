@@ -65,30 +65,34 @@
 #' Inspect the printed rows before deciding whether to refit again or to
 #' remove any equations with \code{\link{screen_models}}.
 #'
-#' Under a parallel \pkg{future} plan the selected equations are refitted in
-#' parallel, and for a grouped fit the selected levels are, as
-#' \code{\link{bnec}} and \code{\link{factorised_levels}} fit them: one plan
-#' drives one of the two loops, a message states which, and a plan that is a
-#' list drives both. Every rule those functions apply to a plan applies here.
-#' A plan that resolves to a single worker refits one equation at a time and
-#' takes no chains away from \pkg{brms}, and a list whose strategies are all
-#' sequential refits one level at a time. The seed and the initial values of
-#' every refit are decided in the calling session before any of them samples,
-#' so a refit gives the same draws under any plan and in any order.
+#' Under a parallel \pkg{future} plan, \code{refit_failing()} refits the
+#' selected equations or, for a grouped fit, the selected levels in parallel.
+#' As in \code{\link{factorised_levels}}, a single strategy applies to one
+#' loop. With a list of strategies the first applies to levels and the
+#' second to equations within each level, even if only one level needs a
+#' refit. When several workers refit equations in parallel, each samples
+#' its chains in sequence unless you supply \code{cores}.
+#'
+#' The calling session prepares the sampler settings and draws the default
+#' initial values before any refit starts. For the same starting random
+#' number stream, the choice of plan and the order of completion do not
+#' affect the refits or the model averages. The conditions for reproducible
+#' sampling in \code{\link{bnec}} also apply here.
 #'
 #' Without \code{seed}, each equation is refitted under a new seed derived
 #' from the seed recorded on it, which is the \code{seed} of the
 #' \code{bnec()} call or, for a grouped fit, the seed of the level. The same
 #' fit therefore gives the same refit, a refit of the result uses a further
 #' seed, and the levels of a grouped fit keep separate seeds. The seed used is
-#' recorded on the refitted equation. Where an equation records no seed, its
-#' initial values and sampler seed are drawn from the session's random number
-#' stream. A supplied \code{seed} is used as given; for a grouped fit, it
+#' recorded on the refitted equation. Where an equation records no seed, the
+#' calling session draws the initial values and a random sampler seed from its
+#' own stream. The equation remains unseeded for subsequent refits.
+#' A supplied \code{seed} is used as given. For a grouped fit, it
 #' determines a separate seed for each level, as in
 #' \code{\link{factorised_levels}}. Passing the seed the fit was made with
 #' draws the initial values it started from, and can reproduce its chains,
-#' including a chain that did not converge. \code{seed = NA} refits without a
-#' seed.
+#' including a chain that did not converge. Use \code{seed = NA} to ignore
+#' the recorded seed and draw from the session's stream.
 #'
 #' The weights and estimates are recomputed once per changed set using the
 #' recorded \code{x_range}, \code{resolution}, \code{sig_val} and
@@ -191,9 +195,6 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
 
   changed <- which(levels %in% selected$level)
   # Check all selected levels before starting a potentially long first refit.
-  # A plan carries what one level's refit needs rather than that level's fit:
-  # future sends one plan to a worker, and the recovered equations are the
-  # same fitted objects.
   plans <- lapply(changed, function(i) {
     fit <- fits[[i]]
     equations <- recover_prebayesnecfit(fit)
@@ -211,10 +212,47 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   seeds <- if (grouped && !is.null(dots$seed) && !is.na(dots$seed)) {
     group_level_seeds(length(levels), dots$seed)
   }
-  level_plan <- plan_group_levels(
-    length(plans),
-    max(vapply(plans, function(plan) nrow(plan$selected), numeric(1)))
-  )
+  recompile <- dots[["recompile"]]
+  dots$recompile <- NULL
+  # Prepare all levels here. A level worker has its own random number stream
+  # even when it refits just one equation.
+  prepare <- function(plan) {
+    sel <- plan$selected
+    originals <- recover_update_args(plan$equations)
+    args <- dots
+    if (!is.null(seeds)) args$seed <- seeds[plan$index]
+    plan$steps <- lapply(seq_len(nrow(sel)), function(i) {
+      refit_step(originals[[sel$model[i]]], sel$model[i],
+                 sel$divergent_ratio[i], args, divergence_cutoff)
+    })
+    ready <- vapply(plan$steps, function(step) is.null(step$failure), logical(1))
+    for (step in plan$steps[!ready]) {
+      message("Could not refit ", step$model, ". Keeping the original fit. ",
+              step$failure)
+    }
+    plan$steps <- plan$steps[ready]
+    if (!length(plan$steps)) return(NULL)
+    seed <- args[["seed"]]
+    if (is.null(seed)) seed <- refit_seed(originals[[1]]$call_args$seed)
+    # A single equation can also draw a random subset for its LOO score.
+    if (is.null(seed) || is.na(seed)) {
+      seed <- sample.int(.Machine$integer.max, 1L)
+    }
+    plan$averaging_seed <- seed
+    plan
+  }
+  plans <- lapply(plans, function(plan) {
+    if (!grouped) return(prepare(plan))
+    with_level_error(plan$level, with_level_label(plan$level, prepare(plan)))
+  })
+  plans <- Filter(Negate(is.null), plans)
+  if (!length(plans)) return(x)
+  level_plan <- if (grouped) {
+    n_models <- max(vapply(plans, function(plan) length(plan$steps), integer(1)))
+    plan_group_levels(length(plans), n_models, caller = "refit_failing")
+  } else {
+    list(dispatch = FALSE, concurrent = FALSE)
+  }
   # Read the option here, not in the worker: future does not export options,
   # so a multisession worker would see it unset.
   cache_root <- getOption("cmdstanr_write_stan_file_dir")
@@ -223,8 +261,6 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   # not sent this frame, which holds every level's fits.
   refit_level <- narrow_environment(
     function(plan) {
-      level_dots <- dots
-      if (!is.null(seeds)) level_dots[["seed"]] <- seeds[plan$index]
       if (concurrent) {
         # Two levels refit the same equations, so with recompile = TRUE they
         # would write the same Stan program at once. Restore the option on
@@ -235,16 +271,15 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
         on.exit(options(old), add = TRUE)
       }
       if (is.null(plan$level)) {
-        return(refit_selected(plan, level_dots, divergence_cutoff))
+        return(refit_selected(plan, recompile))
       }
       # As group_method() labels a level, without sending a worker the whole
       # grouped object to reach one level's fit.
       with_level_error(plan$level, with_level_label(
-        plan$level, refit_selected(plan, level_dots, divergence_cutoff)
+        plan$level, refit_selected(plan, recompile)
       ))
     },
-    list(dots = dots, seeds = seeds, concurrent = concurrent,
-         cache_root = cache_root, divergence_cutoff = divergence_cutoff)
+    list(recompile = recompile, concurrent = concurrent, cache_root = cache_root)
   )
   results <- if (concurrent) {
     bnec_parallel_lapply(plans, refit_level, parallel = TRUE)
@@ -362,33 +397,29 @@ weight_labels <- function(rows, grouped) {
 }
 
 #' @noRd
-refit_selected <- function(plan, dots, divergence_cutoff) {
-  selected <- plan$selected
-  expand_args <- plan$expand_args
+refit_selected <- function(plan, recompile) {
   equations <- plan$equations
-  originals <- recover_update_args(equations)
-  recompile <- dots$recompile
-  dots$recompile <- NULL
-  set_plan <- plan_model_set(dots, nrow(selected), caller = "refit_failing")
-  dots <- set_plan$brm_args
-  derive_seed <- is.null(dots[["seed"]])
-  # Decide the sampler settings, the seed and the initial values of every refit
-  # here, before any of them samples, so that the draws depend on neither the
-  # order the refits run in nor the process that makes them.
-  steps <- lapply(seq_len(nrow(selected)), function(i) {
-    refit_step(originals[[selected$model[i]]], selected$model[i],
-               selected$divergent_ratio[i], dots, divergence_cutoff)
+  steps <- plan$steps
+  set_plan <- plan_model_set(steps[[1]]$args, length(steps),
+                             caller = "refit_failing")
+  # Attach the fit only here. Sending it in both the step and the level's
+  # equations would serialise every selected fit twice.
+  steps <- lapply(steps, function(step) {
+    step$equation <- equations[[step$model]]
+    step$equation$call_args <- step$call_args
+    step$args$cores <- set_plan$brm_args$cores
+    step
   })
-  kept <- function(model, failure) {
-    message("Could not refit ", model, ". Keeping the original fit. ", failure)
-  }
-  ready <- vapply(steps, function(step) is.null(step$failure), logical(1))
-  for (step in steps[!ready]) kept(step$model, step$failure)
   sampled <- bnec_parallel_lapply(
-    steps[ready],
+    steps,
     narrow_environment(function(step) {
-      updated <- update_equation(step$equation, NULL, recompile, step$args,
-                                 silent = TRUE)
+      # rstan can start chain processes before drawing a missing seed.
+      # Give all chains the same sampler seed, regardless of the core count.
+      args <- step$args
+      args$seed <- step$rng_seed
+      updated <- with_averaging_seed(step$rng_seed, update_equation(
+        step$equation, NULL, recompile, args, silent = TRUE
+      ))
       failure <- if (inherits(updated, "somethingwentwrong")) {
         conditionMessage(attr(updated$fit, "condition"))
       } else if (!isTRUE(ndraws(updated$fit) > 0)) {
@@ -397,56 +428,58 @@ refit_selected <- function(plan, dots, divergence_cutoff) {
         paste0("Expected ", step$chains, " chains but received ",
                extract_simdat(updated)$chains, ".")
       }
-      list(model = step$model, equation = updated, failure = failure)
+      if (!is.null(failure)) return(list(model = step$model, failure = failure))
+      list(model = step$model, equation = updated, seed = step$args[["seed"]],
+           version = version_table(step$model, version_record()))
     }, list(recompile = recompile)),
     parallel = set_plan$parallel
   )
+  versions <- plan$version
   refitted <- character()
   for (result in sampled) {
     if (is.null(result$failure)) {
       equations[[result$model]] <- result$equation
+      versions[versions$model == result$model, ] <- result$version
       refitted <- c(refitted, result$model)
     } else {
-      kept(result$model, result$failure)
+      message("Could not refit ", result$model, ". Keeping the original fit. ",
+              result$failure)
     }
   }
   if (!length(refitted)) return(list(models = refitted))
   # Reuse scores before weighting. Restoring them afterwards could leave
   # weights computed from a different sample of draws.
   attr(equations, "reuse_criteria") <- setdiff(names(equations), refitted)
-  averaging_seed <- if (derive_seed) {
-    refit_seed(originals[[1]]$call_args$seed)
-  } else {
-    dots[["seed"]]
+  out <- with_averaging_seed(plan$averaging_seed,
+                             expand_updated_fits(equations, plan$expand_args))
+  # Exact leave-one-group-out refits use the sampler seed during expansion.
+  # Restore missing seeds afterwards so the next refit draws a fresh one.
+  for (result in sampled) {
+    if (!is.null(result$failure)) next
+    if (!is.null(result$seed) && !is.na(result$seed)) next
+    if (is_bayesmanecfit(out)) {
+      out$mod_fits[[result$model]]$call_args["seed"] <- list(result$seed)
+    } else {
+      out$call_args["seed"] <- list(result$seed)
+    }
   }
-  out <- with_averaging_seed(averaging_seed,
-                             expand_updated_fits(equations, expand_args))
-  previous <- plan$version
-  out <- attach_version(out, previous[!previous$model %in% refitted, ])
+  out <- attach_version(out, versions)
   attr(out, "bnec_record") <- plan$record
   out <- attach_failed_models(out, plan$failed)
-  out <- attach_expand_args(out, expand_args)
+  out <- attach_expand_args(out, plan$expand_args)
   list(fit = out, models = refitted)
 }
 
-#' Decide one refit, before anything samples
+#' Sampler settings and initial values for one refit
 #'
-#' @param equation A \code{\link{prebayesnecfit}} whose \code{call_args}
-#' \code{recover_update_args()} has filled in.
+#' @param equation A \code{\link{prebayesnecfit}} with recovered call arguments.
 #' @param model The name of the equation.
-#' @param divergent_ratio The proportion of divergent draws the screen found.
+#' @param divergent_ratio The proportion of divergent draws.
 #' @param dots The sampler arguments, with \code{recompile} removed.
 #' @param divergence_cutoff The divergence cutoff of the screen.
 #'
-#' @details The seed and the initial values are drawn in the calling session,
-#' not where the refit samples, so that one fit gives one refit whatever plan
-#' is in effect. An equation that records no seed draws its values from the
-#' session's stream, in the order of the screen rather than the order the
-#' refits are dispatched.
-#'
-#' @return A \code{\link[base]{list}} with \code{model}, \code{equation},
-#' \code{args}, \code{chains} and \code{failure}, the last \code{NULL} unless
-#' no initial values could be drawn.
+#' @return A list of the model name, call and sampler arguments, chain count,
+#' seed for R and any failure to draw initial values.
 #'
 #' @noRd
 refit_step <- function(equation, model, divergent_ratio, dots,
@@ -473,7 +506,7 @@ refit_step <- function(equation, model, divergent_ratio, dots,
   failure <- NULL
   # brms restarts every chain from the recorded init unless given another.
   if (!"init" %in% names(dots)) {
-    init <- tryCatch(refit_inits(equation, args[["seed"]], chains),
+    init <- tryCatch(refit_chain_inits(equation, args[["seed"]], chains),
                      error = function(e) e)
     if (inherits(init, "error")) {
       failure <- paste0("No new initial values could be drawn: ",
@@ -482,8 +515,12 @@ refit_step <- function(equation, model, divergent_ratio, dots,
       args["init"] <- list(init)
     }
   }
-  list(model = model, equation = equation, args = args, chains = chains,
-       failure = failure)
+  rng_seed <- args[["seed"]]
+  if (is.null(rng_seed) || is.na(rng_seed)) {
+    rng_seed <- sample.int(.Machine$integer.max, 1L)
+  }
+  list(model = model, call_args = equation$call_args, args = args,
+       chains = chains, rng_seed = rng_seed, failure = failure)
 }
 
 #' The seed of a refit made without a seed
@@ -525,7 +562,7 @@ refit_seed <- function(seed) {
 #'   with one element per chain, or \code{"random"} where the search failed.
 #'
 #' @noRd
-refit_inits <- function(equation, seed, chains) {
+refit_chain_inits <- function(equation, seed, chains) {
   rec <- equation$call_args
   fit <- equation$fit
   recorded <- function(name, default) {

@@ -1,3 +1,35 @@
+test_that("refit_inits sizes the deviations to the refit's levels", {
+  fit <- list(ranef = data.frame(id = c(1, 2), group = c("plate", "plate:cell"),
+                                 stringsAsFactors = FALSE))
+  train <- data.frame(plate = rep(1:2, each = 3), cell = rep(1:3, 2))
+  init <- list(list(b_top = 1, z_1 = matrix(0, 1, 2), z_2 = matrix(0, 1, 7)))
+  out <- bayesnec:::refit_inits(init, fit, train)
+  expect_identical(dim(out[[1]]$z_1), c(1L, 2L))
+  expect_identical(dim(out[[1]]$z_2), c(1L, 6L))
+  expect_identical(out[[1]]$b_top, 1)
+  expect_identical(bayesnec:::refit_inits("random", fit, train), "random")
+  # A number applies at any number of levels, so the refit keeps it.
+  expect_identical(bayesnec:::refit_inits(0, fit, train), 0)
+  expect_identical(bayesnec:::refit_inits(NULL, fit, train), "random")
+  expect_identical(bayesnec:::refit_inits(function() list(), fit, train),
+                   "random")
+})
+
+test_that("K-fold refits use the fold seed when the equation has no seed", {
+  local_mocked_bindings(
+    update = function(object, seed, ...) stop("sampler seed ", seed),
+    .package = "stats"
+  )
+  run <- function(seed) {
+    eq <- list(fit = list(), init = "0", call_args = list(seed = seed))
+    bayesnec:::kfold_refit(eq, data.frame(y = 1:2), "cell", c("a", "b"),
+                          c(a = 1L, b = 2L), 1L, list(seed = 17L))
+  }
+  expect_error(run(NULL), "sampler seed 17")
+  expect_error(run(NA), "sampler seed 17")
+  expect_error(run(42L), "sampler seed 42")
+})
+
 test_that("level folds are stratified, stored and accepted from the caller", {
   level <- factor(rep(paste0("cell", seq_len(18)), each = 2))
   concentration <- rep(rep(1:3, each = 6), each = 2)

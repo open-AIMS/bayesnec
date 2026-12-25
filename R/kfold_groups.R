@@ -434,8 +434,8 @@ kfold_refit <- function(o, data, group, level, fold_map, fold, settings) {
                refresh = 0, silent = 2)
   if (!is.null(settings$iter)) args$iter <- settings$iter
   if (!is.null(settings$warmup)) args$warmup <- settings$warmup
-  if (!is.null(o$call_args$seed)) args$seed <- o$call_args$seed else
-    args$seed <- settings$seed
+  seed <- o$call_args$seed
+  args$seed <- if (is.null(seed) || is.na(seed)) settings$seed else seed
   start <- proc.time()[["elapsed"]]
   refit <- suppressWarnings(suppressMessages(do.call(stats::update, args)))
   seconds <- proc.time()[["elapsed"]] - start
