@@ -390,6 +390,12 @@ plan_group_levels <- function(n_levels, n_models, caller = "bnec") {
         length(workers) != 1) {
     workers <- NA_integer_
   }
+  if (nested && isTRUE(workers == 1)) {
+    message("The first strategy has one worker, so the ", n_levels,
+            " levels are fitted one at a time. Each level's equations use ",
+            "the second strategy in the plan.")
+    return(list(dispatch = TRUE, concurrent = FALSE))
+  }
   rounds <- group_loop_rounds(n_levels, n_models, workers)
   # A one-worker plan gives equal rounds on both arrangements, so the tie
   # leaves the levels in sequence without a case of its own.

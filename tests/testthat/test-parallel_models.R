@@ -471,6 +471,21 @@ test_that("a nested plan is honoured without being counted", {
   expect_true(out$concurrent)
 })
 
+test_that("a single outer worker dispatches levels one at a time", {
+  skip_unless_future()
+  old <- future::plan(list(
+    future::tweak(future::multisession, workers = 1),
+    future::tweak(future::multisession, workers = I(2))
+  ))
+  on.exit(future::plan(old), add = TRUE)
+  expect_message(
+    out <- bayesnec:::plan_group_levels(2L, 2L, caller = "refit_failing"),
+    "one at a time"
+  )
+  expect_true(out$dispatch)
+  expect_false(out$concurrent)
+})
+
 test_that("only the next strategy can drive the nested model loop", {
   skip_unless_future()
   old <- future::plan(list(
