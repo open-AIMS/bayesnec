@@ -771,6 +771,73 @@ test_that("a grouped joint refit checks a missing control despite partial priors
   )), "fit reached")
 })
 
+test_that("control checks combine recorded priors and current overrides", {
+  earlier <- prior_record(asymptote_observed = TRUE)
+  earlier$x_control <- 0
+  earlier$prior <- list(nec3param = brms::prior(normal(4, 1), nlpar = "top"))
+  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  for (i in seq_along(g$fits)) {
+    g$fits[[i]]$mod_fits[[1]] <- list(call_args = earlier)
+  }
+  o <- mock_disp_crossed(y ~ crf(x, "nec3param"), "Gamma", scale = 10)
+  o$data$x <- o$data$x + 1
+  o$growth$mod_fits[[1]]$call_args <- earlier
+  earlier$prior <- brms::prior(beta(4, 1), nlpar = "top", lb = 0, ub = 1)
+  o$survival$mod_fits[[1]] <- list(call_args = earlier)
+  prepared <- NULL
+  build <- fit_bayesnec
+  local_mocked_bindings(
+    fit_bayesnec = function(..., prepare = NULL) {
+      prepared <<- build(..., prepare = "priors")
+      stop("priors ready")
+    },
+    .package = "bayesnec"
+  )
+  refit <- function(obj, prior = NULL) {
+    suppressMessages(suppressWarnings(refit_joint(
+      obj, formula = y ~ crf(x, "nec3param"), prior = prior
+    )))
+  }
+  beta <- brms::prior(normal(1, 2), nlpar = "beta")
+  for (p in list(NULL, beta)) {
+    expect_error(refit(g, p), "priors ready")
+    rows <- prepared$nlpar == "top" & nzchar(prepared$coef)
+    expect_equal(prepared$prior[rows], rep("normal(4, 1)", 2))
+    expect_error(refit(o, p), "priors ready")
+    expect_identical(prepared$prior[prepared$nlpar == "top"], "normal(4, 1)")
+    expect_identical(prepared$prior[prepared$nlpar == "hutop"], "beta(4, 1)")
+  }
+  o$survival$mod_fits[[1]]$call_args$prior <- NULL
+  expect_error(refit(o, beta), "for survival. Supply a prior for `hutop`",
+               fixed = TRUE)
+  g$fits$b$mod_fits[[1]]$call_args$prior <- NULL
+  expect_error(refit(g, beta), 'level "b".*Supply a prior for `top`')
+})
+
+test_that("a hurdle refit accepts the recorded bot on a log link", {
+  o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma",
+                         scale = 10)
+  rec <- prior_record()
+  rec$prior <- list(ecx4param = brms::prior(normal(0, 1), nlpar = "bot"))
+  o$growth$mod_fits[[1]]$fit$family <- Gamma(link = "log")
+  o$growth$mod_fits[[1]]$call_args <- rec
+  o$growth$mod_fits[[2]] <- o$growth$mod_fits[[1]]
+  prepared <- NULL
+  build <- fit_bayesnec
+  local_mocked_bindings(
+    fit_bayesnec = function(...) {
+      prepared <<- build(..., prepare = "priors")
+      stop("priors ready")
+    },
+    .package = "bayesnec"
+  )
+  expect_error(suppressMessages(suppressWarnings(refit_joint(o))), "priors ready")
+  expect_identical(prepared$prior[prepared$nlpar == "bot"], "normal(0, 1)")
+  o$growth$mod_fits[[2]]$call_args$prior <- NULL
+  expect_error(suppressMessages(refit_joint(o)), '"log" link', fixed = TRUE)
+})
+
 test_that("a hurdle joint refit builds its priors as the hurdle fit did (#516)", {
   o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma",
                          scale = 10)
@@ -1036,6 +1103,129 @@ joint_prior_fixture <- function() {
   list(data = d, family = family, spec = spec, pooled = pooled)
 }
 
+test_that("partial source priors use the joint fit's settings", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  top <- brms::prior(normal(9, 1), nlpar = "top")
+  fixture$spec$source_priors$a <- top
+  settings <- 'prior_type = "regularizing" and asymptote_observed = FALSE'
+  expect_warning(
+    per_level <- joint_level_priors(fixture$spec, fixture$family, d$x, d$y,
+                                   "regularizing", FALSE, "auto", NULL, NULL),
+    settings, fixed = TRUE
+  )
+  expect_identical(joint_curve_prior_row(per_level$a, "top")$prior, top$prior)
+  a <- d$site == "a"
+  expected <- define_prior("ecxll5", fixture$family, d$x[a], d$y[a],
+                           prior_type = "regularizing", asymptote_observed = FALSE)
+  expect_equal(joint_curve_prior_row(per_level$a, "ec50"),
+               joint_curve_prior_row(expected, "ec50"), ignore_attr = TRUE)
+
+  family <- validate_family("hurdle_gamma")
+  d$y[d$x > 1] <- 0
+  pooled <- define_prior("nec3param", family, d$x, d$y)
+  source <- list(models = c(growth = "nec3param", survival = "nec3param"),
+                 source_priors = list(growth = top))
+  expect_warning(
+    joint <- joint_hurdle_priors(pooled, source, family, d$x, d$y,
+                                 "regularizing", FALSE, "auto", NULL, NULL,
+                                 range(d$x)),
+    settings, fixed = TRUE
+  )
+  expect_identical(joint_curve_prior_row(joint, "top")$prior, top$prior)
+  expected <- define_prior("nec3param", fixture$family, d$x[d$y > 0],
+                           d$y[d$y > 0], tested_range = range(d$x),
+                           prior_type = "regularizing", asymptote_observed = FALSE)
+  expect_equal(joint_curve_prior_row(joint, "nec"),
+               joint_curve_prior_row(expected, "nec"), ignore_attr = TRUE)
+})
+
+test_that("a refit reports only defaults used alongside inherited priors", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  d$y[d$x > 1] <- 0
+  top <- brms::prior(normal(44, 1), nlpar = "top")
+  beta <- brms::prior(normal(1, 2), nlpar = "beta")
+  source <- list(route = "hurdle",
+                 models = c(growth = "nec3param", survival = "nec3param"),
+                 source_priors = list(growth = top))
+  result <- collect_warnings(add_brm_defaults(
+    list(prior = beta, init = "random"), "nec3param",
+    validate_family("hurdle_gamma"), d$x, d$y, FALSE, NULL,
+    prior_type = "regularizing", joint_source = source
+  ))
+  expect_length(result$warnings, 2L)
+  expect_match(result$warnings[1], "(growth) has no entry for nec.", fixed = TRUE)
+  expect_match(result$warnings[2], "(survival) has no entry for hutop", fixed = TRUE)
+  expect_identical(joint_curve_prior_row(result$value$prior, "top")$prior, top$prior)
+  expect_identical(joint_curve_prior_row(result$value$prior, "beta")$prior, beta$prior)
+
+  # Neither component has an observation at the stated control.
+  supplied <- top + brms::prior(beta(5, 1), nlpar = "hutop", lb = 0, ub = 1)
+  source$source_priors <- NULL
+  result <- collect_warnings(add_brm_defaults(
+    list(prior = supplied, init = "random"), "nec3param",
+    validate_family("hurdle_gamma"), d$x, d$y, FALSE, NULL,
+    prior_type = "regularizing", x_control = 0, joint_source = source
+  ))
+  expect_length(result$warnings, 2L)
+  expect_false(any(grepl("top", result$warnings)))
+  expect_identical(joint_curve_prior_row(result$value$prior, "hutop")$prior,
+                   "beta(5, 1)")
+})
+
+test_that("a complete joint prior supersedes an incomplete recorded list", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  spec$source_priors$a <- list(nec3param = brms::prior(normal(1, 2), nlpar = "top"))
+  current <- fixture$pooled
+  current$prior[current$nlpar == "top"] <- "normal(37, 1)"
+  spec$overrides <- joint_curve_overrides(current, spec)
+  expect_silent(result <- add_brm_defaults(
+    list(prior = current, init = "random"), "ecxll5", fixture$family, d$x, d$y,
+    FALSE, NULL, level_spec = spec, prior_type = "regularizing"
+  ))
+  expect_identical(result$prior, current)
+})
+
+test_that("an omitted equation can still inherit priors in a joint refit", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  earlier <- fixture$pooled
+  earlier$prior[earlier$nlpar == "top"] <- "normal(37, 1)"
+  spec$source_priors <- list(a = earlier, b = earlier)
+  other <- list(nec3param = brms::prior(normal(9, 1), nlpar = "top"))
+  expect_message(result <- add_brm_defaults(
+    list(prior = other, init = "random"), "ecxll5", fixture$family, d$x, d$y,
+    FALSE, NULL, level_spec = spec, prior_type = "regularizing"
+  ), 'without inherited priors.*prior_type = "regularizing"')
+  top <- result$prior$nlpar == "top" & nzchar(result$prior$coef)
+  expect_identical(result$prior$prior[top], rep("normal(37, 1)", 2))
+})
+
+test_that("a failed pooled default leaves no flat priors after rebuilding", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  build <- define_prior
+  local_mocked_bindings(
+    define_prior = function(model, family, predictor, ...) {
+      if (length(predictor) == nrow(d)) stop("no pooled defaults")
+      build(model, family, predictor, ...)
+    },
+    .package = "bayesnec"
+  )
+  top <- brms::prior(normal(9, 1), nlpar = "top")
+  result <- collect_warnings(add_brm_defaults(
+    list(prior = top, init = "random"), "ecxll5", fixture$family, d$x, d$y,
+    FALSE, NULL, level_spec = fixture$spec
+  ))
+  expect_length(result$warnings, 0L)
+  pr <- result$value$prior
+  expect_setequal(pr$nlpar[nzchar(pr$prior)], fixture$spec$nlpars)
+})
+
 test_that("same-equation curves use the levels' own priors and union bounds", {
   fixture <- joint_prior_fixture()
   d <- fixture$data
@@ -1197,6 +1387,90 @@ test_that("hurdle growth and survival use their component priors", {
                          joint_curve_prior_row(result, "nec")$prior))
 })
 
+test_that("a grouped refit inherits the vector bounds on an Intercept prior", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  p <- brms::prior_string("", nlpar = "beta", lb = 0, ub = 1) +
+    brms::prior(normal(0, 2), nlpar = "beta", coef = "Intercept")
+  spec$source_priors <- list(a = p, b = p)
+  result <- suppressWarnings(add_level_defaults(
+    list(prior = fixture$pooled, init = "random"), spec, fixture$family, d$y,
+    predictor = d$x, init_supplied = TRUE
+  ))
+  beta <- result$prior[result$prior$nlpar == "beta", ]
+  expect_equal(as.numeric(beta$lb[!nzchar(beta$coef)]), 0)
+  expect_equal(as.numeric(beta$ub[!nzchar(beta$coef)]), 1)
+  expect_identical(beta$prior[nzchar(beta$coef)], rep("normal(0, 2)", 2))
+})
+
+test_that("a level override can use the bounds of a flat prior", {
+  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
+  g$data <- joint_prior_fixture()$data
+  rec <- prior_record(asymptote_observed = TRUE)
+  rec$prior <- brms::prior_string("", nlpar = "nec", lb = 0.1, ub = 1)
+  for (i in seq_along(g$fits)) {
+    g$fits[[i]]$mod_fits[[1]] <- list(call_args = rec)
+  }
+  code <- NULL
+  local_mocked_bindings(
+    brm = function(formula, data, family, prior, ...) {
+      code <<- brms::make_stancode(formula, data, family = family, prior = prior)
+      stop("sampler reached")
+    },
+    .package = "bayesnec"
+  )
+  refit <- function(...) suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), ...
+  )))
+  current <- brms::prior(normal(0.5, 0.2), nlpar = "nec", coef = "sitea") +
+    brms::prior(normal(0.6, 0.2), nlpar = "nec", coef = "siteb")
+  expect_error(refit(prior = current, init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1>[K_nec] b_nec", fixed = TRUE)
+  expect_match(code, "normal_lpdf(b_nec[1] | 0.5, 0.2)", fixed = TRUE)
+  expect_match(code, "normal_lpdf(b_nec[2] | 0.6, 0.2)", fixed = TRUE)
+  expect_error(refit(init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1>[K_nec] b_nec", fixed = TRUE)
+  expect_false(grepl("_lpdf(b_nec", code, fixed = TRUE))
+  expect_error(refit(), "No prior was built for joint curve parameter nec")
+
+  for (i in seq_along(g$fits)) {
+    g$fits[[i]]$mod_fits[[1]]$call_args$prior$ub <- "1.0/2.0"
+  }
+  expect_error(refit(init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1.0/2.0>[K_nec] b_nec", fixed = TRUE)
+  expect_error(refit(prior = current), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1.0/2.0>[K_nec] b_nec", fixed = TRUE)
+
+  g$fits$b$mod_fits[[1]]$call_args$prior$ub <- "sqrt(2.0)"
+  expect_error(refit(init = 0), "Supply a common bound")
+  shared <- brms::prior_string("", nlpar = "nec", lb = 0.1, ub = 0.8)
+  expect_error(refit(prior = shared, init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=0.8>[K_nec] b_nec", fixed = TRUE)
+})
+
+test_that("a hurdle refit preserves a bounded flat growth prior", {
+  d <- joint_prior_fixture()$data
+  d$y[d$x > 1] <- 0
+  family <- validate_family("hurdle_gamma")
+  growth <- define_prior("nec3param", validate_family("Gamma"),
+                         d$x[d$y > 0], d$y[d$y > 0])
+  growth <- growth[growth$nlpar != "nec", ] +
+    brms::prior_string("", nlpar = "nec", lb = 0.01, ub = 1)
+  source <- list(route = "hurdle", reuse_applied_prior = TRUE,
+                 models = c(growth = "nec3param", survival = "nec3param"),
+                 fits = list(growth = list(prior = growth)))
+  p <- add_brm_defaults(list(init = 0), "nec3param", family, d$x, d$y,
+                        FALSE, NULL, joint_source = source)$prior
+  expect_identical(p$prior[p$nlpar == "nec"], "")
+  expect_equal(as.numeric(p$lb[p$nlpar == "nec"]), 0.01)
+  expect_equal(as.numeric(p$ub[p$nlpar == "nec"]), 1)
+  f <- bnf(y ~ crf(x, "nec3param"))
+  joint <- wrangle_model_formula("nec3param", f, model.frame(f, d), family)
+  code <- brms::make_stancode(joint, d, family = family, prior = p)
+  expect_match(code, "vector<lower=0.01,upper=1>[K_nec] b_nec", fixed = TRUE)
+})
+
 test_that("a hurdle group term keeps its source prior beside a new term", {
   d <- data.frame(y = rep(c(2, 3, 4, 5), 4),
                   tank = factor(rep(c("a", "b"), each = 8)),
@@ -1208,16 +1482,165 @@ test_that("a hurdle group term keeps its source prior beside a new term", {
                      family = gaussian())
   growth <- brms::prior(student_t(3, 0, 1), class = "sd", nlpar = "top")
   pooled <- brms::prior(student_t(3, 0, 2), class = "sd", nlpar = "top")
-  out <- joint_hurdle_group_priors(pooled, growth, source_fit,
-                                   joint_formula, d, gaussian())
+  current <- brms::prior(normal(3, 2), nlpar = "top")
+  # Only the new batch term needs the pooled standard deviation.
+  expect_silent(joint_hurdle_group_priors(
+    pooled, growth, source_fit, source_formula, d, gaussian(), current,
+    model = "nec3param"
+  ))
+  expect_warning(
+    out <- joint_hurdle_group_priors(pooled, growth, source_fit,
+                                     joint_formula, d, gaussian(), current,
+                                     model = "nec3param"),
+    "has no entry for sd(top) for batch.", fixed = TRUE
+  )
   pr <- as.data.frame(out)
   expect_identical(pr$prior[pr$group == "tank"], "student_t(3, 0, 1)")
   expect_identical(pr$prior[!nzchar(pr$group)], "student_t(3, 0, 2)")
   expect_false("batch" %in% pr$group)
   code <- brms::make_stancode(
     joint_formula, d, family = gaussian(),
-    prior = out + brms::prior(normal(3, 2), nlpar = "top"))
+    prior = out + current)
   expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 2)", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
+})
+
+test_that("a refit keeps the group bound and the Intercept distribution", {
+  d <- joint_prior_fixture()$data
+  f <- brms::bf(y ~ beta, beta ~ 1 + (1 | site), nl = TRUE)
+  fit <- list(formula = f, data = d, family = gaussian())
+  base <- brms::prior(normal(1, 2), nlpar = "beta")
+  pooled <- brms::prior(student_t(3, 0, 0.2), class = "sd", nlpar = "beta")
+  bound <- brms::prior_string("", class = "sd", nlpar = "beta",
+                              group = "site", ub = 2)
+  specific <- brms::prior(student_t(3, 0, 1), class = "sd", nlpar = "beta",
+                          group = "site", coef = "Intercept")
+  fit$prior <- brms::validate_prior(base + bound + specific, f, d, gaussian())
+  saved <- get_priors(structure(list(fit = fit), class = "bayesnecfit"))
+  expect_identical(saved$prior[saved$coef == "Intercept"], specific$prior)
+  code <- brms::make_stancode(f, d, family = gaussian(), prior = saved)
+  expect_match(code, "student_t_lpdf(sd_1[1] | 3, 0, 1)", fixed = TRUE)
+  expect_match(code, "vector<lower=0,upper=2>[M_1] sd_1", fixed = TRUE)
+
+  bound$prior <- "student_t(3, 0, 4)"
+  inherited <- joint_hurdle_group_priors(
+    pooled, bound + specific, fit, f, d, gaussian())
+  expect_identical(inherited$prior[inherited$group == "site"], specific$prior)
+  expect_equal(as.numeric(inherited$ub[inherited$group == "site"]), 2)
+  code <- brms::make_stancode(f, d, family = gaussian(), prior = base + inherited)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 1)", fixed = TRUE)
+  expect_match(code, "vector<lower=0,upper=2>[M_1] sd_1", fixed = TRUE)
+
+  current <- brms::prior_string("", class = "sd", nlpar = "beta", ub = 0.5)
+  p <- fill_missing_priors(current, pooled, "nec3param", report = FALSE)
+  revised <- joint_hurdle_group_priors(
+    p, fit$prior, fit, f, d, gaussian(), as.data.frame(current))
+  code <- brms::make_stancode(f, d, family = gaussian(), prior = base + revised)
+  expect_match(code, "vector<lower=0,upper=0.5>[M_1] sd_1", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 1)", fixed = TRUE)
+})
+
+test_that("a refit distinguishes a rebuilt sd from an inherited one", {
+  d <- joint_prior_fixture()$data
+  d$y[d$x > 1] <- 0
+  family <- validate_family("hurdle_gamma")
+  form <- bnf(y ~ crf(x, "nec3param") + (beta | site))
+  group <- parse_group_terms(form, "nec3param")
+  joint <- wrangle_model_formula("nec3param", form, model.frame(form, d), family)
+  growth <- list(formula = brms::bf(y ~ beta, beta ~ 1 + (1 | site), nl = TRUE),
+                 data = d[d$y > 0, ], family = validate_family("Gamma"))
+  source <- list(route = "hurdle", fits = list(growth = growth),
+                 models = c(growth = "nec3param", survival = "nec3param"))
+  curves <- define_prior("nec3param", family, d$x, d$y)
+  refit <- function(source) {
+    collect_warnings(add_brm_defaults(
+      list(prior = curves, init = "random"), "nec3param", family, d$x, d$y,
+      FALSE, NULL, group_spec = group, joint_source = source,
+      brms_formula = joint, model_data = d, prior_type = "regularizing"
+    ))
+  }
+  rebuilt <- refit(source)
+  expect_length(rebuilt$warnings, 1L)
+  expect_match(rebuilt$warnings, "has no entry for sd(beta).", fixed = TRUE)
+  expect_match(rebuilt$warnings, 'prior_type = "regularizing"', fixed = TRUE)
+  p <- rebuilt$value$prior
+  expect_identical(p$prior[p$class == "sd" & p$group == "site"],
+                   "student_t(3, 0, 0.2)")
+  source$source_priors <- list(growth = brms::prior(
+    student_t(3, 0, 1), class = "sd", nlpar = "beta"))
+  inherited <- refit(source)
+  expect_length(inherited$warnings, 0L)
+  p <- inherited$value$prior
+  expect_identical(p$prior[p$class == "sd" & p$group == "site"],
+                   "student_t(3, 0, 1)")
+
+  # A current prior for site leaves batch to use the pooled default.
+  source$source_priors <- NULL
+  d$batch <- factor(d$replicate)
+  form <- bnf(y ~ crf(x, "nec3param") + (beta | site) + (beta | batch))
+  group <- parse_group_terms(form, "nec3param")
+  joint <- wrangle_model_formula("nec3param", form, model.frame(form, d), family)
+  inspect <- function() {
+    collect_warnings(get_priors(form, d, family = "hurdle_gamma",
+                                prior = curves, prior_type = "regularizing"))
+  }
+  curves <- curves + brms::prior(student_t(3, 0, 1), class = "sd",
+                                  group = "site", nlpar = "beta")
+  partial <- refit(source)
+  inspected <- inspect()
+  expect_length(partial$warnings, 1L)
+  expect_match(partial$warnings, "sd(beta) for batch.", fixed = TRUE)
+  expect_identical(inspected$warnings, partial$warnings)
+  expect_equal(inspected$value, partial$value$prior)
+  code <- brms::make_stancode(joint, d, family = family,
+                              prior = partial$value$prior)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 0.2)", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
+
+  curves <- curves + brms::prior(student_t(3, 0, 4), class = "sd",
+                                  group = "batch", nlpar = "beta")
+  complete <- refit(source)
+  inspected <- inspect()
+  expect_length(complete$warnings, 0L)
+  expect_length(inspected$warnings, 0L)
+  expect_equal(complete$value$prior, curves)
+  expect_equal(inspected$value, curves)
+})
+
+test_that("an inherited site prior leaves the growth default for batch", {
+  d <- joint_prior_fixture()$data
+  d$y[d$x > 1] <- 0
+  d$batch <- factor(d$replicate)
+  family <- validate_family("hurdle_gamma")
+  form <- bnf(y ~ crf(x, "nec3param") + (nec | site) + (nec | batch))
+  joint <- wrangle_model_formula("nec3param", form, model.frame(form, d), family)
+  growth <- list(
+    formula = brms::bf(y ~ nec, nec ~ 1 + (1 | site) + (1 | batch), nl = TRUE),
+    data = d[d$y > 0, ], family = validate_family("Gamma"))
+  source <- list(route = "hurdle", fits = list(growth = growth),
+                 models = c(growth = "nec3param", survival = "nec3param"))
+  refit <- function(source) {
+    collect_warnings(add_brm_defaults(
+      list(init = "random"), "nec3param", family, d$x, d$y, FALSE, NULL,
+      group_spec = parse_group_terms(form, "nec3param"), joint_source = source,
+      brms_formula = joint, model_data = d, prior_type = "regularizing"
+    ))
+  }
+  # The range of concentrations among survivors is narrower than the full
+  # range. The two sets of data therefore give different scales for sd(nec).
+  baseline <- refit(source)$value$prior
+  source$source_priors <- list(growth = define_prior(
+    "nec3param", growth$family, growth$data$x, growth$data$y
+  ) + brms::prior(student_t(3, 0, 1), class = "sd", group = "site",
+                  nlpar = "nec"))
+  result <- refit(source)
+  expect_length(result$warnings, 1L)
+  expect_match(result$warnings, "sd(nec) for batch.", fixed = TRUE)
+  p <- result$value$prior
+  expect_identical(p$prior[p$group == "batch"],
+                   baseline$prior[baseline$group == "batch"])
+  code <- brms::make_stancode(joint, d, family = family, prior = p)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 0.036)", fixed = TRUE)
   expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
 })
 

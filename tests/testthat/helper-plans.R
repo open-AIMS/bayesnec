@@ -35,13 +35,15 @@ skip_unless_future <- function() {
 }
 
 # Multisession workers load the installed package, not load_all() internals.
-# Skip when that installation lacks the required helpers; R CMD check
-# installs the package before running these tests.
-skip_unless_worker_sees_internals <- function() {
+# Name every function the worker calls: probing one that predates the change
+# under test lets a stale installation past this skip and fail later.
+# R CMD check installs the package before running these tests.
+skip_unless_worker_sees_internals <- function(
+    what = c("bnec_parallel_lapply", "sample_refit", "refit_chain_inits")) {
   ok <- tryCatch(
     future.apply::future_lapply(1, function(i) {
-      exists("bnec_parallel_lapply", envir = asNamespace("bayesnec"),
-             inherits = FALSE)
+      all(vapply(what, exists, logical(1),
+                 envir = asNamespace("bayesnec"), inherits = FALSE))
     }, future.seed = TRUE)[[1]],
     error = function(e) FALSE
   )

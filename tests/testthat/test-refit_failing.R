@@ -205,9 +205,63 @@ test_that("starts are drawn from the fitted priors where the defaults differ", {
   ))
   # With the recorded priors, several of these chains start above 0.5.
   eq$fit$prior <- changed
+  eq$call_args <- list(prior_type = "uninformative")
   starts <- suppressMessages(bayesnec:::refit_chain_inits(eq, 10, 8))
   expect_true(all(vapply(starts, function(chain) chain$b_nec < 0.5,
                          logical(1))))
+})
+
+test_that("a refit uses the fitted sd bounds when the call omits prior", {
+  d <- nec_data
+  d$site <- factor(rep(1:2, length.out = nrow(d)))
+  f <- bnf(y ~ crf(x, "nec3param") + (beta | site))
+  family <- validate_family("gaussian")
+  bf <- make_brmsformula(f, d, family = family)[[1]]
+  p <- get_priors(f, d, family = family, prior_type = "regularizing")
+  stored <- function(p) {
+    list(data = d, family = family,
+         prior = brms::validate_prior(p, bf, d, family = family))
+  }
+  expect_true(same_priors(p, fitted_user_prior(stored(p))))
+  bounded <- p
+  bounded$ub[p$class == "sd"] <- 0.05
+  fit <- stored(bounded)
+  expect_false(same_priors(p, fitted_user_prior(fit)))
+  expect_true(same_priors(bounded, fitted_user_prior(fit)))
+  eq <- list(model = "nec3param", fit = fit, bayesnecformula = f,
+             call_args = list(prior_type = "regularizing"))
+  starts <- suppressMessages(refit_chain_inits(eq, 1001, 1))
+  expect_gt(as.numeric(starts[[1]]$sd_1), 0)
+  expect_lt(as.numeric(starts[[1]]$sd_1), 0.05)
+})
+
+test_that("a hurdle refit recovers inherited priors at an unobserved control", {
+  d <- nec_data
+  d$y[d$x > 2.5] <- 0
+  d$y <- d$y * 10
+  f <- bnf(y ~ crf(x, "nec3param"))
+  family <- validate_family("hurdle_gamma")
+  source <- list(
+    route = "hurdle", models = c(growth = "nec3param", survival = "nec3param"),
+    source_priors = list(
+      growth = brms::prior(normal(9, 1), nlpar = "top", lb = 0),
+      survival = brms::prior(beta(5, 1), nlpar = "top", lb = 0, ub = 1))
+  )
+  p <- suppressWarnings(fit_bayesnec(
+    f, d, "nec3param", list(family = family), prepare = "priors",
+    joint_source = source, x_control = 0, prior_type = "regularizing",
+    model_survival = "nec3param"
+  ))
+  bf <- make_brmsformula(f, d, family = family)[[1]]
+  fit <- list(data = d, family = family,
+              prior = brms::validate_prior(p, bf, d, family = family))
+  eq <- list(model = "nec3param", fit = fit, bayesnecformula = f,
+             call_args = list(prior_type = "regularizing", x_control = 0,
+                              model_survival = "nec3param", prior = NULL))
+  starts <- suppressMessages(refit_chain_inits(eq, 1001, 1))
+  expect_true(all(c("b_top", "b_hutop") %in% names(starts[[1]])))
+  eq$fit$prior <- NULL
+  expect_error(refit_chain_inits(eq, 1001, 1), "needs an observed response")
 })
 
 test_that("an equation is kept when no initial values can be drawn", {

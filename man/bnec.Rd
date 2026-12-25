@@ -123,8 +123,22 @@ terms in \code{formula} instead.}
 
 \item{prior}{A \code{\link[brms]{brmsprior}} object or, where more than one
 equation is fitted, a \code{\link[base]{list}} of them named by equation,
-each name at most once. A supplied prior is used as written, and any
-parameter or equation it omits takes its default from \code{prior_type}.
+each name at most once. A supplied prior replaces the default for each
+parameter it sets. A prior on a standard deviation for one grouping
+factor leaves the default in place for other grouping factors on the
+same parameter. Bounds alone on a standard deviation restrict its
+default distribution. A warning names the parameters completed from the
+defaults. A message names any equation omitted from the list. Both give
+the values of \code{prior_type} and \code{asymptote_observed} used to
+build the defaults. A joint fit identifies the level or component
+that uses each default curve prior. If the defaults cannot be built,
+a warning names the coefficients that would have flat priors, including
+those of the survival equation, a variance function or \code{ogl()}.
+The search for initial values requires a prior for each curve parameter.
+For a single curve or a hurdle component, a curve coefficient with
+bounds and no distribution has a flat prior within those bounds.
+With \code{by},
+a bound on a coefficient vector applies to the distributions of its levels.
 Where \code{crf()} names a group of equations, the names of the list are
 the names of the equations, for example \code{names(models("ecx"))}, not
 the name of the group. The default \code{NULL} builds every prior from

@@ -156,10 +156,17 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' \code{\link{bnec}} does.
 #' @param prior Priors to use in place of the defaults, in the forms
 #' \code{\link{bnec}} accepts: a \code{\link[brms]{brmsprior}}, or for a
-#' model set a \code{\link[base]{list}} of them named by equation. A
-#' parameter the prior does not set takes its default, with a warning naming
-#' it, so the result is the full set \code{\link{bnec}} would fit with. The
-#' default \code{NULL} returns the defaults.
+#' model set a \code{\link[base]{list}} of them named by equation. As in
+#' \code{\link{bnec}}, a warning names the parameters completed from the
+#' defaults and a message names any equation omitted from the list. Both
+#' give the values of \code{prior_type} and \code{asymptote_observed}.
+#' If the defaults cannot be built, a warning names the coefficients
+#' that would have flat priors, including those of the survival equation,
+#' a variance function or \code{ogl()}. For a single curve or a hurdle
+#' component, a curve coefficient with bounds alone has a flat prior within
+#' those bounds. Bounds on a group-level standard deviation restrict its
+#' distribution. See \code{\link{bnec}}. The default \code{NULL} returns
+#' the defaults.
 #' @param prior_type A \code{\link[base]{character}} string, either
 #' \code{"uninformative"} (the default) or \code{"regularizing"}. See
 #' \code{\link{bnec}}.
@@ -305,18 +312,25 @@ get_priors.formula <- function(object, data, family = NULL, prior = NULL,
                    tested_levels = attr(single_form, "bayesnec_tested_levels"),
                    supplied_pars = supplied_pars)
     }
-    supplied <- validate_priors(prior, m)
+    supplied <- validate_priors(prior, m, prior_type, asymptote_observed)
     if (is.null(supplied)) {
       return(build())
     }
     # Complete the supplied set as add_brm_defaults() does, so that the result
-    # is the set bnec() fits. Where the defaults cannot be built, bnec() fits
-    # the supplied set as it is.
+    # is the set bnec() fits, including the warning each path raises.
     defaults <- try(build(supplied_curve_pars(supplied)), silent = TRUE)
     completed <- if (inherits(defaults, "try-error")) {
+      warn_unfilled_prior(supplied, m, checked$family, model_survival,
+                          disp_spec, group_spec)
       supplied
     } else {
-      fill_missing_priors(supplied, defaults, m)
+      fill_missing_priors(
+        supplied, defaults, m, prior_type, asymptote_observed,
+        group_terms = brms::get_prior(
+          wrangle_model_formula(m, single_form, m_dat, checked$family,
+                                model_survival = model_survival),
+          write_back_checks(data, m_dat, "y_var", checked$mod_dat$y),
+          family = checked$family))
     }
     check_transformed_par_bounds(completed, group_spec, checked$family)
     completed
@@ -415,10 +429,12 @@ usable_prior <- function(prior, joint = FALSE) {
   # Keep class "b", which holds the curve's parameters and those of a
   # variance-function disp() term, and the auxiliary classes, so that a user
   # prior on any of them round trips. A prior brms chose itself is dropped.
-  # A user Intercept can override a tagged parameter's distribution. The
-  # empty Intercept rows added by brms have source "default".
-  coef <- prior$coef == "" | (joint & prior$class == "b" &
-    (prior$coef != "Intercept" | nzchar(prior$prior)))
+  # A user Intercept can override a curve parameter or the sd for a group.
+  # The empty Intercept rows added by brms have source "default".
+  coef <- prior$coef == "" |
+    (prior$class %in% c("b", "sd") & prior$coef == "Intercept" &
+       nzchar(prior$prior)) |
+    (joint & prior$class == "b" & prior$coef != "Intercept")
   keep <- prior$source == "user" & coef &
     (prior$class == "b" | prior$class %in% auxiliary_classes())
   out <- prior[keep, , drop = FALSE]
