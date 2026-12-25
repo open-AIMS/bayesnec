@@ -687,10 +687,12 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   refit alongside its new diagnostics. Use `weight_cutoff` to skip refitting
   equations below that weight. The cutoff applies before recalculating the
   model-averaged estimates; it defaults to 0, which refits every failing
-  equation. Each refit starts its chains from new initial values
-  and, without `seed`, uses a new seed derived from the seed recorded with
-  the fit, so a refit is repeatable and a chain that did not converge is not
-  restarted from the same point. See `?refit_failing` (#692, #721, #724).
+  equation. Set a `future` plan before the call to refit equations or
+  group levels in parallel. A nested plan can do both. Each refit starts
+  its chains from new initial values and uses a seed derived from the
+  recorded seed unless you supply one. If the fit has no recorded seed,
+  use `set.seed()` before the call to reproduce the refit under any plan.
+  See `?refit_failing` (#692, #721, #723, #724).
 
 - `check_priors()` and `check_chains()` no longer print a message for each
   equation of a model set. With `filename` supplied, each component of a

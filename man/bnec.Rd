@@ -534,8 +534,8 @@ plan(sequential)
 
 This requires the \pkg{future} and \pkg{future.apply} packages. Under a
 plan with more than one worker, the chains of each equation are sampled one
-after another unless \code{cores} is supplied. \code{\link{amend}} uses a plan
-in the same way. The article
+after another unless \code{cores} is supplied. \code{\link{amend}} and
+\code{\link{refit_failing}} use a plan in the same way. The article
 \href{https://open-aims.github.io/bayesnec/articles/example2.html}{\emph{Multi
 model usage}}
 describes the choice of plan and Stan backend, run times and memory.

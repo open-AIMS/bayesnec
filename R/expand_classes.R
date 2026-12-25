@@ -546,6 +546,7 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 500,
   }
   retained_sources <- attr(object, "retained_data_sources", exact = TRUE)
   reuse <- attr(object, "reuse_criteria", exact = TRUE)
+  recompile <- attr(object, "recompile", exact = TRUE)
   object <- object[success_models]
   if (is.null(retained_sources)) {
     retained_sources <- object
@@ -594,6 +595,11 @@ expand_manec <- function(object, formula, x_range = NA, resolution = 500,
   colnames(disp) <- c("dispersion_Estimate", "dispersion_Q2.5",
                       "dispersion_Q97.5", "dispersion_P_over_1")
   mod_stats <- data.frame(model = success_models)
+  # An explicit FALSE also applies to exact leave-one-group-out refits.
+  # Keep it on the copies for scoring only, out of the stored equations.
+  if (isFALSE(recompile)) {
+    for (m in success_models) object[[m]]$recompile <- FALSE
+  }
   scores <- weight_criteria(object, retrieve_var(mod_dat, "x_var"),
                             loo_controls$leave_out, loo_controls$refit)
   for (m in names(scores$criteria)) {

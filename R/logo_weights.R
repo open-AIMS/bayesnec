@@ -509,7 +509,7 @@ logo_refit_level <- function(base, o, group, level, g) {
     args$seed <- o$call_args$seed
   }
   refit <- suppressWarnings(suppressMessages(
-    with_fixed_notation(do.call(update, args))
+    with_fixed_notation(refit_held_out(args, o[["recompile"]]))
   ))
   if (ndraws(refit) == 0) {
     stop("the refit returned no draws.", call. = FALSE)
@@ -531,6 +531,28 @@ logo_refit_level <- function(base, o, group, level, g) {
   m <- max(ll)
   list(elpd = m + log(mean(exp(ll - m))),
        rhat = max(rhat(refit), na.rm = TRUE), fit = refit)
+}
+
+#' @noRd
+invalid_stan_model <- function(reason) {
+  startsWith(reason, "the compiled object from C++ code for this model is invalid")
+}
+
+#' @noRd
+refit_held_out <- function(args, recompile = NULL) {
+  # A fit returned by another R session may lack its compiled model.
+  # Keep compilation and sampling out of the stream used for weighting.
+  run <- function(args) {
+    with_averaging_seed(args$seed, do.call(stats::update, args))
+  }
+  if (isFALSE(recompile)) args$recompile <- FALSE
+  tryCatch(run(args), error = function(e) {
+    if (isFALSE(recompile) || !invalid_stan_model(conditionMessage(e))) {
+      stop(e)
+    }
+    args$recompile <- TRUE
+    run(args)
+  })
 }
 
 #' Initial values for a refit with fewer levels

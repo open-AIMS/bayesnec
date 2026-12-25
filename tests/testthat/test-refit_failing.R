@@ -180,7 +180,9 @@ test_that("an equation that records no seed draws from the session's stream", {
   same <- refit_args(x, model = "nec4param")
   set.seed(2)
   other <- refit_args(x, model = "nec4param")
-  expect_false("seed" %in% names(first$args))
+  expect_type(first$args$seed, "integer")
+  expect_identical(first$args$seed, same$args$seed)
+  expect_false(identical(first$args$seed, other$args$seed))
   expect_identical(same$args$init, first$args$init)
   expect_false(isTRUE(all.equal(other$args$init, first$args$init)))
   expect_null(first$out$call_args$seed)
@@ -203,7 +205,7 @@ test_that("starts are drawn from the fitted priors where the defaults differ", {
   ))
   # With the recorded priors, several of these chains start above 0.5.
   eq$fit$prior <- changed
-  starts <- suppressMessages(bayesnec:::refit_inits(eq, 10, 8))
+  starts <- suppressMessages(bayesnec:::refit_chain_inits(eq, 10, 8))
   expect_true(all(vapply(starts, function(chain) chain$b_nec < 0.5,
                          logical(1))))
 })
@@ -212,7 +214,7 @@ test_that("an equation is kept when no initial values can be drawn", {
   x <- short_grid(manec_example)
   calls <- 0L
   local_refit_update(
-    refit_inits = function(...) stop("no values found."),
+    refit_chain_inits = function(...) stop("no values found."),
     update = function(object, ...) {
       calls <<- calls + 1L
       object
@@ -363,9 +365,11 @@ test_that("only the new fit needs exact leave-one-group-out refits", {
   x$mod_fits$ecx4param$fit$criteria$logo <- held
   approximate <- character()
   exact <- character()
+  sampler_seed <- score_seed <- score_recompile <- NULL
   score <- bayesnec:::weight_criteria
   local_refit_update(
     update = function(object, ...) {
+      sampler_seed <<- list(...)$seed
       object$criteria <- list()
       object
     },
@@ -384,18 +388,27 @@ test_that("only the new fit needs exact leave-one-group-out refits", {
       fresh
     },
     logo_refit_level = function(base, o, group, level, g) {
+      score_seed <<- o$call_args$seed
+      score_recompile <<- o[["recompile"]]
       exact <<- c(exact, paste(o$model, g))
       list(elpd = -3, rhat = 1, fit = base)
     },
     .package = "bayesnec"
   )
-  capture.output(out <- quiet_refit(x, model = "ecx4param"))
+  capture.output(out <- quiet_refit(x, model = "ecx4param", seed = NA))
+  expect_type(sampler_seed, "integer")
+  expect_identical(score_seed, sampler_seed)
+  expect_null(score_recompile)
+  expect_true(is.na(out$mod_fits$ecx4param$call_args$seed))
   expect_identical(approximate, "ecx4param")
   expect_identical(exact, "ecx4param b")
   expect_identical(out$mod_fits$nec4param$fit, x$mod_fits$nec4param$fit)
   updated <- out$mod_fits$ecx4param$fit$criteria$logo
   expect_identical(attr(updated, "refitted"), "b")
   expect_equal(unname(updated$pointwise[2, "elpd_loo"]), -3)
+  capture.output(out <- quiet_refit(x, model = "ecx4param", recompile = FALSE))
+  expect_false(score_recompile)
+  expect_null(out$mod_fits$ecx4param[["recompile"]])
   expect_stored_weights(out, "logo")
 })
 
@@ -671,4 +684,271 @@ test_that("a weight cutoff outside 0 to 1 is refused", {
   expect_error(refit_failing(manec_example, weight_cutoff = c(0.1, 0.2)),
                "number")
   expect_error(refit_failing(manec_example, weight_cutoff = "0.1"), "number")
+})
+
+# What a refit must reproduce whatever plan ran it. The compiled Stan program
+# is left out: R rebuilds the Rcpp class definitions of a stanfit that was
+# deserialised in another process, so two identical refits differ there.
+refit_signature <- function(x) {
+  one <- function(fit) {
+    list(draws = lapply(fit$mod_fits, function(eq) {
+           brms::as_draws_matrix(eq$fit)
+         }),
+         init = lapply(fit$mod_fits, function(eq) eq$init),
+         seed = lapply(fit$mod_fits, function(eq) eq$call_args$seed),
+         sampler_seed = lapply(fit$mod_fits, function(eq) {
+           attr(eq$fit, "refit_seed")
+         }),
+         weights = fit$mod_stats,
+         draw_seed = fit$w_draw_seed,
+         draw_index = fit$w_draw_index,
+         ne_posterior = fit$w_ne_posterior,
+         pred_vals = fit$w_pred_vals)
+  }
+  if (inherits(x, "bayesnecgroupfit")) lapply(x$fits, one) else one(x)
+}
+
+# Record where each refit ran and what compile directory it wrote to, so that
+# a test can tell a worker's refit from the calling session's.
+local_branded_refit <- function(.env = parent.frame()) {
+  local_refit_update(
+    update = function(object, ...) {
+      attr(object, "refit_seed") <- list(...)$seed
+      attr(object, "refit_pid") <- Sys.getpid()
+      attr(object, "refit_cache") <- getOption("cmdstanr_write_stan_file_dir")
+      object
+    }, .package = "bayesnec", .env = .env
+  )
+}
+
+refit_pids <- function(fit) {
+  vapply(fit$mod_fits, function(eq) attr(eq$fit, "refit_pid"), integer(1))
+}
+
+test_that("a parallel refit of a set reproduces a sequential one", {
+  skip_unless_future()
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  local_branded_refit()
+  local_mocked_bindings(
+    bayesnec_description = function() list(Version = as.character(Sys.getpid())),
+    .package = "bayesnec"
+  )
+  expect_true(all(check_sampling(x)$failed))
+  capture.output(sequential <- quiet_refit(x))
+  parallel <- NULL
+  messages <- capture_messages(
+    capture.output(parallel <- suppressWarnings(
+      with_fork_plan(refit_failing(x))
+    ))
+  )
+  expect_match(paste(messages, collapse = " "),
+               "Fitting 2 models in parallel over 2 workers")
+  expect_false(any(grepl("failed_models", messages)))
+  expect_match(paste(messages, collapse = " "),
+               "pass `cores` to refit_failing\\(\\)")
+  # Two equations over two forked workers, neither in this session.
+  expect_length(unique(refit_pids(parallel)), 2L)
+  expect_false(any(refit_pids(parallel) == Sys.getpid()))
+  expect_true(all(refit_pids(sequential) == Sys.getpid()))
+  expect_identical(bnec_version(parallel)$bayesnec,
+                   as.character(refit_pids(parallel)))
+  expect_equal(refit_signature(parallel), refit_signature(sequential))
+})
+
+test_that("a grouped refit under a plan refits the levels in parallel", {
+  skip_unless_future()
+  set.seed(17)
+  # One failing equation per level, so that the levels take fewer rounds than
+  # the equations and plan_group_levels() dispatches them.
+  shifted <- short_grid(unconverged_manec(shift = c(nec4param = 0.16,
+                                                    ecx4param = 0)))
+  x <- refit_group(shifted, shifted)
+  local_branded_refit()
+  capture.output(sequential <- quiet_refit(x, seed = 42))
+  parallel <- NULL
+  messages <- capture_messages(
+    capture.output(parallel <- suppressWarnings(
+      with_fork_plan(refit_failing(x, seed = 42))
+    ))
+  )
+  expect_match(paste(messages, collapse = " "),
+               "Fitting 2 levels in parallel over 2 workers")
+  pids <- vapply(parallel$fits, function(fit) {
+    attr(fit$mod_fits$nec4param$fit, "refit_pid")
+  }, integer(1))
+  expect_length(unique(pids), 2L)
+  expect_false(any(pids == Sys.getpid()))
+  # Concurrent levels refit the same equation, so each worker needs its own
+  # Stan compile directory.
+  caches <- vapply(parallel$fits, function(fit) {
+    attr(fit$mod_fits$nec4param$fit, "refit_cache")
+  }, character(1))
+  expect_length(unique(caches), 2L)
+  expect_match(basename(caches), "^bayesnec-stan-.+-[0-9]+$")
+  expect_equal(refit_signature(parallel), refit_signature(sequential))
+})
+
+test_that("unseeded levels use the caller's stream under either plan", {
+  skip_unless_future()
+  local_branded_refit()
+  fit <- short_grid(legacy_fit(manec_example))
+  single <- with_expand_record(
+    nec4param, expand_record(resolution = 50, fitting = list(ndraws = 100))
+  )
+  x <- refit_group(fit, single)
+  run <- function() {
+    set.seed(123)
+    capture.output(out <- quiet_refit(x, model = "nec4param"))
+    out
+  }
+  sequential <- run()
+  parallel <- with_fork_plan(run())
+  expect_equal(refit_signature(parallel$fits$a),
+               refit_signature(sequential$fits$a))
+  a <- parallel$fits$a$mod_fits$nec4param
+  b <- parallel$fits$b
+  expect_type(attr(a$fit, "refit_seed"), "integer")
+  expect_false(identical(attr(a$fit, "refit_seed"), attr(b$fit, "refit_seed")))
+  expect_equal(b$fit$criteria$loo$pointwise,
+               sequential$fits$b$fit$criteria$loo$pointwise)
+  expect_false(identical(a$init, b$init))
+})
+
+test_that("one selected level uses the inner strategy of a nested plan", {
+  skip_unless_future()
+  set.seed(17)
+  x <- refit_group(short_grid(unconverged_manec()), manec_example)
+  local_branded_refit()
+  report <- with_fork_plan({
+    future::plan(list(future::sequential,
+                      future::tweak(future::multicore, workers = I(2))))
+    refit_report(x)
+  })
+  expect_match(report$messages, "Level a: Fitting 2 models in parallel")
+  expect_false(any(refit_pids(report$out$fits$a) == Sys.getpid()))
+  expect_identical(report$out$fits$b, x$fits$b)
+})
+
+test_that("multisession workers return per-equation update errors", {
+  skip_unless_future()
+  set.seed(17)
+  x <- short_grid(manec_example)
+  # brms checks the backend before compiling or sampling.
+  report <- with_parallel_plan({
+    skip_unless_worker_sees_internals()
+    refit_report(x, model = names(x$mod_fits), init = "0",
+                 backend = "invalid_backend")
+  })
+  expect_match(report$messages, "Fitting 2 models in parallel")
+  expect_match(report$messages, "Could not refit nec4param.*Keeping")
+  expect_match(report$messages, "Could not refit ecx4param.*Keeping")
+  expect_match(report$messages, "cmdstanr")
+  expect_identical(report$out, x)
+})
+
+test_that("one remaining refit keeps chain parallelism if another cannot start", {
+  skip_unless_future()
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  local_refit_update(
+    refit_chain_inits = function(equation, ...) {
+      if (equation$model == "nec4param") stop("no values")
+      "0"
+    },
+    update = function(object, ...) {
+      attr(object, "refit_args") <- names(list(...))
+      object
+    }, .package = "bayesnec"
+  )
+  report <- with_fork_plan(refit_report(x))
+  expect_match(report$messages, "Could not refit nec4param")
+  expect_false(grepl("in parallel", report$messages))
+  args <- attr(report$out$mod_fits$ecx4param$fit, "refit_args")
+  expect_true("init" %in% args)
+  expect_false("cores" %in% args)
+})
+
+test_that("the draws do not depend on the order the refits run in", {
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  local_branded_refit()
+  capture.output(forward <- quiet_refit(x, seed = NA))
+  # Evaluate the refits in the reverse order and restore the order of the
+  # results, which is what a worker pool does when one equation finishes first.
+  local_mocked_bindings(
+    bnec_parallel_lapply = function(X, FUN, parallel = FALSE) {
+      rev(lapply(rev(X), FUN))
+    }, .package = "bayesnec"
+  )
+  set.seed(17)
+  capture.output(backward <- quiet_refit(x, seed = NA))
+  expect_equal(refit_signature(backward), refit_signature(forward))
+  for (eq in forward$mod_fits) {
+    expect_true(is.na(eq$call_args$seed))
+    expect_true(is.finite(attr(eq$fit, "refit_seed")))
+  }
+})
+
+test_that("a plan of one worker refits one equation at a time", {
+  skip_unless_future()
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  args <- list()
+  local_refit_update(
+    update = function(object, ...) {
+      args[[length(args) + 1L]] <<- list(...)
+      object
+    }, .package = "bayesnec"
+  )
+  report <- with_fork_plan(refit_report(x), workers = 1)
+  expect_match(report$messages, "resolves to a single worker")
+  # A single worker keeps chain parallelism: no cores limit is applied.
+  expect_length(args, 2)
+  expect_false(any(vapply(args, function(a) "cores" %in% names(a),
+                          logical(1))))
+})
+
+test_that("an unavailable compiled model is rebuilt with the same starts and seed", {
+  set.seed(17)
+  calls <- list()
+  local_refit_update(update = function(object, ...) {
+    calls[[length(calls) + 1L]] <<- c(list(...), list(draw = stats::runif(1)))
+    if (length(calls) == 1L) {
+      stop("the compiled object from C++ code for this model is invalid")
+    }
+    object
+  })
+  report <- refit_report(short_grid(nec4param), model = "nec4param", seed = NA)
+  expect_match(report$messages, "Recompiling nec4param")
+  expect_length(calls, 2L)
+  expect_null(calls[[1]]$recompile)
+  expect_true(calls[[2]]$recompile)
+  expect_identical(calls[[1]]$init, calls[[2]]$init)
+  expect_identical(calls[[1]]$seed, calls[[2]]$seed)
+  expect_identical(calls[[1]]$draw, calls[[2]]$draw)
+  expect_identical(report$out$init, calls[[2]]$init)
+})
+
+test_that("recompilation honours explicit settings and stops after one retry", {
+  set.seed(17)
+  x <- short_grid(nec4param)
+  calls <- 0L
+  reason <- "the compiled object from C++ code for this model is invalid"
+  local_refit_update(update = function(...) {
+    calls <<- calls + 1L
+    stop(reason)
+  })
+  refit <- function(...) refit_report(x, model = "nec4param", ...)
+  disabled <- refit(recompile = FALSE)
+  expect_match(disabled$messages, "Use recompile = TRUE")
+  expect_identical(disabled$out, x)
+  expect_identical(calls, 1L)
+  expect_identical(refit(recompile = TRUE)$out, x)
+  expect_identical(calls, 2L)
+  expect_identical(refit()$out, x)
+  expect_identical(calls, 4L)
+  reason <- "sampler error"
+  expect_identical(refit()$out, x)
+  expect_identical(calls, 5L)
 })

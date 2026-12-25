@@ -42,3 +42,57 @@ test_that("a real refit starts its chains from the new initial values", {
   expect_identical(refit$fit$stan_args$init, refit$init)
   expect_false(isTRUE(all.equal(refit$init, first$mod_fits$nec4param$init)))
 })
+
+test_that("real unseeded refits agree across sequential and forked levels", {
+  skip_unless_future()
+  skip_if(identical(Sys.getenv("BAYESNEC_SINGLE_STAN"), "true"),
+          "This machine permits one Stan fitting process at a time")
+  # Reuse the compiled nec4param equation at both levels. Request fewer
+  # draws so that returning the original fit cannot pass the comparison.
+  x <- refitted
+  x$fits$b <- x$fits$a
+  run <- function() {
+    set.seed(123)
+    capture.output(out <- suppressWarnings(refit_failing(
+      x, model = "nec4param", seed = NA, iter = 160, warmup = 80,
+      chains = 2, cores = 1, refresh = 0, recompile = FALSE
+    )))
+    lapply(out$fits, function(fit) {
+      eq <- fit$mod_fits$nec4param
+      list(draws = brms::as_draws_matrix(eq$fit), init = eq$init,
+           scores = eq$fit$criteria$loo$pointwise, weights = fit$mod_stats$wi,
+           index = fit$w_draw_index)
+    })
+  }
+  sequential <- suppressMessages(run())
+  expect_message(parallel <- with_fork_plan(run()),
+                 "Fitting 2 levels in parallel over 2 workers")
+  expect_equal(nrow(parallel$a$draws), 160)
+  expect_equal(nrow(parallel$b$draws), 160)
+  expect_false(identical(parallel$a$draws, parallel$b$draws))
+  expect_equal(parallel, sequential)
+})
+
+test_that("multisession workers recompile an unavailable rstan model", {
+  skip_unless_future()
+  skip_if(identical(Sys.getenv("BAYESNEC_SINGLE_STAN"), "true"),
+          "This machine permits one Stan fitting process at a time")
+  # manec_example omits the compiled code. Level a has the same seed
+  # and data as the sequential refit above, and level b has its own seed.
+  x <- group
+  x$fits$b <- x$fits$a
+  out <- with_parallel_plan({
+    skip_unless_worker_sees_internals()
+    capture.output(result <- suppressWarnings(refit_failing(
+      x, iter = 200, warmup = 100, chains = 2, cores = 1, seed = 17, refresh = 0
+    )))
+    result
+  })
+  draws <- function(fit) brms::as_draws_matrix(fit$mod_fits$nec4param$fit)
+  a <- draws(out$fits$a)
+  b <- draws(out$fits$b)
+  expect_equal(nrow(a), 200)
+  expect_equal(nrow(b), 200)
+  expect_equal(a, draws(refitted$fits$a))
+  expect_false(identical(a, b))
+})

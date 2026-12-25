@@ -45,9 +45,11 @@ bnec_plan_is_parallel <- function() {
 #' \code{\link[brms]{brm}}.
 #' @param n_models A \code{\link[base]{numeric}} vector of length 1 giving the
 #' number of models that will actually be fitted.
-#' @param caller A \code{\link[base]{character}} vector of length 1, either
-#' \code{"bnec"} or \code{"amend"}. \code{amend()} takes no \pkg{brms}
-#' arguments, so its message cannot suggest passing \code{cores}.
+#' @param caller A \code{\link[base]{character}} vector of length 1 naming the
+#' function the message advises, such as \code{"bnec"} or
+#' \code{"refit_failing"}. \code{"amend"} is the exception: \code{amend()}
+#' takes no \pkg{brms} arguments, so its message cannot suggest passing
+#' \code{cores}.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{parallel}, a
 #' \code{\link[base]{logical}} vector of length 1, and \code{brm_args}.
@@ -103,13 +105,17 @@ plan_model_set <- function(brm_args, n_models, caller = "bnec") {
                           " two levels of parallelism refit the set with",
                           " bnec().")
                  } else {
-                   paste0(" pass `cores` to bnec() to nest the two levels of",
-                          " parallelism.")
+                   paste0(" pass `cores` to ", caller, "() to nest the two",
+                          " levels of parallelism.")
                  })
         },
         "\nPer-model messages from a worker may arrive out of order, or not",
-        " at all. A model that fails is recorded either way; see",
-        " ?failed_models."
+        " at all. ",
+        if (identical(caller, "refit_failing")) {
+          "If a refit fails, the original fit is kept."
+        } else {
+          "A model that fails is recorded either way; see ?failed_models."
+        }
       )
     }
   )
@@ -333,14 +339,15 @@ group_level_seeds <- function(n_levels, seed = NULL) {
 #' number of equations the formula asks for, or \code{NA} where it could not be
 #' read.
 #'
+#' @param caller The function whose level loop uses the plan.
+#'
 #' @return A \code{\link[base]{list}} with \code{dispatch} and \code{concurrent},
 #' each a \code{\link[base]{logical}} vector of length 1.
 #'
 #' @noRd
-plan_group_levels <- function(n_levels, n_models) {
+plan_group_levels <- function(n_levels, n_models, caller = "bnec") {
   none <- list(dispatch = FALSE, concurrent = FALSE)
-  if (n_levels < 2 ||
-        !requireNamespace("future", quietly = TRUE) ||
+  if (!requireNamespace("future", quietly = TRUE) ||
         !requireNamespace("future.apply", quietly = TRUE)) {
     return(none)
   }
@@ -356,6 +363,17 @@ plan_group_levels <- function(n_levels, n_models) {
   # two nested loops. Where the first and second are both sequential the list
   # asks for nothing, and the levels are not dispatched.
   nested_inner <- nested && !inherits(strategies[[2]], "sequential")
+  if (n_levels < 2) {
+    # A grouped refit can select just one level. Enter the outer future so
+    # that the equations still use the second strategy.
+    if (caller != "refit_failing" || !nested || !isTRUE(n_models > 1) ||
+          (!nested_inner && inherits(strategies[[1]], "sequential"))) {
+      return(none)
+    }
+    message("One level needs refitting. Its equations use the second ",
+            "strategy in the future plan.")
+    return(list(dispatch = TRUE, concurrent = FALSE))
+  }
   if (nested && inherits(strategies[[1]], "sequential")) {
     if (!nested_inner) {
       return(none)
@@ -371,6 +389,12 @@ plan_group_levels <- function(n_levels, n_models) {
   if (inherits(workers, "try-error") || !is.numeric(workers) ||
         length(workers) != 1) {
     workers <- NA_integer_
+  }
+  if (nested && isTRUE(workers == 1)) {
+    message("The first strategy has one worker, so the ", n_levels,
+            " levels are fitted one at a time. Each level's equations use ",
+            "the second strategy in the plan.")
+    return(list(dispatch = TRUE, concurrent = FALSE))
   }
   rounds <- group_loop_rounds(n_levels, n_models, workers)
   # A one-worker plan gives equal rounds on both arrangements, so the tie
@@ -430,7 +454,12 @@ plan_group_levels <- function(n_levels, n_models) {
              " inside a worker is sequential unless the plan is a list.")
     },
     "\nPer-level messages from a worker may arrive out of order, or not at",
-    " all. A level that fails ends the call either way.",
+    " all. ",
+    if (caller == "refit_failing") {
+      "If a refit fails, the original equation is kept."
+    } else {
+      "A level that fails ends the call either way."
+    },
     "\nEach active host-process pair writes its Stan programs to its own",
     " directory. On a cold cache this can compile every equation once per",
     " persistent worker, and once per level under a multicore plan.",
@@ -482,17 +511,15 @@ bnec_parallel_lapply <- function(X, FUN, parallel = FALSE) {
   if (!parallel) {
     return(lapply(X, FUN))
   }
-  rng_kind <- RNGkind()
+  # An ordinary closure would send the whole of X to each worker, even
+  # though future_lapply() sends only one element per task.
+  run_one <- narrow_environment(function(x) {
+    # The "Rounding" sampler would otherwise give a warning per model.
+    suppressWarnings(do.call(RNGkind, as.list(rng_kind)))
+    FUN(x)
+  }, list(rng_kind = RNGkind(), FUN = FUN))
   with_preserved_rng_state(future.apply::future_lapply(
-    X,
-    function(x) {
-      # suppressWarnings() hides the notice a session on the "Rounding" sampler
-      # would otherwise relay once per model.
-      suppressWarnings(do.call(RNGkind, as.list(rng_kind)))
-      FUN(x)
-    },
-    future.seed = TRUE,
-    future.chunk.size = 1
+    X, run_one, future.seed = TRUE, future.chunk.size = 1
   ))
 }
 
