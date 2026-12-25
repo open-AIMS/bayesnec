@@ -136,6 +136,13 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install pandoc
 
+      # R keeps only the last definition it reads, so a name defined twice
+      # discards the earlier one without a word. One platform is enough: the
+      # sources are the same on all of them.
+      - name: Check that no name is defined twice
+        if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
+        run: Rscript .github/scripts/check-duplicate-definitions.R
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           # Raised from the default of 1 so that R-devel does not restore the
