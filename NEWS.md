@@ -433,7 +433,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `exceedance()` gives the posterior probability that a NEC, NSEC or ECx is
   above a threshold concentration, such as a guideline value. Censored draws
   are counted from their `censored` attribute, and the probability is
-  reported with the lower and upper limits they allow (#44).
+  reported with the lower and upper limits they allow. As for `nec()`,
+  `nsec()` and `ecx()`, `pool = "none"` gives one row per observed group
+  or, for grouped and joint fits, per level of the `by` column. Pooling
+  gives one probability for the combined draws (#44, #725).
 
 - `ecnsec()` gives the percent effect at each posterior draw's own NSEC, and
   `epx()` the percent effect at a stated concentration, with the control and
@@ -474,13 +477,15 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   posterior draw to one level in proportion to its observation count,
   `"mean_estimate"` averages the levels' estimates at each draw,
   `"mean_curve"` estimates from their weighted mean curve, and `"none"`
-  returns one estimate per level. A grouped fit or joint refit defaults to
-  `"none"`, and other fits to `"mixture"`; `nec()` refuses `"mean_curve"`.
+  returns one estimate per level. For a model average with `pool = "none"`,
+  use distinct group labels so that groups can be matched across equations.
+  A grouped fit or joint refit defaults to `"none"`, and other fits to
+  `"mixture"`. `nec()` refuses `"mean_curve"`.
   `x_control = "own"`, the default, reads each level from its own control,
   `"shared"` reads every level from the lowest control, and a number gives
   the control concentration. Pooled estimates use the range shared by every
   level and, for observed plates, the range shared by every plate of that
-  level; draws beyond it are censored (#557, #578, #651, #652).
+  level. Draws beyond it are censored (#557, #578, #651, #652, #725).
 
 - `autoplot()` and `ggbnec_data()` draw the population curve and credible
   band, with the group deviations at zero, so the estimate lines need not

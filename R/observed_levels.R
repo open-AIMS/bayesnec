@@ -1378,6 +1378,11 @@ model_set_level_estimates <- function(object, what, fun, posterior, prob_vals) {
     stop("The equations do not have the same observed levels.",
          call. = FALSE)
   }
+  if (anyDuplicated(levels)) {
+    stop("Model averaging requires distinct labels for the observed groups. ",
+         "Rename the group values that give the same label and refit.",
+         call. = FALSE)
+  }
   out <- lapply(levels, function(level) {
     parts <- lapply(seq_along(models), function(i) {
       subset_draws(components[[i]][[level]], idx[[models[i]]])
