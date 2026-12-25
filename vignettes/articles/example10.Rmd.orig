@@ -61,21 +61,30 @@ The formal definitions, an exploratory design simulation and a fuller review of 
 
 # Case-study data
 
-The first dataset contains 65 individual specific growth rates of the marine dinoflagellate symbiont *Cladocopium goreaui*, with ten no-WAF controls and five replicates at each of 11 exposure concentrations, released with @negri2021condensate in a [public workbook](https://data.aims.gov.au/data-download/615e208d-f6c7-4b2f-b99e-d4fc50614e48/Negri_etal_2021_Experimental-data_Toxicity-thresholds-gas-condensate-oils.xlsx) [@aims2020condensatedata]. @fisher2023ieam excluded this series from their comparison of no-effect estimators because of its hormetic shape. The workbook codes the total aromatic hydrocarbon (TAH) concentration of the controls as 1 $\mu$g/L, so we subtracted 1 $\mu$g/L from each treatment concentration and report estimates in mg/L TAH relative to this source-coded control. The observations, with the controls recorded as 0, are distributed with `bayesnec` as `symbiont_growth`, one of the tables of the workbook described on the help page `?condensate`, which gives their licence. The candidate sets were fitted outside the article build, so the code below is shown but not evaluated.
+The first dataset contains 65 individual specific growth rates of the marine dinoflagellate symbiont *Cladocopium goreaui*, with ten no-WAF controls and five replicates at each of 11 exposure concentrations, released with @negri2021condensate in a [public workbook](https://data.aims.gov.au/data-download/615e208d-f6c7-4b2f-b99e-d4fc50614e48/Negri_etal_2021_Experimental-data_Toxicity-thresholds-gas-condensate-oils.xlsx) [@aims2020condensatedata]. @fisher2023ieam excluded this series from their comparison of no-effect estimators because of its hormetic shape. The workbook codes the total aromatic hydrocarbon (TAH) concentration of the controls as 1 $\mu$g/L, so we subtracted 1 $\mu$g/L from each treatment concentration and report estimates in mg/L TAH relative to this source-coded control. The observations, with the controls recorded as 0, are distributed with `bayesnec` as `symbiont_growth`, one of the tables of the workbook described on the help page `?condensate`, which gives their licence (Figure 2A). The candidate sets were fitted outside the article build, so the code below is shown but not evaluated.
 
-The second dataset is the `lettuce` series distributed with `drc` [@Ritz2016; @vanewijk1993]: shoot biomass after 21 days of exposure to isobutyl alcohol, with two observations at each of seven concentrations from zero to 100 mg/L (Figure 2). It is distributed with `bayesnec` as `inst/extdata/hormesis_lettuce_1993.csv`. Its small sample and terrestrial endpoint make it a methods example and not an aquatic guideline input.
+The second dataset is the `lettuce` series distributed with `drc` [@Ritz2016; @vanewijk1993]: shoot biomass after 21 days of exposure to isobutyl alcohol, with two observations at each of seven concentrations from zero to 100 mg/L (Figure 2B). It is distributed with `bayesnec` as `inst/extdata/hormesis_lettuce_1993.csv`. Its small sample and terrestrial endpoint make it a methods example and not an aquatic guideline input.
 
-```{r lettuce-plot, echo=FALSE, fig.width=6, fig.height=4, fig.alt="Lettuce shoot biomass against isobutyl alcohol concentration on a log axis, with a line joining the treatment means.", fig.cap="**Figure 2.** The 14 individual lettuce shoot biomass observations. Concentrations are labelled in mg/L on a logarithmic axis offset by 0.1 mg/L, and the line joins treatment means for visual orientation; it is not a fitted model."}
+```{r case-data-plot, echo=FALSE, fig.width=9, fig.asp=0.45, out.width="100%", fig.alt="Two panels of individual observations. A shows C. goreaui specific growth rate against total aromatic hydrocarbons, rising at the two lowest exposures and then falling to negative values at the highest. B shows lettuce shoot biomass against isobutyl alcohol on a logarithmic axis, rising to a peak near 1 mg/L and then falling. A line joins the treatment means in each panel.", fig.cap="**Figure 2.** The individual observations of the two case studies, with a line joining the treatment means in each panel for visual orientation; neither line is a fitted model. A, the 65 *C. goreaui* specific growth rates, with TAH relative to the source-coded control. B, the 14 lettuce shoot biomass observations, with concentrations labelled in mg/L on a logarithmic axis offset by 0.1 mg/L."}
+data(symbiont_growth)
+negri <- symbiont_growth
+negri$conc <- pmax(negri$tah - 1, 0) / 1000
 lettuce <- read.csv(system.file("extdata", "hormesis_lettuce_1993.csv",
                                 package = "bayesnec"))
-op <- par(mar = c(4.3, 4.4, 1, 0.5))
-plot(lettuce$weight ~ log10(lettuce$conc + 0.1), pch = 16,
+op <- par(mfrow = c(1, 2), mar = c(4.3, 4.4, 2.2, 0.8))
+plot(sgr ~ conc, data = negri, pch = 16, col = "#245D7388",
+     xlab = "TAH (mg/L)",
+     ylab = expression("Specific growth rate (d"^-1 * ")"))
+with(aggregate(sgr ~ conc, negri, mean), lines(conc, sgr, lwd = 2))
+mtext("A", side = 3, adj = 0, line = 0.5, font = 2)
+plot(weight ~ log10(conc + 0.1), data = lettuce, pch = 16,
      col = "#A25D3A88", xaxt = "n", xlab = "Isobutyl alcohol (mg/L)",
      ylab = "Shoot biomass")
 axis(1, at = log10(sort(unique(lettuce$conc)) + 0.1),
      labels = sort(unique(lettuce$conc)), cex.axis = 0.75)
 with(aggregate(weight ~ conc, lettuce, mean),
      lines(log10(conc + 0.1), weight, lwd = 2))
+mtext("B", side = 3, adj = 0, line = 0.5, font = 2)
 par(op)
 ```
 
@@ -204,7 +213,7 @@ The lettuce control observations were 0.833 and 1.126 (a mean of 0.98). The mean
 
 No equation failed the screen, and Figure 4 shows all five with their model weights (Table 3). The three threshold hormesis equations had 0.912 of the weight, and each of their curves rises above its fitted control to a peak between 1.0 and 1.4 mg/L, with sampled `nec` parameters of 1.03 mg/L for `neclinhorme`, 1.17 mg/L for `nechorme` and 1.33 mg/L for `nechorme4`. The model-averaged curve peaks at 1.10 mg/L, 7.2% (0–42%) above its fitted control.
 
-```{r lettuce-fit-plot, echo=FALSE, out.width="100%", fig.alt="Six panels of lettuce shoot biomass against concentration, the model average and five candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC.", fig.cap="**Figure 4.** Model-averaged (first panel) and candidate fits to lettuce shoot biomass, with each equation's model weight in its panel title. Each panel shows the posterior median fitted mean (line) and its 95% credible band (shading), the median fitted control (dashed line), the lower 0.01 quantile of the posterior of the fitted control (dotted line), and the NSEC as a purple line (median) with purple shading (95% credible interval). The model-average panel has no dotted line, because its NSEC mixes the equations' posterior draws, each read against its own control. Pale points are individual observations and black points are treatment means. Concentrations are labelled in mg/L on the axis of Figure 2."}
+```{r lettuce-fit-plot, echo=FALSE, out.width="100%", fig.alt="Six panels of lettuce shoot biomass against concentration, the model average and five candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC.", fig.cap="**Figure 4.** Model-averaged (first panel) and candidate fits to lettuce shoot biomass, with each equation's model weight in its panel title. Each panel shows the posterior median fitted mean (line) and its 95% credible band (shading), the median fitted control (dashed line), the lower 0.01 quantile of the posterior of the fitted control (dotted line), and the NSEC as a purple line (median) with purple shading (95% credible interval). The model-average panel has no dotted line, because its NSEC mixes the equations' posterior draws, each read against its own control. Pale points are individual observations and black points are treatment means. Concentrations are labelled in mg/L on the axis of Figure 2B."}
 knitr::include_graphics("vignette-fig-example10-lettuce-fit.png")
 ```
 
@@ -233,6 +242,6 @@ Counting only a decline as an effect is appropriate for a toxicant whose overall
 
 The candidate sets were fitted outside the article build, because the fits are slow. The full run, including the import of the marine workbook, the sampler screen and the figures, is `analysis/hormesis_case_fits.R` in the [research compendium](https://github.com/open-AIMS/hormesis-nsec-compendium), and `analysis/hormesis_fit_plots.R` there recreates Figures 3 and 4 and the estimates in Tables 2 and 3 from the saved fits. Each fit used `seed = 570`, and the weights were computed after `set.seed(570)`.
 The fits used `bayesnec` at commit `fe43ef77` with R 4.6.1, `brms` 2.23.0 and `rstan` 2.32.7.
-The lettuce observations in Figure 2 are read from `inst/extdata/hormesis_lettuce_1993.csv`.
+Figure 2 is drawn from the shipped data: `symbiont_growth` in panel A, and `inst/extdata/hormesis_lettuce_1993.csv` in panel B.
 
 # References
