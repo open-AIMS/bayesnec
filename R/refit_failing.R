@@ -1,15 +1,18 @@
 #' Refit equations that fail the sampler diagnostics
 #'
-#' Refits each equation that fails \code{\link{check_sampling}} once and
-#' prints its new diagnostics, including whether it still fails. For a grouped
-#' fit the equations are selected separately at each level.
+#' By default, refits each equation that fails \code{\link{check_sampling}}
+#' once and prints its new diagnostics, including whether it still fails.
+#' For a grouped fit the equations are selected separately at each level.
 #'
 #' @param x A \code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}} or
 #'   \code{\link{bayesnecgroupfit}}.
 #' @inheritParams check_sampling
 #' @param model Optional character vector of fitted equation names. If supplied,
-#'   refit these equations irrespective of the diagnostics, at each level
-#'   where they were fitted.
+#'   refit these equations at each level where they were fitted, regardless of
+#'   the diagnostics and model weights.
+#' @param weight_cutoff A \code{\link[base]{numeric}} vector of length 1 from 0
+#'   to 1. Skip failing equations with a model weight below this value.
+#'   Defaults to 0, which refits every equation that fails.
 #' @param ... Named sampler arguments passed to \code{\link[brms]{update.brmsfit}},
 #'   using their full names. Accepted arguments are \code{iter}, \code{warmup},
 #'   \code{thin}, \code{chains}, \code{control}, \code{init}, \code{seed},
@@ -22,7 +25,19 @@
 #'   \code{iter} to fix the length of warmup. The other arguments retain the
 #'   defaults below.
 #'
-#' @details Unless \code{...} supplies \code{iter}, \code{warmup},
+#' @details An equation with little model weight contributes little to the
+#' model average. To skip refitting such equations, set \code{weight_cutoff}
+#' to the smallest weight to include. For a grouped fit, the cutoff applies
+#' to the weights at each level. A failing equation with a missing weight
+#' is still refitted. The single equation of a \code{\link{bayesnecfit}}
+#' has weight 1.
+#'
+#' A message names the failing equations below the cutoff and gives their
+#' weights. The printed table shows the weight of each refitted equation
+#' before the refit alongside its new diagnostics. Skipped equations remain
+#' in the set and their weights can change when other equations are refitted.
+#'
+#' Unless \code{...} supplies \code{iter}, \code{warmup},
 #' \code{thin}, \code{chains} or \code{control}, the number of iterations of
 #' each selected equation is increased by 60% (rounded up), retaining its
 #' warmup and thinning interval. For an equation that exceeds the divergence
@@ -74,8 +89,9 @@
 #' recompute the K-fold scores and weights after refitting.
 #' Use \code{update()} for a joint fit or a whole hurdle fit.
 #'
-#' @return An object of the class of \code{x}, unchanged if no equation
-#'   fails and none is named. The original \code{\link{bnec_record}} and
+#' @return An object of the class of \code{x}, unchanged if no equation is
+#'   named and either none fails or every failing equation falls below
+#'   \code{weight_cutoff}. The original \code{\link{bnec_record}} and
 #'   \code{\link{failed_models}} are kept. \code{\link{bnec_version}}
 #'   identifies the installation used for each equation.
 #'
@@ -83,12 +99,14 @@
 #' \dontrun{
 #' data(manec_example)
 #' fit <- refit_failing(manec_example)
+#' fit <- refit_failing(manec_example, weight_cutoff = 0.01)
 #' fit <- refit_failing(fit, model = "nec4param", iter = 4000,
 #'                      warmup = 1000, seed = 17, recompile = TRUE)
 #' }
 #' @export
 refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
-                          divergence_cutoff = 0.00125, model = NULL, ...) {
+                          divergence_cutoff = 0.00125, model = NULL,
+                          weight_cutoff = 0, ...) {
   if (is_bayesnecjointfit(x)) {
     stop("A joint fit has one posterior. Use update() to refit it.",
          call. = FALSE)
@@ -97,23 +115,44 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
     stop("Use update() for a hurdle fit or refit_failing() on its growth",
          " or survival component.", call. = FALSE)
   }
+  check_weight_cutoff(weight_cutoff)
   grouped <- is_bayesnecgroupfit(x)
   if (grouped) group_method(x, NULL, function(fit, lev) NULL)
   screen <- function(fit) {
     check_sampling(fit, rhat_cutoff, ess_cutoff, divergence_cutoff)
   }
+  fits <- if (grouped) x$fits else list(x)
+  levels <- if (grouped) x$levels else ""
   tab <- screen(x)
+  if (!grouped) tab$level <- ""
+  tab <- screen_weights(tab, fits, levels)
   if (is.null(model)) {
-    selected <- tab[tab$failed, , drop = FALSE]
+    failing <- tab[tab$failed, , drop = FALSE]
+    below <- weight_below(failing$weight, weight_cutoff)
+    selected <- failing[!below, , drop = FALSE]
+    left <- failing[below, , drop = FALSE]
   } else {
     if (!is.character(model) || !length(model) || !all(model %in% tab$model)) {
       stop("Supply fitted equation names in model. Available equations: ",
            paste(unique(tab$model), collapse = ", "), ".", call. = FALSE)
     }
     selected <- tab[tab$model %in% model, , drop = FALSE]
+    left <- tab[0, , drop = FALSE]
+  }
+  if (nrow(left)) {
+    message("Not refitted, below weight_cutoff = ", weight_cutoff, ": ",
+            paste(weight_labels(left, grouped, weight_cutoff), collapse = ", "),
+            ".")
   }
   if (!nrow(selected)) {
-    message("All equations passed the sampler screen. No equations refitted.")
+    message(if (nrow(left)) {
+      paste0("No equation that failed the sampler screen received ",
+             weight_cutoff, " or more of the model weight. The fit is",
+             " returned unchanged; name an equation in model to refit it",
+             " whatever its weight, or lower weight_cutoff.")
+    } else {
+      "All equations passed the sampler screen. No equations refitted."
+    })
     return(x)
   }
 
@@ -137,15 +176,17 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
          " change the model.", call. = FALSE)
   }
 
-  fits <- if (grouped) x$fits else list(x)
-  levels <- if (grouped) x$levels else ""
-  if (!grouped) selected$level <- ""
   changed <- which(levels %in% selected$level)
   # Check all selected levels before starting a potentially long first refit.
   plans <- lapply(changed, function(i) {
     fit <- fits[[i]]
     equations <- recover_prebayesnecfit(fit)
-    args <- recorded_expand_args(list(fit), method = fit_weights_method(fit),
+    method <- fit_weights_method(fit)
+    # Subsetting the weights table can strip the method from the weight vector.
+    if (is.null(method) && is_bayesmanecfit(fit)) {
+      method <- attr(fit, "bnec_expand_args")$loo_controls$weights$method
+    }
+    args <- recorded_expand_args(list(fit), method = method,
                                  fam_tag = equations[[1]]$fit$family$family)
     check_refit_scores(equations, args$loo_controls)
     sel <- selected[selected$level == levels[i], , drop = FALSE]
@@ -171,6 +212,12 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
       fits[[i]] <- result$fit
       after <- screen(result$fit)
       after <- after[after$model %in% result$models, , drop = FALSE]
+      # The weight the selection read, not the weight after the refit, so that
+      # the rows show why the equations below the cutoff were left.
+      sel <- plans[[j]]$selected
+      after$weight <- sel$weight[match(after$model, sel$model)]
+      after <- after[, c("model", "weight",
+                         setdiff(names(after), c("model", "weight")))]
       if (grouped) after <- cbind(level = levels[i], after)
       rows[[length(rows) + 1L]] <- after
     }
@@ -181,6 +228,85 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   x$fits <- fits
   x$level_seeds <- NULL
   x
+}
+
+#' Refuse a weight cutoff that is not a share of the model weight
+#'
+#' @param weight_cutoff The value supplied by the caller.
+#'
+#' @return \code{weight_cutoff}, invisibly, or an error.
+#'
+#' @noRd
+check_weight_cutoff <- function(weight_cutoff) {
+  chk_number(weight_cutoff)
+  if (weight_cutoff < 0 || weight_cutoff > 1) {
+    stop("weight_cutoff is a share of the model weight, so it must be from 0",
+         " to 1; got ", weight_cutoff, ".", call. = FALSE)
+  }
+  invisible(weight_cutoff)
+}
+
+#' The model weight of each row of a sampler screen
+#'
+#' @param tab The table \code{check_sampling()} returns, with a \code{level}
+#' column.
+#' @param fits The fit of each level, in the order of \code{levels}.
+#' @param levels The levels, or \code{""} for a fit that is not grouped.
+#'
+#' @details The single equation of a \code{\link{bayesnecfit}} has weight 1.
+#'
+#' @return \code{tab} with a \code{\link[base]{numeric}} \code{weight} column,
+#' \code{NA} for a row whose level records no weight for that equation.
+#'
+#' @noRd
+screen_weights <- function(tab, fits, levels) {
+  tab$weight <- 1
+  for (i in seq_along(fits)) {
+    if (!is_bayesmanecfit(fits[[i]])) next
+    rows <- tab$level == levels[i]
+    tab$weight[rows] <- model_weights_for(fits[[i]], tab$model[rows],
+                                          allow_missing = TRUE)
+  }
+  tab
+}
+
+#' Which equations received less than the cutoff share of the model weight
+#'
+#' An unknown weight does not exclude an equation: a refit the user asked for
+#' is skipped only on a weight that was read.
+#'
+#' @param weight The weights of the rows screened.
+#' @param cutoff The smallest share an equation can receive and still be
+#' refitted.
+#'
+#' @return A \code{\link[base]{logical}} vector as long as \code{weight}.
+#'
+#' @noRd
+weight_below <- function(weight, cutoff) {
+  !is.na(weight) & weight < cutoff
+}
+
+#' Name the equations left below the weight cutoff, with their weights
+#'
+#' @param rows Rows of the screen table, each with \code{level}, \code{model}
+#' and \code{weight}.
+#' @param grouped Whether the fit is a \code{\link{bayesnecgroupfit}}, whose
+#' levels weight their equations separately.
+#' @param cutoff The smallest weight eligible for refitting.
+#'
+#' @return A \code{\link[base]{character}} vector as long as \code{nrow(rows)}.
+#'
+#' @noRd
+weight_labels <- function(rows, grouped, cutoff) {
+  # Rounding up to the cutoff would suggest the equation qualified.
+  rounded <- signif(rows$weight, 2)
+  shown <- as.character(ifelse(rounded >= cutoff, rows$weight, rounded))
+  shown[shown == as.character(cutoff)] <- paste0("<", cutoff)
+  if (grouped) {
+    paste0(rows$model, " at \"", rows$level, "\" (", shown, ")")
+  } else {
+    paste0(rows$model, " (", shown, ")")
+  }
 }
 
 #' @noRd

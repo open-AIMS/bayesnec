@@ -497,3 +497,178 @@ test_that("a backend change clears initial values that brms discards", {
   expect_null(out$init)
   expect_null(out$fit$stan_args$init)
 })
+
+# The rows printed, the messages raised and the object returned by one refit.
+refit_report <- function(...) {
+  messages <- character()
+  res <- NULL
+  printed <- withCallingHandlers(
+    suppressWarnings(utils::capture.output(res <- refit_failing(...))),
+    message = function(m) {
+      messages <<- c(messages, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  list(printed = printed, messages = paste(messages, collapse = " "),
+       out = res)
+}
+
+test_that("the default weight cutoff refits every failing equation", {
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  x$mod_stats$wi[] <- c(1, 0)
+  refitted <- 0L
+  local_refit_update(
+    update = function(object, ...) {
+      refitted <<- refitted + 1L
+      object
+    }, .package = "bayesnec"
+  )
+  expect_true(all(check_sampling(x)$failed))
+  report <- refit_report(x)
+  expect_identical(refitted, 2L)
+  expect_match(report$printed[1], "model\\s+weight\\s+max_rhat")
+  expect_true(any(grepl("nec4param\\s+1\\s", report$printed)))
+  expect_true(any(grepl("ecx4param\\s+0\\s", report$printed)))
+  expect_false(grepl("weight_cutoff", report$messages))
+})
+
+test_that("a positive cutoff skips the only failure when its weight is zero", {
+  set.seed(17)
+  shift <- c(nec4param = 0, ecx4param = 0.05)
+  x <- short_grid(unconverged_manec(shift = shift))
+  x$mod_stats$wi[] <- c(1, 0)
+  rownames(x$mod_stats) <- NULL
+  local_refit_update(update = function(...) stop("unexpected refit"))
+  report <- refit_report(x, weight_cutoff = 0.01)
+  expect_identical(report$out, x)
+  expect_match(report$messages, "ecx4param (0)", fixed = TRUE)
+  expect_false(grepl("nec4param|All equations passed|Could not refit",
+                     report$messages))
+})
+
+test_that("an unknown weight leaves a failing equation eligible for refitting", {
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  x$mod_stats <- x$mod_stats[1, , drop = FALSE]
+  local_refit_update(update = function(object, ...) object)
+  report <- refit_report(x, weight_cutoff = 0.9)
+  expect_match(report$messages, "nec4param")
+  expect_true(any(grepl("ecx4param\\s+NA", report$printed)))
+
+  x$mod_stats$wi <- NULL
+  attr(x, "bnec_expand_args")$loo_controls$weights$method <- "stacking"
+  report <- refit_report(x, weight_cutoff = 0.9)
+  expect_true(any(grepl("nec4param\\s+NA", report$printed)))
+  expect_true(any(grepl("ecx4param\\s+NA", report$printed)))
+  expect_identical(attr(report$out$mod_stats$wi, "method"), "stacking")
+})
+
+test_that("small weights stay legible and below the stated cutoff", {
+  rows <- data.frame(model = letters[1:3], weight = c(0, 1e-75, 0.009999))
+  expect_equal(bayesnec:::weight_labels(rows, FALSE, 0.01),
+               c("a (0)", "b (1e-75)", "c (0.009999)"))
+})
+
+test_that("a named equation is refitted whatever its weight", {
+  set.seed(17)
+  x <- short_grid(manec_example)
+  refitted <- 0L
+  local_refit_update(
+    update = function(object, ...) {
+      refitted <<- refitted + 1L
+      object
+    }, .package = "bayesnec"
+  )
+  # manec_example passes the screen and ecx4param has 0.23 of the weight.
+  report <- refit_report(x, weight_cutoff = 0.9, model = "ecx4param")
+  expect_identical(refitted, 1L)
+  expect_true(any(grepl("ecx4param", report$printed)))
+  expect_false(any(grepl("nec4param", report$printed)))
+  expect_false(grepl("weight_cutoff", report$messages))
+  positional <- refit_report(x, 1.01, 400, 0.00125, "ecx4param")
+  expect_identical(refitted, 2L)
+  expect_identical(positional$printed, report$printed)
+})
+
+test_that("the one equation of a bayesnecfit is refitted at any cutoff", {
+  set.seed(17)
+  refitted <- 0L
+  local_refit_update(
+    count_divergent = function(fit) 100L,
+    update = function(object, ...) {
+      refitted <<- refitted + 1L
+      object
+    }, .package = "bayesnec"
+  )
+  x <- short_grid(nec4param)
+  expect_identical(as.numeric(bayesnec:::fit_model_weights(x)), 1)
+  report <- refit_report(x, weight_cutoff = 1)
+  expect_identical(refitted, 1L)
+  expect_s3_class(report$out, "bayesnecfit")
+  expect_false(grepl("weight_cutoff", report$messages))
+})
+
+test_that("a set whose failing equations are all below the cutoff is kept", {
+  set.seed(17)
+  x <- short_grid(unconverged_manec())
+  calls <- 0L
+  local_refit_update(
+    update = function(...) {
+      calls <<- calls + 1L
+      stop("unexpected refit")
+    }, .package = "bayesnec"
+  )
+  report <- refit_report(x, weight_cutoff = 0.9)
+  expect_identical(calls, 0L)
+  expect_identical(report$out, x)
+  expect_length(report$printed, 0)
+  expect_match(report$messages, "nec4param \\(0\\.77\\)")
+  expect_match(report$messages, "ecx4param \\(0\\.23\\)")
+  expect_match(report$messages, "received 0\\.9 or more of the model weight")
+  expect_false(grepl("All equations passed", report$messages))
+})
+
+test_that("each level of a grouped fit is screened against its own weights", {
+  set.seed(17)
+  shifted <- short_grid(unconverged_manec())
+  shifted$mod_stats$wi[] <- c(0.75, 0.25)
+  other <- shifted
+  # Reverse level b's weights, so that a different equation falls below the
+  # cutoff at each level.
+  other$mod_stats$wi[] <- rev(as.numeric(other$mod_stats$wi))
+  other$mod_stats <- other$mod_stats[2:1, , drop = FALSE]
+  rownames(other$mod_stats) <- NULL
+  attr(other, "bnec_expand_args")$loo_controls$weights$BB <- FALSE
+  x <- refit_group(shifted, other)
+  local_refit_update(update = function(object, ...) object,
+                     .package = "bayesnec")
+  report <- refit_report(x, weight_cutoff = 0.75)
+  expect_true(any(grepl("a\\s+nec4param\\s+0\\.75", report$printed)))
+  expect_true(any(grepl("b\\s+ecx4param\\s+0\\.75", report$printed)))
+  expect_false(any(grepl("a\\s+ecx4param", report$printed)))
+  expect_false(any(grepl("b\\s+nec4param", report$printed)))
+  expect_match(report$messages, "ecx4param at \"a\" \\(0\\.25\\)")
+  expect_match(report$messages, "nec4param at \"b\" \\(0\\.25\\)")
+  expect_stored_weights(report$out$fits$b, "loo")
+})
+
+test_that("a level named like an rbind argument is still screened", {
+  set.seed(17)
+  x <- refit_group(manec_example, unconverged_manec())
+  names(x$fits) <- x$levels <- c("a", "deparse.level")
+  expect_identical(unique(check_sampling(x)$level), x$levels)
+  local_refit_update(update = function(...) stop("unexpected refit"))
+  report <- refit_report(x, weight_cutoff = 0.9)
+  expect_identical(report$out, x)
+  expect_match(report$messages, 'nec4param at "deparse.level"', fixed = TRUE)
+  expect_match(report$messages, 'ecx4param at "deparse.level"', fixed = TRUE)
+})
+
+test_that("a weight cutoff outside 0 to 1 is refused", {
+  expect_error(refit_failing(manec_example, weight_cutoff = 1.5), "0 to 1")
+  expect_error(refit_failing(manec_example, weight_cutoff = -0.1), "0 to 1")
+  expect_error(refit_failing(manec_example, weight_cutoff = c(0.1, 0.2)),
+               "number")
+  expect_error(refit_failing(manec_example, weight_cutoff = "0.1"), "number")
+})

@@ -165,9 +165,11 @@ check_sampling.bayesnecgroupfit <- function(x, rhat_cutoff = 1.01,
   tabs <- group_lapply(x, check_sampling, rhat_cutoff = rhat_cutoff,
                        ess_cutoff = ess_cutoff,
                        divergence_cutoff = divergence_cutoff)
-  out <- do.call(rbind, Map(function(tab, level) {
+  rows <- Map(function(tab, level) {
     cbind(data.frame(level = level, stringsAsFactors = FALSE), tab)
-  }, tabs, x$levels))
+  }, tabs, x$levels)
+  # A level named "deparse.level" would otherwise match an argument of rbind().
+  out <- do.call(rbind, unname(rows))
   rownames(out) <- NULL
   out
 }
