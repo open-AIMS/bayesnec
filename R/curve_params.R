@@ -346,18 +346,21 @@ x_scale_par_names <- function() {
 #'
 #' @param object A \code{\link{bayesmanecfit}}.
 #' @param mods A \code{\link[base]{character}} vector of equation names.
+#' @param allow_missing Return \code{NA} for missing rows or a missing weight
+#'   column so that \code{refit_failing()} can still refit those equations.
 #'
 #' @return A \code{\link[base]{numeric}} vector, one weight per element of
 #' \code{mods}.
 #' @noRd
-model_weights_for <- function(object, mods) {
+model_weights_for <- function(object, mods, allow_missing = FALSE) {
   stats <- object$mod_stats
+  if (allow_missing && is.null(stats$wi)) return(rep(NA_real_, length(mods)))
   i <- if ("model" %in% names(stats)) {
     match(mods, as.character(stats$model))
   } else {
     match(mods, rownames(stats))
   }
-  if (anyNA(i)) {
+  if (!allow_missing && anyNA(i)) {
     stop("The model weights table holds no row for ",
          paste(mods[is.na(i)], collapse = ", "),
          ". This should not happen; please report it.", call. = FALSE)
