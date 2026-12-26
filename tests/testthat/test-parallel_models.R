@@ -1,53 +1,5 @@
 skip_unless_full_suite()
 
-# Use multisession to exercise serialisation on every supported platform.
-# Restore the caller's plan after the test.
-with_parallel_plan <- function(code, workers = 2) {
-  # Temporarily lift the worker limit: setup.R sets mc.cores to one, which
-  # parallelly otherwise treats as the budget for these explicit worker tests.
-  old_limit <- options(parallelly.maxWorkers.localhost = Inf)
-  on.exit(options(old_limit), add = TRUE)
-  old <- future::plan(future::multisession, workers = workers)
-  on.exit(future::plan(old), add = TRUE)
-  code
-}
-
-# Exercise forked workers separately: they inherit memory and RNG state and
-# share stderr, so multisession alone does not cover this backend.
-# Skip when future cannot provide the requested forked workers.
-with_fork_plan <- function(code, workers = 2) {
-  old_limit <- options(parallelly.maxWorkers.localhost = Inf)
-  on.exit(options(old_limit), add = TRUE)
-  old <- suppressWarnings(future::plan(future::multicore, workers = workers))
-  on.exit(future::plan(old), add = TRUE)
-  # Ask future whether this plan actually forks; unavailable backends use one
-  # worker. Avoid a direct call to the undeclared parallelly dependency.
-  skip_if(future::nbrOfWorkers() < workers,
-          "forking is not available on this platform")
-  code
-}
-
-skip_unless_future <- function() {
-  skip_on_cran()
-  skip_if_not_installed("future")
-  skip_if_not_installed("future.apply")
-}
-
-# Multisession workers load the installed package, not load_all() internals.
-# Skip when that installation lacks the required helpers; R CMD check
-# installs the package before running these tests.
-skip_unless_worker_sees_internals <- function() {
-  ok <- tryCatch(
-    future.apply::future_lapply(1, function(i) {
-      exists("bnec_parallel_lapply", envir = asNamespace("bayesnec"),
-             inherits = FALSE)
-    }, future.seed = TRUE)[[1]],
-    error = function(e) FALSE
-  )
-  skip_if(!isTRUE(ok),
-          "worker cannot reach the bayesnec internals under test")
-}
-
 test_that("a sequential plan is not a parallel one, and a multisession is", {
   skip_unless_future()
   old <- future::plan(future::sequential)
@@ -278,6 +230,19 @@ test_that("only what the applied function names travels to a worker", {
   expect_identical(parent.env(environment(fn)), asNamespace("bayesnec"))
 })
 
+test_that("a worker does not receive the input list through the RNG wrapper", {
+  skip_unless_future()
+  set.seed(17)
+  has_list <- function(i) {
+    exists("X", envir = parent.env(parent.frame()), inherits = FALSE)
+  }
+  seen <- with_parallel_plan(
+    bnec_parallel_lapply(as.list(1:3), has_list, parallel = TRUE),
+    workers = I(1)
+  )
+  expect_identical(seen, rep(list(FALSE), 3L))
+})
+
 test_that("brm_args does not export a family object's calling environment", {
   skip_unless_future()
   # A family constructed beside a large object can retain it through closures,
@@ -504,6 +469,21 @@ test_that("a nested plan is honoured without being counted", {
                  "plan is a list")
   expect_true(out$dispatch)
   expect_true(out$concurrent)
+})
+
+test_that("a single outer worker dispatches levels one at a time", {
+  skip_unless_future()
+  old <- future::plan(list(
+    future::tweak(future::multisession, workers = 1),
+    future::tweak(future::multisession, workers = I(2))
+  ))
+  on.exit(future::plan(old), add = TRUE)
+  expect_message(
+    out <- bayesnec:::plan_group_levels(2L, 2L, caller = "refit_failing"),
+    "one at a time"
+  )
+  expect_true(out$dispatch)
+  expect_false(out$concurrent)
 })
 
 test_that("only the next strategy can drive the nested model loop", {

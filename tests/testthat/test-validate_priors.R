@@ -18,6 +18,64 @@ test_that("duplicate model names cannot silently discard a prior", {
                "duplicate model name `nec3param`")
 })
 
+test_that("an omitted equation uses the reported prior settings", {
+  form <- y ~ crf(x, c("nec4param", "ecx4param"))
+  supplied <- get_priors(y ~ crf(x, "nec4param"), data = nec_data)
+  expected <- get_priors(y ~ crf(x, "ecx4param"), data = nec_data,
+                         prior_type = "regularizing", asymptote_observed = FALSE)
+  expect_message(
+    out <- get_priors(form, data = nec_data, prior = list(nec4param = supplied),
+                      prior_type = "regularizing", asymptote_observed = FALSE),
+    'prior_type = "regularizing" and asymptote_observed = FALSE', fixed = TRUE
+  )
+  expect_identical(out$ecx4param, expected)
+  expect_identical(out$nec4param, supplied)
+})
+
+test_that("missing survival priors are named in both inspection and fitting", {
+  dat <- nec_data
+  dat$y[dat$x > 2.5] <- 0
+  form <- y ~ crf(x, "nec3param", survival = "ecx4param")
+  supplied <- get_priors(y ~ crf(x, "nec3param"), data = nec_data)
+  local_mocked_bindings(
+    define_prior = function(...) stop("no defaults"),
+    .package = "bayesnec"
+  )
+  for (fam in c("hurdle_gamma", "zero_inflated_beta")) {
+    prefix <- if (fam == "hurdle_gamma") "hu" else "zi"
+    expected <- paste0(prefix, c("top", "bot", "beta", "ec50"), collapse = ", ")
+    inspected <- collect_warnings(get_priors(
+      form, data = dat, family = fam, prior = supplied
+    ))
+    prepared <- collect_warnings(add_brm_defaults(
+      list(prior = supplied, init = "random"), "nec3param",
+      validate_family(fam), dat$x, dat$y, FALSE, NULL,
+      model_survival = "ecx4param"
+    ))
+    expect_length(inspected$warnings, 1L)
+    expect_match(inspected$warnings, paste("sets no prior for", expected))
+    expect_identical(prepared$warnings, inspected$warnings)
+    expect_identical(inspected$value, supplied)
+    expect_identical(prepared$value$prior, supplied)
+  }
+})
+
+test_that("the fallback names missing variance and offset coefficients", {
+  d <- nec_data
+  d$tank <- rep(letters[1:4], length.out = nrow(d))
+  supplied <- get_priors(y ~ crf(x, "nec4param"), d, family = "Gamma")
+  local_mocked_bindings(
+    define_prior = function(...) stop("no defaults"),
+    .package = "bayesnec"
+  )
+  expect_warning(
+    out <- get_priors(y ~ crf(x, "nec4param") + ogl(tank) + disp("power"),
+                      d, family = "Gamma", prior = supplied),
+    "sets no prior for c0, c1, ogl.", fixed = TRUE
+  )
+  expect_identical(out, supplied)
+})
+
 test_that("a missing prior uses defaults and a partial prior is filled", {
   x <- nec_data$x
   y <- nec_data$y
@@ -28,10 +86,14 @@ test_that("a missing prior uses defaults and a partial prior is filled", {
   ))$prior
   expect_s3_class(defaults, "brmsprior")
   partial <- brms::prior_string("beta(5, 1)", nlpar = "top")
-  expect_warning(filled <- suppressMessages(add_brm_defaults(
-    list(prior = partial, init = "random"), "nec3param", family, x, y,
-    skip_check = FALSE, custom_name = NULL
-  ))$prior, "Using the bayesnec default")
+  expect_warning(
+    filled <- suppressMessages(add_brm_defaults(
+      list(prior = partial, init = "random"), "nec3param", family, x, y,
+      skip_check = FALSE, custom_name = NULL,
+      prior_type = "regularizing", asymptote_observed = FALSE
+    ))$prior,
+    'prior_type = "regularizing" and asymptote_observed = FALSE', fixed = TRUE
+  )
   expect_true(any(filled$nlpar == "top" & filled$prior == "beta(5, 1)"))
   expect_true(nrow(filled) > nrow(partial))
 })

@@ -1462,7 +1462,19 @@ add_brm_defaults <- function(
         length(level_spec$groups) == length(predictor)) {
     tested_levels <- joint_level_predictors(level_spec, predictor)
   }
+  hurdle_refit <- identical(joint_source$route, "hurdle")
   build_defaults <- function(supplied_pars = character(0)) {
+    # The pooled equation must allow the asymptote priors inherited by the
+    # first level or by each hurdle component. Each level is checked again
+    # on its own data in joint_level_priors().
+    if (!is.null(level_spec)) {
+      earlier <- validate_priors(level_spec$source_priors[[1]], model,
+                                 report_missing = FALSE)
+      supplied_pars <- c(supplied_pars, supplied_curve_pars(earlier))
+    } else if (hurdle_refit) {
+      supplied_pars <- c(supplied_pars,
+                         hurdle_inherited_pars(joint_source, family))
+    }
     define_prior(
       model,
       family,
@@ -1483,19 +1495,25 @@ add_brm_defaults <- function(
       tested_levels = tested_levels
     )
   }
-  priors <- validate_priors(brm_args$prior, model)
+  may_inherit <- hurdle_refit || (!is.null(level_spec) &&
+                                   !isTRUE(level_spec$direct))
+  priors <- validate_priors(brm_args$prior, model, prior_type,
+                            asymptote_observed, may_inherit = may_inherit)
   if (is.null(priors)) {
     brm_args$prior <- build_defaults()
   } else {
-    # A failure to build the defaults must not block a user's own prior. Use
-    # the user's set as supplied, without a warning: without the defaults
-    # there is no way to tell whether it is incomplete.
+    # A failure to build the defaults must not block a user's own prior.
     supplied <- supplied_curve_pars(priors)
     if (isTRUE(level_spec$composed)) {
       supplied <- supplied_curve_pars(level_spec$overrides[[1L]])
     }
+    # Joint fits resolve the curve priors separately for each level or
+    # component. Only the shared terms use the pooled defaults below.
+    rebuild_curves <- !is.null(level_spec) || hurdle_refit
     default_priors <- try(build_defaults(supplied), silent = TRUE)
     brm_args$prior <- if (inherits(default_priors, "try-error")) {
+      warn_unfilled_prior(priors, model, family, model_survival,
+                          disp_spec, group_spec, rebuild_curves)
       priors
     } else {
       if (isTRUE(level_spec$composed)) {
@@ -1505,10 +1523,22 @@ add_brm_defaults <- function(
         default_priors <- default_priors[
           !(default_priors$class == "b" & default_priors$nlpar %in% curve), ]
       }
-      fill_missing_priors(priors, default_priors, model)
+      report <- !rebuild_curves | default_priors$class != "b" |
+        default_priors$nlpar %in% c(disp_pars(disp_spec), "ogl")
+      # joint_hurdle_group_priors() resolves the inherited group priors.
+      if (hurdle_refit && !is.null(group_spec) && !is.null(brms_formula) &&
+          !is.null(model_data)) {
+        report[default_priors$class == "sd"] <- FALSE
+      }
+      fill_missing_priors(
+        priors, default_priors, model, prior_type, asymptote_observed,
+        report = report,
+        group_terms = if (!is.null(brms_formula) && !is.null(model_data)) {
+          brms::get_prior(brms_formula, model_data, family = family)
+        })
     }
   }
-  if (!is.null(joint_source) && identical(joint_source$route, "hurdle")) {
+  if (hurdle_refit) {
     brm_args$prior <- joint_hurdle_priors(
       brm_args$prior, joint_source, family, predictor, response,
       prior_type, asymptote_observed, predictor_scale, x_control,
@@ -1548,16 +1578,16 @@ add_brm_defaults <- function(
     # Remove the disp() parameters before the init search, which evaluates
     # only the mean curve. disp_inits() adds them back below; leaving them to
     # Stan's own random initialisation is not safe.
-    init_priors <- brm_args$prior
+    # An Intercept can override the distribution but shares the vector's
+    # bounds. Draw one start from the distribution brms uses.
+    all_priors <- as.data.frame(brm_args$prior)
+    all_priors <- shared_prior_bounds(all_priors[all_priors$class == "b", ])
+    init_priors <- all_priors
     disp_par_names <- disp_pars(disp_spec)
     if (length(disp_par_names) > 0) {
       init_priors <- init_priors[!init_priors$nlpar %in% disp_par_names, ]
     }
-    # Remove the group-level parameters too: the standard deviations by class,
-    # and the deviation intercepts (ogl, topgl, botgl) by name, because they
-    # have class "b" and pass every class filter. The names are reserved, so
-    # no row with one is a curve coefficient.
-    init_priors <- init_priors[init_priors$class != "sd", ]
+    # The deviation intercepts (ogl, topgl, botgl) also have class "b".
     init_priors <- init_priors[!init_priors$nlpar %in%
                                  generated_term_names(), ]
     inits <- if (is_hurdle_family(family)) {
@@ -1602,13 +1632,11 @@ add_brm_defaults <- function(
       inits <- lapply(inits, function(chain) c(chain, d_init))
     }
     # Drop the init of a parameter whose prior is constant: Stan declares it a
-    # transformed parameter, so the init initialises nothing. Read the priors
-    # from brm_args$prior, so that a constant disp() prior is caught too.
+    # transformed parameter, so the init initialises nothing. Include any
+    # constant disp() prior too.
     if (!is.character(inits)) {
-      all_priors <- as.data.frame(brm_args$prior)
       # nzchar(), not !is.na(): brms records an absent nlpar as "", never NA.
-      is_const <- is_constant_prior(all_priors$prior) &
-        all_priors$class == "b" & nzchar(all_priors$nlpar)
+      is_const <- is_constant_prior(all_priors$prior) & nzchar(all_priors$nlpar)
       const_pars <- paste0("b_", all_priors$nlpar[is_const])
       if (length(const_pars) > 0) {
         inits <- lapply(inits, function(chain) {
@@ -2285,47 +2313,146 @@ check_transformed_par_bounds <- function(priors, group_spec, family) {
   invisible(NULL)
 }
 
-#' Fill a user-supplied prior set from the bayesnec defaults
+#' Format the settings used to build default priors
 #'
-#' \code{validate_priors()} checks only that a supplied prior is a
-#' \code{brmsprior} for the right model, so a parameter missing from an
-#' incomplete set would fall through to a flat \pkg{brms} prior. Each missing
-#' row is filled from \code{defaults}, and the warning names every parameter
-#' filled.
+#' @param prior_type The \code{prior_type} of the call.
+#' @param asymptote_observed The \code{asymptote_observed} of the call.
+#'
+#' @return A \code{\link[base]{character}} string.
+#' @noRd
+prior_switch_phrase <- function(prior_type, asymptote_observed) {
+  paste0("prior_type = \"", prior_type, "\" and asymptote_observed = ",
+         asymptote_observed)
+}
+
+#' Warn when a non-linear coefficient would have a flat prior
+#'
+#' @param priors A \code{\link[brms]{brmsprior}} supplied by the user.
+#' @param model A \code{\link[base]{character}} string naming the model.
+#' @param family The validated response family.
+#' @param model_survival The survival equation, if different from \code{model}.
+#' @param disp_spec,group_spec The dispersion and group terms of the formula.
+#' @param rebuild_curves Whether the joint fit builds curve priors separately.
+#'
+#' @return \code{NULL}, invisibly. Called for the warning.
+#' @noRd
+warn_unfilled_prior <- function(priors, model, family, model_survival = NULL,
+                                disp_spec = NULL, group_spec = NULL,
+                                rebuild_curves = FALSE) {
+  required <- if (!rebuild_curves) equation_par_names(model)
+  if (!rebuild_curves && is_hurdle_family(family)) {
+    if (is.null(model_survival)) model_survival <- model
+    survival <- paste0(hurdle_dpar(family), equation_par_names(model_survival))
+    required <- c(required, survival)
+  }
+  required <- c(required, disp_pars(disp_spec), if (isTRUE(group_spec$ogl)) "ogl")
+  # A row can set bounds without specifying a distribution.
+  supplied <- priors[!is.na(priors$prior) & nzchar(priors$prior), ]
+  unset <- setdiff(required, supplied_curve_pars(supplied))
+  if (length(unset) == 0) {
+    return(invisible(NULL))
+  }
+  warning("The bayesnec default priors for model ", model,
+          " could not be built. The supplied prior is used as written.",
+          " It sets no prior for ", paste(unset, collapse = ", "),
+          ". If fitting proceeds, brms uses a flat prior for each of them.",
+          " Specify the missing priors in the prior argument.",
+          call. = FALSE)
+  invisible(NULL)
+}
+
+#' Fill a user-supplied prior set from the bayesnec defaults
 #'
 #' @param priors A \code{\link[brms]{brmsprior}} supplied by the user.
 #' @param defaults A \code{\link[brms]{brmsprior}} from
 #' \code{define_prior()}.
 #' @param model A \code{\link[base]{character}} string naming the model.
+#' @param prior_type The \code{prior_type} the defaults were built with.
+#' @param asymptote_observed The \code{asymptote_observed} the defaults were
+#' built with.
+#' @param report Which rows of \code{defaults} to name in the warning. Joint
+#' fits report curve priors after applying the overrides for each component.
+#' @param group_terms The prior table from \code{brms::get_prior()}, evaluated
+#' only for a supplied standard deviation specific to one grouping factor.
 #'
 #' @return An object of class \code{\link[brms]{brmsprior}}.
 #' @noRd
-fill_missing_priors <- function(priors, defaults, model) {
+fill_missing_priors <- function(priors, defaults, model,
+                                prior_type = "uninformative",
+                                asymptote_observed = TRUE, report = TRUE,
+                                group_terms = NULL) {
   if (is.null(defaults) || nrow(defaults) == 0) {
     return(priors)
   }
-  # A prior is identified by class, nlpar and dpar. A user row that sets coef
-  # is a coefficient-level prior beside the parameter-level one, not a
-  # replacement for it.
-  key <- function(p) paste(p$class, p$nlpar, p$dpar, sep = "\r")
-  missing <- !key(defaults) %in% key(priors)
+  # Group-level standard deviations can share a name with a curve parameter.
+  key <- function(p) paste(p$class, p$nlpar, p$dpar, p$group, sep = "\r")
+  # A bound on an sd limits the distribution inherited from its parent.
+  has_prior <- priors$class != "sd" | nzchar(priors$prior)
+  missing <- !key(defaults) %in% key(priors)[has_prior]
+  # A prior for one grouping factor leaves the pooled default in force for
+  # any other factor on the same parameter. brms expands nested groups here.
+  terms <- uncovered <- NULL
+  if (any(priors$class == "sd" & nzchar(priors$group)) &&
+      !is.null(group_terms)) {
+    sd <- priors[priors$class == "sd" & has_prior, ]
+    terms <- sd_group_terms(group_terms)
+    group_key <- function(p) paste(p$nlpar, p$group, sep = "\r")
+    uncovered <- !group_key(terms) %in% group_key(sd)
+    missing <- missing & (defaults$class != "sd" |
+                            defaults$nlpar %in% terms$nlpar[uncovered])
+  }
   if (!any(missing)) {
     return(priors)
   }
-  add <- defaults[missing, , drop = FALSE]
+  add <- defaults[missing & report, , drop = FALSE]
   named <- add$nlpar
+  sd_rows <- add$class == "sd" & nzchar(named)
+  named[sd_rows] <- sd_prior_labels(named[sd_rows], terms, uncovered)
   named[!nzchar(named)] <- add$class[!nzchar(named)]
+  warn_default_priors(named, model, prior_type, asymptote_observed)
+  # Retain user bounds on the pooled sd without duplicating its row.
+  fill <- match(key(priors), key(defaults))
+  bounded <- !has_prior & !is.na(fill) & missing[fill]
+  if (any(bounded)) {
+    priors$prior[bounded] <- defaults$prior[fill[bounded]]
+    missing[fill[bounded]] <- FALSE
+  }
+  out <- rbind(priors, defaults[missing, , drop = FALSE])
+  rownames(out) <- NULL
+  out
+}
+
+# brms lists each group and its Intercept separately.
+sd_group_terms <- function(terms) {
+  terms <- as.data.frame(terms)
+  terms[terms$class == "sd" & nzchar(terms$group) & !nzchar(terms$coef),
+        , drop = FALSE]
+}
+
+# Name the grouping factors when only some of them use the default.
+sd_prior_labels <- function(nlpar, terms, used) {
+  labels <- paste0("sd(", nlpar, ")", recycle0 = TRUE)
+  if (is.null(terms)) return(labels)
+  for (i in seq_along(nlpar)) {
+    rows <- terms$nlpar == nlpar[i]
+    if (all(used[rows])) next
+    groups <- unique(terms$group[rows & used])
+    labels[i] <- paste0(labels[i], " for ", paste(groups, collapse = ", "))
+  }
+  labels
+}
+
+#' @noRd
+warn_default_priors <- function(named, model, prior_type, asymptote_observed) {
+  if (!length(named)) return(invisible(NULL))
   warning("The prior supplied for model ", model, " has no entry for ",
           paste0(named, collapse = ", "),
           ". Using the bayesnec default for ",
           if (length(named) > 1) "those parameters" else "that parameter",
-          " rather than leaving ",
-          if (length(named) > 1) "them" else "it",
-          " on a flat prior; see ?get_priors to inspect the full set.",
+          " under ", prior_switch_phrase(prior_type, asymptote_observed),
+          ". See ?get_priors to inspect the full set.",
           call. = FALSE)
-  out <- rbind(priors, add)
-  rownames(out) <- NULL
-  out
+  invisible(NULL)
 }
 
 #' The predictor of a formula's crf() term, as the model frame reads it

@@ -725,6 +725,10 @@ test_that("amend(add = ) builds priors with the arguments the set records", {
                                predictor_scale = "concentration")
   expect_same_fit_inputs(fit_inputs(amend(obj, add = "nec4param")), recorded,
                          "recorded")
+  # Older calls recorded prior_type before they recorded prior.
+  obj$call_args$prior <- NULL
+  expect_same_fit_inputs(fit_inputs(amend(obj, add = "nec4param")), recorded,
+                         "prior_type only")
   # A value supplied here replaces the record.
   expect_same_fit_inputs(
     fit_inputs(amend(obj, add = "nec4param", prior_type = "uninformative",

@@ -41,10 +41,17 @@ formula names. It is required with a formula.}
 
 \item{prior}{Priors to use in place of the defaults, in the forms
 \code{\link{bnec}} accepts: a \code{\link[brms]{brmsprior}}, or for a
-model set a \code{\link[base]{list}} of them named by equation. A
-parameter the prior does not set takes its default, with a warning naming
-it, so the result is the full set \code{\link{bnec}} would fit with. The
-default \code{NULL} returns the defaults.}
+model set a \code{\link[base]{list}} of them named by equation. As in
+\code{\link{bnec}}, a warning names the parameters completed from the
+defaults and a message names any equation omitted from the list. Both
+give the values of \code{prior_type} and \code{asymptote_observed}.
+If the defaults cannot be built, a warning names the coefficients
+that would have flat priors, including those of the survival equation,
+a variance function or \code{ogl()}. For a single curve or a hurdle
+component, a curve coefficient with bounds alone has a flat prior within
+those bounds. Bounds on a group-level standard deviation restrict its
+distribution. See \code{\link{bnec}}. The default \code{NULL} returns
+the defaults.}
 
 \item{prior_type}{A \code{\link[base]{character}} string, either
 \code{"uninformative"} (the default) or \code{"regularizing"}. See

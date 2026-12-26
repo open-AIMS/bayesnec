@@ -532,7 +532,8 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
       # Let the default for an added equation account for its own beta bound.
       if (identical(simdat$sample_prior, "yes")) brm_args$sample_prior <- NULL
       brm_args$prior <- fit_prior
-      model_priors <- validate_priors(brm_args$prior, model)
+      model_priors <- validate_priors(brm_args$prior, model, prior_type,
+                                      asymptote_observed)
       if (is.null(model_priors)) {
         x <- retrieve_var(bdat, "x_var", error = TRUE)
         y <- retrieve_var(bdat, "y_var", error = TRUE)
@@ -693,7 +694,7 @@ amend_call_args <- function(mod_fits, bdat) {
   if (!is_hurdle_family(first$fit$family)) {
     model_survival <- NULL
   }
-  list(model_survival = model_survival, prior = rec$prior,
+  list(model_survival = model_survival, prior = rec[["prior"]],
        x_control = recorded_x_control(first),
        brm_args = brm_args)
 }

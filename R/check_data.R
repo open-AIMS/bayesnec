@@ -640,6 +640,7 @@ check_response_flattened <- function(data, family, group = NULL,
 #' @param models Character vector of concrete model names.
 #' @param family The validated response family.
 #' @param model_survival Optional equation for a hurdle survival block.
+#' @param inherited Curve parameters already supplied by an earlier fit.
 #' @param affected The parameter rows to read: the three the flatness report
 #' reads by default, or \code{"bot"} alone, the only row the declaration
 #' generates.
@@ -649,7 +650,8 @@ check_response_flattened <- function(data, family, group = NULL,
 #' @noRd
 uses_response_range_defaults <- function(prior, models, family,
                                          model_survival = NULL,
-                                         affected = c("bot", "nec", "ec50")) {
+                                         affected = c("bot", "nec", "ec50"),
+                                         inherited = character(0)) {
   hurdle <- is_hurdle_family(family)
   out <- setNames(rep(FALSE, if (hurdle) 2L else 1L),
                   if (hurdle) c("response", "survival") else "response")
@@ -674,7 +676,7 @@ uses_response_range_defaults <- function(prior, models, family,
         recycle0 = TRUE
       )
     }
-    present <- supplied_curve_pars(supplied)
+    present <- c(supplied_curve_pars(supplied), inherited)
     for (block in names(required)) {
       if (length(required[[block]]) > 0L &&
           !all(required[[block]] %in% present)) {
@@ -697,11 +699,13 @@ uses_response_range_defaults <- function(prior, models, family,
 #' @param formula The formula whose \code{crf()} term transforms the
 #' predictor in \code{data}.
 #' @param model_survival The survival-block equation, where applicable.
+#' @param inherited Curve parameters already supplied by an earlier fit.
 #' @return Invisible \code{NULL}, or an error before fitting.
 #' @noRd
 check_control_top_prior <- function(data, family, models, prior,
                                     prior_type, x_control, formula,
-                                    model_survival = NULL) {
+                                    model_survival = NULL,
+                                    inherited = character(0)) {
   if (is.null(x_control) || prior_type != "regularizing" ||
       length(models) == 0L) {
     return(invisible(NULL))
@@ -717,7 +721,7 @@ check_control_top_prior <- function(data, family, models, prior,
     c(response = any(x == at))
   }
   required <- uses_response_range_defaults(
-    prior, models, family, model_survival, affected = "top"
+    prior, models, family, model_survival, affected = "top", inherited = inherited
   )
   missing <- names(present)[!present & required[names(present)]]
   if (length(missing) > 0L) {
@@ -802,6 +806,7 @@ declaration_advice <- function(family, y, asymptote_observed = TRUE) {
 #' names.
 #' @param asymptote_observed The declaration, as passed to \code{\link{bnec}}.
 #' @param prior The prior the caller supplied, or \code{NULL}.
+#' @param inherited Curve parameters already supplied by an earlier fit.
 #' @param model_survival The equation for a hurdle survival block, or
 #' \code{NULL}.
 #'
@@ -811,7 +816,8 @@ declaration_advice <- function(family, y, asymptote_observed = TRUE) {
 check_asymptote_declaration <- function(data, family, models,
                                         asymptote_observed = TRUE,
                                         prior = NULL,
-                                        model_survival = NULL) {
+                                        model_survival = NULL,
+                                        inherited = character(0)) {
   if (isTRUE(asymptote_observed)) {
     return(invisible(NULL))
   }
@@ -834,10 +840,12 @@ check_asymptote_declaration <- function(data, family, models,
       " equations in `models()$bot_free`."
     )
   }
-  supplied <- length(models) > 0 &&
-    !any(uses_response_range_defaults(prior, models, family, model_survival,
-                                      affected = "bot"))
-  if (supplied) {
+  # The floor below belongs to the response. A default for the survival
+  # curve does not require a floor on the response link scale.
+  required <- uses_response_range_defaults(
+    prior, models, family, model_survival, affected = "bot", inherited = inherited
+  )
+  if (length(models) > 0 && !required[["response"]]) {
     return(invisible(NULL))
   }
   y <- try(retrieve_var(data, "y_var", error = TRUE), silent = TRUE)

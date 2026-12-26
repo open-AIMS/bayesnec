@@ -259,10 +259,21 @@ sig2 <- function(x) {
   sub("\\.$", "", formatC(x, digits = 2, format = "fg", flag = "#"))
 }
 
-# The tested doses either side of a set of estimates.
+# The tested doses either side of a set of estimates. An estimate outside the
+# tested series has no dose on that side, so take the nearest tested one.
 dose_bracket <- function(x) {
   doses <- sort(unique(snails$dose))
-  c(max(doses[doses <= min(x)]), min(doses[doses >= max(x)]))
+  below <- doses[doses <= min(x)]
+  above <- doses[doses >= max(x)]
+  c(if (length(below)) max(below) else min(doses),
+    if (length(above)) min(above) else max(doses))
+}
+
+# Counts are spelled out in the text up to the length of this vector.
+spell <- function(n) {
+  words <- c("one", "two", "three", "four", "five", "six", "seven", "eight",
+             "nine", "ten")
+  if (n >= 1 && n <= length(words)) words[n] else as.character(n)
 }
 estimates_of <- function(endpoint) {
   c(summary_f$ne[[endpoint]][[1]], summary_f$ecs[[endpoint]]$ec10[[1]],
@@ -396,23 +407,27 @@ sampling_m
 ```
 
 ```{r sampling-names, include = FALSE}
-# For example "2 of the 6 growth equations (`nec4param` and `ecxwb1`)".
+# A whole clause, because one verb cannot serve both a count and none.
+# For example "2 of the 6 growth equations (`nec4param` and `ecxwb1`) fail at
+# least one check".
 failed_text <- function(tab, component) {
   set <- paste(nrow(tab), component, "equations")
   if (!any(tab$failed)) {
-    return(paste("none of the", set))
+    return(paste("no", component, "equation fails a check"))
   }
   failed <- paste0("`", tab$model[tab$failed], "`")
   if (length(failed) > 1) {
     failed <- paste(paste(failed[-length(failed)], collapse = ", "), "and",
                     failed[length(failed)])
   }
-  paste0(sum(tab$failed), " of the ", set, " (", failed, ")")
+  n <- sum(tab$failed)
+  paste0(n, " of the ", set, " (", failed, ") ",
+         if (n > 1) "fail" else "fails", " at least one check")
 }
 ```
 
 In this fit, `r failed_text(sampling_m$growth, "growth")` and
-`r failed_text(sampling_m$survival, "survival")` fail at least one check (table
+`r failed_text(sampling_m$survival, "survival")` (table
 above).
 `r if (any(sampling_m$survival$failed)) "The survival failures are likely to follow from the design, because the data do not limit how steeply survival falls at 15 (see *The factorised route*)." else ""`
 A combination of a growth and a survival equation should contribute to the
@@ -452,7 +467,10 @@ smooth_text <- if (1 - smooth_weight < 0.005) {
   paste0("less than 0.01 to the threshold equations (",
          paste(threshold, collapse = " and "), ")")
 } else {
-  paste(sprintf("%.2f", smooth_weight), "to the smooth equations together")
+  # The highest-weighted equation may itself be smooth, so say so rather than
+  # let the two shares read as complementary.
+  paste0(sprintf("%.2f", smooth_weight), " to the smooth equations together",
+         if (grepl("^ecx", names(which.max(growth_weights)))) ", which include it")
 }
 crossed_m <- crossed_weights(fit_m)
 before_note <- function(before, tab, component) {
@@ -462,10 +480,13 @@ before_note <- function(before, tab, component) {
                   "`screen_models()` returns the ", component,
                   " weights unchanged."))
   }
-  paste0("Before screening, the ", component, " equations that failed a check ",
-         "were given ", sprintf("%.2f", sum(before[failed])), " of the ",
-         component, " weight, and `screen_models()` drops them from the ",
-         "average.")
+  one <- length(failed) == 1
+  paste0("Before screening, the ", component,
+         if (one) " equation that failed a check was given " else
+           " equations that failed a check were given ",
+         sprintf("%.2f", sum(before[failed])), " of the ", component,
+         " weight, and `screen_models()` drops ", if (one) "it" else "them",
+         " from the average.")
 }
 growth_before_note <- before_note(rowSums(crossed_m), sampling_m$growth,
                                   "growth")
@@ -959,7 +980,7 @@ The largest observed proportion is `r round(max(zib_dat$y), 2)` and no value
 is at or above 1, so there is no spike at the boundary for the Beta to
 accommodate.
 Cultures crash at the top
-`r c("one", "two", "three", "four", "five", "six", "seven")[sum(tapply(zib_dat$y == 0, zib_dat$x, any))]`
+`r spell(sum(tapply(zib_dat$y == 0, zib_dat$x, any)))`
 concentrations, in increasing numbers instead of all at once, and at least
 `r min(tapply(zib_dat$y > 0, zib_dat$x, sum))` of the 16 grew at every
 concentration, which leaves the response block with data at each dose and the
@@ -1002,7 +1023,8 @@ inside_text <- if (all(inside)) {
   "Every generating value lies inside its 95% credible interval"
 } else {
   paste0("Each generating value lies inside its 95% credible interval except ",
-         "that of the ", paste(zib_labels[!inside], collapse = " and the "))
+         if (sum(!inside) > 1) "those of the " else "that of the ",
+         paste(zib_labels[!inside], collapse = " and the "))
 }
 zib_ci <- function(row) {
   paste0(sig2(zib_est[row, "Q50"]), " (", sig2(zib_est[row, "Q2.5"]), "--",

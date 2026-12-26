@@ -177,12 +177,20 @@ These changes apply when a model is fitted, or refitted, with 3.0.0.
   longer shift it; it is still bounded to the tested range. The `top` and
   `bot` priors of a `poisson` or `negbinomial` response that contains zeros
   are scaled from its positive values. Group-level standard deviations and
-  the `ogl()` intercept have new default priors. A user prior that omits a
-  parameter is completed from the default priors, with a warning naming each
-  parameter filled. In 2.1.3.1 the initial-value search refused an incomplete
-  prior; if the user supplied
+  the `ogl()` intercept have new default priors. A prior on a standard
+  deviation for one grouping factor leaves the default in place for other
+  grouping factors on the same parameter. A hurdle refit retains the
+  prior and bounds for an existing growth term and uses the pooled
+  default for a new grouping factor. A warning names the parameters
+  completed from the default priors and a message names any equation omitted
+  from a prior list. Both give the values of `prior_type` and
+  `asymptote_observed` used to build the defaults. Joint fits identify the
+  level or component that uses each default curve prior. If the defaults
+  cannot be built, a warning names the coefficients that would have flat
+  priors. In 2.1.3.1 the initial-value search refused
+  an incomplete prior; if the user supplied
   `init`, the omitted parameters used the flat brms prior (#207, #210, #232,
-  #245, #257, #269, #302, #314, #483).
+  #245, #257, #269, #302, #314, #483, #720).
 
 - On the identity link, a group-level deviation on a family whose mean is
   bounded is applied multiplicatively: on the odds for `Beta`, `binomial`,
@@ -409,8 +417,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   the lowest observed concentration. A control below the lowest concentration
   tested is reported as an extrapolation. A grouped or factorised hurdle fit
   applies it to every level or component, `amend()`, `update()` and
-  `refit_joint()` reuse it, and `c()` refuses fits with different controls
-  (#586).
+  `refit_joint()` reuse it, and `c()` refuses fits with different controls.
+  A regularising joint refit accepts a prior on `top` from the earlier fit
+  or the current call for each level or component with no observation at
+  the stated control (#586, #720).
 
 - `nec()`, `nsec()`, `ecx()` and `ecnsec()` gain `extrapolate`, which widens
   the bound at which a draw is censored. A finite limit extends the
@@ -423,7 +433,10 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
 - `exceedance()` gives the posterior probability that a NEC, NSEC or ECx is
   above a threshold concentration, such as a guideline value. Censored draws
   are counted from their `censored` attribute, and the probability is
-  reported with the lower and upper limits they allow (#44).
+  reported with the lower and upper limits they allow. As for `nec()`,
+  `nsec()` and `ecx()`, `pool = "none"` gives one row per observed group
+  or, for grouped and joint fits, per level of the `by` column. Pooling
+  gives one probability for the combined draws (#44, #725).
 
 - `ecnsec()` gives the percent effect at each posterior draw's own NSEC, and
   `epx()` the percent effect at a stated concentration, with the control and
@@ -464,13 +477,15 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   posterior draw to one level in proportion to its observation count,
   `"mean_estimate"` averages the levels' estimates at each draw,
   `"mean_curve"` estimates from their weighted mean curve, and `"none"`
-  returns one estimate per level. A grouped fit or joint refit defaults to
-  `"none"`, and other fits to `"mixture"`; `nec()` refuses `"mean_curve"`.
+  returns one estimate per level. For a model average with `pool = "none"`,
+  use distinct group labels so that groups can be matched across equations.
+  A grouped fit or joint refit defaults to `"none"`, and other fits to
+  `"mixture"`. `nec()` refuses `"mean_curve"`.
   `x_control = "own"`, the default, reads each level from its own control,
   `"shared"` reads every level from the lowest control, and a number gives
   the control concentration. Pooled estimates use the range shared by every
   level and, for observed plates, the range shared by every plate of that
-  level; draws beyond it are censored (#557, #578, #651, #652).
+  level. Draws beyond it are censored (#557, #578, #651, #652, #725).
 
 - `autoplot()` and `ggbnec_data()` draw the population curve and credible
   band, with the group deviations at zero, so the estimate lines need not
@@ -679,17 +694,20 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   equation, and `screen_models()` drops the equations that fail and reports
   why. An equation fails on divergences where more than `divergence_cutoff`
   of its retained draws are divergent, by default 0.00125, which is 10 of the
-  8,000 draws `bnec()` retains by default (#148, #597). See the article
-  [Divergent transitions and the screening of model averages](https://open-aims.github.io/bayesnec/articles/example11.html)
-  on the choice of limit.
+  8,000 draws `bnec()` retains by default (#148, #597).
 
 - Use `refit_failing(fit)` before `screen_models()` to refit just the
   equations that fail `check_sampling()`, separately at each level of a
-  grouped fit. The new diagnostics are printed so you can decide which
-  equations to keep. Each refit starts its chains from new initial values
-  and, without `seed`, uses a new seed derived from the seed recorded with
-  the fit, so a refit is repeatable and a chain that did not converge is not
-  restarted from the same point. See `?refit_failing` (#692, #721).
+  grouped fit. The printed table gives each equation's weight before the
+  refit alongside its new diagnostics. Use `weight_cutoff` to skip refitting
+  equations below that weight. The cutoff applies before recalculating the
+  model-averaged estimates; it defaults to 0, which refits every failing
+  equation. Set a `future` plan before the call to refit equations or
+  group levels in parallel. A nested plan can do both. Each refit starts
+  its chains from new initial values and uses a seed derived from the
+  recorded seed unless you supply one. If the fit has no recorded seed,
+  use `set.seed()` before the call to reproduce the refit under any plan.
+  See `?refit_failing` (#692, #721, #723, #724).
 
 - `check_priors()` and `check_chains()` no longer print a message for each
   equation of a model set. With `filename` supplied, each component of a
@@ -1071,11 +1089,6 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   hormesis equations to `symbiont_growth` and to the lettuce series of
   van Ewijk and Hoekstra (1993), distributed as
   `inst/extdata/hormesis_lettuce_1993.csv` (#570, #573).
-  [Divergent transitions and the screening of model averages](https://open-aims.github.io/bayesnec/articles/example11.html)
-  summarises a simulation study of the limit on divergent transitions in
-  model averages. It recommends refitting each equation that fails
-  `check_sampling()` at a higher `adapt_delta`, and then screening with
-  `divergence_cutoff = 0.2` (#670).
 
 - The article
   [Comparisons and exceedance probabilities](https://open-aims.github.io/bayesnec/articles/example4.html),

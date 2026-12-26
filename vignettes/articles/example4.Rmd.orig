@@ -220,7 +220,9 @@ herb_screen_text <- if (length(removed_eq) == 0) {
     lv <- names(herb_removed)[vapply(herb_removed, `%in%`, x = m, logical(1))]
     paste0("`", m, "` for ", words(lv))
   }, character(1))),
-  " (the messages above give the criterion each failed)")
+  " (the messages above give the criterion ",
+  # One equation can be removed at more than one level, so count the fits.
+  if (sum(lengths(herb_removed)) == 1) "it failed)" else "each failed)")
 }
 herb_n_kept <- knitr::combine_words(sort(unique(lengths(herb_kept))),
                                     and = " or ", oxford_comma = FALSE)
@@ -242,7 +244,7 @@ herb_k <- unlist(Map(function(f, lev) {
   if (length(hit) > 0) paste0("`", hit, "` for ", lev)
 }, fits_herb$fits, fits_herb$levels))
 herb_k_text <- if (length(herb_k) > 0) {
-  paste0(" The messages also note that the leave-one-out score has a Pareto *k* ",
+  paste0(" The leave-one-out score has a Pareto *k* ",
          "at or above 0.7 for at least one observation under ",
          and_list(herb_k), ", so the weights of ",
          if (length(herb_k) == 1) "that equation" else "those equations",
@@ -366,10 +368,13 @@ herb_nsec
 
 ```{r herb-nsec-text, include = FALSE}
 f3 <- function(x) signif(x, 3)
-# Write a quantile that nec() reports as a bound with its sign.
+# Write a quantile that nec() reports as a bound with its sign, keeping
+# trailing zeros so that 0.110 is not printed as 0.11.
 bound_text <- function(x, bound) {
+  digits <- sub("\\.$", "", formatC(signif(x, 3), digits = 3, format = "fg",
+                                     flag = "#"))
   paste0(sub(">=", "≥", sub("<=", "≤", bound, fixed = TRUE), fixed = TRUE),
-         signif(x, 3))
+         digits)
 }
 herb_sum <- data.frame(
   model = herb_nsec$level, median = herb_nsec$Q50,
@@ -451,6 +456,7 @@ wide <- names(sort(span, decreasing = TRUE))[1:2]
 herb_width_text <- if (herb_bound) {
   "An interval reaching a censoring bound has no identified width."
 } else paste0(
+  "The posteriors also differ in width, and not only in position. ",
   "For example, the interval for ", narrow[1], " spans a factor of ",
   sprintf("%.1f", span[[narrow[1]]]), " from end to end and that for ",
   narrow[2], " a factor of ", sprintf("%.1f", span[[narrow[2]]]),
@@ -479,8 +485,8 @@ herb_mode_text <- if (length(modes) == 0) {
 }
 ```
 
-Figure 4 is the display shown in Figure 11 of @fisher2024. `r herb_top_text` The
-posteriors also differ in width as much as in position. `r herb_width_text`
+Figure 4 is the display shown in Figure 11 of @fisher2024. `r herb_top_text`
+`r herb_width_text`
 `r herb_mode_text` A model-averaged posterior is a mixture, and an equation with
 little weight that places its threshold elsewhere can appear as a second mode
 or a long tail, without changing the median.
@@ -707,7 +713,7 @@ with four coral fragments in each. @jones2003 found the effect of diuron on
 *S. hystrix* to be inversely related to temperature, which is the observation
 @flores2021 tested by crossing diuron with warming.
 
-Both endpoints were measured on each fragment. `yield` in `coral_pam` is the
+Both endpoints were measured on the same fragments. `yield` in `coral_pam` is the
 effective quantum yield of photosystem II, the quantity also recorded in
 `herbicide`, read by pulse-amplitude modulated fluorometry. `proportion` in
 `coral_colour` is a colour index used as a measure of bleaching, derived from
@@ -838,14 +844,15 @@ removed <- unlist(Map(function(fits, endpoint) {
   }, fits$fits, fits$levels))
 }, list(fits_colour, fits_yield), c("colour", "yield")))
 removed_text <- if (length(removed)) {
-  knitr::combine_words(removed, oxford_comma = FALSE)
+  paste0(knitr::combine_words(removed, oxford_comma = FALSE),
+         ", and the messages above give the criterion ",
+         if (length(removed) == 1) "that it failed" else "that each failed")
 } else {
   "no equation"
 }
 ```
 
-The screen removes `r removed_text`, and the messages above give the criterion
-that each failed. Where the leave-one-group-out score has a Pareto *k* at or above
+The screen removes `r removed_text`. Where the leave-one-group-out score has a Pareto *k* at or above
 0.7 for a chamber, the messages also name the equation, and the contribution of
 that chamber to the model weights is approximate.
 `loo_controls = list(refit = TRUE)` would replace it by refitting each equation
@@ -1053,7 +1060,7 @@ the higher is `r p_coral("colour", "2018-2050", "EC50")` against the 2050
 scenario and `r p_coral("colour", "2018-2100", "EC50")` against the 2100
 scenario, where @flores2021 report 0.956 and 0.970. These could not be expected
 to match exactly, because our model differs from theirs in two respects. The
-fits here use four equations with three curve parameters, because the five
+fits here use equations with three curve parameters, because the five
 colour concentrations are too few to estimate both asymptotes of the equations
 with four, whereas @flores2021 averaged over a larger set (their Table S2). The
 fits here also include a group-level term for chamber (`ogl(chamber)`), which

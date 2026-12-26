@@ -23,16 +23,15 @@
 #'
 #' The default \code{divergence_cutoff} of 0.00125 is 10 of the 8,000 draws
 #' \code{\link{bnec}} retains by default, so at the defaults an equation with
-#' 11 or more divergent transitions fails. The default was chosen without an
-#' analysis of bias. Stan's documentation gives no acceptable proportion;
-#' Fuglstad et al. (2020) used a tolerance of 0.1% of post-warm-up
-#' iterations. The article
-#' \href{https://open-aims.github.io/bayesnec/articles/example11.html}{\emph{Divergent
-#' transitions and the screening of model averages}}
-#' describes a simulation study of how this limit changes the model-averaged
-#' estimates, and the screening it recommends. Stan records divergent
-#' transitions only at the iterations it saves, so thinning reduces their
-#' number but not, in expectation, their proportion of the retained draws.
+#' 11 or more divergent transitions fails. Stan's documentation gives no
+#' acceptable proportion; Fuglstad et al. (2020) used a tolerance of 0.1% of
+#' post-warm-up iterations. The equations are evaluated in forms that do not
+#' overflow, and \code{prior_type = "regularizing"} bounds the steepness of the
+#' curve, so a failure points to an equation whose shape the data do not
+#' support rather than to the arithmetic of its right-hand side. Stan records
+#' divergent transitions only at the iterations it saves, so thinning reduces
+#' their number but not, in expectation, their proportion of the retained
+#' draws.
 #'
 #' \code{min_ess} is a count, so it depends on the number of retained draws. A
 #' fit thinned to about 1,000 draws needs an ESS ratio of 0.40 to reach 400,
@@ -166,9 +165,11 @@ check_sampling.bayesnecgroupfit <- function(x, rhat_cutoff = 1.01,
   tabs <- group_lapply(x, check_sampling, rhat_cutoff = rhat_cutoff,
                        ess_cutoff = ess_cutoff,
                        divergence_cutoff = divergence_cutoff)
-  out <- do.call(rbind, Map(function(tab, level) {
+  rows <- Map(function(tab, level) {
     cbind(data.frame(level = level, stringsAsFactors = FALSE), tab)
-  }, tabs, x$levels))
+  }, tabs, x$levels)
+  # A level named "deparse.level" would otherwise match an argument of rbind().
+  out <- do.call(rbind, unname(rows))
   rownames(out) <- NULL
   out
 }

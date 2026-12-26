@@ -193,12 +193,6 @@ hurdle_component_preds <- function(object, resolution = 500, x_range = NA,
        original = original_columns(nd_g$x_vec, base_x))
 }
 
-#' @noRd
-hurdle_check_which <- function(which) {
-  which <- match.arg(which, c("combined", "growth", "survival"))
-  which
-}
-
 #' No-effect estimate of a \code{\link{bayesnechurdlefit}}
 #'
 #' Returns the no-effect estimate of the combined curve, or of the growth or

@@ -63,9 +63,10 @@ ecx4param <- pull_out(manec_example, model = "ecx4param") |>
 # A copy of manec_example whose second chain is shifted by a fraction of the
 # first chain's standard deviation, so that both equations fail the R-hat and
 # ESS screens. manec_example itself passes them. The default shifts give
-# nec4param an R-hat near 1.21 and ecx4param one near 1.08.
+# nec4param an R-hat near 1.22 and ecx4param one near 1.09. Recalibrate them
+# whenever manec_example is refitted.
 unconverged_manec <- function(x = manec_example,
-                              shift = c(nec4param = 0.16, ecx4param = 0.075)) {
+                              shift = c(nec4param = 0.11, ecx4param = 0.05)) {
   for (m in names(x$mod_fits)) {
     sf <- x$mod_fits[[m]]$fit$fit
     first <- sf@sim$samples[[1]]

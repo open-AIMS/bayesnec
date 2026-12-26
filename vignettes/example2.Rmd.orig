@@ -86,7 +86,7 @@ We have created some plotting method functions for both the `bayesnecfit` and `b
 autoplot(exp_5)
 ```
 
-The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the default `bnec` settings. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
+The default plot (Figure 1) looks exactly the same as our regular `bayesnecfit` plot, but the output is based on a weighted average of all the model fits in the `model = "decline"` model set that were able to fit successfully using the settings of the call above. Because the model set contains a mix of *NEC* and *ECx* models, the no-effect toxicity estimate reported by default in Figure 1 (and in the summary output below) is reported as a N(S)EC (see @fisher2023ieam).
 
 The fitted `bayesmanecfit` object contains different elements to the `bayesnecfit`. In particular, `mod_stats` contains the table of model fit statistics for all the fitted models. This includes the model name, elpd (the expected log predictive density estimated by cross-validation with `loo`, from which the weights are calculated), wi (the model weight, currently defaulting to `"pseudobma"` using Bayesian bootstrap from `loo`), and the dispersion estimates (only reported if response is modelled with a Poisson or Binomial distribution, otherwise NA).
 
@@ -117,12 +117,14 @@ sampling_text <- if (n_failed == 0) {
 }
 screen_text <- if (n_failed == 0) {
   paste0("Here `screen_models()` dropped none of the ", nrow(exp_5_sampling),
-         " candidates.")
+         " candidates, so `exp_5_screened` is the same set as `exp_5`.")
 } else {
   paste0("Here `screen_models()` dropped ", n_failed, " of the ",
          nrow(exp_5_sampling), " candidates, and its message names ",
          if (n_failed == 1) "it" else "each of them", " and the diagnostic ",
-         if (n_failed == 1) "it" else "each", " failed.")
+         if (n_failed == 1) "it" else "each", " failed. The screened object ",
+         "`exp_5_screened` contains only the candidates that passed, while ",
+         "`exp_5` still contains all of them.")
 }
 ```
 
@@ -172,14 +174,14 @@ check_priors(pull_out(exp_5, "nec4param"))
 check_priors(exp_5, filename = "example_5_all_priors")
 ```
 
-Where  a large number of models are failing to converge, obviously it would be better to adjust `iter` and `warmup` in the `bnec` call, as well as some of the other arguments to `brms` such as `adapt_delta`. See the `?brm` documentation for more details. It is possible to investigate if models from a  `bayesmanecfit` class achieved convergence according to Rhat:
+Where several models fail to converge, `refit_failing()` refits each failing model with more iterations, and at a higher target acceptance rate where it produced divergent transitions, and leaves the rest of the set unchanged. [A complete analysis workflow][e9] demonstrates it on a real dataset. Convergence can also be inspected through Rhat alone:
 
 ```{r}
 rhat(exp_5) |>
   sapply("[[", "failed")
 ```
 
-The default cut off is 1.01, following the recommendation of @Vehtari2021 that Rhat should not exceed 1.01 at convergence. Any model returning `TRUE` here did not converge, and should be dropped before the set is averaged. Note that we have also used far fewer than the default `bayesnec` `iter` (10,000) here, which makes convergence harder than it would usually be.
+The default cut off is 1.01, following the recommendation of @Vehtari2021 that Rhat should not exceed 1.01 at convergence. Any model returning `TRUE` here did not converge; refit it with `refit_failing()` and drop it with `screen_models()` only where it still fails. Note that we have also used far fewer than the default `bayesnec` `iter` (10,000) here, which makes convergence harder than it would usually be.
 
 The older and more permissive cut off of 1.05 can also be used by changing the argument, although this is mainly useful for comparison with analyses that predate the current recommendation:
 
@@ -194,7 +196,7 @@ The `rhat()` function returns only Rhat, whereas `check_sampling()` returns all 
 check_sampling(exp_5)
 ```
 
-The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming each model dropped and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
+The `screen_models()` function screens the candidate models on these three diagnostics together, and drops any candidate that failed. It also prints a message naming any model it drops and the reason, and this message is the record of the exclusion (an exclusion step that does not name the models it drops cannot be written up).
 
 ```{r, message = TRUE}
 exp_5_screened <- screen_models(exp_5)
@@ -210,7 +212,9 @@ k_named <- names(wi_screened)[wi_screened >= 0.01 & vapply(
     k <- exp_5_screened$mod_fits[[m]]$fit$criteria$loo$diagnostics$pareto_k
     any(k >= 0.7, na.rm = TRUE)
   }, logical(1))]
-k_text <- if (length(k_named) > 0) {
+k_text <- if (length(k_named) == 0) {
+  ""
+} else if (n_failed > 0) {
   paste0(" A further message names ",
          if (length(k_named) == 1) "the equation" else "the equations",
          " given at least 0.01 of the weight whose leave-one-out score has a ",
@@ -221,11 +225,18 @@ k_text <- if (length(k_named) > 0) {
          "`loo_controls = list(report_k = FALSE)` silences the message without ",
          "changing the scores or the weights.")
 } else {
-  ""
+  # screen_models() prints the Pareto k message only where it drops an
+  # equation, so state the diagnostic rather than attribute it to a message.
+  paste0(" The leave-one-out score has a Pareto *k* at or above 0.7 for at ",
+         "least one observation under ",
+         paste0("**", k_named, "**", collapse = ", "),
+         ", given at least 0.01 of the weight, so the scores of those ",
+         "observations are approximate, and so are the model weights computed ",
+         "from them.")
 }
 ```
 
-`r screen_text``r k_text` The screened object `exp_5_screened` contains only the candidates that passed, while `exp_5` still contains all of them.
+`r screen_text``r k_text`
 
 ### Extracting toxicity values
 

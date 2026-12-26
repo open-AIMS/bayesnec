@@ -170,9 +170,12 @@ test_that("a bound alone retains the tagged level's distribution", {
   expected <- p$prior[p$nlpar == target]
   p$prior[p$nlpar == target] <- ""
   p$ub[p$nlpar == target] <- 2
-  fit <- suppressMessages(bnec(f, d, family = "gaussian", prior = p,
-                               prior_type = "regularizing", chains = 1,
-                               seed = 235))
+  expect_warning(
+    fit <- suppressMessages(bnec(f, d, family = "gaussian", prior = p,
+                                 prior_type = "regularizing", chains = 1,
+                                 seed = 235)),
+    paste0('at level "Zn" has no entry for ', target, "."), fixed = TRUE
+  )
   actual <- get_priors(fit)
   expect_identical(actual$prior[actual$nlpar == target], expected)
   expect_equal(as.numeric(actual$ub[actual$nlpar == target]), 2)
@@ -187,8 +190,12 @@ test_that("a shared bound still allows missing level priors to be filled", {
   p$ub[p$nlpar == "beta" & !nzchar(p$coef)] <- "2"
   p$prior[p$nlpar == "beta" & p$coef == "metalZn"] <- "normal(0, 2)"
   omit <- p$coef == "metalCu" & (p$nlpar == "beta" | p$dpar == "shape")
-  fit <- suppressMessages(bnec(f, d, family = "Gamma", prior = p[!omit, ],
-                               prior_type = "regularizing", chains = 1, init = 0))
+  warning <- 'at level "Cu" has no entry for beta.'
+  expect_warning(
+    fit <- suppressMessages(bnec(f, d, family = "Gamma", prior = p[!omit, ],
+                                 prior_type = "regularizing", chains = 1, init = 0)),
+    warning, fixed = TRUE
+  )
   actual <- get_priors(fit)
   key <- function(pr) paste(pr$nlpar, pr$dpar, pr$coef)
   expect_setequal(key(actual), key(p))
@@ -199,9 +206,12 @@ test_that("a shared bound still allows missing level priors to be filled", {
   # Leaving the rows in a prior template but clearing their distributions
   # has the same effect as omitting those rows.
   p$prior[omit] <- ""
-  empty <- suppressMessages(bnec(f, d, family = "Gamma", prior = p,
-                                 prior_type = "regularizing", chains = 1,
-                                 init = 0))
+  expect_warning(
+    empty <- suppressMessages(bnec(f, d, family = "Gamma", prior = p,
+                                   prior_type = "regularizing", chains = 1,
+                                   init = 0)),
+    warning, fixed = TRUE
+  )
   expect_equal(get_priors(empty), actual)
 })
 

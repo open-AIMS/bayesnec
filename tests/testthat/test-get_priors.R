@@ -770,6 +770,33 @@ test_that("a supplied prior completes to the set bnec() would fit", {
                "must be NULL, a brmsprior")
 })
 
+test_that("the partial prior warning names the switches in force (#720)", {
+  own_top <- brms::prior_string("beta(5, 1)", nlpar = "top", lb = 0, ub = 1)
+  expect_warning(
+    get_priors(y ~ crf(x, "nec4param"), data = nec_data, prior = own_top,
+               prior_type = "regularizing"),
+    'prior_type = "regularizing" and asymptote_observed = TRUE',
+    fixed = TRUE
+  )
+  expect_warning(
+    get_priors(y ~ crf(x, "nec4param"), data = nec_data, prior = own_top),
+    'prior_type = "uninformative" and asymptote_observed = TRUE',
+    fixed = TRUE
+  )
+  # Where the defaults cannot be built at all, the supplied set is returned
+  # and the curve parameters it leaves flat are named instead.
+  local_mocked_bindings(
+    define_prior = function(...) stop("no default can be built"),
+    .package = "bayesnec"
+  )
+  expect_warning(
+    got <- get_priors(y ~ crf(x, "nec4param"), data = nec_data,
+                      prior = own_top),
+    "sets no prior for bot, beta, nec"
+  )
+  expect_identical(as.data.frame(got)$nlpar, "top")
+})
+
 test_that("a supplied prior lifts the refusals it lifts in bnec()", {
   set.seed(20261223)
   x <- rep(c(0, 1, 2, 4, 8, 16, 32), each = 4)
