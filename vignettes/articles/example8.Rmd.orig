@@ -1727,20 +1727,26 @@ raised <- unique(unlist(lapply(grouped_sets, function(x) {
 })))
 ```
 
-The single-plate fit without a group-level term, the fits with the horizontal
-dilution term, and plate structure C set `adapt_delta = 0.99`, and plate
-structure A sets 0.9. Every fit takes `bnec()`'s
-default of four chains of 10000 iterations with 8000 of warmup, and is
-run under `seed = 228`. Where a call does not set `adapt_delta`, `bnec()` raises
+The single-plate fits without a group-level term and with the horizontal
+dilution term, plate structures C and D, and the joint refit of copper and zinc
+set `adapt_delta = 0.99`, and plate structure A sets 0.9. Every call to `bnec()`
+or `refit_joint()` sets `seed = 228` and takes `bnec()`'s default of four
+chains of 10000 iterations with 8000 of warmup. Where a call does not set
+`adapt_delta`, `bnec()` raises
 it from Stan's 0.8 to 0.99 for an equation whose mean a group-level term could
-place outside the family's support. In the two fits with a group-level term that
-set no `adapt_delta`, the vertical dilution term on one plate and plate
+place outside the family's support. In the two fits of zinc with a group-level
+term that set no `adapt_delta`, the vertical dilution term on one plate and plate
 structure B, that applied to the retained equations `r eqs(raised)`, and the
 others sampled at 0.8. @luter2025 sampled their analysis of these data
 for longer, at 20000 iterations with 19000 of warmup and `adapt_delta = 0.99`.
 
-The fit of copper and zinc is the only fit here under the `"regularizing"`
-set. Under the default priors, zinc's `ecxll5` did not converge at 20000
+The separate fits of copper and zinc are the only fits here under the
+`"regularizing"` set, and the joint refit takes its priors from them. Those
+fits set no `adapt_delta`. `refit_failing()` refitted each of their equations
+that failed `check_sampling()` with 16000 iterations, of which 8000 are warmup,
+under a new seed derived from that metal's seed, and raised `adapt_delta` to
+0.99 for an equation whose share of divergent transitions exceeded the
+cut-off. Under the default priors, zinc's `ecxll5` did not converge at 20000
 iterations with `adapt_delta = 0.99`: one chain adapted to a step size of
 4e-08, the other three settled at three values of `bot` between 204 and 24500,
 and the largest R-hat was 3.5. Three seeds were then run at 3000 iterations
@@ -1751,6 +1757,7 @@ at `bnec()`'s own settings, with no divergent transitions and a largest R-hat
 of 1.009. The `"regularizing"` set draws `bot` towards the censored floor, and
 the two prior sets place it at about 88 and about 200 respectively on a
 response whose control reads about 660000.
+
 The behaviour of nested `future` plans described under *Fitting the levels in
 parallel* was measured on R 4.6.1 with `future` 1.70.0.
 
