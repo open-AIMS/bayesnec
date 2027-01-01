@@ -511,13 +511,14 @@ bnec_parallel_lapply <- function(X, FUN, parallel = FALSE) {
   if (!parallel) {
     return(lapply(X, FUN))
   }
+  rng_kind <- RNGkind()
   # An ordinary closure would send the whole of X to each worker, even
   # though future_lapply() sends only one element per task.
   run_one <- narrow_environment(function(x) {
     # The "Rounding" sampler would otherwise give a warning per model.
     suppressWarnings(do.call(RNGkind, as.list(rng_kind)))
     FUN(x)
-  }, list(rng_kind = RNGkind(), FUN = FUN))
+  }, list(rng_kind = rng_kind, FUN = FUN))
   with_preserved_rng_state(future.apply::future_lapply(
     X, run_one, future.seed = TRUE, future.chunk.size = 1
   ))
