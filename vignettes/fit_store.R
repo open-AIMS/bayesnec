@@ -13,7 +13,7 @@
 ##
 ## Set BAYESNEC_FIT_STORE to the directory. Leave it unset and nothing here
 ## does anything, so an ordinary precompile is unaffected.
-## keys_sha256: df31d5ecdfa6e477
+## keys_sha256: 2c23a2b19cdd7d44
 
 ## The key a stored fit is filed under.
 ##
@@ -30,14 +30,30 @@
 ## Kept free of every dependency but digest, because this file is copied verbatim
 ## into bayesnec and has to behave identically there.
 
-FIT_FUNS <- c("bnec", "refit_joint")
+FIT_FUNS <- c("bnec", "refit_joint", "refit_failing")
 
 ## The fitting functions whose first argument is a fitted object rather than a
 ## data frame. refit_joint() refits a bayesnecgroupfit or a bayesnechurdlefit as
-## one model, so what it is handed is the result of an earlier call in the same
-## vignette. There is no `data` to digest, and keying on the call alone would
-## file two joint refits of two different grouped fits under one key.
-FIT_FUNS_ON_FIT <- c("refit_joint")
+## one model, and refit_failing() refits the equations of a set that fail
+## check_sampling(), so what each is handed is the result of an earlier call in
+## the same vignette. There is no `data` to digest, and keying on the call alone
+## would file two refits of two different fits under one key.
+FIT_FUNS_ON_FIT <- c("refit_joint", "refit_failing")
+
+## The argument each of those takes the fitted object in. They differ:
+## refit_joint() is a generic over a fit and names it `object`, and
+## refit_failing() names it `x`. Read it from here rather than assuming
+## `object`, which was the only case until refit_failing() was added.
+FIT_FUN_OBJECT <- c(refit_joint = "object", refit_failing = "x")
+
+fit_object_arg <- function(fn_name) {
+  arg <- FIT_FUN_OBJECT[[fn_name]]
+  if (is.null(arg)) {
+    stop("no fitted-object argument is recorded for ", fn_name, "()",
+         call. = FALSE)
+  }
+  arg
+}
 
 ## bayesnec::bnec -> "bnec"; bnec -> "bnec"; anything else -> NA.
 fit_fun_name <- function(e) {
@@ -60,13 +76,13 @@ fit_fun_name <- function(e) {
 ## dropped and digested separately: it is a whole data frame, and deparsing one
 ## would be both enormous and dependent on print width.
 ##
-## `object` is dropped for the same reason and on the same terms, but only for
-## the functions that take one: it names the fit being refitted, and what
-## identifies that fit is its own key rather than the symbol the vignette
+## The fitted object is dropped for the same reason and on the same terms, but
+## only for the functions that take one: it names the fit being refitted, and
+## what identifies that fit is its own key rather than the symbol the vignette
 ## happened to bind it to. joint_key() digests the key in its place.
 ##
 ## refit_joint() is a generic, and the definition matched against here is the
-## generic rather than the method, so only `object` is named by match.call() and
+## generic rather than the method, so only the fit is named by match.call() and
 ## everything else keeps whatever name the call gave it. Matching against the
 ## method would normalise `model` and `formula` as well, but it would mean the
 ## two sides choosing a method -- by class during the render and from the
@@ -83,7 +99,7 @@ normalise_fit_call <- function(cl, fn_name = fit_fun_name(cl)) {
   cl <- match.call(def, cl, expand.dots = TRUE)
   cl$data <- NULL
   if (fn_name %in% FIT_FUNS_ON_FIT) {
-    cl$object <- NULL
+    cl[[fit_object_arg(fn_name)]] <- NULL
   }
   args <- as.list(cl)[-1L]
   if (length(args)) {
@@ -321,21 +337,22 @@ fit_store_rebuild_display <- function(obj) {
 ## the compendium planned against, and that is reported rather than guessed
 ## around.
 fit_store_prereq_key <- function(mcl, fn_name, caller) {
-  if (is.null(mcl$object)) {
-    stop("the fit store needs `object` named or matched in the call to ",
+  arg <- fit_object_arg(fn_name)
+  if (is.null(mcl[[arg]])) {
+    stop("the fit store needs `", arg, "` named or matched in the call to ",
          fn_name, "().", call. = FALSE)
   }
-  obj <- eval(mcl$object, caller)
+  obj <- eval(mcl[[arg]], caller)
   dep <- attr(obj, "fit_store_key")
   if (is.null(dep)) {
     stop("the fit handed to ", fn_name, "() did not come from the fit store.\n",
-         "  object: ", paste(deparse(mcl$object, width.cutoff = 500L),
+         "  object: ", paste(deparse(mcl[[arg]], width.cutoff = 500L),
                              collapse = " "), "\n",
-         "  A joint refit is keyed on the key of the fit it refits, so that fit\n",
-         "  has to be one the store answered. It is not, which means something\n",
+         "  A refit is keyed on the key of the fit it refits, so that fit has\n",
+         "  to be one the store answered. It is not, which means something\n",
          "  between the two calls returned a new object -- screen_models() and\n",
-         "  amend() both do. Refit jointly from the object the fitting call\n",
-         "  returned, or teach the compendium about the step in between.",
+         "  amend() both do. Refit from the object the fitting call returned,\n",
+         "  or teach the compendium about the step in between.",
          call. = FALSE)
   }
   dep
