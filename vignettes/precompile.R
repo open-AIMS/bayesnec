@@ -315,9 +315,11 @@ place_figures <- function(before, dest) {
     stop("The magick package is needed to reduce the figure files. Install it ",
          "and re-run.", call. = FALSE)
   }
+  # Keep colorspace = "sRGB": the default "rgb" is linear RGB in ImageMagick 7,
+  # and quantising in it darkens every mid-tone of the figure.
   for (f in changed[quantise]) {
     img <- magick::image_quantize(magick::image_read(f), max = 256,
-                                  dither = FALSE)
+                                  dither = FALSE, colorspace = "sRGB")
     magick::image_write(img, f, format = "png8")
   }
   success <- file.copy(from = changed, to = file.path(dest, changed),
