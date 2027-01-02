@@ -7,7 +7,7 @@ The source tarball is 4.3 MB, against 4.5 MB for 2.1.3.1. The vignettes are prec
 ## Test environments
 
 - Local: Debian forky/sid under WSL2, R 4.6.1, `R CMD check --as-cran` with `_R_CHECK_CRAN_INCOMING_=true` on the source tarball built from commit 9cd1b4e4 on 2 January 2027, with the PDF manual built by TinyTeX.
-- GitHub Actions, on the push to the development branch of the merge that brings it to commit 9cd1b4e4: ubuntu-latest (R-devel and R release), windows-latest (R release) and macOS-latest (R release), each `R CMD check --as-cran --no-manual`. [Maintainer: state the date and the result once the run has finished.]
+- GitHub Actions, on the push to the development branch of merge commit f8440ea9 on 2 January 2027, whose package files are those of commit 9cd1b4e4: ubuntu-latest (R-devel and R 4.6.2), windows-latest (R 4.6.2) and macOS-latest (R 4.6.2), each `R CMD check --as-cran --no-manual`, each with Status: OK.
 - win-builder, R-devel on Windows Server 2022, through `devtools::check_win_devel()`. [Maintainer: run it on the final sources and state the R version, date and result here.] The run on commit a6811c5b on 19 December 2026 gave 1 NOTE, the URL note described below.
 
 ## R CMD check results
