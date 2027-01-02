@@ -6,20 +6,20 @@ The source tarball is 4.3 MB, against 4.5 MB for 2.1.3.1. The vignettes are prec
 
 ## Test environments
 
-- Local: Debian forky/sid under WSL2, R 4.6.1, `R CMD check --as-cran` with `_R_CHECK_CRAN_INCOMING_=true` on the source tarball built from commit a0dd62ce on 1 January 2027, with the PDF manual built by TinyTeX.
-- GitHub Actions, on the push to the development branch of the merge that brings it to commit a0dd62ce: ubuntu-latest (R-devel and R release), windows-latest (R release) and macOS-latest (R release), each `R CMD check --as-cran --no-manual`. [Maintainer: state the date and the result once the run has finished.]
+- Local: Debian forky/sid under WSL2, R 4.6.1, `R CMD check --as-cran` with `_R_CHECK_CRAN_INCOMING_=true` on the source tarball built from commit 9cd1b4e4 on 2 January 2027, with the PDF manual built by TinyTeX.
+- GitHub Actions, on the push to the development branch of the merge that brings it to commit 9cd1b4e4: ubuntu-latest (R-devel and R release), windows-latest (R release) and macOS-latest (R release), each `R CMD check --as-cran --no-manual`. [Maintainer: state the date and the result once the run has finished.]
 - win-builder, R-devel on Windows Server 2022, through `devtools::check_win_devel()`. [Maintainer: run it on the final sources and state the R version, date and result here.] The run on commit a6811c5b on 19 December 2026 gave 1 NOTE, the URL note described below.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 2 notes
 
-- `checking CRAN incoming feasibility`: seven URLs of website articles returned HTTP 404. The help pages, vignettes, `README.md` and `NEWS.md` link to these articles, which are new in 3.0.0. The root of the package website shows the version on CRAN, so the articles were not yet published there; each was present on the development site. Merging 3.0.0 into the release branch publishes them at the root, and the submission follows that deployment. [Maintainer: check the URLs again after the deployment and state the result here.] On win-builder on 19 December 2026 the same note also listed `https://www.aims.gov.au/` in `README.md`, with an HTTP/2 stream error rather than an HTTP status. The same link is in the `README.md` of 2.1.3.1, and R's URL check returned no problem with it from the local machine on 1 January 2027.
+- `checking CRAN incoming feasibility`: seven URLs of website articles returned HTTP 404. The help pages, vignettes, `README.md` and `NEWS.md` link to these articles, which are new in 3.0.0. The root of the package website shows the version on CRAN, so the articles were not yet published there; each was present on the development site. Merging 3.0.0 into the release branch publishes them at the root, and the submission follows that deployment. [Maintainer: check the URLs again after the deployment and state the result here.] On win-builder on 19 December 2026 the same note also listed `https://www.aims.gov.au/` in `README.md`, with an HTTP/2 stream error rather than an HTTP status. The same link is in the `README.md` of 2.1.3.1, and R's URL check returned no problem with it from the local machine on 2 January 2027.
 - `checking HTML version of manual`: HTML Tidy was not installed on the local machine, so HTML validation was skipped. This is a property of the check machine, not of the package.
 
 The installed size is 6.6 MB, reported as INFO.
 
-The DOIs `https://doi.org/10.1002/etc.5610` and `https://doi.org/10.1002/ieam.4809` in `README.md` returned HTTP 403 to `urlchecker` on 13 November 2026, and R's own URL check found no problem with them on 1 January 2027. The DOIs resolve to the publisher pages; the response depends on the requesting client.
+The DOIs `https://doi.org/10.1002/etc.5610` and `https://doi.org/10.1002/ieam.4809` in `README.md` returned HTTP 403 to `urlchecker` on 13 November 2026, and R's own URL check found no problem with them on 2 January 2027. The DOIs resolve to the publisher pages; the response depends on the requesting client.
 
 ## Reverse dependencies
 
