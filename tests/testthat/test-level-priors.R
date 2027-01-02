@@ -167,3 +167,36 @@ test_that("a joint refit inherits the prior supplied only for zinc", {
   expect_error(suppressMessages(refit_joint(fit, init = "random", seed = 744)),
                "negative values")
 })
+
+fit_level_priors <- function(prior) {
+  suppressWarnings(suppressMessages(bnec(
+    y ~ crf(x, "ecxflat", by = metal), data = level_data,
+    family = gaussian(), factorise = TRUE, prior = prior,
+    chains = 2, cores = 1, iter = 200, warmup = 100, seed = 744, refresh = 0
+  )))
+}
+
+metal_fit <- local({
+  fit <- NULL
+  function() {
+    if (is.null(fit)) fit <<- fit_level_priors(list(Cu = cu_top, Zn = zn_top))
+    fit
+  }
+})
+
+test_that("separate ecxflat fits use different priors for top", {
+  skip_unless_full_suite()
+  skip_on_cran()
+  fit <- metal_fit()
+  expect_equal(get_priors(fit, level = "Cu")$prior, cu_top$prior)
+  expect_equal(get_priors(fit, level = "Zn")$prior, zn_top$prior)
+})
+
+test_that("refitting with the grouped priors reproduces both fitted priors", {
+  skip_unless_full_suite()
+  skip_on_cran()
+  supplied <- get_priors(metal_fit())
+  expect_named(supplied, c("Cu", "Zn"))
+  refit <- fit_level_priors(supplied)
+  expect_equal(get_priors(refit), supplied)
+})
