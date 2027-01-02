@@ -99,7 +99,9 @@ For a fitted object, \code{get_priors()} returns the priors the
 fit used, including any supplied through \code{prior}. For a
 \code{\link{bayesnecgroupfit}}, the result is a list named by level.
 Each entry is a \code{\link[brms]{brmsprior}} for one equation or a
-list named by equation for a model set. To fit the levels separately
+list named by equation for a model set. If only one equation in a
+set fitted successfully, its name is retained so that its priors
+apply only to that equation on a second fit. To fit the levels separately
 again, use \code{bnec(formula, data = data, family = fit$family,
 factorise = TRUE, prior = get_priors(fit))} with the original formula.
 See \code{\link{factorised_levels}} for the naming rules.

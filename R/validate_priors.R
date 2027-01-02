@@ -126,13 +126,12 @@ positive_prior_args <- list(
   exponential = c("1" = "rate")
 )
 
-#' Refuse a supplied prior whose scale, shape or rate is not positive
+#' Refuse invalid uniform limits and non-positive scales, shapes and rates
 #'
 #' Stan rejects such a prior only after the initial-value search and a
 #' compilation, and \code{bnec()} then reports a failed model without naming
-#' the prior. A prior whose text is not a distribution listed in
-#' \code{positive_prior_args}, or whose argument is not a numeric constant,
-#' is left to \pkg{brms} and Stan.
+#' the prior. The checks cover numeric limits of uniform priors and the
+#' numeric arguments listed in \code{positive_prior_args}.
 #'
 #' @param priors A \code{\link[brms]{brmsprior}}.
 #' @param model The equation the prior is supplied for, or \code{NULL} where
@@ -142,6 +141,10 @@ positive_prior_args <- list(
 check_prior_values <- function(priors, model = NULL) {
   pr <- as.data.frame(priors)
   for (i in seq_len(nrow(pr))) {
+    if (grepl("^\\s*uniform\\s*\\(", pr$prior[i])) {
+      uniform_interval(pr$prior[i], require_numeric = FALSE)
+      next
+    }
     bad <- nonpositive_prior_arg(pr$prior[i])
     if (is.null(bad)) {
       next
@@ -154,6 +157,23 @@ check_prior_values <- function(priors, model = NULL) {
          call. = FALSE)
   }
   invisible(NULL)
+}
+
+# Leave Stan variables to brms unless we need the limits for a draw.
+uniform_interval <- function(prior, require_numeric = TRUE) {
+  check_integer_division(prior)
+  args <- tryCatch(as.list(str2lang(prior))[-1], error = function(e) NULL)
+  limits <- c(prior_constant(args, 1L), prior_constant(args, 2L))
+  if (length(limits) != 2L) {
+    if (!require_numeric) return(NULL)
+    stop("Supply numeric limits or init for the prior ", prior, ".",
+         call. = FALSE)
+  }
+  if (!all(is.finite(limits)) || limits[1] >= limits[2]) {
+    stop("The prior ", prior, " must have finite, increasing limits.",
+         call. = FALSE)
+  }
+  limits
 }
 
 #' The first argument of a prior that Stan requires positive and is not

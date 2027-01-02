@@ -373,11 +373,23 @@ pull_brmsfit.bayesnecgroupfit <- function(object, model = NULL, ...,
 #' @return For one level, a prior object, or a named list of them by
 #' equation. With \code{level = NULL}, a list named by level that
 #' \code{\link{bnec}} accepts as \code{prior} with \code{factorise = TRUE}.
+#' If only one equation in a set fitted successfully, the entry for
+#' that level keeps the equation name.
 #' @method get_priors bayesnecgroupfit
 #' @export
 get_priors.bayesnecgroupfit <- function(object, ..., level = NULL) {
   refuse_fit_dots(...)
-  group_method(object, level, function(fit, lev) get_priors(fit))
+  group_method(object, level, function(fit, lev) {
+    priors <- get_priors(fit)
+    if (is.null(level) && inherits(fit, "bayesnecfit")) {
+      # On retry, an unnamed prior would apply to the other equations too.
+      record <- bnec_record(fit)
+      if (length(record$requested) > 1L || length(record$attempted) > 1L) {
+        return(stats::setNames(list(priors), fit$model))
+      }
+    }
+    priors
+  })
 }
 
 #' The highest-weighted equation at each level of a grouped fit

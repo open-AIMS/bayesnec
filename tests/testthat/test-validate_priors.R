@@ -140,11 +140,23 @@ test_that("valid priors and priors the check cannot read are left to brms", {
   # A Stan variable, an unknown distribution, a missing argument and text
   # that does not parse are not checked.
   unread <- brms::prior_string("normal(0, my_sd)", nlpar = "top") +
-    brms::prior_string("uniform(-1, -2)", nlpar = "bot") +
+    brms::prior_string("uniform(-1, my_upper)", nlpar = "bot") +
     brms::prior_string("normal(0)", nlpar = "beta") +
     brms::prior_string("lkj(0)", class = "cor") +
     brms::prior_string("", class = "b", nlpar = "nec", lb = 0)
   expect_null(check_prior_input(unread))
+  expect_error(check_prior_input(brms::prior_string("uniform(-1, -2)",
+                                                     nlpar = "bot")),
+               "finite, increasing limits")
+})
+
+test_that("uniform limits use the arithmetic Stan will receive", {
+  expect_error(check_prior_input(brms::prior_string("uniform(1/2, 1)",
+                                                    nlpar = "top")),
+               "integer division.*0.5.*prior_string")
+  expect_null(check_prior_input(brms::prior(uniform(0.5, 1), nlpar = "top")))
+  expect_null(check_prior_input(brms::prior_string("uniform(1.0/2.0, 1)",
+                                                   nlpar = "top")))
 })
 
 test_that("bnec() refuses a non-positive scale before any model is fitted", {

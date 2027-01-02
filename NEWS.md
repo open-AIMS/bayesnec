@@ -391,7 +391,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `loo_controls$weights` element; a second `crf()` term or one without an
   equation; and `x_var`, `y_var`, `trials_var`, `model`, `random` and
   `random_vars`, removed in 2.0 (#210, #211, #232, #256, #257, #294, #325, #400,
-  #578, #583, #712).
+  #578, #583, #712). Supply finite, increasing limits for a uniform
+  prior. For one half, write `0.5` because Stan evaluates `1/2` as zero
+  (#744).
 
 - `nsec()`, `pull_out()` and `compare_posterior()` refuse an argument they do
   not use, such as `type` in `nsec()`, which 2.1.3.1 ignored. The estimators
@@ -514,7 +516,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   priors for the same equation, use `prior = list(Cu = p_cu, Zn = p_zn)`.
   Each entry can be a `brmsprior` or a list named by equation. Omitted
   levels use their own defaults. To reuse the fitted priors, supply
-  `prior = get_priors(fit)`. The estimators return one row
+  `prior = get_priors(fit)`. If only one equation in a set fitted
+  successfully, its priors apply only to that equation on a second fit.
+  The estimators return one row
   for each level, with `bound_` columns marking
   censored entries, and take `pool` to combine the levels. Its other methods
   return one result for each level, named by level or with a `level` column, and
@@ -629,9 +633,12 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   cannot estimate a separate survival curve per level. The priors, `prior_type`,
   `asymptote_observed` and `predictor_scale` of the earlier fit are used unless
   supplied, and each chain starts from a different posterior draw of that fit.
+  A refit keeps flat priors on dispersion by level. If combining the
+  bounds would widen a flat prior on a curve parameter or dispersion,
+  supply common bounds or a prior for the affected coefficient.
   See `?refit_joint` and the article
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#382, #388, #448, #500, #516, #557, #578, #632, #693).
+  (#382, #388, #448, #500, #516, #557, #578, #632, #693, #744).
 
 - A `bayesnecjointfit` has the methods of a fitted object. Those that report
   on a fit, such as `summary()`, `plot()`, `rhat()`, `check_fit()` and

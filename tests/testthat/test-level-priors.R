@@ -77,6 +77,12 @@ test_that("a bad prior at any level prevents every fit", {
                "Level Zn.*named list")
   invalid <- brms::prior_string("normal(1, 0)", nlpar = "top")
   expect_error(level_call(list(Cu = cu_top, Zn = invalid)), "Level Zn.*scale")
+  reversed <- brms::prior_string("uniform(0.9, 0.8)", nlpar = "top")
+  expect_error(level_call(list(Cu = cu_top, Zn = reversed)),
+               "Level Zn.*increasing limits")
+  divided <- brms::prior_string("uniform(1/2, 3/2)", nlpar = "top")
+  expect_error(level_call(list(Cu = cu_top, Zn = list(nec4param = divided))),
+               "Level Zn.*integer division")
   expect_identical(calls, 0L)
 })
 
@@ -148,6 +154,37 @@ mock_level_sampler <- function(env = parent.frame()) {
   )
 }
 
+test_that("retrying a model set keeps the fitted prior with its equation", {
+  d <- level_data
+  d$x[d$x == 0] <- 0.1
+  f <- y ~ crf(x, list(Cu = c("ecxll4", "ecxwb1"), Zn = "ecxll4"), by = metal)
+  beta <- brms::prior_string("normal(-5, 0.1)", nlpar = "beta")
+  seen <- list()
+  local_mocked_bindings(
+    brm = function(formula, data, family, prior, ...) {
+      seen[[length(seen) + 1L]] <<- prior
+      if (length(seen) %in% c(2L, 5L)) stop("second equation failed")
+      structure(list(formula = formula, data = data, family = family,
+                     prior = prior, algorithm = "sampling"), class = "brmsfit")
+    },
+    are_chains_correct = function(...) TRUE,
+    expand_nec = function(x, ...) x,
+    .package = "bayesnec"
+  )
+  run <- function(p) suppressWarnings(suppressMessages(level_call(
+    p, data = d, formula = f, init = "random"
+  )))
+  capture.output(fit <- run(list(Cu = list(ecxll4 = beta))), type = "message")
+  priors <- get_priors(fit)
+  capture.output(retry <- run(priors), type = "message")
+  expect_named(priors$Cu, "ecxll4")
+  expect_equal(priors$Cu$ecxll4, get_priors(fit, level = "Cu"))
+  expect_s3_class(priors$Zn, "brmsprior")
+  expect_equal(get_priors(retry), priors)
+  slopes <- vapply(seen, function(p) p$prior[p$nlpar == "beta"], character(1))
+  expect_equal(slopes, rep(c(beta$prior, "normal(0, 5)", "normal(0, 5)"), 2))
+})
+
 test_that("a joint refit inherits the prior supplied only for zinc", {
   mock_level_sampler()
   d <- level_data
@@ -181,9 +218,11 @@ test_that("a supplied bot needs no positive observation at its level", {
   expect_error(suppressMessages(level_call(
     list(Zn = zn_top), d, asymptote_observed = FALSE, init = "random"
   )), "Level Zn.*no value above that floor")
-  expect_warning(fit <- suppressMessages(level_call(
-    list(Zn = bot), d, asymptote_observed = FALSE, init = "random"
+  expect_warning(messages <- capture_messages(fit <- level_call(
+    list(Zn = bot), d, asymptote_observed = FALSE, chains = 1
   )), "has no entry for beta, top, nec")
+  expect_true(any(grepl("nec4param has zero width", messages)))
+  expect_identical(fit$fits$Zn$init, "random")
   zn <- get_priors(fit, level = "Zn")
   expect_setequal(zn$nlpar, c("top", "bot", "beta", "nec"))
   expect_identical(zn$prior[zn$nlpar == "bot"], bot$prior)
@@ -282,6 +321,137 @@ test_that("a new joint equation takes only priors intended for it", {
   expect_identical(beta(changed, "metalZn"), override$prior)
   expect_identical(changed$prior[changed$dpar == "sigma" &
                                  changed$coef == "metalCu"], disp$prior)
+})
+
+test_that("a joint refit keeps a flat dispersion prior and its bounds", {
+  mock_level_sampler()
+  flat <- brms::prior_string("", class = "sigma", lb = 1, ub = 2)
+  old <- brms::prior_string("exponential(77)", class = "sigma")
+  p <- list(ecxll4 = old, ecxflat = flat)
+  for (model in c("ecxll4", "ecxflat")) {
+    f <- as.formula(sprintf('y ~ crf(x, "%s", by = metal)', model))
+    fit <- suppressWarnings(suppressMessages(level_call(
+      list(Cu = p, Zn = p), formula = f, init = "random"
+    )))
+    joint <- suppressWarnings(suppressMessages(refit_joint(
+      fit, formula = y ~ crf(x, "ecxflat"), init = "random", seed = 744
+    )))
+    pr <- get_priors(joint)
+    sigma <- pr[pr$dpar == "sigma", ]
+    expect_identical(sigma$prior, "")
+    expect_equal(as.numeric(sigma$lb), 1)
+    expect_equal(as.numeric(sigma$ub), 2)
+    code <- brms::make_stancode(joint$fit$formula, data = joint$fit$data,
+                                family = joint$fit$family, prior = pr)
+    expect_match(code, "vector<lower=1,upper=2>[K_sigma] b_sigma", fixed = TRUE)
+    expect_false(grepl("_lpdf(b_sigma", code, fixed = TRUE))
+  }
+})
+
+test_that("a joint refit cannot silently widen a level's flat prior", {
+  mock_level_sampler()
+  refit <- function(p, ...) {
+    fit <- suppressWarnings(suppressMessages(level_call(
+      list(Cu = p), init = "random"
+    )))
+    suppressWarnings(suppressMessages(refit_joint(
+      fit, init = "random", seed = 744, ...
+    )))
+  }
+  flat <- brms::prior_string("", class = "sigma", lb = 1, ub = 2)
+  expect_error(refit(flat), "flat prior.*sigma.*metalCu.*common bound")
+  bounds <- brms::prior_string("", dpar = "sigma", lb = 1, ub = 3)
+  p <- get_priors(refit(flat, prior = bounds))
+  sigma <- p[p$dpar == "sigma", ]
+  expect_equal(as.numeric(sigma$ub[!nzchar(sigma$coef)]), 3)
+  expect_identical(sigma$coef[nzchar(sigma$prior)], "metalZn")
+  replacement <- brms::prior_string("exponential(2)", dpar = "sigma",
+                                    coef = "metalCu")
+  p <- get_priors(refit(flat, prior = replacement))
+  expect_identical(p$prior[p$dpar == "sigma" & p$coef == "metalCu"],
+                   replacement$prior)
+  top <- brms::prior_string("", nlpar = "top", lb = 0.5, ub = 2)
+  expect_error(refit(top), "flat prior.*top.*metalCu.*common bound")
+  expect_no_error(refit(top, prior = top))
+})
+
+test_that("generated dispersion starts respect the final joint bounds", {
+  mock_level_sampler()
+  narrow <- brms::prior_string("exponential(6)", class = "sigma",
+                                lb = 0.01, ub = 0.02)
+  fit <- suppressMessages(level_call(
+    list(Cu = list(ecxflat = narrow), Zn = list(ecxflat = narrow)),
+    init = "random"
+  ))
+  refit <- function(...) suppressWarnings(suppressMessages(refit_joint(
+    fit, formula = y ~ crf(x, "ecxflat"), chains = 2, seed = 744, ...
+  )))
+  starts <- function(joint) unlist(lapply(joint$init, `[[`, "b_sigma"))
+  initial <- starts(refit())
+  expect_length(initial, 4)
+  expect_true(all(initial > 0.01 & initial < 0.02))
+  bounds <- brms::prior_string("", dpar = "sigma", lb = 1, ub = 2)
+  expect_true(all(starts(refit(prior = bounds)) > 1))
+  own <- replicate(2, list(b_sigma = as.array(c(1.1, 1.3))), simplify = FALSE)
+  expect_identical(starts(refit(prior = bounds, init = own)),
+                   rep(c(1.1, 1.3), 2))
+  expr <- brms::prior_string("", dpar = "sigma", lb = "sqrt(2.0)", ub = 2)
+  expect_error(refit(prior = expr), "numeric bounds or init.*sigma")
+  own <- replicate(2, list(b_sigma = as.array(c(1.6, 1.7))), simplify = FALSE)
+  expect_identical(starts(refit(prior = expr, init = own)),
+                   rep(c(1.6, 1.7), 2))
+  uniform <- brms::prior_string("uniform(1, 2)", class = "sigma", lb = 1, ub = 2)
+  fit <- suppressMessages(level_call(list(Cu = list(ecxflat = uniform)),
+                                      init = "random"))
+  initial <- starts(refit())
+  expect_equal(initial[c(1, 3)], c(1.5, 1.5))
+  expect_true(all(initial[c(2, 4)] < 1))
+  expect_error(refit(prior = brms::prior_string("", dpar = "sigma", ub = 0.5)),
+               "No starting value.*sigma.*metalCu")
+})
+
+test_that("automatic curve starts read arithmetic uniform limits", {
+  mock_level_sampler()
+  fit <- suppressMessages(level_call(NULL, init = "random"))
+  refit <- function(prior) suppressWarnings(suppressMessages(refit_joint(
+    fit, formula = y ~ crf(x, "ecxflat"), prior = prior, seed = 744, chains = 2
+  )))
+  interval <- "uniform(3.0/10.0, 4.0/10.0)"
+  prior <- brms::prior_string(interval, nlpar = "top", lb = 0, ub = 1)
+  joint <- refit(prior)
+  starts <- unlist(lapply(joint$init, `[[`, "b_top"))
+  expect_length(starts, 4)
+  expect_true(all(starts > 0.3 & starts < 0.4))
+  expect_true(interval %in% get_priors(joint)$prior)
+  prior$lb <- 0.5
+  expect_error(refit(prior), "uniform prior for top does not overlap")
+  prior$lb <- 0
+  prior$prior <- "uniform(3/10, 0.4)"
+  expect_error(refit(prior), "integer division.*1.0/2.0")
+  prior$prior <- "uniform(3/10.0, 0.4)"
+  prior$ub <- "0.5 + (1 + 2)/8"
+  expect_error(refit(prior), "integer division")
+  prior$ub <- "0.5 + (1 + 2)/8.0"
+  expect_no_error(refit(prior))
+})
+
+test_that("a free coefficient keeps its uniform limits on a random start", {
+  mock_level_sampler()
+  d <- level_data
+  d$y[d$metal == "Zn"] <- 0
+  fit <- suppressMessages(level_call(
+    NULL, d, y ~ crf(x, "ecxflat", by = metal), init = "random"
+  ))
+  p <- brms::prior_string("constant(1.1)", nlpar = "top", coef = "metalCu") +
+    brms::prior_string("uniform(10, 12)", nlpar = "top", coef = "metalZn")
+  joint <- suppressWarnings(suppressMessages(refit_joint(
+    fit, formula = y ~ crf(x, "nec4param"), prior = p, seed = 744, chains = 2
+  )))
+  for (chain in joint$init) {
+    expect_null(chain$b_top)
+    expect_null(chain$par_b_top_1)
+    expect_true(chain$par_b_top_2 > 10 && chain$par_b_top_2 < 12)
+  }
 })
 
 mock_level_update <- function(env = parent.frame()) {
@@ -413,4 +583,26 @@ test_that("refitting with the grouped priors reproduces both fitted priors", {
   expect_named(supplied, c("Cu", "Zn"))
   refit <- fit_level_priors(supplied)
   expect_equal(get_priors(refit), supplied)
+})
+
+test_that("new uniform priors can exclude previous curve and dispersion draws", {
+  skip_unless_full_suite()
+  skip_on_cran()
+  fit <- metal_fit()
+  mock_level_sampler()
+  prior <- brms::prior_string("uniform(1, 2)", dpar = "sigma", coef = "metalCu") +
+    brms::prior_string("uniform(0.3, 0.4)", nlpar = "top", coef = "metalZn")
+  joint <- suppressWarnings(suppressMessages(refit_joint(
+    fit, formula = y ~ crf(x, "ecxflat"), prior = prior, seed = 744, chains = 2
+  )))
+  for (i in seq_along(joint$init)) {
+    expect_equal(joint$init[[i]]$b_sigma[1], 1.5)
+    record <- joint$init_source$chains[[i]]
+    expect_true("b_sigma[1]" %in% record$outside_bounds)
+    expect_true("b_sigma[2]" %in% record$mapped)
+    top <- joint$init[[i]]$b_top[2]
+    expect_true(top > 0.3 && top < 0.4)
+    expect_true("b_top[2]" %in% record$outside_bounds)
+    expect_true("b_top[1]" %in% record$mapped)
+  }
 })

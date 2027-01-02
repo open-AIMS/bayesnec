@@ -115,22 +115,37 @@ joint_curve_prior_row <- function(priors, nlpar, coef = "Intercept",
 }
 
 # brms bounds the whole vector, so use the union of the level bounds.
-joint_union_bounds <- function(rows) {
+joint_union_bounds <- function(rows, coefs, overrides, parameter) {
+  flat <- vapply(rows, function(row) !nzchar(row$prior[[1]]), logical(1))
+  flat <- flat & !coefs %in% overrides
   combine <- function(side, extreme) {
-    values <- unique(vapply(rows, function(row) {
+    values <- vapply(rows, function(row) {
       as.character(row[[side]][[1]])
-    }, character(1)))
-    if (anyNA(values) || any(!nzchar(values))) return(NA_real_)
-    # Leave a shared Stan expression intact. Coercion to NA would remove
-    # the bound from every level, even for a flat prior.
-    if (length(values) == 1L) return(values[[1]])
-    numbers <- suppressWarnings(as.numeric(values))
-    if (anyNA(numbers)) {
-      stop("Cannot combine different ", side, " expressions across levels.",
-           " Supply a common bound on the joint coefficient vector.",
-           call. = FALSE)
+    }, character(1))
+    bounded <- !is.na(values) & nzchar(values)
+    if (!all(bounded)) {
+      result <- NA_real_
+      widened <- bounded
+    } else {
+      # Leave a shared Stan expression intact.
+      if (length(unique(values)) == 1L) return(values[[1]])
+      numbers <- suppressWarnings(as.numeric(values))
+      if (anyNA(numbers)) {
+        stop("Cannot combine different ", side, " expressions across levels.",
+             " Supply a common bound on the joint coefficient vector.",
+             call. = FALSE)
+      }
+      result <- extreme(numbers)
+      widened <- numbers != result
     }
-    extreme(numbers)
+    # The bounds alone define a flat prior. Removing one can make it improper.
+    lost <- which(flat & widened)
+    if (length(lost)) {
+      stop("The joint bounds would widen the flat prior for ", parameter,
+           " on ", coefs[[lost[[1]]]], ". Supply a common bound on the joint",
+           " coefficient vector or a prior for that coefficient.", call. = FALSE)
+    }
+    result
   }
   list(lb = combine("lb", min), ub = combine("ub", max))
 }
@@ -173,7 +188,8 @@ joint_recorded_disp_prior <- function(object, model, family) {
   dispersion <- function(prior) {
     if (is.null(prior)) return(NULL)
     p <- blank_bounds_to_na(as.data.frame(prior))
-    p <- p[p$class == dpar & nzchar(p$prior), , drop = FALSE]
+    # An empty distribution can specify a flat prior within bounds.
+    p <- p[p$class == dpar, , drop = FALSE]
     if (nrow(p)) p[1L, , drop = FALSE]
   }
   fit <- joint_prior_equation(object, model)

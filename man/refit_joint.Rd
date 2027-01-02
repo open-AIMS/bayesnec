@@ -134,8 +134,8 @@ unless the earlier list names it or you supply a joint prior.
 A dispersion parameter with a value per level takes that level's prior
 on the scale of the dispersion itself. For a new equation, an explicit
 dispersion prior in the earlier list takes precedence over the one
-fitted at that level. A parameter shared across the levels, and a term new in the
-joint model, take the default built on the pooled data. A \code{prior}
+fitted at that level. A parameter shared across the levels and a term new in
+the joint model take the default built on the pooled data. A \code{prior}
 supplied here takes precedence. For a grouped fit, supply one
 \code{\link[brms]{brmsprior}} for the joint model. Where the levels favour
 different equations, it names the tagged parameters described in
@@ -152,7 +152,15 @@ data. A prior supplied for one factor overrides only that factor.
 Each chain starts from a different posterior draw of the earlier fit, for
 every parameter the earlier fit also estimated. Any other parameter, such
 as a new group-level term, and any value outside a bound of the joint
-model, keeps its usual initial value. A supplied \code{init} takes
+model, keeps its usual initial value. For curve parameters and
+dispersion by level, automatic initial values must also lie inside
+each uniform prior's interval.
+For automatic initial values, use numbers for bounds that differ
+across levels. Common bounds and uniform limits can also use arithmetic
+on numbers. Use \code{0.5} for one half. Stan evaluates \code{1/2}
+as zero. To keep \code{1.0/2.0} in a prior, use
+\code{\link[brms]{prior_string}}.
+A supplied \code{init} takes
 precedence, and is refused where the levels favour different equations,
 because the joint model renames their parameters. The element
 \code{init_source} of the returned object records the source draw at each
@@ -186,7 +194,11 @@ With no shared terms and matching priors, the joint estimates differ
 from those of the selected separate fits by Monte Carlo error. Where
 all levels use one equation, however, each curve parameter is
 bounded by the union of the levels' bounds, because \pkg{brms} cannot
-bound one coefficient at a time. Where the levels share a parameter,
+bound one coefficient at a time. The same rule applies to dispersion
+by level even when the equations differ. If this would widen a flat
+prior, supply common bounds on the joint coefficient vector or a
+replacement prior for the affected coefficient.
+Where the levels share a parameter,
 \code{\link{compare_posterior}} contrasts two levels between draws from the
 same posterior iteration.
 \code{disp_by_level = FALSE} fits one dispersion parameter for all levels,

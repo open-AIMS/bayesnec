@@ -133,6 +133,9 @@ refuse_removed_factorise_args <- function(args) {
 #' name the list by level, for example \code{prior = list(Cu = p_cu, Zn = p_zn)}.
 #' Each entry can be a \code{brmsprior} or a list named by equation.
 #' Omitted levels use their own defaults, with a message.
+#' Supply finite, increasing numeric limits for uniform priors.
+#' Use a decimal such as \code{0.5}. To keep an expression such as
+#' \code{1.0/2.0}, write the prior with \code{\link[brms]{prior_string}}.
 #' See \code{\link{factorised_levels}} for the naming rules.
 #' A supplied prior replaces the default for each
 #' parameter it sets. A prior on a standard deviation for one grouping
@@ -188,6 +191,10 @@ refuse_removed_factorise_args <- function(args) {
 #' priors for \code{top} and \code{bot} would have zero standard deviation.
 #' Both sets then use one tenth of the absolute value of that constant
 #' as the standard deviation, or 1 if the constant is zero.
+#' For identical Gaussian observations, the posterior of \code{ecxflat}
+#' can still be improper as \code{sigma} approaches zero. Consider a
+#' positive lower bound on \code{sigma} if the measurement precision
+#' justifies one.
 #' Both sets assume that the
 #' highest concentrations tested reached the lower asymptote of the curve (see
 #' \code{asymptote_observed}). The rules for each prior are given in the
