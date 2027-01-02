@@ -792,6 +792,20 @@ make_good_inits <- function(model, x, y, family, n_trials = 1e4, seed = NULL,
     }
     priors_df[[side]] <- bound_values
   }
+  # Both the first draw and the refinement read numeric prior arguments.
+  # Draw from the part of each uniform interval inside the shared bounds.
+  uniform <- priors_df$class == "b" &
+    grepl("^\\s*uniform\\s*\\(", priors_df$prior)
+  for (i in which(uniform)) {
+    interval <- uniform_interval(priors_df$prior[i])
+    lo <- max(interval[1], priors_df$lb[i], na.rm = TRUE)
+    hi <- min(interval[2], priors_df$ub[i], na.rm = TRUE)
+    if (lo >= hi) {
+      stop("The uniform prior for ", priors_df$nlpar[i],
+           " does not overlap its bounds.", call. = FALSE)
+    }
+    priors_df$prior[i] <- sprintf("uniform(%.17g, %.17g)", lo, hi)
+  }
   dots$priors <- priors_df
   chains <- dots$chains
   x_sorted <- sort(x)
@@ -843,6 +857,13 @@ make_good_inits <- function(model, x, y, family, n_trials = 1e4, seed = NULL,
   while (any(!filled) && n_t < n_trials) {
     empty <- which(!filled)
     inits <- draw(length(empty))
+    # The first draw checks the supplied priors. No declining curve can
+    # lie strictly inside an interval of zero width.
+    if (!constant && isTRUE(limits[1] == limits[2])) {
+      message("The initial-value interval for ", model, " has zero width.",
+              " Using Stan's default initialisation.")
+      return(list(random = "random"))
+    }
     ok <- passes(inits)
     # Refine only the chains that failed.
     if (any(!ok)) {
@@ -1282,7 +1303,9 @@ common_level_defaults <- function(brm_args, level_spec, per_level, user_prior) {
                         old$coef %in% supplied$coef)
     }
     brm_args$prior <- brm_args$prior[keep, ]
-    bounds <- if (!any(vector_row)) joint_union_bounds(rows)
+    bounds <- if (!any(vector_row)) {
+      joint_union_bounds(rows, level_spec$coefs, supplied$coef, p)
+    }
     if (any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(
         brm_args$prior, "", nlpar = p, lb = bounds[["lb"]],
@@ -1353,7 +1376,11 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
       p <- blank_bounds_to_na(as.data.frame(default))
       p[p$class == dpar & nzchar(p$prior), , drop = FALSE][1L, , drop = FALSE]
     })
-    bounds <- if (!any(vector_row)) joint_union_bounds(rows)
+    bounds <- if (!any(vector_row)) {
+      overrides <- prior_df$coef[prior_df$class == "b" & prior_df$dpar == dpar &
+                                  nzchar(prior_df$prior)]
+      joint_union_bounds(rows, coefs, overrides, dpar)
+    }
     if (any(!is.na(bounds))) {
       brm_args$prior <- joint_add_prior(brm_args$prior, "", class = "b",
                                         dpar = dpar, lb = bounds[["lb"]],
@@ -1363,6 +1390,7 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
       coef <- coefs[[i]]
       if (any(prior_df$class == "b" & prior_df$dpar == dpar &
               prior_df$coef == coef)) next
+      if (!nzchar(rows[[i]]$prior[[1]])) next
       brm_args$prior <- joint_add_prior(brm_args$prior,
                                         rows[[i]]$prior[[1]], class = "b",
                                         dpar = dpar, coef = coef)
@@ -1379,14 +1407,18 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
         brm_args$prior, entry, class = "b", dpar = dpar, coef = coef)
     }
   }
-  if (is.list(brm_args$init)) {
+  name <- paste0("b_", dpar)
+  if (is.list(brm_args$init) &&
+      any(vapply(brm_args$init, function(x) is.null(x[[name]]), logical(1)))) {
     c0 <- vapply(level_spec$levels, function(level) {
       y <- response_link[level_spec$groups == level]
       disp_intercept_centre(family, y)
     }, numeric(1), USE.NAMES = FALSE)
-    if (identity_link) c0 <- exp(c0)
+    if (identity_link) {
+      limits <- level_prior_limits(brm_args$prior, dpar, coefs, dispersion = TRUE)
+      c0 <- starts_inside_limits(exp(c0), limits)
+    }
     brm_args$init <- lapply(brm_args$init, function(chain) {
-      name <- paste0("b_", dpar)
       if (is.null(chain[[name]])) {
         chain[[name]] <- as.array(c0)
       }
@@ -1394,6 +1426,61 @@ add_level_disp_defaults <- function(brm_args, level_spec, family, response,
     })
   }
   brm_args
+}
+
+# A distribution can restrict one coefficient more than the vector bounds do.
+level_prior_limits <- function(priors, parameter, coefs, dispersion = FALSE) {
+  p <- blank_bounds_to_na(as.data.frame(priors))
+  rows <- if (dispersion) p$dpar == parameter else
+    p$nlpar == parameter & !nzchar(p$dpar)
+  p <- p[p$class == "b" & rows, , drop = FALSE]
+  common <- p[!nzchar(p$coef), , drop = FALSE]
+  read_limit <- function(x, fallback) {
+    if (!length(x) || is.na(x)) return(fallback)
+    value <- prior_bound_number(x)
+    if (is.na(value)) {
+      stop("Supply numeric bounds or init for ", parameter,
+           " when its bound depends on Stan data or functions.", call. = FALSE)
+    }
+    value
+  }
+  lower <- read_limit(common$lb, -Inf)
+  if (dispersion) lower <- max(0, lower)
+  upper <- read_limit(common$ub, Inf)
+  vapply(coefs, function(coef) {
+    prior <- p$prior[p$coef == coef]
+    if (!length(prior)) prior <- common$prior
+    dist <- if (length(prior)) trimws(sub("\\(.*", "", prior)) else ""
+    if (dist %in% c("lognormal", "gamma", "inv_gamma", "exponential", "beta")) {
+      lower <- max(lower, 0)
+      if (dist == "beta") upper <- min(upper, 1)
+    }
+    if (dist == "uniform") {
+      interval <- uniform_interval(prior)
+      lower <- max(lower, interval[1])
+      upper <- min(upper, interval[2])
+    }
+    if (!isTRUE(lower < upper)) {
+      stop("No starting value satisfies the prior for ", parameter,
+           " on ", coef, " and the joint bounds.", call. = FALSE)
+    }
+    c(lower, upper)
+  }, numeric(2), USE.NAMES = FALSE)
+}
+
+starts_inside_limits <- function(values, limits) {
+  for (i in seq_along(values)) {
+    lo <- limits[1, i]
+    hi <- limits[2, i]
+    if (values[i] <= lo || values[i] >= hi) {
+      values[i] <- if (!is.finite(hi)) {
+        lo + max(abs(values[i]), 0.1)
+      } else if (!is.finite(lo)) {
+        hi - max(abs(values[i]), 0.1)
+      } else lo + (hi - lo) / 2
+    }
+  }
+  values
 }
 
 #' Curve priors by level where the levels fit different equations

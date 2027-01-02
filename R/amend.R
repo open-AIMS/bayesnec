@@ -79,8 +79,12 @@
 #' stream. Otherwise they are drawn from that stream (see the section on
 #' reproducibility in \code{\link{bnec}}).
 #'
+#' For a \code{\link{bayesnecgroupfit}}, \code{priors} applies to the
+#' added equations at all levels. If it is omitted, each level uses its
+#' own recorded call.
+#'
 #' Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
-#' of priors, an added equation named in the list is given its element. A
+#' named by equation, an added equation named in the list is given its element. A
 #' single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
 #' applied to an added equation, because a parameter of the same name can have
 #' a different role in another equation, as \code{beta} does. The added
@@ -478,12 +482,10 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
     check_trials_term(bdat, family)
     check_response_at_bound(bdat, family, model = model_set[needs_fit])
   }
-  # Keep the call's prior as recorded, so that an equation added later by
-  # another amend() reads the same. A single brmsprior is not inherited: it
-  # names parameters of the equations it was written for.
-  call_prior <- if (is.null(priors)) call_args$prior else priors
-  fit_prior <- call_prior
-  if (is.null(priors) && inherits(call_prior, "brmsprior")) {
+  # Keep the equation list for later additions. A single brmsprior
+  # applies only to the equations it was supplied for.
+  fit_prior <- if (is.null(priors)) call_args$prior else priors
+  if (is.null(priors) && inherits(fit_prior, "brmsprior")) {
     fit_prior <- NULL
     if (any(needs_fit)) {
       message("The prior this set was fitted with is a single brmsprior,",
@@ -606,7 +608,7 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
     model <- model_set[which(needs_fit)[i]]
     fit_m <- attempts[[i]]
     if (!inherits(fit_m, "try-error")) {
-      fit_m$call_args["prior"] <- list(call_prior)
+      fit_m$call_args["prior"] <- list(fit_prior)
       version_records <- rbind(version_records, attempt_version(model, fit_m))
       attr(fit_m, "bnec_installation") <- NULL
       mod_fits[[model]] <- fit_m

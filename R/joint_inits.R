@@ -49,6 +49,36 @@ joint_start_values <- function(init, source, formula, data, family, priors,
     init <- replicate(chains, joint_random_starts(declarations),
                       simplify = FALSE)
   }
+  # A posterior draw may satisfy the vector bounds but have zero density
+  # under a new prior on an individual coefficient.
+  limits <- list()
+  if (identical(source$route, "grouped")) {
+    dpar <- if (isTRUE(source$disp_identity)) disp_dpar(family)
+    curve <- priors$class == "b" & nzchar(priors$nlpar) & !nzchar(priors$dpar)
+    for (par in unique(c(priors$nlpar[curve], dpar))) {
+      name <- paste0("b_", par)
+      coefs <- colnames(sdata[[paste0("X_", par)]])
+      if (!length(coefs)) next
+      bounds <- level_prior_limits(priors, par, coefs,
+                                   dispersion = identical(par, dpar))
+      if (!is.null(declarations[[name]])) {
+        limits[[name]] <- bounds
+      } else {
+        # brms declares the free coefficients as scalars when another
+        # coefficient of the same vector has a constant prior.
+        free <- paste0("par_", name, "_", seq_along(coefs))
+        for (i in which(free %in% names(declarations))) {
+          limits[[free[i]]] <- bounds[, i, drop = FALSE]
+        }
+      }
+    }
+    if (random_baseline) init <- lapply(init, function(chain) {
+      for (name in names(limits)) {
+        chain[[name]] <- starts_inside_limits(chain[[name]], limits[[name]])
+      }
+      chain
+    })
+  }
   fits <- lapply(source$fits, function(fit) {
     if (is.null(fit) || !inherits(fit, "brmsfit")) return(NULL)
     list(draws = brms::as_draws_df(fit),
@@ -65,7 +95,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
                     }
                   }))
   if (!length(available)) {
-    return(list(init = if (random_baseline) "random" else init,
+    if (random_baseline && !length(limits)) init <- "random"
+    return(list(init = init,
                 record = list(origin = "current", reason = "no matching fit")))
   }
   too_short <- available[vapply(fits[available], function(x) {
@@ -91,7 +122,10 @@ joint_start_values <- function(init, source, formula, data, family, priors,
       key <- joint_start_key(name, index)
       decl <- declarations[[name]]
       if (is.null(decl) || !is.finite(value)) return(invisible(FALSE))
-      if (value <= decl$lower || value >= decl$upper) {
+      bounds <- limits[[name]]
+      if (value <= decl$lower || value >= decl$upper ||
+          (!is.null(bounds) && (value <= bounds[1, index] ||
+                                value >= bounds[2, index]))) {
         outside <<- c(outside, key)
         return(invisible(FALSE))
       }
@@ -212,7 +246,7 @@ joint_start_values <- function(init, source, formula, data, family, priors,
 joint_random_starts <- function(declarations) {
   out <- list()
   for (name in names(declarations)) {
-    if (!grepl("^(b_|sd_|z_|sigma$|shape$|phi$)", name)) next
+    if (!grepl("^(b_|par_b_|sd_|z_|sigma$|shape$|phi$)", name)) next
     decl <- declarations[[name]]
     n <- prod(decl$dim)
     if (!n) next
@@ -327,10 +361,29 @@ joint_disp_value <- function(fit, draw, parameter, joint_centre,
   value
 }
 
+# R and Stan disagree on 1/2. Keep the spelling of the literals so that
+# 1/2.0 still works, and check each division in a longer expression.
+check_integer_division <- function(text) {
+  if (!grepl("/", text, fixed = TRUE)) return(invisible(NULL))
+  parsed <- tryCatch(parse(text = text, keep.source = TRUE),
+                     error = function(e) NULL)
+  if (is.null(parsed)) return(invisible(NULL))
+  tokens <- utils::getParseData(parsed, includeText = TRUE)
+  divisions <- tokens$parent[tokens$text == "/"]
+  expressions <- tokens$text[tokens$id %in% divisions]
+  if (any(grepl("^[0-9()*/+[:space:]-]+$", expressions))) {
+    stop("Stan uses integer division in ", text, ". Use a decimal value",
+         " such as 0.5 or preserve 1.0/2.0 with brms::prior_string().",
+         call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 # For automatic starts, read only numeric constants and arithmetic.
 prior_bound_number <- function(bound) {
   value <- suppressWarnings(as.numeric(bound))
   if (!is.na(value) || is.na(bound)) return(value)
+  check_integer_division(bound)
   value <- tryCatch(prior_constant(list(str2lang(bound)), 1L),
                     error = function(e) NULL)
   if (is.null(value)) NA_real_ else value

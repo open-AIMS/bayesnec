@@ -115,22 +115,37 @@ joint_curve_prior_row <- function(priors, nlpar, coef = "Intercept",
 }
 
 # brms bounds the whole vector, so use the union of the level bounds.
-joint_union_bounds <- function(rows) {
+joint_union_bounds <- function(rows, coefs, overrides, parameter) {
+  flat <- vapply(rows, function(row) !nzchar(row$prior[[1]]), logical(1))
+  flat <- flat & !coefs %in% overrides
   combine <- function(side, extreme) {
-    values <- unique(vapply(rows, function(row) {
+    values <- vapply(rows, function(row) {
       as.character(row[[side]][[1]])
-    }, character(1)))
-    if (anyNA(values) || any(!nzchar(values))) return(NA_real_)
-    # Leave a shared Stan expression intact. Coercion to NA would remove
-    # the bound from every level, even for a flat prior.
-    if (length(values) == 1L) return(values[[1]])
-    numbers <- suppressWarnings(as.numeric(values))
-    if (anyNA(numbers)) {
-      stop("Cannot combine different ", side, " expressions across levels.",
-           " Supply a common bound on the joint coefficient vector.",
-           call. = FALSE)
+    }, character(1))
+    bounded <- !is.na(values) & nzchar(values)
+    if (!all(bounded)) {
+      result <- NA_real_
+      widened <- bounded
+    } else {
+      # Leave a shared Stan expression intact.
+      if (length(unique(values)) == 1L) return(values[[1]])
+      numbers <- suppressWarnings(as.numeric(values))
+      if (anyNA(numbers)) {
+        stop("Cannot combine different ", side, " expressions across levels.",
+             " Supply a common bound on the joint coefficient vector.",
+             call. = FALSE)
+      }
+      result <- extreme(numbers)
+      widened <- numbers != result
     }
-    extreme(numbers)
+    # The bounds alone define a flat prior. Removing one can make it improper.
+    lost <- which(flat & widened)
+    if (length(lost)) {
+      stop("The joint bounds would widen the flat prior for ", parameter,
+           " on ", coefs[[lost[[1]]]], ". Supply a common bound on the joint",
+           " coefficient vector or a prior for that coefficient.", call. = FALSE)
+    }
+    result
   }
   list(lb = combine("lb", min), ub = combine("ub", max))
 }
@@ -141,26 +156,54 @@ joint_add_prior <- function(priors, value, ...) {
   if (is.null(priors) || nrow(priors) == 0L) row else priors + row
 }
 
-joint_recorded_prior <- function(object, model) {
-  fit <- if (is_bayesmanecfit(object)) {
-    if (model %in% names(object$mod_fits)) object$mod_fits[[model]]
-    else object$mod_fits[[1]]
-  } else object
-  # A saved call can record prior_type without recording prior.
-  fit$call_args[["prior"]]
+joint_prior_equation <- function(object, model) {
+  if (!is_bayesmanecfit(object)) return(object)
+  if (model %in% names(object$mod_fits)) return(object$mod_fits[[model]])
+  object$mod_fits[[1]]
+}
+
+joint_recorded_prior <- function(object, model, prior_args = NULL) {
+  fit <- joint_prior_equation(object, model)
+  # A parameter name can have a different meaning in a new equation.
+  # Only a list named by equation can specify a prior for that addition.
+  prior <- fit$call_args[["prior"]]
+  if (!is.null(prior_args) && isTRUE(fit$model != model) &&
+      inherits(prior, "brmsprior")) return(NULL)
+  if (isTRUE(prior_args$reuse_applied_prior) && isTRUE(fit$model == model) &&
+      !is.null(fit$fit$prior)) {
+    # An added equation can use different settings from the first equation.
+    # An update can also retain earlier defaults and vector bounds.
+    settings <- recorded_prior_args(fit)
+    if (isTRUE(fit$call_args$updated_priors) ||
+        !identical(settings, prior_args[names(settings)])) {
+      return(usable_prior(fit$fit$prior))
+    }
+  }
+  prior
 }
 
 joint_recorded_disp_prior <- function(object, model, family) {
-  fit <- if (is_bayesmanecfit(object)) {
-    selected <- if (model %in% names(object$mod_fits)) model else
-      names(object$mod_fits)[[1]]
-    object$mod_fits[[selected]]$fit
-  } else pull_brmsfit(object)
-  if (is.null(fit$prior)) return(NULL)
-  p <- blank_bounds_to_na(as.data.frame(fit$prior))
-  p <- p[p$class == disp_dpar(family) & nzchar(p$prior), , drop = FALSE]
-  if (!nrow(p)) return(NULL)
-  p[1L, , drop = FALSE]
+  dpar <- disp_dpar(family)
+  if (is.null(dpar)) return(NULL)
+  dispersion <- function(prior) {
+    if (is.null(prior)) return(NULL)
+    p <- blank_bounds_to_na(as.data.frame(prior))
+    # An empty distribution can specify a flat prior within bounds.
+    p <- p[p$class == dpar, , drop = FALSE]
+    if (nrow(p)) p[1L, , drop = FALSE]
+  }
+  fit <- joint_prior_equation(object, model)
+  prior <- fit$call_args[["prior"]]
+  if (isTRUE(fit$model != model) && is.list(prior) &&
+      !inherits(prior, "brmsprior")) {
+    row <- dispersion(prior[[model]])
+    if (!is.null(row)) {
+      # brms adds the lower bound when it validates a dispersion prior.
+      if (is.na(row$lb)) row$lb <- 0
+      return(row)
+    }
+  }
+  dispersion(fit$fit$prior)
 }
 
 #' @noRd

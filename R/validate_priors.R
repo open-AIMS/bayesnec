@@ -37,6 +37,76 @@ check_prior_input <- function(priors, arg = "prior") {
        "of brmsprior objects; received ", received, ".", call. = FALSE)
 }
 
+#' Distinguish a list named by level from a common prior
+#'
+#' @param prior A common prior or a list named by level.
+#' @param levels The observed levels of the grouping factor.
+#' @return Whether the caller named the list by level.
+#' @noRd
+prior_list_by_level <- function(prior, levels) {
+  # A brmsprior is itself a named list of columns.
+  if (!is.list(prior) || is.data.frame(prior)) return(FALSE)
+  keys <- names(prior)
+  if (!length(keys) || anyNA(keys) || any(!nzchar(trimws(keys)))) {
+    stop("Name each prior by level or by equation.", call. = FALSE)
+  }
+  by_level <- keys %in% levels
+  by_equation <- keys %in% equation_names()
+  ambiguous <- keys[by_level & by_equation]
+  if (length(ambiguous)) {
+    stop("Ambiguous prior name \"", ambiguous[1],
+         "\" is both a level and an equation. Rename the level.",
+         call. = FALSE)
+  }
+  unknown <- keys[!by_level & !by_equation]
+  if (length(unknown)) {
+    stop("The prior name \"", unknown[1],
+         "\" is neither an observed level nor an equation.", call. = FALSE)
+  }
+  if (any(by_level) && any(by_equation)) {
+    stop("Do not mix level and equation names in a prior list. Put a list",
+         " named by equation inside the entry for each level.", call. = FALSE)
+  }
+  all(by_level)
+}
+
+#' Resolve supplied priors in observed level order before fitting any level
+#'
+#' @inheritParams prior_list_by_level
+#' @param prior_type,asymptote_observed The settings for the default priors.
+#' @return A named list of prior arguments for the separate fits.
+#' @noRd
+level_priors <- function(prior, levels, prior_type, asymptote_observed) {
+  if (!prior_list_by_level(prior, levels)) {
+    check_prior_input(prior)
+    return(setNames(rep(list(prior), length(levels)), levels))
+  }
+  keys <- names(prior)
+  dup <- anyDuplicated(keys)
+  if (dup) {
+    stop("Duplicate level name \"", keys[dup], "\" in `prior`.", call. = FALSE)
+  }
+  for (level in keys) {
+    supplied <- prior[[level]]
+    if (is.null(supplied)) {
+      stop("Omit level \"", level, "\" from `prior` to use its defaults.",
+           call. = FALSE)
+    }
+    with_level_error(level, {
+      check_prior_input(supplied)
+      if (!inherits(supplied, "brmsprior")) {
+        check_equation_names(names(supplied))
+      }
+    })
+  }
+  for (level in setdiff(levels, keys)) {
+    message("No prior supplied for level \"", level,
+            "\". Using bayesnec default priors under ",
+            prior_switch_phrase(prior_type, asymptote_observed), ".")
+  }
+  setNames(prior[levels], levels)
+}
+
 #' Arguments that Stan requires to be positive, by distribution
 #'
 #' Each element names the positions of the positive arguments, labelled by
@@ -56,13 +126,12 @@ positive_prior_args <- list(
   exponential = c("1" = "rate")
 )
 
-#' Refuse a supplied prior whose scale, shape or rate is not positive
+#' Refuse invalid uniform limits and non-positive scales, shapes and rates
 #'
 #' Stan rejects such a prior only after the initial-value search and a
 #' compilation, and \code{bnec()} then reports a failed model without naming
-#' the prior. A prior whose text is not a distribution listed in
-#' \code{positive_prior_args}, or whose argument is not a numeric constant,
-#' is left to \pkg{brms} and Stan.
+#' the prior. The checks cover numeric limits of uniform priors and the
+#' numeric arguments listed in \code{positive_prior_args}.
 #'
 #' @param priors A \code{\link[brms]{brmsprior}}.
 #' @param model The equation the prior is supplied for, or \code{NULL} where
@@ -72,6 +141,10 @@ positive_prior_args <- list(
 check_prior_values <- function(priors, model = NULL) {
   pr <- as.data.frame(priors)
   for (i in seq_len(nrow(pr))) {
+    if (grepl("^\\s*uniform\\s*\\(", pr$prior[i])) {
+      uniform_interval(pr$prior[i], require_numeric = FALSE)
+      next
+    }
     bad <- nonpositive_prior_arg(pr$prior[i])
     if (is.null(bad)) {
       next
@@ -84,6 +157,23 @@ check_prior_values <- function(priors, model = NULL) {
          call. = FALSE)
   }
   invisible(NULL)
+}
+
+# Leave Stan variables to brms unless we need the limits for a draw.
+uniform_interval <- function(prior, require_numeric = TRUE) {
+  check_integer_division(prior)
+  args <- tryCatch(as.list(str2lang(prior))[-1], error = function(e) NULL)
+  limits <- c(prior_constant(args, 1L), prior_constant(args, 2L))
+  if (length(limits) != 2L) {
+    if (!require_numeric) return(NULL)
+    stop("Supply numeric limits or init for the prior ", prior, ".",
+         call. = FALSE)
+  }
+  if (!all(is.finite(limits)) || limits[1] >= limits[2]) {
+    stop("The prior ", prior, " must have finite, increasing limits.",
+         call. = FALSE)
+  }
+  limits
 }
 
 #' The first argument of a prior that Stan requires positive and is not

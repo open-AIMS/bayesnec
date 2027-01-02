@@ -126,9 +126,18 @@ refuse_removed_factorise_args <- function(args) {
 #' terms in \code{formula} instead.
 #' @param random_vars Not used. Supplying it is an error: write the group-level
 #' terms in \code{formula} instead.
-#' @param prior A \code{\link[brms]{brmsprior}} object or, where more than one
-#' equation is fitted, a \code{\link[base]{list}} of them named by equation,
-#' each name at most once. A supplied prior replaces the default for each
+#' @param prior A \code{\link[brms]{brmsprior}} or a \code{\link[base]{list}}
+#' of them named by equation, each name at most once. With \code{by} and
+#' \code{factorise = TRUE}, these priors apply at all levels where the
+#' equation is fitted. To supply different priors for the same equation,
+#' name the list by level, for example \code{prior = list(Cu = p_cu, Zn = p_zn)}.
+#' Each entry can be a \code{brmsprior} or a list named by equation.
+#' Omitted levels use their own defaults, with a message.
+#' Supply finite, increasing numeric limits for uniform priors.
+#' Use a decimal such as \code{0.5}. To keep an expression such as
+#' \code{1.0/2.0}, write the prior with \code{\link[brms]{prior_string}}.
+#' See \code{\link{factorised_levels}} for the naming rules.
+#' A supplied prior replaces the default for each
 #' parameter it sets. A prior on a standard deviation for one grouping
 #' factor leaves the default in place for other grouping factors on the
 #' same parameter. Bounds alone on a standard deviation restrict its
@@ -142,11 +151,11 @@ refuse_removed_factorise_args <- function(args) {
 #' The search for initial values requires a prior for each curve parameter.
 #' For a single curve or a hurdle component, a curve coefficient with
 #' bounds and no distribution has a flat prior within those bounds.
-#' With \code{by},
+#' In a joint fit with \code{by},
 #' a bound on a coefficient vector applies to the distributions of its levels.
-#' Where \code{crf()} names a group of equations, the names of the list are
-#' the names of the equations, for example \code{names(models("ecx"))}, not
-#' the name of the group. The default \code{NULL} builds every prior from
+#' Where \code{crf()} names a group, use the individual equation names
+#' in a list by equation, for example \code{names(models("ecx"))}.
+#' The default \code{NULL} builds every prior from
 #' \code{prior_type}. \code{\link{get_priors}} returns the default priors,
 #' without fitting, in the form this argument accepts.
 #' @param prior_type The set of default priors: \code{"uninformative"} (the
@@ -178,6 +187,14 @@ refuse_removed_factorise_args <- function(args) {
 #' the slope cannot be computed, and for a \code{negbinomial} response with a
 #' \code{rate()} term or as the growth component of a \code{hurdle_negbinomial}
 #' fit with \code{factorise = TRUE}.
+#' When the response is constant on the link scale, the usual normal
+#' priors for \code{top} and \code{bot} would have zero standard deviation.
+#' Both sets then use one tenth of the absolute value of that constant
+#' as the standard deviation, or 1 if the constant is zero.
+#' For identical Gaussian observations, the posterior of \code{ecxflat}
+#' can still be improper as \code{sigma} approaches zero. Consider a
+#' positive lower bound on \code{sigma} if the measurement precision
+#' justifies one.
 #' Both sets assume that the
 #' highest concentrations tested reached the lower asymptote of the curve (see
 #' \code{asymptote_observed}). The rules for each prior are given in the
@@ -192,8 +209,9 @@ refuse_removed_factorise_args <- function(args) {
 #' response to the mean response at the highest concentrations, and widens the
 #' search for initial values. The floor is zero. A \code{gaussian} response
 #' with negative values, and any response fitted on a link other than the
-#' identity, has no floor, and \code{FALSE} is refused for it unless
-#' \code{prior} supplies \code{bot}. Under
+#' identity, has no floor. If the equation estimates \code{bot} and
+#' there is no floor or no observation above it, supply a prior for
+#' \code{bot} to use \code{FALSE}. Under
 #' \code{FALSE}, a message is given where the set includes equations with a
 #' \code{bot} parameter and equations in \code{models()$bot_free}, because the
 #' data cannot distinguish them.
@@ -671,7 +689,6 @@ bnec <- function(formula, data, x_range = NA, resolution = 500, sig_val = 0.01,
   chk_flag(asymptote_observed)
   predictor_scale <- validate_predictor_scale(predictor_scale)
   check_timeout(timeout)
-  check_prior_input(prior)
   if (!is.null(by)) {
     if (!missing(loo_controls)) {
       stop("`loo_controls` sets how the model weights of a set are computed,",
@@ -691,6 +708,7 @@ bnec <- function(formula, data, x_range = NA, resolution = 500, sig_val = 0.01,
       loo_controls = NULL
     )))
   }
+  check_prior_input(prior)
   # Narrow the formula's environment before the model frame is built, so that
   # the frame, the brms formula and the stored fit all hold the narrowed one. A
   # formula serialises its whole environment, which a parallel plan sends to

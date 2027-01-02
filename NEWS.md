@@ -90,8 +90,9 @@ describes the main changes from 2.1.3.1, with worked examples.
   where 2.1.3.1 reset them to the defaults. `pull_out()` accepts `x_range`,
   `resolution` and `sig_val` to change them, and now accepts several
   equations or groups in one call. An equation added by `amend()`
-  takes the set's `prior`, `prior_type`, `asymptote_observed`,
-  `predictor_scale`, `control` and `seed`. `nsec()`, `ecnsec()`,
+  takes the set's `prior_type`, `asymptote_observed`, `predictor_scale`,
+  `control` and `seed`. It inherits a supplied prior only if the original
+  list names that equation. `nsec()`, `ecnsec()`,
   `compare_estimates()` and `compare_posterior()` use the recorded `sig_val`
   when none is given, including for the mean curve of a grouped fit
   (`pool = "mean_curve"`). Fits recording different values are compared at
@@ -243,8 +244,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `beta_binomial` likelihood, changing fitted posteriors without a warning.
   `bayesnec` now requires `brms` 2.23.0 or later (#578).
 
-- `bnec()` refuses a `prior` that is not a `brmsprior` or a named list of
-  them. In 2.1.3.1 the error was caught without a message and the defaults
+- `bnec()` refuses a `prior` of the wrong class or a list of priors without
+  names. In 2.1.3.1 the error was caught without a message and the defaults
   replaced the supplied prior, so fitted estimates could change (#543,
   #552).
 
@@ -390,7 +391,9 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `loo_controls$weights` element; a second `crf()` term or one without an
   equation; and `x_var`, `y_var`, `trials_var`, `model`, `random` and
   `random_vars`, removed in 2.0 (#210, #211, #232, #256, #257, #294, #325, #400,
-  #578, #583, #712).
+  #578, #583, #712). Supply finite, increasing limits for a uniform
+  prior. For one half, write `0.5` because Stan evaluates `1/2` as zero
+  (#744).
 
 - `nsec()`, `pull_out()` and `compare_posterior()` refuse an argument they do
   not use, such as `type` in `nsec()`, which 2.1.3.1 ignored. The estimators
@@ -507,9 +510,15 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   formula. Direct joint fitting requires a single-block family (#700).
 
 - With `factorise = TRUE`, `bnec()` fits each level of `g` separately and
-  returns a `bayesnecgroupfit`. Each entry in a named list can be an
+  returns a `bayesnecgroupfit`. Each entry in the model list can be an
   equation, a vector of equations or a model group. Model averaging uses
-  the equations specified for that level. The estimators return one row
+  the equations specified for that level. To give copper and zinc different
+  priors for the same equation, use `prior = list(Cu = p_cu, Zn = p_zn)`.
+  Each entry can be a `brmsprior` or a list named by equation. Omitted
+  levels use their own defaults. To reuse the fitted priors, supply
+  `prior = get_priors(fit)`. If only one equation in a set fitted
+  successfully, its priors apply only to that equation on a second fit.
+  The estimators return one row
   for each level, with `bound_` columns marking
   censored entries, and take `pool` to combine the levels. Its other methods
   return one result for each level, named by level or with a `level` column, and
@@ -525,7 +534,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   number stream, and is stored in `level_seeds`. See `?factorised_levels` and
   the article
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#33, #338, #557, #578, #693, #700).
+  (#33, #338, #557, #578, #693, #700, #744).
 
 - `crossed_group_weights()` gives the model weights of each level of a
   grouped fit, the crossed weight of every combination of per-level
@@ -624,9 +633,12 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   cannot estimate a separate survival curve per level. The priors, `prior_type`,
   `asymptote_observed` and `predictor_scale` of the earlier fit are used unless
   supplied, and each chain starts from a different posterior draw of that fit.
+  A refit keeps flat priors on dispersion by level. If combining the
+  bounds would widen a flat prior on a curve parameter or dispersion,
+  supply common bounds or a prior for the affected coefficient.
   See `?refit_joint` and the article
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#382, #388, #448, #500, #516, #557, #578, #632, #693).
+  (#382, #388, #448, #500, #516, #557, #578, #632, #693, #744).
 
 - A `bayesnecjointfit` has the methods of a fitted object. Those that report
   on a fit, such as `summary()`, `plot()`, `rhat()`, `check_fit()` and
@@ -744,18 +756,20 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   concentrations. For `ecxll5`, `f` is also bounded above at 2. Where the bound
   on `beta` admits fewer than one in a million prior draws, `bnec()` omits
   independent prior draws by default. Use `sample_priors()` to obtain them.
-  See `?bnec` and `vignette("example3")` (#535, #537, #706).
+  For a constant response on the link scale, both prior sets use a
+  positive standard deviation for normal priors on `top` and `bot`.
+  See `?bnec` and `vignette("example3")` (#535, #537, #706, #744).
 
 - `bnec()` and `amend()` gain `asymptote_observed`. `FALSE` declares that the
   highest concentration did not reach the lower asymptote: it places the
   `bot` prior between the floor of the response and the mean response at the
   end of the series, removes the upper bound of the `nec` and `ec50` priors,
-  and extends the initial-value search to the floor. It is refused where the
-  response has no floor, as for a gaussian response with a negative value,
-  unless `prior` supplies `bot`. Before fitting, `bnec()` reports a response
-  still declining between the two highest concentrations. Grouped levels and
-  hurdle blocks are assessed separately (#390, #394, #449, #483, #516, #561,
-  #585).
+  and extends the initial-value search to the floor. If the equation
+  estimates `bot` and the response has no floor or no observation above
+  it, supply a prior for `bot`. Before fitting, `bnec()` checks whether the
+  response still declines between the two highest concentrations. Grouped
+  levels and hurdle blocks are assessed separately (#390, #394, #449, #483,
+  #516, #561, #585).
 
 - `bnec()` and `amend()` gain `predictor_scale`, `"concentration"` or `"log"`,
   which declares the scale of the predictor for the default `nec` and `ec50`

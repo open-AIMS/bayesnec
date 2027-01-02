@@ -127,14 +127,24 @@ best_crossed <- function(object) {
 #' The default priors are built with the \code{prior_type},
 #' \code{asymptote_observed} and \code{predictor_scale} that \code{object} was
 #' fitted with, unless those arguments are supplied, and the recorded control
-#' concentration is used again. A curve parameter that takes a separate value
+#' concentration is used again. After \code{update()} with new data, a new
+#' family or a change to individual priors, the grouped refit retains
+#' the fitted curve priors and their bounds. To rebuild the defaults
+#' from the current data and family, specify \code{prior_type},
+#' \code{asymptote_observed}, \code{predictor_scale} or \code{x_control}.
+#' A curve parameter that takes a separate value
 #' per level or hurdle component takes the prior that level or component was
 #' fitted with, whether the default built on its own observations or a prior
-#' supplied to the earlier fit. A dispersion parameter with a value per level
-#' takes that level's prior, on the scale of the dispersion itself, not its
-#' logarithm. A parameter shared across the levels, and a term new in the
-#' joint model, take the default built on the pooled data. A \code{prior}
-#' supplied here takes precedence; where the levels of a grouped fit favour
+#' supplied to the earlier fit. If a grouped refit introduces an equation
+#' that was not fitted at a level, it uses the defaults for that equation
+#' unless the earlier list names it or you supply a joint prior.
+#' A dispersion parameter with a value per level takes that level's prior
+#' on the scale of the dispersion itself. For a new equation, an explicit
+#' dispersion prior in the earlier list takes precedence over the one
+#' fitted at that level. A parameter shared across the levels and a term new in
+#' the joint model take the default built on the pooled data. A \code{prior}
+#' supplied here takes precedence. For a grouped fit, supply one
+#' \code{\link[brms]{brmsprior}} for the joint model. Where the levels favour
 #' different equations, it names the tagged parameters described in
 #' \code{\link{bayesnecjointfit}}, such as \code{topCuLv1}. The \pkg{brms}
 #' control arguments return to their defaults unless supplied.
@@ -149,7 +159,15 @@ best_crossed <- function(object) {
 #' Each chain starts from a different posterior draw of the earlier fit, for
 #' every parameter the earlier fit also estimated. Any other parameter, such
 #' as a new group-level term, and any value outside a bound of the joint
-#' model, keeps its usual initial value. A supplied \code{init} takes
+#' model, keeps its usual initial value. For curve parameters and
+#' dispersion by level, automatic initial values must also lie inside
+#' each uniform prior's interval.
+#' For automatic initial values, use numbers for bounds that differ
+#' across levels. Common bounds and uniform limits can also use arithmetic
+#' on numbers. Use \code{0.5} for one half. Stan evaluates \code{1/2}
+#' as zero. To keep \code{1.0/2.0} in a prior, use
+#' \code{\link[brms]{prior_string}}.
+#' A supplied \code{init} takes
 #' precedence, and is refused where the levels favour different equations,
 #' because the joint model renames their parameters. The element
 #' \code{init_source} of the returned object records the source draw at each
@@ -183,7 +201,11 @@ best_crossed <- function(object) {
 #' from those of the selected separate fits by Monte Carlo error. Where
 #' all levels use one equation, however, each curve parameter is
 #' bounded by the union of the levels' bounds, because \pkg{brms} cannot
-#' bound one coefficient at a time. Where the levels share a parameter,
+#' bound one coefficient at a time. The same rule applies to dispersion
+#' by level even when the equations differ. If this would widen a flat
+#' prior, supply common bounds on the joint coefficient vector or a
+#' replacement prior for the affected coefficient.
+#' Where the levels share a parameter,
 #' \code{\link{compare_posterior}} contrasts two levels between draws from the
 #' same posterior iteration.
 #' \code{disp_by_level = FALSE} fits one dispersion parameter for all levels,
@@ -390,9 +412,12 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
          " level of a grouped two-block fit. Use the two-block fits in",
          " object$fits for estimates by level.", call. = FALSE)
   }
-  # Every level is fitted by the same call, so the first records them all.
+  # Shared terms use the settings of the first equation. An equation
+  # added by amend() may have its own settings for the curve.
   prior_args <- recorded_prior_args(object$fits[[1]], prior_type,
                                     asymptote_observed, predictor_scale)
+  prior_args$reuse_applied_prior <- is.null(prior_type) &&
+    is.null(asymptote_observed) && is.null(predictor_scale) && is.null(x_control)
   if (is.null(x_control)) {
     controls <- lapply(object$fits, recorded_x_control)
     stated <- Filter(Negate(is.null), controls)
@@ -463,7 +488,9 @@ refit_joint.bayesnecgroupfit <- function(object, formula = NULL,
 #' @param family The validated family.
 #' @param disp_by_level Whether the dispersion takes a value per level.
 #' @param prior_args A \code{\link[base]{list}} of \code{prior_type},
-#' \code{asymptote_observed} and \code{predictor_scale}.
+#' \code{asymptote_observed} and \code{predictor_scale}. For a grouped refit,
+#' \code{reuse_applied_prior} indicates whether to keep the fitted curve
+#' priors when the recorded settings alone cannot reproduce them.
 #' @param x_control The control concentration, or \code{NULL}.
 #' @param brm_args Arguments for \code{\link[brms]{brm}}.
 #' @param object The \code{\link{bayesnecgroupfit}} being refitted, or
@@ -488,6 +515,12 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
                              prepare = NULL, x_range = NA) {
   direct <- is.null(object)
   levs <- names(models)
+  if (prior_list_by_level(brm_args[["prior"]], levs)) {
+    stop("For a joint model, supply one brmsprior with the joint",
+         " coefficients. A list named by level requires",
+         " bnec(..., factorise = TRUE).", call. = FALSE)
+  }
+  check_prior_input(brm_args[["prior"]])
   composed <- length(unique(models)) > 1
   # Refuse a non-syntactic grouping variable for every refit, whichever branch
   # the weights select: some branches write the name into formula text, which
@@ -544,7 +577,8 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
       m <- models[[level]]
       level_spec$source_disp_priors[level] <- list(
         joint_recorded_disp_prior(fit, m, family))
-      level_spec$source_priors[level] <- list(joint_recorded_prior(fit, m))
+      level_spec$source_priors[level] <- list(
+        joint_recorded_prior(fit, m, prior_args))
     }
   }
   # A supplied init for ordinary curve names cannot initialise the tagged

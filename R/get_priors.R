@@ -17,9 +17,15 @@
 #' default) for every level. Any other argument is refused.
 #'
 #' @details For a fitted object, \code{get_priors()} returns the priors the
-#' fit used, including any supplied through \code{prior}. Passing them back, as
-#' in \code{bnec(formula, data = data, prior = get_priors(fit))}, fits the
-#' same model.
+#' fit used, including any supplied through \code{prior}. For a
+#' \code{\link{bayesnecgroupfit}}, the result is a list named by level.
+#' Each entry is a \code{\link[brms]{brmsprior}} for one equation or a
+#' list named by equation for a model set. If only one equation in a
+#' set fitted successfully, its name is retained so that its priors
+#' apply only to that equation on a second fit. To fit the levels separately
+#' again, use \code{bnec(formula, data = data, family = fit$family,
+#' factorise = TRUE, prior = get_priors(fit))} with the original formula.
+#' See \code{\link{factorised_levels}} for the naming rules.
 #'
 #' For a formula and data, it returns the priors \code{\link{bnec}} would
 #' generate, so that they can be inspected and edited before fitting. It
@@ -49,7 +55,9 @@
 #' has a separate dispersion parameter per level, its priors have class
 #' \code{"b"}, with \code{coef} naming the level coefficient and
 #' \code{dpar} the dispersion parameter. For the priors of separate fits, call
-#' \code{get_priors()} on the \code{\link{bayesnecgroupfit}}.
+#' \code{get_priors()} on the \code{\link{bayesnecgroupfit}}. To inspect
+#' them before fitting, omit \code{by} and call \code{get_priors()} on
+#' each level's data with its equations and the common family.
 #'
 #' The result includes the priors on the parameters of each equation, on the
 #' parameters \code{c0}, \code{c1} and \code{c2} of a variance function in
@@ -156,7 +164,9 @@ get_priors.bayesnechurdlefit <- function(object, ...) {
 #' \code{\link{bnec}} does.
 #' @param prior Priors to use in place of the defaults, in the forms
 #' \code{\link{bnec}} accepts: a \code{\link[brms]{brmsprior}}, or for a
-#' model set a \code{\link[base]{list}} of them named by equation. As in
+#' model set a \code{\link[base]{list}} of them named by equation. A
+#' formula with \code{by} specifies a joint model. Supply one
+#' \code{brmsprior} with the joint coefficients. As in
 #' \code{\link{bnec}}, a warning names the parameters completed from the
 #' defaults and a message names any equation omitted from the list. Both
 #' give the values of \code{prior_type} and \code{asymptote_observed}.
@@ -212,7 +222,6 @@ get_priors.formula <- function(object, data, family = NULL, prior = NULL,
   prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
   chk_flag(asymptote_observed)
   predictor_scale <- validate_predictor_scale(predictor_scale)
-  check_prior_input(prior)
   if (!is.null(get_by_from_formula(object))) {
     link_source <- family_link_source(substitute(family), env = parent.frame())
     args <- if (is.null(family)) list() else list(family = family)
@@ -223,6 +232,7 @@ get_priors.formula <- function(object, data, family = NULL, prior = NULL,
     rownames(out) <- NULL
     return(out)
   }
+  check_prior_input(prior)
   bdat <- model.frame(object, data = data, run_par_checks = TRUE)
   # Check for missing values immediately after the model frame, as bnec()
   # does, so that no check below reads a frame with rows already dropped.

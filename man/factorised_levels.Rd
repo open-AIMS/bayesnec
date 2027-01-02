@@ -28,9 +28,30 @@ level as one model, in which the dispersion parameter can be shared across
 levels. Each level's fit records the formula without \code{by}, and the
 returned object records the formula as written.
 
-Every argument of \code{\link{bnec}} other than \code{formula}, \code{data}
-and \code{factorise} is passed to the fit of each level. Where
-\code{family} is not given, it is chosen once, from the whole response,
+To supply a prior for each level, name the entries of \code{prior} by
+the observed levels of \code{by}. For the copper and zinc equations
+above, use \code{prior = list(Cu = p_cu, Zn = list(nec3param = p_3,
+nec4param = p_4))}, where \code{p_cu}, \code{p_3} and \code{p_4} are
+\code{\link[brms]{brmsprior}} objects. A single \code{brmsprior} for a level
+applies to all its equations. If a level is omitted, \code{\link{bnec}}
+names it in a message and builds its priors from its own observations.
+To reuse the fitted priors, pass \code{prior = get_priors(fit)} with
+\code{factorise = TRUE}.
+
+A single \code{brmsprior} supplied to \code{bnec()} applies to all
+levels. A list named by equation applies wherever each equation is
+fitted, even if only one level uses it. Use each name once and keep
+level and equation names in separate lists. If an outer name identifies
+both a level and an equation, rename the level before fitting.
+
+With a grouped fit, \code{update()} takes one \code{brmsprior} for
+all levels and \code{\link{amend}} takes \code{priors} as one
+\code{brmsprior} or a list named by equation for the added equations.
+\code{\link{refit_failing}} reuses the fitted priors.
+\code{\link{refit_joint}} uses the curve priors from each level unless
+a prior for the joint model overrides them.
+
+Where \code{family} is not given, it is chosen once, from the whole response,
 with a message, and used at every level. A family chosen at each level
 could differ between levels, and the levels' expected log predictive
 densities would then not be comparable. With a two-block family such as

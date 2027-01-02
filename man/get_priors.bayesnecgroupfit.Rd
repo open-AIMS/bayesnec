@@ -16,7 +16,10 @@ every level.}
 }
 \value{
 For one level, a prior object, or a named list of them by
-equation; for every level, a named list of those results.
+equation. With \code{level = NULL}, a list named by level that
+\code{\link{bnec}} accepts as \code{prior} with \code{factorise = TRUE}.
+If only one equation in a set fitted successfully, the entry for
+that level keeps the equation name.
 }
 \description{
 Calls \code{\link{get_priors}} on the fit of each level of a

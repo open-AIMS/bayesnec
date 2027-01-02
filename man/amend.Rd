@@ -122,8 +122,12 @@ added, so they do not depend on the plan or on the session's random number
 stream. Otherwise they are drawn from that stream (see the section on
 reproducibility in \code{\link{bnec}}).
 
+For a \code{\link{bayesnecgroupfit}}, \code{priors} applies to the
+added equations at all levels. If it is omitted, each level uses its
+own recorded call.
+
 Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
-of priors, an added equation named in the list is given its element. A
+named by equation, an added equation named in the list is given its element. A
 single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
 applied to an added equation, because a parameter of the same name can have
 a different role in another equation, as \code{beta} does. The added

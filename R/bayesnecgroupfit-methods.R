@@ -371,12 +371,25 @@ pull_brmsfit.bayesnecgroupfit <- function(object, model = NULL, ...,
 #' @param level The name of one level, or \code{NULL} (the default) for
 #' every level.
 #' @return For one level, a prior object, or a named list of them by
-#' equation; for every level, a named list of those results.
+#' equation. With \code{level = NULL}, a list named by level that
+#' \code{\link{bnec}} accepts as \code{prior} with \code{factorise = TRUE}.
+#' If only one equation in a set fitted successfully, the entry for
+#' that level keeps the equation name.
 #' @method get_priors bayesnecgroupfit
 #' @export
 get_priors.bayesnecgroupfit <- function(object, ..., level = NULL) {
   refuse_fit_dots(...)
-  group_method(object, level, function(fit, lev) get_priors(fit))
+  group_method(object, level, function(fit, lev) {
+    priors <- get_priors(fit)
+    if (is.null(level) && inherits(fit, "bayesnecfit")) {
+      # On retry, an unnamed prior would apply to the other equations too.
+      record <- bnec_record(fit)
+      if (length(record$requested) > 1L || length(record$attempted) > 1L) {
+        return(stats::setNames(list(priors), fit$model))
+      }
+    }
+    priors
+  })
 }
 
 #' The highest-weighted equation at each level of a grouped fit
@@ -458,7 +471,10 @@ model.frame.bayesnecgroupfit <- function(formula, ..., level = NULL,
 #' every fitted level and no other level.
 #' @param recompile Passed to the \code{update()} method of each level's fit.
 #' @param ... Further arguments passed to the \code{update()} method of each
-#' level's fit. \code{level} is refused.
+#' level's fit. Supply one \code{\link[brms]{brmsprior}} to update the
+#' specified coefficients at all levels. Each level keeps its priors
+#' for the other coefficients. To supply a list named by level, use
+#' \code{\link{bnec}} with \code{factorise = TRUE}. \code{level} is refused.
 #' @return A \code{\link{bayesnecgroupfit}} with every level refitted.
 #' @method update bayesnecgroupfit
 #' @importFrom stats update
@@ -468,6 +484,14 @@ update.bayesnecgroupfit <- function(object, newdata = NULL,
   if ("level" %in% ...names()) {
     stop("update() on a bayesnecgroupfit refits every level. To refit one",
          " level, call update() on its fit in the fits list.", call. = FALSE)
+  }
+  if ("prior" %in% ...names()) {
+    prior <- list(...)[["prior"]]
+    if (!is.null(prior) && !inherits(prior, "brmsprior")) {
+      stop("For a grouped fit, update() takes one brmsprior for all levels.",
+           " Use bnec(..., factorise = TRUE) for a list named by level.",
+           call. = FALSE)
+    }
   }
   group_method(object, NULL, function(fit, lev) NULL)
   if (!is.null(newdata)) {
