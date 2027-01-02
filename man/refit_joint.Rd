@@ -127,7 +127,8 @@ supplied to the earlier fit. A dispersion parameter with a value per level
 takes that level's prior, on the scale of the dispersion itself, not its
 logarithm. A parameter shared across the levels, and a term new in the
 joint model, take the default built on the pooled data. A \code{prior}
-supplied here takes precedence; where the levels of a grouped fit favour
+supplied here takes precedence. For a grouped fit, supply one
+\code{\link[brms]{brmsprior}} for the joint model. Where the levels favour
 different equations, it names the tagged parameters described in
 \code{\link{bayesnecjointfit}}, such as \code{topCuLv1}. The \pkg{brms}
 control arguments return to their defaults unless supplied.

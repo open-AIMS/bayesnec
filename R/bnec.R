@@ -126,9 +126,15 @@ refuse_removed_factorise_args <- function(args) {
 #' terms in \code{formula} instead.
 #' @param random_vars Not used. Supplying it is an error: write the group-level
 #' terms in \code{formula} instead.
-#' @param prior A \code{\link[brms]{brmsprior}} object or, where more than one
-#' equation is fitted, a \code{\link[base]{list}} of them named by equation,
-#' each name at most once. A supplied prior replaces the default for each
+#' @param prior A \code{\link[brms]{brmsprior}} or a \code{\link[base]{list}}
+#' of them named by equation, each name at most once. With \code{by} and
+#' \code{factorise = TRUE}, these priors apply at all levels where the
+#' equation is fitted. To supply different priors for the same equation,
+#' name the list by level, for example \code{prior = list(Cu = p_cu, Zn = p_zn)}.
+#' Each entry can be a \code{brmsprior} or a list named by equation.
+#' Omitted levels use their own defaults, with a message.
+#' See \code{\link{factorised_levels}} for the naming rules.
+#' A supplied prior replaces the default for each
 #' parameter it sets. A prior on a standard deviation for one grouping
 #' factor leaves the default in place for other grouping factors on the
 #' same parameter. Bounds alone on a standard deviation restrict its
@@ -142,11 +148,11 @@ refuse_removed_factorise_args <- function(args) {
 #' The search for initial values requires a prior for each curve parameter.
 #' For a single curve or a hurdle component, a curve coefficient with
 #' bounds and no distribution has a flat prior within those bounds.
-#' With \code{by},
+#' In a joint fit with \code{by},
 #' a bound on a coefficient vector applies to the distributions of its levels.
-#' Where \code{crf()} names a group of equations, the names of the list are
-#' the names of the equations, for example \code{names(models("ecx"))}, not
-#' the name of the group. The default \code{NULL} builds every prior from
+#' Where \code{crf()} names a group, use the individual equation names
+#' in a list by equation, for example \code{names(models("ecx"))}.
+#' The default \code{NULL} builds every prior from
 #' \code{prior_type}. \code{\link{get_priors}} returns the default priors,
 #' without fitting, in the form this argument accepts.
 #' @param prior_type The set of default priors: \code{"uninformative"} (the

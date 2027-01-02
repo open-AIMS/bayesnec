@@ -371,7 +371,8 @@ pull_brmsfit.bayesnecgroupfit <- function(object, model = NULL, ...,
 #' @param level The name of one level, or \code{NULL} (the default) for
 #' every level.
 #' @return For one level, a prior object, or a named list of them by
-#' equation; for every level, a named list of those results.
+#' equation. With \code{level = NULL}, a list named by level that
+#' \code{\link{bnec}} accepts as \code{prior} with \code{factorise = TRUE}.
 #' @method get_priors bayesnecgroupfit
 #' @export
 get_priors.bayesnecgroupfit <- function(object, ..., level = NULL) {
@@ -458,7 +459,9 @@ model.frame.bayesnecgroupfit <- function(formula, ..., level = NULL,
 #' every fitted level and no other level.
 #' @param recompile Passed to the \code{update()} method of each level's fit.
 #' @param ... Further arguments passed to the \code{update()} method of each
-#' level's fit. \code{level} is refused.
+#' level's fit. To change the priors, supply one \code{\link[brms]{brmsprior}}
+#' for all levels or use \code{\link{bnec}} with \code{factorise = TRUE}
+#' for a list named by level. \code{level} is refused.
 #' @return A \code{\link{bayesnecgroupfit}} with every level refitted.
 #' @method update bayesnecgroupfit
 #' @importFrom stats update

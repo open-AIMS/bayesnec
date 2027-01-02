@@ -243,8 +243,8 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   `beta_binomial` likelihood, changing fitted posteriors without a warning.
   `bayesnec` now requires `brms` 2.23.0 or later (#578).
 
-- `bnec()` refuses a `prior` that is not a `brmsprior` or a named list of
-  them. In 2.1.3.1 the error was caught without a message and the defaults
+- `bnec()` refuses a `prior` of the wrong class or a list of priors without
+  names. In 2.1.3.1 the error was caught without a message and the defaults
   replaced the supplied prior, so fitted estimates could change (#543,
   #552).
 
@@ -507,9 +507,13 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   formula. Direct joint fitting requires a single-block family (#700).
 
 - With `factorise = TRUE`, `bnec()` fits each level of `g` separately and
-  returns a `bayesnecgroupfit`. Each entry in a named list can be an
+  returns a `bayesnecgroupfit`. Each entry in the model list can be an
   equation, a vector of equations or a model group. Model averaging uses
-  the equations specified for that level. The estimators return one row
+  the equations specified for that level. To give copper and zinc different
+  priors for the same equation, use `prior = list(Cu = p_cu, Zn = p_zn)`.
+  Each entry can be a `brmsprior` or a list named by equation. Omitted
+  levels use their own defaults. To reuse the fitted priors, supply
+  `prior = get_priors(fit)`. The estimators return one row
   for each level, with `bound_` columns marking
   censored entries, and take `pool` to combine the levels. Its other methods
   return one result for each level, named by level or with a `level` column, and
@@ -525,7 +529,7 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   number stream, and is stored in `level_seeds`. See `?factorised_levels` and
   the article
   [Grouping and factor covariates](https://open-aims.github.io/bayesnec/articles/example8.html)
-  (#33, #338, #557, #578, #693, #700).
+  (#33, #338, #557, #578, #693, #700, #744).
 
 - `crossed_group_weights()` gives the model weights of each level of a
   grouped fit, the crossed weight of every combination of per-level
