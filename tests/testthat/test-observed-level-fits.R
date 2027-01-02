@@ -52,10 +52,10 @@ hurdle_fit_cache <- local({
       d <- observed_fit_data()
       d$y[d$x == 3 & d$replicate <= 2] <- 0
       d$y[d$x == 1.5 & d$replicate == 1] <- 0
-      cached <<- suppressWarnings(suppressMessages(bnec_hurdle(
+      cached <<- suppressWarnings(suppressMessages(bnec(
         y ~ crf(x, c("nec3param", "ecx4param"), survival = "nec3param") + pgl(plate), data = d,
         iter = 300, warmup = 150, chains = 2, seed = 555,
-        refresh = 0, resolution = 40
+        refresh = 0, resolution = 40, factorise = TRUE
       )))
     }
     cached
@@ -90,7 +90,7 @@ joint_fit_cache <- local({
   cached <- NULL
   function() {
     if (is.null(cached)) {
-      cached <<- suppressWarnings(suppressMessages(bnec_joint(
+      cached <<- suppressWarnings(suppressMessages(refit_joint(
         hurdle_fit_cache(),
         formula = y ~ crf(x, "nec3param", survival = "nec3param") + pgl(plate),
         iter = 300, warmup = 150,
@@ -117,12 +117,12 @@ toxicant_joint_cache <- local({
       d_b$plate <- paste0("b", d_b$plate)
       d <- rbind(d, d_b)
       d$tox <- factor(d$tox)
-      grouped <- suppressWarnings(suppressMessages(bnec_group(
-        y ~ crf(x, "ecx4param") + ogl(plate), data = d, group_var = "tox",
+      grouped <- suppressWarnings(suppressMessages(bnec(
+        y ~ crf(x, "ecx4param", by = tox) + ogl(plate), data = d,
         family = "gaussian", iter = 300, warmup = 150, chains = 2,
-        seed = 558, refresh = 0, resolution = 40
+        seed = 558, refresh = 0, resolution = 40, factorise = TRUE
       )))
-      joint <- suppressWarnings(suppressMessages(bnec_joint(
+      joint <- suppressWarnings(suppressMessages(refit_joint(
         grouped,
         formula = y ~ crf(x, "ecx4param") + ogl(gr(plate, by = tox)),
         iter = 300, warmup = 150, chains = 2, seed = 558, refresh = 0
@@ -180,10 +180,10 @@ different_plate_controls_cache <- local({
       dat$y <- dat$y + stats::rnorm(nrow(dat), 0, 0.1)
       dat$plate <- paste0(dat$tox, dat$plate)
       dat$tox <- factor(dat$tox)
-      cached <<- suppressWarnings(suppressMessages(bnec_group(
-        y ~ crf(x, "ecx4param") + ogl(plate), data = dat,
-        group_var = "tox", family = "gaussian", iter = 200,
-        warmup = 100, chains = 2, seed = 11, refresh = 0
+      cached <<- suppressWarnings(suppressMessages(bnec(
+        y ~ crf(x, "ecx4param", by = tox) + ogl(plate), data = dat,
+        family = "gaussian", iter = 200, warmup = 100, chains = 2, seed = 11,
+        refresh = 0, factorise = TRUE
       )))
     }
     cached
@@ -569,6 +569,31 @@ test_that("hurdle endpoints and band read observed levels", {
   expect_true(is.finite(unname(suppressWarnings(suppressMessages(ecx(
     fit, pool = "mean_curve", resolution = 25
   )))[1])))
+})
+
+test_that("a hurdle level's NSEC from nec() uses the recorded resolution", {
+  skip_on_cran()
+  skip_if_not_installed("rstan")
+  q <- function(expr) suppressWarnings(suppressMessages(expr))
+  fit <- hurdle_fit_cache()
+  draws <- function(x) lapply(x, as.numeric)
+  growth <- function(...) {
+    draws(q(nec(fit, which = "growth", pool = "none", posterior = TRUE, ...)))
+  }
+  expect_equal(growth(), growth(resolution = 40))
+  fit$growth <- q(pull_out(fit$growth, "ecx4param"))
+  expect_identical(
+    bayesnec:::recorded_expand_args(list(fit$growth))$resolution, 40
+  )
+  expect_equal(growth(),
+               draws(q(nsec(fit, which = "growth", pool = "none",
+                            posterior = TRUE, resolution = 40))))
+  expect_equal(growth(sig_val = 0.2, resolution = 30),
+               draws(q(nsec(fit, which = "growth", pool = "none",
+                            posterior = TRUE, resolution = 30,
+                            sig_val = 0.2))))
+  expect_error(growth(resolution = NA), "resolution")
+  expect_error(growth(sig_val = NA), "sig_val")
 })
 
 test_that("the block panels of a joint refit draw the population curves", {

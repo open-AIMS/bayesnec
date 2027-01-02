@@ -447,9 +447,9 @@ test_that("amend(add = ) keeps the truncation of a hurdle growth fit (#436)", {
 })
 
 test_that("amend(add = ) keeps the tested range of a hurdle growth fit (#483)", {
-  # bnec_hurdle() records the whole series on the growth formula, here wider
-  # than the data the component holds. An added equation is bounded by it, as
-  # bnec() bounds one fitted from the same formula.
+  # A factorised hurdle fit records the whole series on the growth formula, here
+  # wider than the data the component holds. An added equation is bounded by it,
+  # as bnec() bounds one fitted from the same formula.
   d <- data.frame(x = nec_data$x, y = nec_data$y * 10)
   obj <- amend_fixture(validate_family("Gamma"), data = d)
   attr(obj$bayesnecformula, "bayesnec_tested_range") <- c(0, 10)
@@ -725,6 +725,10 @@ test_that("amend(add = ) builds priors with the arguments the set records", {
                                predictor_scale = "concentration")
   expect_same_fit_inputs(fit_inputs(amend(obj, add = "nec4param")), recorded,
                          "recorded")
+  # Older calls recorded prior_type before they recorded prior.
+  obj$call_args$prior <- NULL
+  expect_same_fit_inputs(fit_inputs(amend(obj, add = "nec4param")), recorded,
+                         "prior_type only")
   # A value supplied here replaces the record.
   expect_same_fit_inputs(
     fit_inputs(amend(obj, add = "nec4param", prior_type = "uninformative",
@@ -749,6 +753,10 @@ test_that("amend(add = ) uses the regularizing shape prior bnec() uses", {
   expect_same_fit_inputs(amended, fitted, "regularizing d")
   pr <- amended$calls[[1]]$prior
   expect_identical(pr$prior[pr$nlpar == "d"], "normal(0, 1)")
+  # The steepness bound on d reads the gaps between the logged positive
+  # concentrations, the smallest of which is log(5 / 4).
+  expect_equal(as.numeric(pr$ub[pr$nlpar == "d"]),
+               log(log(log(10) / log(10 / 9)) / (0.1 * log(5 / 4))))
 })
 
 test_that("amend(add = ) gives an added equation the prior the set records", {
@@ -843,7 +851,7 @@ test_that("amend() computes the estimates with the arguments the set records", {
   expect_equal(out$pred_vals, recorded$pred_vals)
   expect_identical(attr(out, "bnec_expand_args"), expand_record())
   # A value supplied here replaces the record.
-  out <- q(amend(m, drop = "nec4param", x_range = NA, resolution = 1000,
+  out <- q(amend(m, drop = "nec4param", x_range = NA, resolution = 500,
                  sig_val = 0.01, loo_controls = list(fitting = list())))
   expect_equal(out$ne_posterior, defaults$ne_posterior)
   expect_identical(attr(out, "bnec_expand_args"), default_expand_record())
@@ -873,16 +881,17 @@ test_that("amend() keeps the LOO fitting arguments the set records", {
     lapply(manec_example$mod_fits, extract_formula),
     loo_controls = stacked
   ))
-  expect_false(isTRUE(all.equal(reference$mod_stats$waic,
-                                manec_example$mod_stats$waic)))
+  defaults <- expanded_manec(default_expand_record())
+  expect_false(isTRUE(all.equal(reference$mod_stats$elpd,
+                                defaults$mod_stats$elpd)))
   # Naming "weights" alone leaves "fitting" to the record.
   out <- q(amend(m, loo_controls = list(weights = list(method = "stacking"))))
-  expect_equal(out$mod_stats$waic, reference$mod_stats$waic)
+  expect_equal(out$mod_stats$elpd, reference$mod_stats$elpd)
   expect_identical(attr(out, "bnec_expand_args")$loo_controls,
                    c(stacked, list(report_k = TRUE)))
   # Naming "fitting" replaces the record.
   out <- q(amend(m, loo_controls = list(fitting = list())))
-  expect_equal(out$mod_stats$waic, manec_example$mod_stats$waic)
+  expect_equal(out$mod_stats$elpd, defaults$mod_stats$elpd)
   # Repeating what the set records changes nothing.
   general_error <- paste(
     "Nothing to amend, please specify a proper model to either add or drop, or",

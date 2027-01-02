@@ -10,7 +10,7 @@
   which = "combined",
   CI = TRUE,
   add_nec = TRUE,
-  resolution = 1000,
+  resolution = 500,
   x_range = NA,
   xform = NULL,
   ylab = NULL,
@@ -32,7 +32,7 @@ separate panels.}
 drawn? Defaults to \code{TRUE}.}
 
 \item{resolution}{The number of unique predictor values to predict over.
-Defaults to 1000.}
+Defaults to 500.}
 
 \item{x_range}{A range of predictor values to plot over. The default,
 \code{NA}, is the range of the concentrations tested.}

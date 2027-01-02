@@ -200,5 +200,6 @@ ecx(manec_example)
 
 }
 \seealso{
-\code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{nsec}}, \code{\link{epx}}
+\code{\link{bnec}}, \code{\link{factorised_hurdle}},
+\code{\link{nsec}}, \code{\link{epx}}
 }

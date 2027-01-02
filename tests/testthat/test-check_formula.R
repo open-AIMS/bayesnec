@@ -278,7 +278,7 @@ test_that("bnec(), make_brmsformula() and get_priors() refuse first (#398)", {
   )
 })
 
-test_that("bnec_group() and bnec_hurdle() refuse before any fit (#398)", {
+test_that("grouped and factorised hurdle fits refuse before any fit (#398)", {
   fits <- 0L
   local_mocked_bindings(
     bnec = function(...) {
@@ -288,16 +288,18 @@ test_that("bnec_group() and bnec_hurdle() refuse before any fit (#398)", {
     .package = "bayesnec"
   )
   expect_error(
-    bnec_group(y ~ crf(`conc mg`, "nec3param"), data = odd_data,
-               group_var = "grp"),
+    bnec_unmocked(y ~ crf(`conc mg`, "nec3param", by = grp), data = odd_data,
+                  factorise = TRUE),
     "\"conc mg\" in crf(`conc mg`, \"nec3param\")", fixed = TRUE
   )
   expect_error(
-    bnec_hurdle(y ~ crf(`conc mg`, "nec3param"), data = odd_data),
+    bnec_unmocked(y ~ crf(`conc mg`, "nec3param"), data = odd_data,
+                  factorise = TRUE),
     "\"conc mg\" in crf(`conc mg`, \"nec3param\")", fixed = TRUE
   )
   expect_error(
-    bnec_hurdle(`growth (mm)` ~ crf(x, "nec3param"), data = odd_data),
+    bnec_unmocked(`growth (mm)` ~ crf(x, "nec3param"), data = odd_data,
+                  factorise = TRUE),
     "\"growth (mm)\" in the response", fixed = TRUE
   )
   expect_equal(fits, 0L)
@@ -421,7 +423,7 @@ test_that("bnec(), make_brmsformula() and get_priors() refuse crf(-x) (#438)", {
                c("nec3param", "ecx4param"))
 })
 
-test_that("bnec_group() and bnec_hurdle() refuse crf(-x) before any fit (#438)", {
+test_that("grouped and factorised hurdle fits refuse crf(-x) before any fit (#438)", {
   fits <- 0L
   local_mocked_bindings(
     bnec = function(...) {
@@ -431,14 +433,15 @@ test_that("bnec_group() and bnec_hurdle() refuse crf(-x) before any fit (#438)",
     .package = "bayesnec"
   )
   expect_error(
-    bnec_group(y ~ crf(-x, "nec3param"), data = minus_data,
-               group_var = "grp"),
+    bnec_unmocked(y ~ crf(-x, "nec3param", by = grp), data = minus_data,
+                  factorise = TRUE),
     "is written with a leading minus"
   )
   hurdle_data <- minus_data
   hurdle_data$y[c(6, 12)] <- 0
   expect_error(
-    bnec_hurdle(y ~ crf(-x, "nec3param"), data = hurdle_data),
+    bnec_unmocked(y ~ crf(-x, "nec3param"), data = hurdle_data,
+                  factorise = TRUE),
     "is written with a leading minus"
   )
   expect_equal(fits, 0L)
@@ -560,7 +563,7 @@ test_that("bnec() and the other entry points refuse before any fit (#479)", {
   expect_equal(fits, 0L)
 })
 
-test_that("bnec_group() and bnec_hurdle() refuse before any fit (#479)", {
+test_that("grouped and factorised hurdle fits refuse before any fit (#479)", {
   fits <- 0L
   local_mocked_bindings(
     bnec = function(...) {
@@ -570,13 +573,14 @@ test_that("bnec_group() and bnec_hurdle() refuse before any fit (#479)", {
     .package = "bayesnec"
   )
   expect_error(
-    bnec_group(crf_formula("log(x) + 1"), data = minus_data,
-               group_var = "grp"),
+    bnec_unmocked(crf_formula("log(x) + 1", "\"nec3param\", by = grp"),
+                  data = minus_data, factorise = TRUE),
     "at its top level"
   )
   hurdle_data <- minus_data
   hurdle_data$y[c(6, 12)] <- 0
-  expect_error(bnec_hurdle(crf_formula("x - 1"), data = hurdle_data),
+  expect_error(bnec_unmocked(crf_formula("x - 1"), data = hurdle_data,
+                             factorise = TRUE),
                "at its top level")
   expect_equal(fits, 0L)
 })
@@ -628,8 +632,9 @@ test_that("a misspelt equation is refused by name before any fit", {
   expect_error(check_formula(bnf(f), minus_data), msg, fixed = TRUE)
   expect_error(make_brmsformula(f, data = minus_data), msg, fixed = TRUE)
   expect_error(get_priors(f, data = minus_data), msg, fixed = TRUE)
-  expect_error(bnec_group(f, data = minus_data, group_var = "grp"), msg,
-               fixed = TRUE)
+  expect_error(bnec_unmocked(y ~ crf(x, c("nec3parm", "ecx4param"), by = grp),
+                             data = minus_data, factorise = TRUE),
+               msg, fixed = TRUE)
   expect_error(
     check_formula(bnf(y ~ crf(x, c("nec3parm", "ecxfoo"))), minus_data),
     "\"nec3parm\", \"ecxfoo\" are not equations", fixed = TRUE

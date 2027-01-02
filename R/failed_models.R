@@ -6,8 +6,7 @@
 #'
 #' @param object An object of class \code{\link{bayesnecfit}},
 #' \code{\link{bayesmanecfit}}, \code{\link{bayesnechurdlefit}} or
-#' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}},
-#' \code{\link{bnec_hurdle}} or \code{\link{bnec_group}}.
+#' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}}.
 #' @param ... Unused.
 #'
 #' @details \code{\link{bnec}} sets the priors and initial values of each

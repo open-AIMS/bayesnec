@@ -90,6 +90,10 @@ unless they are supplied, or with the \code{\link{bnec}} defaults where
 \code{manec} records none, as for an object fitted by an earlier version of
 \pkg{bayesnec}.
 
+The model weights and the model-averaging draw are drawn under the
+\code{seed} recorded with the set, as \code{\link{amend}} draws them, and
+from the session's random number stream where none is recorded.
+
 Each equation keeps its \code{\link{bnec_version}} record, the
 \code{\link{failed_models}} record is kept unchanged, and
 \code{\link{bnec_record}} lists each equation not kept as excluded, with the

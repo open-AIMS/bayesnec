@@ -44,7 +44,7 @@ class. \code{\link{check_formula}} checks a formula against the data.
 
 A formula has the form
 
-\code{response | aterms ~ crf(x, model, survival = NULL) + glterms + disp()}
+\code{response | aterms ~ crf(x, model, survival = NULL, by = NULL) + glterms + disp()}
 
 where the addition terms \code{aterms}, the group-level terms
 \code{glterms} and the dispersion term \code{disp()} are optional. Any other
@@ -68,9 +68,37 @@ corresponding Stan function is supplied through \code{stanvars}; otherwise,
 transform the predictor in the data first.
 
 \code{survival} names the equation of the survival block of a two-block
-family. \code{\link{bnec}} accepts one equation and
-\code{\link{bnec_hurdle}} a set or a group. Without it, the survival block
-uses the response block's equation or set.
+family. It takes one equation. With \code{factorise = TRUE} and no
+\code{by}, it can also take a set or a group of equations (see
+\code{\link{factorised_hurdle}}). If omitted, the survival block uses
+the response block's equation or set.
+
+\code{by} names a factor column of the data, as a bare name, as in
+\code{crf(x, "nec3param", by = toxicant)}. It declares a curve for each
+level of that column, with its own value of every curve parameter, in one
+model: the meaning of \code{by} in \code{gr()} of \pkg{brms}.
+For a joint fit, name one equation for all levels or supply a list with
+one equation per observed level, as in
+\code{crf(x, list(Cu = "nec4param", Zn = "ecxll5"), by = toxicant)}.
+List entries are matched by name. With \code{factorise = TRUE}, an entry
+can also name a group of equations or a vector of equation names (see
+\code{\link{factorised_levels}}). The named list of formulas returned by
+\code{\link{models}} specifies a common candidate set.
+
+In a joint model, \code{hgl(batch)} adds one deviation per batch to the
+concentration parameter of each equation (\code{nec} or \code{ec50}).
+With \code{log(x)} this multiplies the concentrations by a common factor.
+An \code{ogl(batch)} offset can be shared if it applies on a common scale.
+A named deviation such as \code{(ec50 | batch)} requires a compatible
+\code{ec50} at all levels. Use \code{pgl()} only when the levels share an
+equation. A \code{disp()} term fits one dispersion model across levels.
+Otherwise each level has its own dispersion parameter where applicable.
+
+The grouping column must be a factor or character vector. To group by a
+combination of factors, add a column containing the combination.
+A group-level or \code{disp()} term on the \code{by} column itself is
+refused. For separate fits and a subsequent joint refit see
+\code{\link{factorised_levels}} and \code{\link{refit_joint}}.
 
 The predictor is parsed as a model formula parses it. Parentheses around it
 and a unary plus are dropped, so \code{crf((log(x)))} is
@@ -274,8 +302,8 @@ accepts the term does not depend on the dispersion parameter.
 column, draw by draw, with the value of a row sampled from the data the
 fit was made from. A \code{newdata} without \code{z} is refused. A
 \code{disp(~z)} term naming a column other than the predictor is refused
-for \code{hurdle_negbinomial} and for a \code{negbinomial} growth component
-of \code{\link{bnec_hurdle}}, whose curves depend on the shape parameter.
+for \code{hurdle_negbinomial}, fitted jointly or with \code{factorise =
+TRUE}, whose curves depend on the shape parameter.
 
 The article
 \href{https://open-aims.github.io/bayesnec/articles/example1.html}{\emph{Single
@@ -332,9 +360,9 @@ under \code{Gamma}, \code{beta}, \code{hurdle_gamma} or
 \code{zero_inflated_beta}, is refused, because the distribution has no
 probability beyond that bound. In a two-block fit by
 \code{\link{bnec}}, a left-censored row includes the possibility of a
-structural zero. \code{\link{bnec_hurdle}}
+structural zero. With \code{factorise = TRUE}, \code{\link{bnec}}
 records the survival of an individual measured below the bound separately,
-and \code{\link{bnec_joint}} keeps that record for a Gamma refit and
+and \code{\link{refit_joint}} keeps that record for a Gamma refit and
 refuses a zero-inflated Beta refit with left-censored survivors.
 }
 }

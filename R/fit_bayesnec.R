@@ -12,12 +12,17 @@
 #' @param timeout A positive \code{\link[base]{numeric}} giving the maximum
 #' number of seconds allowed for the underlying \code{\link[brms]{brm}} call.
 #' The default \code{Inf} imposes no limit. See \code{\link{bnec}}.
+#' @param prepare \code{NULL} to fit. \code{"formula"} returns the
+#' \pkg{brms} formula with the data and family, \code{"priors"} the
+#' \code{\link[brms]{brmsprior}}, and \code{"init"} the initial values
+#' \code{\link[brms]{brm}} would be given. None of them samples.
 #'
 #' @importFrom brms brm
 #' @importFrom stats model.frame
 #'
 #' @seealso \code{\link{bnec}}
-#' @return An object of class \code{\link{prebayesnecfit}}.
+#' @return An object of class \code{\link{prebayesnecfit}}, or what
+#' \code{prepare} asks for.
 #'
 #' @noRd
 fit_bayesnec <- function(formula, data, model = NA, brm_args,
@@ -25,7 +30,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                          asymptote_observed = TRUE,
                          timeout = Inf, model_survival = NULL,
                          predictor_scale = "auto", level_spec = NULL,
-                         x_control = NULL, joint_source = NULL) {
+                         x_control = NULL, joint_source = NULL,
+                         prepare = NULL) {
   init_supplied <- "init" %in% names(brm_args)
   formula <- single_model_formula(formula, model)
   # Read control and prior before add_brm_defaults() raises adapt_delta and
@@ -38,8 +44,8 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                     predictor_scale = predictor_scale,
                     x_control = x_control,
                     prior = brm_args$prior)
-  # A backstop: bnec(), bnec_group() and amend() exclude such an equation
-  # before their loops, but bnec_joint() fits through here directly.
+  # A backstop: bnec(), its grouped fits and amend() exclude such an equation
+  # before their loops, but refit_joint() fits through here directly.
   group_excluded <- group_term_exclusions(formula, model)
   if (nrow(group_excluded) > 0) {
     stop(group_terms_refusal(group_excluded), call. = FALSE)
@@ -50,18 +56,39 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   tr <- retrieve_var(bdat, "trials_var")
   denominator <- retrieve_var(bdat, "rate_var")
   family <- brm_args$family
+  if (!is.null(level_spec)) {
+    rows <- match(rownames(bdat), rownames(data))
+    if (anyNA(rows)) {
+      stop("The joint model frame cannot be aligned with grouped levels.",
+           call. = FALSE)
+    }
+    level_spec$groups <- data[[level_spec$group_var]][rows]
+  }
+  substitutions <- NULL
   if (!skip_check) {
-    checked_df <- check_data(data = bdat, family = family, model = model)
-    x <- checked_df$mod_dat$x
-    y <- checked_df$mod_dat$y
-    tr <- checked_df$mod_dat$trials
-    # Take the denominator from the checked frame, so that it stays aligned
-    # with the response check_data() may have substituted into. NULL without a
-    # rate() term.
-    denominator <- checked_df$mod_dat$denom
-    family <- checked_df$family
-    custom_name <- check_custom_name(family)
-    brm_args$family <- family
+    if (is.null(level_spec)) {
+      checked <- check_data(data = bdat, family = family, model = model)
+      y <- checked$mod_dat$y
+    } else {
+      # A zero under Gamma or beta is replaced relative to the smallest
+      # positive response at this level, as in a separate fit. Keep the
+      # original order even where observations alternate between levels.
+      for (level in level_spec$levels) {
+        take <- level_spec$groups == level
+        frame <- bdat[take, , drop = FALSE]
+        attr(frame, "bnec_pop") <- attr(bdat, "bnec_pop")
+        checked <- check_data(frame, family, level_spec$models[[level]])
+        y[take] <- checked$mod_dat$y
+        record <- checked$substitutions
+        if (!is.null(record)) {
+          record$level <- level
+          message("At level \"", level, "\" of ", level_spec$group_var, ":")
+          report_substitutions(record, on_fit = is.null(prepare),
+                               prints_priors = identical(prepare, "priors"))
+          substitutions <- rbind(substitutions, record)
+        }
+      }
+    }
     # Write check_data()'s corrections back to the data brm() is given, one
     # variable at a time. check_data() does not correct a transformed
     # variable, so anything it changed can be written back.
@@ -85,18 +112,21 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   brms_bf <- wrangle_model_formula(model, formula, bdat, family,
                                    model_survival = model_survival,
                                    level_spec = level_spec)
+  if (isTRUE(level_spec$composed)) {
+    check_reserved_names(data, extra = names(brms_bf$pforms))
+  }
   joint_cens <- prepare_joint_survivor_cens(formula, data, brms_bf)
   data <- joint_cens$data
   brms_bf <- joint_cens$formula
-  group_spec <- parse_group_terms(formula, model)
-  if (!is.null(level_spec)) {
-    rows <- match(rownames(bdat), rownames(data))
-    if (anyNA(rows)) {
-      stop("The joint model frame cannot be aligned with grouped levels.",
-           call. = FALSE)
-    }
-    level_spec$groups <- data[[level_spec$group_var]][rows]
+  if (identical(prepare, "formula")) {
+    return(structure(list(joint = brms_bf), data = data, family = family,
+                     class = "jointbrmsformula"))
   }
+  if (identical(prepare, "priors")) {
+    brm_args$init <- "random"
+    brm_args$sample_prior <- "no"
+  }
+  group_spec <- parse_group_terms(formula, model)
   brm_args <- add_brm_defaults(brm_args, model, family, x, response,
                                skip_check, custom_name,
                                prior_type = prior_type,
@@ -114,9 +144,12 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
                                  formula, "bayesnec_internal_truncation")),
                                tested_range = attr(formula,
                                                    "bayesnec_tested_range"),
+                               tested_levels = attr(formula,
+                                                    "bayesnec_tested_levels"),
                                joint_source = joint_source,
                                brms_formula = brms_bf,
                                model_data = data)
+  if (identical(prepare, "priors")) return(brm_args$prior)
   # A group-level term needs initial values as well as a prior: Stan's own
   # draw for a lower-bounded standard deviation ignores the prior, so the mean
   # can start outside a bounded response's support. Append them here, where
@@ -157,6 +190,7 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
     brm_args$init <- starts$init
     init_source <- starts$record
   }
+  if (identical(prepare, "init")) return(brm_args$init)
   all_args <- c(list(formula = brms_bf, data = quote(data)), brm_args)
   # Re-raise any failure with the priors and initial values this attempt was
   # given. They are built here, so a caller that catches the error, as bnec()
@@ -193,10 +227,13 @@ fit_bayesnec <- function(formula, data, model = NA, brm_args,
   }
   # amend() passes the family stored in the fit, which records Gamma as gamma.
   msg_tag <- canonical_fam_tag(family)
-  message(paste0("Response variable modelled as a ", model, " model using a ",
-                 msg_tag, " distribution."))
+  if (is.null(level_spec)) {
+    message(paste0("Response variable modelled as a ", model, " model using a ",
+                   msg_tag, " distribution."))
+  }
   out <- list(fit = fit, model = model, init = all_args$init,
               bayesnecformula = formula, call_args = call_args)
+  if (!is.null(substitutions)) out$substitutions <- substitutions
   if (!is.null(joint_source)) out$init_source <- init_source
   allot_class(out, "prebayesnecfit")
 }

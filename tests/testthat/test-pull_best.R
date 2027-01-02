@@ -1,7 +1,7 @@
 # Fabricated weights isolate ties, empty tables and non-finite weights
 # without rebuilding fitted quantities through pull_out().
 mod_stats_frame <- function(model, wi) {
-  data.frame(model = model, waic = seq_along(model), wi = wi)
+  data.frame(model = model, elpd = seq_along(model), wi = wi)
 }
 
 test_that("the highest weight is selected and reported", {
@@ -33,7 +33,7 @@ test_that("weights that are absent or not finite are refused", {
   # A frame without the column the name is read from, which would otherwise
   # report NA as the model and fail inside pull_out().
   expect_error(bayesnec:::best_weighted_model(
-    data.frame(waic = 1:2, wi = c(0.4, 0.6))), "holds no table of model")
+    data.frame(elpd = 1:2, wi = c(0.4, 0.6))), "holds no table of model")
   expect_error(bayesnec:::best_weighted_model(
     data.frame(model = c("nec4param", "ecx4param"))), "holds no table of model")
   expect_error(bayesnec:::best_weighted_model(mod_stats_frame(

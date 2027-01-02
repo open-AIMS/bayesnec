@@ -63,9 +63,10 @@ ecx4param <- pull_out(manec_example, model = "ecx4param") |>
 # A copy of manec_example whose second chain is shifted by a fraction of the
 # first chain's standard deviation, so that both equations fail the R-hat and
 # ESS screens. manec_example itself passes them. The default shifts give
-# nec4param an R-hat near 1.21 and ecx4param one near 1.08.
+# nec4param an R-hat near 1.22 and ecx4param one near 1.09. Recalibrate them
+# whenever manec_example is refitted.
 unconverged_manec <- function(x = manec_example,
-                              shift = c(nec4param = 0.16, ecx4param = 0.075)) {
+                              shift = c(nec4param = 0.11, ecx4param = 0.05)) {
   for (m in names(x$mod_fits)) {
     sf <- x$mod_fits[[m]]$fit$fit
     first <- sf@sim$samples[[1]]
@@ -211,13 +212,25 @@ expand_record <- function(x_range = c(0.03, 4), resolution = 200,
 
 # The record of a call that used every bnec() default.
 default_expand_record <- function(leave_out = "group") {
-  expand_record(x_range = NA, resolution = 1000, sig_val = 0.01,
+  expand_record(x_range = NA, resolution = 500, sig_val = 0.01,
                 fitting = list(), leave_out = leave_out)
 }
 
 with_expand_record <- function(x, record = expand_record()) {
   attr(x, "bnec_expand_args") <- record
   x
+}
+
+# The model set manec_example rebuilt with a record's arguments. Compare a
+# rebuilt elpd with this, not with the stored one, which a LOO computed now
+# does not reproduce exactly.
+expanded_manec <- function(record) {
+  fits <- manec_example$mod_fits
+  suppressWarnings(suppressMessages(expand_manec(
+    fits, lapply(fits, bayesnec:::extract_formula), x_range = record$x_range,
+    resolution = record$resolution, sig_val = record$sig_val,
+    loo_controls = record$loo_controls
+  )))
 }
 
 # The estimates of manec_example's ecx4param computed with a record's

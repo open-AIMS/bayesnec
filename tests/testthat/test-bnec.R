@@ -27,12 +27,12 @@ test_that("the removed survival argument is refused before fitting", {
   for (name in c(removed, "model_s")) {
     args[[name]] <- "nec4param"
     expect_error(do.call(bnec, args), "Name the survival equation in crf")
-    expect_error(do.call(bnec_hurdle, args),
+    expect_error(do.call(bnec, c(args, factorise = TRUE)),
                  "Name the survival equation in crf")
-    args$group_var <- "site"
-    expect_error(do.call(bnec_group, args),
+    by_args <- args
+    by_args$formula <- y ~ crf(x, "nec3param", by = site)
+    expect_error(do.call(bnec, c(by_args, factorise = TRUE)),
                  "Name the survival equation in crf")
-    args$group_var <- NULL
     args[[name]] <- NULL
   }
 })

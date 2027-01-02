@@ -189,7 +189,7 @@ test_that("identical zero counts do not flag the control", {
   out$control <- TRUE
   class(out) <- c("checkfit", "data.frame")
   local_mocked_bindings(check_fit = function(x, ...) out)
-  expect_identical(control_fit_issues(list(success_models = "ecx4param"),
+  expect_identical(control_fit_issues(list(model = "ecx4param"),
                                       cutoff = 1.15),
                    list(ecx4param = FALSE))
 })
@@ -403,8 +403,8 @@ hurdle_fixture <- local({
       g <- rgamma(length(x), shape = 4, rate = 4 / pmax(3 - 0.35 * x, 0.3))
       dat <- data.frame(x = x, y = ifelse(alive == 1, g, 0))
       fit <- suppressWarnings(suppressMessages(
-        bnec_hurdle(y ~ crf(x, "nec3param"), data = dat, iter = 400,
-                    warmup = 200, chains = 2, seed = 17, refresh = 0)
+        bnec(y ~ crf(x, "nec3param"), data = dat, iter = 400,
+             warmup = 200, chains = 2, seed = 17, refresh = 0, factorise = TRUE)
       ))
       cached <<- list(dat = dat, fit = fit)
     }
@@ -711,8 +711,8 @@ test_that("grouped checks restore the caller's random stream", {
 
 test_that("check_fit gives a growth disp(~z) column each row's value (#443)", {
   # check_fit_combined() simulates the growth component over the survival
-  # component's fitted data. That frame is built here as bnec_hurdle() builds
-  # it, but with brm(empty = TRUE), so nothing is compiled or sampled.
+  # component's fitted data. That frame is built here as a factorised hurdle fit
+  # builds it, but with brm(empty = TRUE), so nothing is compiled or sampled.
   set.seed(443)
   d <- data.frame(x = rep(c(0.1, 1, 3, 10), each = 6),
                   z = factor(rep(c("a", "b", "c"), 8)))
@@ -766,13 +766,24 @@ test_that("control_fit_issues() compares only the mean of a control of one", {
                  mean_ratio = c(mean_ratio, 1.5), sd_ratio = c(NA, 1.1))
     }
   }
-  x <- list(success_models = "nec3param")
+  x <- list(model = "nec3param")
   local_mocked_bindings(check_fit = ratios(1.02))
   expect_identical(control_fit_issues(x, cutoff = 1.15),
                    list(nec3param = FALSE))
   local_mocked_bindings(check_fit = ratios(1.30))
   expect_identical(control_fit_issues(x, cutoff = 1.15),
                    list(nec3param = TRUE))
+})
+
+test_that("the control check names the equation of a single fit", {
+  skip_on_cran()
+  # A cutoff this close to 1 flags any control the fit does not reproduce
+  # exactly, so the test does not depend on the posterior draws.
+  issues <- control_fit_issues(nec4param, cutoff = 1.0001)
+  expect_named(issues, "nec4param")
+  expect_true(issues$nec4param)
+  expect_message(bayesnec:::message_control_fit(nec4param, cutoff = 1.0001),
+                 "for: nec4param.", fixed = TRUE)
 })
 
 # A censored reading is recorded at its bound, while posterior_predict() does
@@ -914,7 +925,7 @@ test_that("print, plot and the control check read a censored table", {
   expect_match(p$labels$caption, "held at their censoring bound")
   expect_warning(ggplot2::ggplot_build(p), NA)
   local_mocked_bindings(check_fit = function(x, ...) out)
-  issues <- control_fit_issues(list(success_models = "ecx4param"),
+  issues <- control_fit_issues(list(model = "ecx4param"),
                                cutoff = 1.15)
   expect_named(issues, "ecx4param")
   expect_type(unlist(issues), "logical")
@@ -1178,12 +1189,12 @@ test_that("a wholly held control is not read as a discrepancy", {
   out$control <- TRUE
   class(out) <- c("checkfit", "data.frame")
   local_mocked_bindings(check_fit = function(x, ...) out)
-  expect_identical(control_fit_issues(list(success_models = "ecx4param"),
+  expect_identical(control_fit_issues(list(model = "ecx4param"),
                                       cutoff = 1.15),
                    list(ecx4param = FALSE))
 })
 
-# The model bnec_joint() refits a censored hurdle fit as: it marks each
+# The model refit_joint() refits a censored hurdle fit as: it marks each
 # left-censored survivor and passes the formula to bnec().
 joint_cens_fixture <- local({
   cached <- NULL

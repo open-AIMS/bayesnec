@@ -346,18 +346,21 @@ x_scale_par_names <- function() {
 #'
 #' @param object A \code{\link{bayesmanecfit}}.
 #' @param mods A \code{\link[base]{character}} vector of equation names.
+#' @param allow_missing Return \code{NA} for missing rows or a missing weight
+#'   column so that \code{refit_failing()} can still refit those equations.
 #'
 #' @return A \code{\link[base]{numeric}} vector, one weight per element of
 #' \code{mods}.
 #' @noRd
-model_weights_for <- function(object, mods) {
+model_weights_for <- function(object, mods, allow_missing = FALSE) {
   stats <- object$mod_stats
+  if (allow_missing && is.null(stats$wi)) return(rep(NA_real_, length(mods)))
   i <- if ("model" %in% names(stats)) {
     match(mods, as.character(stats$model))
   } else {
     match(mods, rownames(stats))
   }
-  if (anyNA(i)) {
+  if (!allow_missing && anyNA(i)) {
     stop("The model weights table holds no row for ",
          paste(mods[is.na(i)], collapse = ", "),
          ". This should not happen; please report it.", call. = FALSE)
@@ -429,7 +432,6 @@ identify_dpar_model <- function(object, dpar) {
   if (is.null(form) || length(form) < 3) {
     return(NA_character_)
   }
-  target <- deparse1(form[[3]])
   # The predictor name as wrangle_model_formula() substituted it: the model
   # frame's column name, which for an inline transformation is "log(x)" and
   # not the "x" that attr(, "bnec_pop") records.
@@ -443,15 +445,7 @@ identify_dpar_model <- function(object, dpar) {
     return(NA_character_)
   }
   new_x <- names(bdat)[x_pos]
-  for (m in models()$all) {
-    candidate <- substitute_x_in_formula(
-      new_x, deparse1(make_hu_block(m, dpar)$nlf[[3]])
-    )
-    if (identical(candidate, target)) {
-      return(m)
-    }
-  }
-  NA_character_
+  match_hu_models(list(form), new_x, dpar)[[1]]
 }
 
 #' The link a given distributional parameter is on

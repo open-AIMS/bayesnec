@@ -9,7 +9,7 @@
   ...,
   which = "combined",
   CI = TRUE,
-  resolution = 1000,
+  resolution = 500,
   x_range = NA,
   xform = NULL,
   xlab = "Predictor",
@@ -33,7 +33,7 @@ separate panels.}
 
 \item{CI}{Should the 95\% credible band be drawn? Defaults to \code{TRUE}.}
 
-\item{resolution}{The number of unique predictor values. Defaults to 1000.}
+\item{resolution}{The number of unique predictor values. Defaults to 500.}
 
 \item{x_range}{A range of predictor values. The default, \code{NA}, is the
 range of the concentrations tested.}

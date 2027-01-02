@@ -80,7 +80,7 @@ test_that("ECx preserves interior values and identifies or censors beyond the da
   expect_true(all(is.finite(beyond_data)))
   expect_true(all(beyond_data > 0.9 & beyond_data < 2))
 
-  beyond_limit <- estimate(120, 2, posterior = FALSE)
+  beyond_limit <- estimate(200, 2, posterior = FALSE)
   expect_equal(as.numeric(beyond_limit), rep(2, 3))
   record <- attr(beyond_limit, "censored_summary")
   expect_identical(record$bound, rep(">=", 3))
@@ -153,6 +153,9 @@ test_that("explicit grids match newdata rows for hurdle and observed groups", {
   expect_equal(nrow(level_grid$newdata), length(x))
   expect_identical(level_grid$newdata$x, x)
   expect_true(all(level_grid$newdata$plate == "p1"))
+  for (bad in list(c(NA, 0.9), c(0.3, NA), c(NA_real_, NA_real_))) {
+    expect_error(bayesnec:::newdata_eval(level, length(x), bad), "x_range")
+  }
 
   hurdle <- structure(list(
     growth = fit, survival = fit, data = fit$fit$data,

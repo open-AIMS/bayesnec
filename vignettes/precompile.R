@@ -179,9 +179,10 @@ options(width = 115)
 # each given `cores = 4`. The first needs no change to a vignette's fit calls.
 #
 # The useful width is the number of equations in one call, not the number of fits
-# in the vignette, because the parallelism is inside `bnec()` and `bnec_group()`
-# still fits its levels in sequence. example8's largest set is 18 equations and
-# most are 15, so workers beyond about 16 have nothing to take.
+# in the vignette, because the parallelism is inside `bnec()` and a grouped fit
+# (`factorise = TRUE`) still fits its levels in sequence under this plan.
+# example8's largest set is 18 equations and most are 15, so workers beyond
+# about 16 have nothing to take.
 #
 # Off unless BAYESNEC_VIGNETTE_WORKERS is set, so every other vignette keeps the
 # behaviour it was last rendered under and #190 is not silently a different run.
@@ -314,9 +315,11 @@ place_figures <- function(before, dest) {
     stop("The magick package is needed to reduce the figure files. Install it ",
          "and re-run.", call. = FALSE)
   }
+  # Keep colorspace = "sRGB": the default "rgb" is linear RGB in ImageMagick 7,
+  # and quantising in it darkens every mid-tone of the figure.
   for (f in changed[quantise]) {
     img <- magick::image_quantize(magick::image_read(f), max = 256,
-                                  dither = FALSE)
+                                  dither = FALSE, colorspace = "sRGB")
     magick::image_write(img, f, format = "png8")
   }
   success <- file.copy(from = changed, to = file.path(dest, changed),
@@ -337,7 +340,7 @@ place_figures <- function(before, dest) {
 # compendium at open-AIMS/grouping-structures runs each of those fits as its own
 # cluster task and writes the assembled objects to a store keyed by a hash of the
 # call and the data. With BAYESNEC_FIT_STORE pointing at that store, bnec() and
-# bnec_group() are answered from it instead of sampling.
+# refit_joint() are answered from it instead of sampling.
 #
 # The reader sees no difference: knitr echoes the chunk's source, so the vignette
 # still shows the bnec() call the fit came from. A call the store does not hold

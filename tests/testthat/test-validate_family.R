@@ -230,13 +230,14 @@ test_that("each entry point reads the link from the expression it was given", {
   expect_error(bnec(f, data = d, family = Gamma("inverse")),
                "bayesnec fits on the")
   expect_error(
-    bnec_group(f, data = d, group_var = "site",
-               family = Gamma(link = "inverse")),
+    bnec(y ~ crf(x, "nec3param", by = site), data = d,
+         family = Gamma(link = "inverse"), factorise = TRUE),
     "bayesnec fits on the"
   )
   hdat <- data.frame(x = rep(1:4, each = 5), y = c(rep(1, 15), rep(0, 5)))
   expect_error(
-    bnec_hurdle(f, data = hdat, family_growth = Gamma(link = "inverse")),
+    bnec(f, data = hdat, family = hurdle_gamma(link = "inverse"),
+         factorise = TRUE),
     "bayesnec fits on the"
   ) |> suppressMessages()
 })

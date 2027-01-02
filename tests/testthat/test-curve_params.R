@@ -188,7 +188,7 @@ test_that("only the mu block's columns are read for the mu block", {
 })
 
 test_that("a two-block fit names each block's own equation", {
-  # crf(..., survival = ) and bnec_joint() both pair a response equation with
+  # crf(..., survival = ) and refit_joint() both pair a response equation with
   # a different survival one. Stamping the response block's name on both rows
   # reported an ec50 for nec3param, which does not estimate one.
   o <- joint_mock("nec3param", "ecx4param")
@@ -206,6 +206,27 @@ test_that("a two-block fit names each block's own equation", {
   bad <- joint_mock()
   bad$fit$formula$pforms$hu[[3]] <- str2lang("1 - (hutop * x)")
   expect_true(is.na(bayesnec:::dpar_models(bad)[["hu"]]))
+})
+
+test_that("saved survival equations retain their names after a rewrite", {
+  o <- joint_mock("nec3param", "ecx4param", x_term = "log(x)")
+  old <- o
+  old$fit$formula$pforms$hu[[3]] <- quote(
+    1 - (hutop + (hubot - hutop)/(1 + exp((huec50 - log(x)) * exp(hubeta))))
+  )
+  expect_identical(bayesnec:::dpar_models(old)[["hu"]], "ecx4param")
+  frame <- model.frame(o$bayesnecformula, o$fit$data)
+  expect_identical(bayesnec:::stored_model_survival(
+    list(nec3param = old, nec4param = o), frame
+  ), "ecx4param")
+  other <- old
+  other$fit$formula$pforms$hu[[3]] <- quote(
+    1 - (hubot + (hutop - hubot) * exp(-exp(exp(hubeta) * (log(x) - huec50))))
+  )
+  expect_identical(bayesnec:::dpar_models(other)[["hu"]], "ecxwb1")
+  expect_null(bayesnec:::stored_model_survival(
+    list(nec3param = old, nec4param = other), frame
+  ))
 })
 
 test_that("a two-block fit reports both blocks, each under its own name", {

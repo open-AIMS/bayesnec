@@ -54,11 +54,8 @@ the diagnostics it failed.
 \details{
 Only the sampler diagnostics of \code{\link{check_sampling}} are
 used; an equation that \code{\link{check_fit}} shows to fit the data poorly
-is not removed. The article
-\href{https://open-aims.github.io/bayesnec/articles/example11.html}{\emph{Divergent
-transitions and the screening of model averages}}
-describes the choice of \code{divergence_cutoff}, and the refit of failing
-equations before screening.
+is not removed. Refit the failing equations with
+\code{\link{refit_failing}} before screening.
 
 Where no equation fails, the object is returned unchanged, with a message,
 and \code{\link{amend}} is not called. Where every equation fails, including

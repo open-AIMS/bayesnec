@@ -42,7 +42,8 @@ library(bayesnec)
 data(nec_data)
 # code a few individuals as having died
 nec_data$y[nec_data$x > 2.5] <- 0
-fit <- bnec_hurdle(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data)
+fit <- bnec(y ~ crf(x, c("nec3param", "ecx4param")), data = nec_data,
+            family = zero_inflated_beta(), factorise = TRUE)
 crossed_weights(fit)
 }
 

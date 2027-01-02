@@ -165,7 +165,8 @@ flatness_blocks <- function(x, y, trials, denominator, family) {
   }
   block <- list(x = x, y = y, spec = spec)
   if (identical(spec$kind, "matrix")) {
-    # bnec() and bnec_group() refuse a missing trials() term before this
+    # bnec() refuses a missing trials() term, for every level of a grouped
+    # fit, before this
     # report. A direct call returns nothing here, since a report would name the
     # symptom rather than the missing term.
     if (is.null(trials)) {
@@ -639,6 +640,7 @@ check_response_flattened <- function(data, family, group = NULL,
 #' @param models Character vector of concrete model names.
 #' @param family The validated response family.
 #' @param model_survival Optional equation for a hurdle survival block.
+#' @param inherited Curve parameters already supplied by an earlier fit.
 #' @param affected The parameter rows to read: the three the flatness report
 #' reads by default, or \code{"bot"} alone, the only row the declaration
 #' generates.
@@ -648,7 +650,8 @@ check_response_flattened <- function(data, family, group = NULL,
 #' @noRd
 uses_response_range_defaults <- function(prior, models, family,
                                          model_survival = NULL,
-                                         affected = c("bot", "nec", "ec50")) {
+                                         affected = c("bot", "nec", "ec50"),
+                                         inherited = character(0)) {
   hurdle <- is_hurdle_family(family)
   out <- setNames(rep(FALSE, if (hurdle) 2L else 1L),
                   if (hurdle) c("response", "survival") else "response")
@@ -673,7 +676,7 @@ uses_response_range_defaults <- function(prior, models, family,
         recycle0 = TRUE
       )
     }
-    present <- supplied_curve_pars(supplied)
+    present <- c(supplied_curve_pars(supplied), inherited)
     for (block in names(required)) {
       if (length(required[[block]]) > 0L &&
           !all(required[[block]] %in% present)) {
@@ -696,11 +699,13 @@ uses_response_range_defaults <- function(prior, models, family,
 #' @param formula The formula whose \code{crf()} term transforms the
 #' predictor in \code{data}.
 #' @param model_survival The survival-block equation, where applicable.
+#' @param inherited Curve parameters already supplied by an earlier fit.
 #' @return Invisible \code{NULL}, or an error before fitting.
 #' @noRd
 check_control_top_prior <- function(data, family, models, prior,
                                     prior_type, x_control, formula,
-                                    model_survival = NULL) {
+                                    model_survival = NULL,
+                                    inherited = character(0)) {
   if (is.null(x_control) || prior_type != "regularizing" ||
       length(models) == 0L) {
     return(invisible(NULL))
@@ -716,7 +721,7 @@ check_control_top_prior <- function(data, family, models, prior,
     c(response = any(x == at))
   }
   required <- uses_response_range_defaults(
-    prior, models, family, model_survival, affected = "top"
+    prior, models, family, model_survival, affected = "top", inherited = inherited
   )
   missing <- names(present)[!present & required[names(present)]]
   if (length(missing) > 0L) {
@@ -801,6 +806,7 @@ declaration_advice <- function(family, y, asymptote_observed = TRUE) {
 #' names.
 #' @param asymptote_observed The declaration, as passed to \code{\link{bnec}}.
 #' @param prior The prior the caller supplied, or \code{NULL}.
+#' @param inherited Curve parameters already supplied by an earlier fit.
 #' @param model_survival The equation for a hurdle survival block, or
 #' \code{NULL}.
 #'
@@ -810,7 +816,8 @@ declaration_advice <- function(family, y, asymptote_observed = TRUE) {
 check_asymptote_declaration <- function(data, family, models,
                                         asymptote_observed = TRUE,
                                         prior = NULL,
-                                        model_survival = NULL) {
+                                        model_survival = NULL,
+                                        inherited = character(0)) {
   if (isTRUE(asymptote_observed)) {
     return(invisible(NULL))
   }
@@ -833,10 +840,12 @@ check_asymptote_declaration <- function(data, family, models,
       " equations in `models()$bot_free`."
     )
   }
-  supplied <- length(models) > 0 &&
-    !any(uses_response_range_defaults(prior, models, family, model_survival,
-                                      affected = "bot"))
-  if (supplied) {
+  # The floor below belongs to the response. A default for the survival
+  # curve does not require a floor on the response link scale.
+  required <- uses_response_range_defaults(
+    prior, models, family, model_survival, affected = "bot", inherited = inherited
+  )
+  if (length(models) > 0 && !required[["response"]]) {
     return(invisible(NULL))
   }
   y <- try(retrieve_var(data, "y_var", error = TRUE), silent = TRUE)
@@ -895,7 +904,7 @@ check_asymptote_declaration <- function(data, family, models,
 #' \code{stats::model.frame()} drops an incomplete case before
 #' \code{\link{check_data}} sees it, so the fit would run on fewer rows with
 #' nothing said. The rows removed are reported by row name, not position: for
-#' one level of a \code{\link{bnec_group}} call a position indexes the subset,
+#' one level of a grouped fit a position indexes the subset,
 #' not the data supplied.
 #'
 #' @param data A model frame, as returned by the \code{\link{model.frame}}
@@ -1082,7 +1091,8 @@ check_trials_values <- function(data, family) {
 #' \code{check_data()} tests only the variables \code{crf()} declares, and a
 #' \code{disp(~...)} term's variables are kept out of the model frame, so an
 #' infinite value would reach Stan with nothing naming the term. Call it from
-#' \code{\link{bnec}} and \code{bnec_group()}: \code{check_data()} is given the
+#' \code{\link{bnec}}, once over every level of a grouped fit:
+#' \code{check_data()} is given the
 #' model frame and cannot see these columns. A term that does not evaluate to
 #' numbers, such as a smooth, is left to \pkg{brms}.
 #'
@@ -1162,11 +1172,12 @@ check_disp_finite <- function(formula, data) {
 #' one call and refused on the next.
 #'
 #' @param data A \code{\link[base]{data.frame}}, the one the user supplied.
+#' @param extra Names generated for a particular combination of equations.
 #'
 #' @return \code{NULL}, invisibly. Called for the error.
 #' @noRd
-check_reserved_names <- function(data) {
-  reserved <- generated_term_names()
+check_reserved_names <- function(data, extra = character()) {
+  reserved <- c(generated_term_names(), extra)
   clash <- intersect(reserved, names(data))
   if (length(clash) > 0) {
     stop("Your data contains the column(s) ",
@@ -1235,7 +1246,7 @@ check_data <- function(data, family, model) {
   bnec_pop_vars <- attr(data, "bnec_pop")
   y_pos <- which(names(bnec_pop_vars) == "y_var")
   x_pos <- which(names(bnec_pop_vars) == "x_var")
-  # bnec() and bnec_group() run this before any model is fitted. It stays here
+  # bnec() runs this before any model or level is fitted. It stays here
   # for get_priors() and amend(), which do not come through them.
   check_complete_cases(data)
   # A backstop for update() and a direct fit_bayesnec() call. It precedes the
@@ -1478,7 +1489,7 @@ response_bound_reached <- function(y, trials = NULL) {
 #' The bound a bounded response sits at in every observation
 #'
 #' The reading \code{\link{check_response_at_bound}},
-#' \code{constant_fallback()} and \code{\link{bnec_group}} share, so that the
+#' \code{constant_fallback()} and the grouped fit share, so that the
 #' decision to refuse such a response and the decision to fit the constant
 #' equation to it are taken on the same test.
 #'
@@ -1642,7 +1653,7 @@ check_response_at_bound <- function(data, family, group = NULL,
   hit <- bounds[!is.na(bounds)]
   if (constant_only) {
     # Only the levels the constant equation cannot be fitted to are refused;
-    # bnec_group() fits every other level at a bound with ecxflat alone.
+    # A grouped fit fits every other level at a bound with ecxflat alone.
     hit <- hit[!vapply(hit, function(b) constant_fits_bound(fam_tag, b),
                        logical(1))]
   }
@@ -1681,7 +1692,7 @@ check_response_at_bound <- function(data, family, group = NULL,
 #' @param data A model frame.
 #' @param family The validated family.
 #' @param model The equations requested, as read from the formula.
-#' @param report Whether to report. \code{FALSE} where \code{\link{bnec_group}}
+#' @param report Whether to report. \code{FALSE} where the grouped fit
 #' has already reported the level.
 #'
 #' @return \code{NULL} where the response varies, and otherwise a
@@ -1731,8 +1742,8 @@ constant_fallback <- function(data, family, model, report = TRUE) {
 #' @param family The validated family.
 #' @param group The grouping factor, one element per row of \code{data}.
 #' @param group_name The name of the grouping column.
-#' @param model The equations the formula requests, or \code{NULL} where they
-#' could not be read. Nothing is reported where they are \code{ecxflat} alone.
+#' @param model The equations requested, as a common vector or a named list
+#' by level, or \code{NULL} if unknown.
 #'
 #' @return A \code{\link[base]{character}} vector of the levels at a bound,
 #' possibly empty.
@@ -1740,7 +1751,7 @@ constant_fallback <- function(data, family, model, report = TRUE) {
 constant_fallback_levels <- function(data, family, group, group_name,
                                      model = NULL) {
   if (!is.null(model)) {
-    check_equation_names(model)
+    check_equation_names(unlist(model, use.names = FALSE))
   }
   check_response_at_bound(data, family, group = group,
                           group_name = group_name,
@@ -1753,10 +1764,17 @@ constant_fallback_levels <- function(data, family, group, group_name,
   if (length(hit) == 0) {
     return(character(0))
   }
-  # Silent where ecxflat alone was requested: every level then fits the set
-  # asked for, and there is nothing set aside to explain.
-  if (!is.null(model) && all(model %in% constant_equations())) {
-    return(names(hit))
+  # Only report levels where the constant equation replaces a requested set.
+  flat_levels <- names(hit)
+  if (is.list(model)) {
+    hit <- hit[vapply(model[flat_levels], function(set) {
+      any(!set %in% constant_equations())
+    }, logical(1))]
+  } else if (!is.null(model) && all(model %in% constant_equations())) {
+    return(flat_levels)
+  }
+  if (!length(hit)) {
+    return(flat_levels)
   }
   where <- vapply(names(hit), function(lev) {
     paste0("\"", lev, "\" (the ", if (hit[[lev]] == 1) "upper" else "lower",
@@ -1770,7 +1788,7 @@ constant_fallback_levels <- function(data, family, group, group_name,
           " the constant equation ecxflat alone, and every other level with",
           " the equations requested. The equations not fitted are recorded on",
           " the fit of each such level; see ?bnec_record.")
-  names(hit)
+  flat_levels
 }
 
 #' Reject a boundary value on a response transformed inside the formula

@@ -203,9 +203,9 @@ test_that("the brms formula is built from a locally defined transformation", {
 })
 
 test_that("the hurdle component formulas keep the user's environment", {
-  # bnec_hurdle() splits one formula into two by rebuilding the right-hand side
-  # from its deparsed text, which drops the environment unless it is carried
-  # over.
+  # A factorised hurdle fit splits one formula into two by rebuilding the
+  # right-hand side from its deparsed text, which drops the environment unless
+  # it is carried over.
   build <- function() {
     eqs <- c("nec3param", "ecxll3")
     get_model_from_formula(swap_response(bnf(y ~ crf(x, eqs)), "y_surv"))
@@ -430,4 +430,114 @@ test_that("a formula with no (par | group) term excludes nothing (#470)", {
   f <- bnf(y ~ crf(x, "all") + ogl(g) + disp(~x))
   expect_identical(nrow(group_term_exclusions(f, c("ecxexp", "nec3param"))),
                    0L)
+})
+
+test_that("get_priors drops the equations bnec excludes for hgl() (#690)", {
+  dat <- nec_data
+  dat$cell <- factor(rep(letters[1:4], length.out = nrow(dat)))
+  form <- y ~ crf(x, model = c("nec4param", "ecxexp", "ecxflat")) + hgl(cell)
+  expect_message(
+    out <- get_priors(form, data = dat, family = Beta()),
+    "Dropping the model\\(s\\) ecxexp, ecxflat"
+  )
+  # One equation remains, so a single brmsprior is returned, not a list.
+  expect_s3_class(out, "brmsprior")
+  expect_setequal(out$nlpar, c("top", "bot", "beta", "nec"))
+})
+
+test_that("get_priors drops the equations bnec excludes for (par | group) (#690)", {
+  dat <- nec_data
+  dat$cell <- factor(rep(letters[1:4], length.out = nrow(dat)))
+  form <- y ~ crf(x, model = c("nec3param", "ecxexp")) + (nec | cell)
+  msgs <- character()
+  out <- withCallingHandlers(
+    get_priors(form, data = dat, family = Beta()),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_true(any(grepl("Dropping the model(s) ecxexp", msgs, fixed = TRUE)))
+  expect_s3_class(out, "brmsprior")
+  expect_setequal(out$nlpar, c("top", "beta", "nec"))
+})
+
+test_that("get_priors refuses a set hgl() empties as bnec does (#690)", {
+  dat <- nec_data
+  dat$cell <- factor(rep(letters[1:4], length.out = nrow(dat)))
+  form <- y ~ crf(x, model = "ecxexp") + hgl(cell)
+  err <- tryCatch(get_priors(form, data = dat, family = Beta()),
+                  error = conditionMessage)
+  local_mocked_bindings(
+    fit_bayesnec = function(...) stop("fit reached"),
+    .package = "bayesnec"
+  )
+  bnec_err <- tryCatch(suppressMessages(bnec(form, data = dat,
+                                             family = Beta())),
+                       error = conditionMessage)
+  expect_match(err, "No equation requested can be fitted", fixed = TRUE)
+  expect_identical(err, bnec_err)
+})
+
+test_that("crf() records `by`, and the formula functions read or remove it", {
+  f <- bnf(y ~ crf(log(x), c("nec3param", "ecx4param"), by = site) +
+             ogl(tank))
+  expect_identical(bayesnec:::get_by_from_formula(f), "site")
+  expect_null(bayesnec:::get_by_from_formula(bnf(y ~ crf(x, "nec3param"))))
+  stripped <- bayesnec:::strip_by_from_formula(f)
+  plain <- bnf(y ~ crf(log(x), c("nec3param", "ecx4param")) + ogl(tank))
+  expect_identical(deparse1(stripped), deparse1(plain))
+  expect_s3_class(stripped, "bayesnecformula")
+  expect_identical(environment(stripped), environment(f))
+  expect_identical(names(attributes(stripped)), names(attributes(f)))
+  expect_null(bayesnec:::get_by_from_formula(stripped))
+})
+
+test_that("`by` must be a bare name of a categorical column", {
+  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
+                  site = rep(c("a", "b"), each = 10), num = rep(1:2, 10))
+  for (f in list(y ~ crf(x, "nec3param", by = "site"),
+                 y ~ crf(x, "nec3param", by = interaction(site, num)))) {
+    expect_error(check_formula(bnf(f), d), "must be a bare column name")
+  }
+  expect_error(check_formula(bnf(y ~ crf(x, "nec3param", by = num)), d),
+               "is numeric")
+  expect_error(check_formula(bnf(y ~ crf(x, "nec3param", by = nope)), d),
+               "is not a column of `data`")
+  f <- bnf(y ~ crf(x, "nec3param", by = site))
+  expect_identical(check_formula(f, d), f)
+  expect_false("site" %in% names(model.frame(f, d)))
+})
+
+test_that("a joint formula requires one equation per level", {
+  d <- data.frame(x = rep(as.numeric(1:5), 4), y = seq(0.9, 0.1, length.out = 20),
+                  site = rep(c("a", "b"), each = 10))
+  f <- y ~ crf(x, "decline", by = site)
+  expect_error(make_brmsformula(f, d), "one equation per level")
+  expect_error(get_priors(f, d), "one equation per level")
+  expect_error(get_priors(bnf(f), d), "one equation per level")
+  err <- expect_error(bnec(f, d), "factorise = TRUE", fixed = TRUE)
+  expect_match(conditionMessage(err), "refit_joint()", fixed = TRUE)
+  for (f in list(y ~ crf(x, "nec3param", by = site) + ogl(site),
+                 y ~ crf(x, "nec3param", by = site) + (nec | site),
+                 y ~ crf(x, "nec3param", by = site) + disp(~site))) {
+    for (separate in c(TRUE, FALSE)) {
+      expect_error(bnec(f, data = d, factorise = separate),
+                   "the `by` column of crf()", fixed = TRUE)
+    }
+  }
+})
+
+test_that("bnec() refuses the arguments of the removed functions", {
+  d <- data.frame(x = rep(1:5, 4), y = seq(0.9, 0.1, length.out = 20),
+                  site = rep(c("a", "b"), each = 10))
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d, group_var = "site"),
+               "by = site", fixed = TRUE)
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d, group = "site"),
+               "has no `group_var` argument", fixed = TRUE)
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d,
+                    family_growth = Gamma()),
+               "family = hurdle_gamma(), factorise = TRUE", fixed = TRUE)
+  expect_error(bnec(y ~ crf(x, "nec3param"), data = d, factorise = "yes"),
+               "factorise")
 })

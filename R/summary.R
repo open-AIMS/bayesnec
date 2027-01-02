@@ -451,20 +451,23 @@ summary_ne_vals <- function(x, xform, x_scale = "recorded") {
 
 #' Which candidate models mis-state the control, by ratio
 #'
-#' The fit half of the summary block. Flags a model where the observed control
-#' statistic differs from the simulated one by more than
-#' \code{fit_ratio_cutoff} either way.
+#' The fit half of the summary block of a model set, and the check behind the
+#' end-of-fit message of \code{\link{bnec}}. Flags a model where the observed
+#' control statistic differs from the simulated one by more than \code{cutoff}
+#' either way.
 #'
 #' It thresholds the ratio, not the posterior predictive p-value: a control
 #' overshoot that reproduces across fits can leave the p-value far from any
 #' threshold. The control matters most because \code{\link{nsec}} reads its
 #' reference from the control posterior.
 #'
-#' @param x A \code{\link{bayesmanecfit}}.
+#' @param x A \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
 #' @param cutoff A \code{\link[base]{numeric}} vector of length 1.
 #'
-#' @return A named \code{\link[base]{logical}}, one element per candidate
-#' model, or \code{NULL} where the check could not be run.
+#' @return A \code{\link[base]{list}} of single logical values named by
+#' equation, one for a \code{\link{bayesnecfit}} and one per fitted equation
+#' of a \code{\link{bayesmanecfit}}, or \code{NULL} where the check could not
+#' be run.
 #'
 #' @noRd
 control_fit_issues <- function(x, cutoff) {
@@ -483,7 +486,8 @@ control_fit_issues <- function(x, cutoff) {
   # A group of one has no standard deviation, so only its mean is compared.
   flagged <- off(d$mean_ratio) | (d$n > 1 & off(d$sd_ratio))
   out <- as.list(flagged)
-  names(out) <- if (is.null(d$model)) x$success_models[1] else d$model
+  # check_fit() gives the table of a single fit no model column.
+  names(out) <- if (is.null(d$model)) x$model else d$model
   out
 }
 

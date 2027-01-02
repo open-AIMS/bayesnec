@@ -45,9 +45,11 @@ bnec_plan_is_parallel <- function() {
 #' \code{\link[brms]{brm}}.
 #' @param n_models A \code{\link[base]{numeric}} vector of length 1 giving the
 #' number of models that will actually be fitted.
-#' @param caller A \code{\link[base]{character}} vector of length 1, either
-#' \code{"bnec"} or \code{"amend"}. \code{amend()} takes no \pkg{brms}
-#' arguments, so its message cannot suggest passing \code{cores}.
+#' @param caller A \code{\link[base]{character}} vector of length 1 naming the
+#' function the message advises, such as \code{"bnec"} or
+#' \code{"refit_failing"}. \code{"amend"} is the exception: \code{amend()}
+#' takes no \pkg{brms} arguments, so its message cannot suggest passing
+#' \code{cores}.
 #'
 #' @return A \code{\link[base]{list}} with elements \code{parallel}, a
 #' \code{\link[base]{logical}} vector of length 1, and \code{brm_args}.
@@ -103,13 +105,17 @@ plan_model_set <- function(brm_args, n_models, caller = "bnec") {
                           " two levels of parallelism refit the set with",
                           " bnec().")
                  } else {
-                   paste0(" pass `cores` to bnec() to nest the two levels of",
-                          " parallelism.")
+                   paste0(" pass `cores` to ", caller, "() to nest the two",
+                          " levels of parallelism.")
                  })
         },
         "\nPer-model messages from a worker may arrive out of order, or not",
-        " at all. A model that fails is recorded either way; see",
-        " ?failed_models."
+        " at all. ",
+        if (identical(caller, "refit_failing")) {
+          "If a refit fails, the original fit is kept."
+        } else {
+          "A model that fails is recorded either way; see ?failed_models."
+        }
       )
     }
   )
@@ -188,7 +194,8 @@ group_loop_rounds <- function(n_levels, n_models, workers) {
 #' \code{cmdstanr_write_stan_file_dir} unset.
 #'
 #' Only \pkg{cmdstanr} is handled. \pkg{rstan} caches only under
-#' \code{rstan_options(auto_write = TRUE)}, which \code{?bnec_group} documents.
+#' \code{rstan_options(auto_write = TRUE)}, which \code{?factorised_levels}
+#' documents.
 #'
 #' @param root A \code{\link[base]{character}} vector of length 1 giving the
 #' directory to write under, or \code{NULL} for \code{\link[base]{tempdir}}.
@@ -219,27 +226,30 @@ worker_stan_cache_dir <- function(root = NULL,
   path
 }
 
-#' Evaluate an expression under a grouped call's realised level seed
+#' Evaluate an expression under the seed of a call or a level
 #'
-#' \code{expand_manec()} draws its model-averaging seed after the equation
-#' loop, which advances R's stream differently under \code{lapply()} and under
-#' \pkg{future}. Seeding the expansion with the level seed makes the weighted
-#' posterior independent of the arrangement; the stream is restored afterwards.
-#' A \code{NULL} seed evaluates \code{expr} unchanged, as a standalone
-#' \code{\link{bnec}} call does.
+#' \code{expand_manec()} draws the model weights and the model-averaging draw
+#' after the equation loop, which leaves R's stream in different states under
+#' \code{lapply()} and under \pkg{future}. Evaluating the expansion under the
+#' seed makes both independent of the plan and of the session's stream. The
+#' generator, the normal and sample kinds and the stream are restored on exit.
 #'
-#' @param seed A realised seed, or \code{NULL}.
+#' @param seed The \code{seed} of the call, a level seed, or \code{NULL} or
+#' \code{NA}, which evaluate \code{expr} from the session's stream unchanged.
+#' A malformed seed is refused by \code{set.seed()}.
 #' @param expr An expression to evaluate.
 #'
 #' @return The value of \code{expr}.
 #'
 #' @noRd
-with_group_seed <- function(seed, expr) {
-  if (is.null(seed)) {
+with_averaging_seed <- function(seed, expr) {
+  # NA is brms's "no seed", and set.seed(NA) is an error.
+  if (is.null(seed) || (length(seed) == 1 && is.na(seed))) {
     return(expr)
   }
   with_preserved_rng_state({
     suppressWarnings(set.seed(seed, kind = "Mersenne-Twister",
+                              normal.kind = "Inversion",
                               sample.kind = "Rejection"))
     expr
   })
@@ -247,7 +257,7 @@ with_group_seed <- function(seed, expr) {
 
 #' One seed per level, realised in the caller's session
 #'
-#' \code{\link{bnec_group}} applies these inside each level, so that the
+#' \code{fit_factorised_levels()} applies these inside each level, so that the
 #' initial-value search and the model-averaging draw of \code{expand_manec()}
 #' answer to the caller's session rather than to the process that fits the
 #' level. Without them the estimates would depend on the number of workers.
@@ -302,7 +312,7 @@ group_level_seeds <- function(n_levels, seed = NULL) {
 
 #' Decide how the levels of a grouped call will be fitted, and say so
 #'
-#' Called once, before the level loop, by \code{\link{bnec_group}}. Like
+#' Called once, before the level loop, by \code{fit_factorised_levels()}. Like
 #' \code{plan_model_set()}, it reads the decision from the plan.
 #'
 #' \pkg{future} evaluates a nested future sequentially unless the plan is a
@@ -329,14 +339,15 @@ group_level_seeds <- function(n_levels, seed = NULL) {
 #' number of equations the formula asks for, or \code{NA} where it could not be
 #' read.
 #'
+#' @param caller The function whose level loop uses the plan.
+#'
 #' @return A \code{\link[base]{list}} with \code{dispatch} and \code{concurrent},
 #' each a \code{\link[base]{logical}} vector of length 1.
 #'
 #' @noRd
-plan_group_levels <- function(n_levels, n_models) {
+plan_group_levels <- function(n_levels, n_models, caller = "bnec") {
   none <- list(dispatch = FALSE, concurrent = FALSE)
-  if (n_levels < 2 ||
-        !requireNamespace("future", quietly = TRUE) ||
+  if (!requireNamespace("future", quietly = TRUE) ||
         !requireNamespace("future.apply", quietly = TRUE)) {
     return(none)
   }
@@ -348,10 +359,21 @@ plan_group_levels <- function(n_levels, n_models) {
   if (!nested && !bnec_plan_is_parallel()) {
     return(none)
   }
-  # Only the second strategy can drive the model loop, since bnec_group() has
+  # Only the second strategy can drive the model loop, since a grouped fit has
   # two nested loops. Where the first and second are both sequential the list
   # asks for nothing, and the levels are not dispatched.
   nested_inner <- nested && !inherits(strategies[[2]], "sequential")
+  if (n_levels < 2) {
+    # A grouped refit can select just one level. Enter the outer future so
+    # that the equations still use the second strategy.
+    if (caller != "refit_failing" || !nested || !isTRUE(n_models > 1) ||
+          (!nested_inner && inherits(strategies[[1]], "sequential"))) {
+      return(none)
+    }
+    message("One level needs refitting. Its equations use the second ",
+            "strategy in the future plan.")
+    return(list(dispatch = TRUE, concurrent = FALSE))
+  }
   if (nested && inherits(strategies[[1]], "sequential")) {
     if (!nested_inner) {
       return(none)
@@ -367,6 +389,12 @@ plan_group_levels <- function(n_levels, n_models) {
   if (inherits(workers, "try-error") || !is.numeric(workers) ||
         length(workers) != 1) {
     workers <- NA_integer_
+  }
+  if (nested && isTRUE(workers == 1)) {
+    message("The first strategy has one worker, so the ", n_levels,
+            " levels are fitted one at a time. Each level's equations use ",
+            "the second strategy in the plan.")
+    return(list(dispatch = TRUE, concurrent = FALSE))
   }
   rounds <- group_loop_rounds(n_levels, n_models, workers)
   # A one-worker plan gives equal rounds on both arrangements, so the tie
@@ -392,8 +420,8 @@ plan_group_levels <- function(n_levels, n_models) {
           "Fitting ", n_levels, " levels one at a time, with the equations of",
           " each level over ", n_workers(workers), ": ", rounds$models,
           " rounds of one fit, against ", rounds$levels,
-          " with the levels in parallel instead, counted over the ", n_models,
-          " equations the formula asks for before any is ruled out.\nTo divide",
+          " with the levels in parallel instead, based on the largest set",
+          " requested at any level (", n_models, " equations).\nTo divide",
           " the workers between the two loops, nest the plan, for example",
           " plan(list(tweak(multisession, workers = 2),",
           " tweak(multisession, workers = I(2))))."
@@ -426,7 +454,12 @@ plan_group_levels <- function(n_levels, n_models) {
              " inside a worker is sequential unless the plan is a list.")
     },
     "\nPer-level messages from a worker may arrive out of order, or not at",
-    " all. A level that fails ends the call either way.",
+    " all. ",
+    if (caller == "refit_failing") {
+      "If a refit fails, the original equation is kept."
+    } else {
+      "A level that fails ends the call either way."
+    },
     "\nEach active host-process pair writes its Stan programs to its own",
     " directory. On a cold cache this can compile every equation once per",
     " persistent worker, and once per level under a multicore plan.",
@@ -439,8 +472,8 @@ plan_group_levels <- function(n_levels, n_models) {
 #' Apply a function over a set of fits, in parallel where asked
 #'
 #' Used by the model loop of \code{\link{bnec}} and \code{amend()} and by the
-#' level loop of \code{\link{bnec_group}}. With \code{parallel = FALSE} it is
-#' \code{\link[base]{lapply}} and touches neither \pkg{future} nor the random
+#' level loop of \code{fit_factorised_levels()}. With \code{parallel = FALSE} it
+#' is \code{\link[base]{lapply}} and touches neither \pkg{future} nor the random
 #' number stream.
 #'
 #' The worker restores the caller's \code{RNGkind()} before \code{FUN} runs.
@@ -450,12 +483,12 @@ plan_group_levels <- function(n_levels, n_models) {
 #' a worker and in the parent, with no error or warning.
 #'
 #' \code{with_preserved_rng_state()} restores the caller's stream after
-#' \pkg{future} generates per-element streams. This leaves the following
-#' model-averaging draw in \code{expand_manec()} to use the caller's stream at
-#' entry. With a supplied \code{seed}, initial values match a sequential run.
-#' Its model-averaging draw can still differ: the sequential loop advances
-#' the parent's stream while fitting each model, but the parallel loop
-#' makes those draws in workers.
+#' \pkg{future} generates per-element streams. With a supplied \code{seed},
+#' initial values match a sequential run, and the callers run
+#' \code{expand_manec()} under that seed. Without one, the model-averaging
+#' draw uses the caller's stream at entry, which differs from a sequential
+#' run: the sequential loop advances the parent's stream while fitting each
+#' model, but the parallel loop makes those draws in workers.
 #'
 #' Keep \code{future.seed = TRUE}. \code{NULL} leaves each worker's stream to
 #' the backend, and \code{FALSE} warns \code{UNRELIABLE VALUE} for any body
@@ -479,16 +512,15 @@ bnec_parallel_lapply <- function(X, FUN, parallel = FALSE) {
     return(lapply(X, FUN))
   }
   rng_kind <- RNGkind()
+  # An ordinary closure would send the whole of X to each worker, even
+  # though future_lapply() sends only one element per task.
+  run_one <- narrow_environment(function(x) {
+    # The "Rounding" sampler would otherwise give a warning per model.
+    suppressWarnings(do.call(RNGkind, as.list(rng_kind)))
+    FUN(x)
+  }, list(rng_kind = rng_kind, FUN = FUN))
   with_preserved_rng_state(future.apply::future_lapply(
-    X,
-    function(x) {
-      # suppressWarnings() hides the notice a session on the "Rounding" sampler
-      # would otherwise relay once per model.
-      suppressWarnings(do.call(RNGkind, as.list(rng_kind)))
-      FUN(x)
-    },
-    future.seed = TRUE,
-    future.chunk.size = 1
+    X, run_one, future.seed = TRUE, future.chunk.size = 1
   ))
 }
 
@@ -523,11 +555,9 @@ env_by_reference <- function(env) {
 #' \code{narrow_environment()} does not reach it: the formula keeps its own
 #' environment inside the narrowed function.
 #'
-#' The environment is narrowed, not removed. \code{\link[stats]{model.frame}}
-#' and \code{formula_eval_env()} resolve a name missing from \code{data} in the
-#' formula's environment, such as a user's transformation or a \code{crf()}
-#' model argument held in a variable. The replacement holds the names the
-#' formula mentions that \code{data} does not supply.
+#' \code{\link[stats]{model.frame}} resolves names missing from \code{data}
+#' in the formula's environment. \code{crf()} always resolves an equation
+#' set in that environment, even when a column has the name of the set.
 #'
 #' The walk stops at the first environment R serialises by reference, and the
 #' replacement is parented there, so the formula's lookup chain is unchanged:
@@ -555,6 +585,11 @@ narrow_formula_environment <- function(formula, data) {
     return(formula)
   }
   wanted <- setdiff(all.names(formula), names(data))
+  term <- crf_term_call(formula)
+  if (!is.null(term)) {
+    args <- match.call(crf, term)
+    wanted <- union(wanted, c(all.names(args$model), all.names(args$survival)))
+  }
   vals <- list()
   while (!env_by_reference(env)) {
     for (nm in setdiff(wanted, names(vals))) {

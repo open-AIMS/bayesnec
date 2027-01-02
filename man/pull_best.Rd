@@ -10,8 +10,9 @@ pull_best(object, ...)
 \item{object}{An object of class \code{\link{bayesnecfit}},
 \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}} as returned by
 \code{\link{bnec}}, or of class \code{\link{bayesnecjointfit}} as returned
-by \code{\link{bnec_joint}}, or of class
-\code{\link{bayesnecgroupfit}} as returned by \code{\link{bnec_group}}.}
+by \code{\link{refit_joint}}, or of class
+\code{\link{bayesnecgroupfit}} as returned by \code{\link{bnec}} with
+\code{factorise = TRUE}.}
 
 \item{...}{Refused, except \code{level} for a grouped fit.}
 }
@@ -21,7 +22,7 @@ For a \code{\link{bayesmanecfit}}, an object of class
 unchanged. For a \code{\link{bayesnechurdlefit}}, an object of the same
 class with each component reduced to its highest-weighted equation. For a
 \code{\link{bayesnecjointfit}}, \code{object} unchanged, because each level
-already has one equation, chosen by \code{\link{bnec_joint}} from the model
+already has one equation, chosen by \code{\link{refit_joint}} from the model
 weights of that level. For a \code{\link{bayesnecgroupfit}}, a list named
 by level of the selected \code{\link{bayesnecfit}} objects, or one such fit
 when \code{level} names a level.

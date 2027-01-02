@@ -22,6 +22,12 @@ test_that("ecxll5 predictor retains finite values and handles a powered overflow
   expect_identical(
     bayesnec:::pred_ecxll5(0.849, 1.390, beta, 0.3, f, x), 0.849
   )
+  # exp(8) * 0.5 exceeds 709.78, and exp(-6) leaves the curve at about 2.5% of
+  # its range rather than at bot.
+  expected <- 0.2 + 0.7 * exp(-exp(-6) * exp(8) * 0.5)
+  expect_gt(expected, 0.2 + 0.01)
+  expect_equal(bayesnec:::pred_ecxll5(0.2, 0.9, 8, 0.5, -6, 1), expected,
+               tolerance = 1e-12)
 })
 
 test_that("ecxll5 fits four chains from an init that overflows the powered form", {

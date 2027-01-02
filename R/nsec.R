@@ -66,9 +66,9 @@
 #' \code{mu} for the continuous families and \code{E[Y | Y > 0]} for the
 #' count families, and \code{"mu"} is converted to \code{E[Y | Y > 0]} for
 #' the count families so that it matches the growth component of
-#' \code{\link{bnec_hurdle}}. The zero-probability block is converted to
+#' a factorised hurdle fit. The zero-probability block is converted to
 #' survival before the NSEC is calculated, so that its curve declines. A
-#' \code{\link{bayesnechurdlefit}} from \code{\link{bnec_hurdle}} takes
+#' \code{\link{bayesnechurdlefit}} takes
 #' \code{which} instead, and supplying \code{dpar} to it is an error, as is
 #' supplying \code{which} to any other class.
 #' @param ... Further arguments to pass to class specific methods. A method
@@ -149,7 +149,8 @@
 #' levels can therefore be compared draw by draw, as
 #' \code{\link{compare_posterior}} does.
 #'
-#' @seealso \code{\link{epx}}, \code{\link{bnec}}, \code{\link{bnec_hurdle}}, \code{\link{ecx}}
+#' @seealso \code{\link{epx}}, \code{\link{bnec}},
+#' \code{\link{factorised_hurdle}}, \code{\link{ecx}}
 #'
 #' @return A named vector of the NSEC quantiles given by \code{prob_vals}, or
 #' with \code{posterior = TRUE} the NSEC of every posterior draw, with

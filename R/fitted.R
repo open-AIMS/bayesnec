@@ -2,7 +2,10 @@
 #'
 #' Summarises the posterior draws of the expected response of a
 #' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}. For a
-#' \code{bayesnecfit}, the call is passed to \code{\link[brms]{fitted.brmsfit}}.
+#' \code{bayesnecfit}, the call is passed to \code{\link[brms]{fitted.brmsfit}},
+#' except for \code{hurdle_poisson}, \code{hurdle_negbinomial} and the growth
+#' component of a factorised count hurdle, whose draws from
+#' \code{\link{posterior_epred}} are summarised.
 #' For a \code{bayesmanecfit}, the model-averaged draws returned by
 #' \code{\link{posterior_epred}} are summarised.
 #'
@@ -56,7 +59,7 @@ fitted.bayesnecfit <- function(object, newdata = NULL, re_formula = NULL,
   scale <- match.arg(scale)
   check_newdata_disp(object$bayesnecformula, newdata)
   fit <- object$fit
-  if (!is_factorised_count_formula(object$bayesnecformula, fit$family) ||
+  if (!computes_count_mean(object$bayesnecformula, fit$family) ||
       scale == "linear" || !is.null(dpar) || !is.null(nlpar)) {
     return(fitted(
       fit, newdata = newdata, re_formula = re_formula, scale = scale,

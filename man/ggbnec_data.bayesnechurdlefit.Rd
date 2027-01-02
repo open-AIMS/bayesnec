@@ -11,7 +11,7 @@
   xform = NULL,
   ...,
   which = "combined",
-  resolution = 1000,
+  resolution = 500,
   x_range = NA,
   x_scale = c("recorded", "fitted")
 )
@@ -36,7 +36,7 @@ the curve, and any other argument is refused as well.}
 default), \code{"growth"}, \code{"survival"} or \code{"all"}. See
 \code{\link{plot.bayesnechurdlefit}}.}
 
-\item{resolution}{The number of unique predictor values. Defaults to 1000.}
+\item{resolution}{The number of unique predictor values. Defaults to 500.}
 
 \item{x_range}{A range of predictor values. The default, \code{NA}, is the
 range of the concentrations tested.}

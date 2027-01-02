@@ -264,7 +264,7 @@ unmark_family <- function(family) {
 #'
 #' @noRd
 validate_family <- function(family, link_source = "none") {
-  # Idempotent: bnec_group() and bnec_hurdle() validate the family and pass
+  # Idempotent: the factorised fits validate the family and pass
   # the object to bnec(), which would otherwise read its link again and report
   # it. Only the rebuild and the message are skipped; the checks below run.
   validated <- isTRUE(attr(family, "bayesnec_validated"))

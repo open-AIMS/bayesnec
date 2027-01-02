@@ -116,8 +116,8 @@ fitted.bayesnecjointlevel <- function(object, ...) {
 #' The recorded predictor values of one level of a joint refit
 #'
 #' The refit's data span every level's concentrations, so a level's grid and
-#' control are read from its own rows instead, as \code{\link{bnec_group}}
-#' gives each level.
+#' control are read from its own rows instead, as a grouped fit gives each
+#' level.
 #'
 #' @param object An object of class \code{\link{bayesnecjointfit}}.
 #' @param level One level of \code{object$group_var}.
@@ -254,7 +254,7 @@ joint_level_draws <- function(object, par, level = object$level) {
 #' @param level The level wanted.
 #'
 #' @details \pkg{brms} can rename level labels in coefficient names, so find
-#' a level by its position in the factor levels pinned by \code{bnec_joint()}.
+#' a level by its position in the factor levels pinned by \code{refit_joint()}.
 #' The prefix matches only this parameter, whose name has no underscore.
 #'
 #' @return A \code{\link[base]{character}} string, or \code{NULL} where the
@@ -329,7 +329,7 @@ bnec_newdata.bayesnecjointlevel <- function(x, resolution = 100,
                                             x_range = NA, ...) {
   check_unused_dots(list(...), "bnec_newdata")
   check_args_newdata(resolution, x_range)
-  # Default to the level's own range, as bnec_group() gives each level.
+  # Default to the level's own range, as a grouped fit gives each level.
   if (all(is.na(x_range)) && length(x$level_x)) {
     x_range <- c(control_x(x), max(x$level_x))
   }
@@ -353,8 +353,9 @@ bnec_newdata.bayesnecjointlevel <- function(x, resolution = 100,
 check_joint_which <- function(dots, object) {
   if ("which" %in% names(dots)) {
     stop("`which` selects a component of a bayesnechurdlefit, as returned by",
-         " bnec_hurdle(). A bayesnecjointfit has no components, and its",
-         " estimates are returned one row per level of \"", object$group_var,
+         " bnec(..., factorise = TRUE). A bayesnecjointfit has no components,",
+         " and its estimates are returned one row per level of \"",
+         object$group_var,
          "\".", call. = FALSE)
   }
   invisible(TRUE)
@@ -622,7 +623,7 @@ ecnsec.bayesnecjointfit <- function(object, ...) {
 #'
 #' @importFrom stats fitted
 #' @noRd
-joint_level_curve <- function(object, level, resolution = 1000,
+joint_level_curve <- function(object, level, resolution = 500,
                               x_range = NA,
                               x_scale = c("recorded", "fitted")) {
   lvl_fit <- joint_level_fit(object, level)
@@ -703,7 +704,7 @@ joint_level_ne <- function(object, level, xform = identity) {
 #' @inheritParams ggbnec_data
 #'
 #' @param x An object of class \code{\link{bayesnecjointfit}}, as returned by
-#' \code{\link{bnec_joint}}.
+#' \code{\link{refit_joint}}.
 #'
 #' @inherit ggbnec_data return examples
 #'
@@ -1551,8 +1552,7 @@ print.jointsummary <- function(x, ...) {
   cat("  grouping variable :", x$group_var, "\n")
   cat("  family            :", x$family$family,
       paste0("(link = ", x$family$link, ")"), "\n")
-  cat("  dispersion        :",
-      if (isTRUE(x$disp_by_level)) "per level" else "shared", "\n\n")
+  cat("  dispersion        :", joint_disp_label(x), "\n\n")
   print(x$brmssummary)
   cat("\nDivergent transitions after warmup: ", x$divergences, "\n", sep = "")
   cat("\n\nNo-effect toxicity estimates\n")
@@ -1621,12 +1621,14 @@ update.bayesnecjointfit <- function(object, newdata = NULL, recompile = NULL,
   if ("family" %in% names(dots)) {
     stop("update() on a bayesnecjointfit keeps the family it was fitted",
          " with, because its priors were built for that family. To fit",
-         " another, fit the levels with bnec_group() under that family and",
-         " refit with bnec_joint().", call. = FALSE)
+         " another, call bnec() with that family, or fit the levels with",
+         " bnec(..., factorise = TRUE) under that family and refit with",
+         " refit_joint().", call. = FALSE)
   }
   if ("formula." %in% names(dots)) {
     stop("update() on a bayesnecjointfit keeps its formula. To fit another,",
-         " pass it to bnec_joint() as `formula`.", call. = FALSE)
+         " pass it to bnec(), or to refit_joint() as `formula`.",
+         call. = FALSE)
   }
   stored <- intersect(names(dots), c("x_range", "resolution", "sig_val",
                                      "loo_controls", "force_fit"))
@@ -1640,8 +1642,8 @@ update.bayesnecjointfit <- function(object, newdata = NULL, recompile = NULL,
                                        "predictor_scale"))
   if (length(declared) > 0) {
     stop(paste0("`", declared, "`", collapse = ", "), " builds the default",
-         " priors, which update() reuses. Pass it to bnec_joint() on the",
-         " bnec_group() fit to refit with priors built from it.",
+         " priors, which update() reuses. Pass it to bnec(), or to",
+         " refit_joint() on the grouped fit, to fit with priors built from it.",
          call. = FALSE)
   }
   if (!is.null(newdata)) {
@@ -1654,12 +1656,8 @@ update.bayesnecjointfit <- function(object, newdata = NULL, recompile = NULL,
            " estimates coefficients for every level, and a level without",
            " data would be estimated from its prior alone.", call. = FALSE)
     }
-    # Check the response against the family as bnec() does, and correct a
-    # value at an excluded boundary before brms sees it.
-    newdata <- check_update_data(
-      list(list(fit = object$fit, bayesnecformula = object$bayesnecformula)),
-      newdata, on_fit = FALSE
-    )$data
+    checked <- joint_update_data(object, newdata)
+    newdata <- checked$data
   }
   fit_old <- object$fit
   # Build a call rather than forward `...`, and keep newdata a symbol, so that
@@ -1670,10 +1668,57 @@ update.bayesnecjointfit <- function(object, newdata = NULL, recompile = NULL,
   object$fit <- eval(upd_call)
   if (!is.null(newdata)) {
     object$data <- newdata
+    record <- attr(object, "bnec_record")
+    # Assign with `[`: `$<-` would delete the element when the value is NULL.
+    if (!is.null(record)) {
+      record["substitutions"] <- list(checked$substitutions)
+      attr(object, "bnec_record") <- record
+    }
   }
   attr(object, "bnec_version") <- joint_version_table(object,
                                                       version_record())
   object
+}
+
+#' Check and correct the new data of a joint fit one level at a time
+#'
+#' @param object An object of class \code{\link{bayesnecjointfit}}.
+#' @param newdata The new data, from \code{joint_newdata()}, with rows at
+#' every level.
+#'
+#' @details Each level is checked against its own equation, and a value at a
+#' boundary the family excludes is shifted relative to that level's own
+#' observations, as the joint fit itself did.
+#'
+#' @return A \code{\link[base]{list}}: the corrected \code{data}, and the
+#' \code{substitutions} record with a \code{level} column, or \code{NULL}.
+#'
+#' @noRd
+joint_update_data <- function(object, newdata) {
+  groups <- as.character(newdata[[object$group_var]])
+  record <- attr(object, "bnec_record")
+  substitutions <- NULL
+  for (level in object$levels) {
+    take <- groups == level
+    formula <- object$bayesnecformula
+    if (!is.null(object$models)) {
+      formula <- swap_crf_model(formula, object$models[[level]])
+    }
+    checked <- check_update_data(
+      list(list(fit = object$fit, bayesnecformula = formula)),
+      newdata[take, , drop = FALSE], report = FALSE
+    )
+    newdata[take, ] <- checked$data
+    found <- checked$substitutions
+    if (!is.null(found) && nrow(found) > 0) {
+      found$level <- level
+      message("At level \"", level, "\" of ", object$group_var, ":")
+      report_substitutions(found, on_fit = !is.null(record),
+                           prints_priors = FALSE)
+      substitutions <- rbind(substitutions, found)
+    }
+  }
+  list(data = newdata, substitutions = substitutions)
 }
 
 #' @noRd
@@ -1689,8 +1734,8 @@ amend.bayesnecjointfit <- function(object, drop, add, loo_controls,
     "there is no equation to add or drop and no model weight to recompute,",
     "and it stores no estimate for x_range, resolution or sig_val to",
     "rebuild: ecx(), nsec() and nec() take those when called. To change the",
-    "equations, amend() the",
-    "bnec_group() fit and refit it with bnec_joint(); to refit with other",
+    "equations, name others in crf() and call bnec() again, or amend() the",
+    "grouped fit and refit it with refit_joint(); to refit with other",
     "sampler settings or data, use update()."
   ))
 }

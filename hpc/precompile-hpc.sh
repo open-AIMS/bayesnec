@@ -39,8 +39,9 @@ fetch_only=0
 # --workers N fits the models of one set in parallel, under a future plan set by
 # precompile.R. Unset, a vignette is rendered exactly as it was before #184, with
 # the allocation spent on chains. The useful width is the number of equations in
-# one call rather than the number of fits in the vignette, because bnec_group()
-# fits its levels in sequence; see hpc/run.precompile.
+# one call rather than the number of fits in the vignette, because a grouped fit
+# (factorise = TRUE) fits its levels in sequence under this plan; see
+# hpc/run.precompile.
 workers=""
 args=()
 want_workers=0

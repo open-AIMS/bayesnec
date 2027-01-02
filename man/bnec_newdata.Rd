@@ -9,7 +9,7 @@ bnec_newdata(x, resolution = 100, x_range = NA, ...)
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}} as returned by \code{\link{bnec}}, or of class
-\code{\link{bayesnecjointfit}} as returned by \code{\link{bnec_joint}}.}
+\code{\link{bayesnecjointfit}} as returned by \code{\link{refit_joint}}.}
 
 \item{resolution}{A \code{\link[base]{numeric}} vector of length 1 giving
 the number of predictor values. Defaults to 100.}

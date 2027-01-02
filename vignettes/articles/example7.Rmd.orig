@@ -237,7 +237,7 @@ and not a floored one, and is exempt from the substitution. A response that is
 genuinely zero because the population died is a different process again, for
 which the hurdle and zero-inflated families are designed (see the [Hurdle and
 zero-inflated concentration–response models][e6] article). However, these
-families are not a remedy for a substituted negative.
+a substituted negative is not corrected by fitting one of these families.
 
 # Zero-asymptote equations under a Gaussian family
 

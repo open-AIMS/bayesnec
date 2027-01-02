@@ -8,6 +8,25 @@ test_that("is_hurdle_family recognises tags and family objects", {
   expect_false(bayesnec:::is_hurdle_family(brms::bernoulli()))
 })
 
+test_that("a saved zero-inflation block must match a known curve", {
+  forms <- list(zi ~ 1 - (0 + (zitop - 0)/(1 + exp(exp(zibeta) * (x - ziec50)))),
+                zi ~ 1 - (zitop * x), NULL)
+  expect_identical(bayesnec:::match_hu_models(forms, "x", "zi"),
+                   c("ecxll3", NA_character_, NA_character_))
+})
+
+test_that("earlier powered and complementary log-log expressions match", {
+  forms <- list(
+    hu ~ 1 - (hubot + (hutop - hubot)/(1 + exp(exp(hubeta) * (x - huec50)))^exp(huf)),
+    hu ~ 1 - (hubot + (hutop - hubot) * (1 - inv_cloglog(exp(hubeta) * (x - huec50)))),
+    hu ~ 1 - (0 + (hutop - 0) * (1 - inv_cloglog(exp(hubeta) * (x - huec50)))),
+    hu ~ 1 - (hubot + (hutop - hubot) * inv_cloglog(-exp(hubeta) * (x - huec50))),
+    hu ~ 1 - (0 + (hutop - 0) * inv_cloglog(-exp(hubeta) * (x - huec50)))
+  )
+  expect_identical(bayesnec:::match_hu_models(forms, "x", "hu"),
+                   c("ecxll5", "ecxwb1", "ecxwb1p3", "ecxwb2", "ecxwb2p3"))
+})
+
 test_that("make_hu_block prefixes every parameter and inverts the curve", {
   hb <- bayesnec:::make_hu_block("nec3param", "hu")
   expect_equal(sort(hb$pars), sort(c("hutop", "hubeta", "hunec")))
@@ -507,4 +526,163 @@ test_that("check_model_survival validates against the survival block", {
     ),
     "valid for a bernoulli"
   )
+})
+
+test_that("factorise = TRUE chooses the two-block family, with a message", {
+  dat <- data.frame(x = rep(1:4, each = 5),
+                    y = c(seq(1, 3, length.out = 15), rep(0, 5)))
+  families <- list()
+  local_mocked_bindings(
+    bnec = function(formula, data, family, ...) {
+      families[[length(families) + 1L]] <<- family
+      structure(list(), class = c("bayesnecfit", "bnecfit"))
+    },
+    .package = "bayesnec"
+  )
+  msgs <- testthat::capture_messages(
+    bnec_unmocked(y ~ crf(x, "nec3param"), data = dat, factorise = TRUE)
+  )
+  expect_true(any(grepl(
+    "Family chosen from the non-zero responses: hurdle_gamma", msgs
+  )))
+  expect_identical(families[[1]]$family, "Gamma")
+  expect_identical(families[[1]]$link, "identity")
+  expect_identical(families[[2]]$family, "bernoulli")
+})
+
+test_that("the growth family takes the links of the two-block family", {
+  dat <- data.frame(x = rep(1:4, each = 5),
+                    y = c(seq(1, 3, length.out = 15), rep(0, 5)))
+  families <- list()
+  local_mocked_bindings(
+    bnec = function(formula, data, family, ...) {
+      families[[length(families) + 1L]] <<- family
+      structure(list(), class = c("bayesnecfit", "bnecfit"))
+    },
+    .package = "bayesnec"
+  )
+  # The family is written in each call: the link policy reads the call.
+  # ecx4param is fitted because a log link drops the zero-bounded equations.
+  suppressMessages(bnec_unmocked(y ~ crf(x, "ecx4param"), data = dat,
+                                 family = hurdle_gamma(), factorise = TRUE))
+  expect_identical(families[[1]]$link, "identity")
+  suppressMessages(bnec_unmocked(y ~ crf(x, "ecx4param"), data = dat,
+                                 family = hurdle_gamma(link = "log"),
+                                 factorise = TRUE))
+  expect_identical(families[[3]]$link, "log")
+  expect_error(
+    bnec_unmocked(y ~ crf(x, "ecx4param"), data = dat,
+                  family = hurdle_gamma(link_shape = "identity"),
+                  factorise = TRUE),
+    "link_shape on the Gamma family"
+  )
+  # A stored family object keeps its links, and the logit hurdle link of
+  # hurdle_gamma() is refused, as in bnec() without factorise.
+  fam <- hurdle_gamma()
+  expect_error(bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                             family = fam, factorise = TRUE),
+               "requires link_hu = \"identity\"")
+  expect_error(bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                             family = fam),
+               "requires link_hu = \"identity\"")
+})
+
+test_that("a joint count hurdle mean is finite where the count mean is 0", {
+  # In the first three columns brms's denominator
+  # 1 - (shape / (mu + shape))^shape rounds to 0.
+  mu <- matrix(c(0, 6.5e-43, 1.7e-14, 2), nrow = 1)
+  shape <- matrix(c(473.6, 300.3, 306.5, 5), nrow = 1)
+  hu <- matrix(c(0.9, 0.95, 0.8, 0.1), nrow = 1)
+  brms_mean <- mu / (1 - (shape / (mu + shape))^shape) * (1 - hu)
+  local_mocked_bindings(
+    posterior_epred = function(object, dpar = NULL, ...) {
+      if (is.null(dpar)) {
+        return(brms_mean)
+      }
+      switch(dpar, mu = mu, shape = shape, hu = hu)
+    },
+    .package = "bayesnec"
+  )
+  formula <- bnf(y ~ crf(x, "nec3param"))
+  fit <- list(family = validate_family("hurdle_negbinomial"))
+  expect_false(any(is.finite(brms_mean[1:3])))
+  got <- bayesnec:::factorised_count_epred(fit, formula)
+  expect_true(all(is.finite(got)))
+  # The zero-truncated mean tends to 1 as mu tends to 0.
+  expect_equal(got[1:3], 1 - hu[1:3])
+  expect_equal(got[4], brms_mean[4])
+  # fitted() reads the same draws rather than brms's fitted().
+  object <- structure(list(fit = fit, bayesnecformula = formula),
+                      class = c("bayesnecfit", "bnecfit"))
+  expect_equal(fitted(object, summary = FALSE), got)
+
+  mu <- matrix(c(0, 1e-20, 2), nrow = 1)
+  hu <- matrix(c(0.9, 0.8, 0.1), nrow = 1)
+  brms_mean <- mu / (1 - exp(-mu)) * (1 - hu)
+  fit <- list(family = validate_family("hurdle_poisson"))
+  expect_false(any(is.finite(brms_mean[1:2])))
+  got <- bayesnec:::factorised_count_epred(fit, formula)
+  expect_equal(got[1:2], 1 - hu[1:2])
+  expect_equal(got[3], brms_mean[3])
+})
+
+test_that("a joint count hurdle mean takes every block from the same draws", {
+  fit <- list(family = validate_family("hurdle_negbinomial"))
+  seen_ids <- list()
+  local_mocked_bindings(
+    ndraws = function(object) 6L,
+    posterior_epred = function(object, dpar, ndraws = NULL,
+                               draw_ids = NULL, ...) {
+      seen_ids[[dpar]] <<- draw_ids
+      matrix(0.5, nrow = length(draw_ids), ncol = 1)
+    },
+    .package = "bayesnec"
+  )
+  set.seed(705)
+  bayesnec:::factorised_count_epred(fit, bnf(y ~ crf(x, "nec3param")),
+                                    ndraws = 3)
+  expect_setequal(names(seen_ids), c("mu", "shape", "hu"))
+  expect_length(seen_ids$mu, 3)
+  expect_identical(seen_ids$shape, seen_ids$mu)
+  expect_identical(seen_ids$hu, seen_ids$mu)
+})
+
+test_that("other families and single blocks take posterior_epred() as is", {
+  calls <- list()
+  local_mocked_bindings(
+    posterior_epred = function(object, dpar = NULL, ...) {
+      calls <<- c(calls, list(dpar))
+      matrix(7, nrow = 1)
+    },
+    .package = "bayesnec"
+  )
+  formula <- bnf(y ~ crf(x, "nec3param"))
+  for (tag in c("zero_inflated_negbinomial", "negbinomial", "hurdle_gamma")) {
+    fit <- list(family = validate_family(tag))
+    expect_equal(bayesnec:::factorised_count_epred(fit, formula),
+                 matrix(7, nrow = 1))
+  }
+  fit <- list(family = validate_family("hurdle_negbinomial"))
+  expect_equal(bayesnec:::factorised_count_epred(fit, formula, dpar = "mu"),
+               matrix(7, nrow = 1))
+  expect_identical(calls, list(NULL, NULL, NULL, "mu"))
+})
+
+test_that("bayesnec computes the expected response of a count hurdle", {
+  formula <- bnf(y ~ crf(x, "nec3param"))
+  truncated <- bayesnec:::add_hurdle_truncation(formula)
+  for (tag in c("hurdle_poisson", "hurdle_negbinomial")) {
+    expect_true(bayesnec:::computes_count_mean(formula, validate_family(tag)),
+                label = tag)
+  }
+  for (tag in c("poisson", "negbinomial")) {
+    fam <- validate_family(tag)
+    expect_true(bayesnec:::computes_count_mean(truncated, fam), label = tag)
+    expect_false(bayesnec:::computes_count_mean(formula, fam), label = tag)
+  }
+  for (tag in c("hurdle_gamma", "zero_inflated_beta", "zero_inflated_poisson",
+                "zero_inflated_negbinomial", "gaussian")) {
+    expect_false(bayesnec:::computes_count_mean(formula, validate_family(tag)),
+                 label = tag)
+  }
 })

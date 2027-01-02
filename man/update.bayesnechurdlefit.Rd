@@ -10,20 +10,20 @@
 \item{object}{An object of class \code{\link{bayesnechurdlefit}}.}
 
 \item{newdata}{Optional new data, containing every individual exposed, as
-for \code{\link{bnec_hurdle}}. See Details.}
+for \code{\link{bnec}}. See Details.}
 
 \item{recompile}{As for \code{\link{update.bnecfit}}.}
 
 \item{x_range}{As for \code{\link{update.bnecfit}}. The default,
 \code{NULL}, keeps the range recorded by each component. Where
-\code{newdata} is supplied and \code{bnec_hurdle()} was given no
+\code{newdata} is supplied and \code{bnec()} was given no
 \code{x_range}, the growth component is predicted over the whole
 concentration series of \code{newdata}.}
 
 \item{...}{Further arguments passed to \code{\link{update.bnecfit}} for
-each component. A \code{family} is passed to the growth component only;
-the survival component is always refitted as \code{bernoulli}. See
-Details.}
+each component. A \code{family} is the two-block family of the whole
+response, and only its growth family is passed on; the survival component
+is always refitted as \code{bernoulli}. See Details.}
 }
 \value{
 An object of class \code{\link{bayesnechurdlefit}}.
@@ -35,9 +35,9 @@ differs for a hurdle fit.
 }
 \details{
 \code{newdata} is split into the growth and survival data as
-\code{\link{bnec_hurdle}} splits its data, so that a zero is again a death
-and not a small response. It is checked as \code{bnec_hurdle()} checks its
-data, with the same messages: \code{newdata} without the response column
+\code{\link{bnec}} splits its data, so that a zero is again a death and
+not a small response. It is checked as \code{bnec()} checks its data, with
+the same messages: \code{newdata} without the response column
 is refused, as is a response that is not numeric, contains a missing or
 negative value, or has no zero or no value above zero, and a row that is
 both zero and censored. Both components are
@@ -47,13 +47,17 @@ observation, such as a \code{Beta} growth component equal to 1 throughout,
 are refused with a message naming that component.
 
 Each component is refitted with the family it was fitted with unless a
-\code{family} is supplied. A supplied \code{family} is checked as
-\code{bnec_hurdle()} checks \code{family_growth}, before either component is
-refitted: a family \code{bnec_hurdle()} refuses, such as
-\code{hurdle_gamma}, is refused, as is a family that the growth
-component's \code{disp()} term cannot be fitted with, such as
-\code{poisson} (see \code{\link{update.bnecfit}}). With \code{poisson} or
-\code{negbinomial}, the growth component is refitted with the
-zero-truncated likelihood \code{bnec_hurdle()} uses, which requires
-\pkg{brms} 2.23.2 or later.
+\code{family} is supplied. A supplied \code{family} is the two-block family
+of the whole response, as for \code{\link{bnec}}, and the growth component
+is refitted with its growth family: \code{family = hurdle_gamma(link =
+"log")} refits it as \code{Gamma(link = "log")}. It is checked before
+either component is refitted. A family with one block, such as
+\code{Gamma}, is refused, with a message naming the two-block family to
+pass, as are \code{zero_inflated_poisson}, \code{zero_inflated_negbinomial}
+and a family that the growth component's \code{disp()} term cannot be
+fitted with, such as \code{hurdle_poisson} (see
+\code{\link{update.bnecfit}}). With \code{hurdle_poisson} or
+\code{hurdle_negbinomial}, the growth component is refitted with the
+zero-truncated likelihood of \code{\link{factorised_hurdle}} fits, which
+requires \pkg{brms} 2.23.2 or later.
 }

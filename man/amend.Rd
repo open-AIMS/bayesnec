@@ -22,7 +22,8 @@ amend(
 \arguments{
 \item{object}{An object of class \code{\link{bayesmanecfit}} or
 \code{\link{bayesnecfit}}, as returned by \code{\link{bnec}}, or of class
-\code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec_group}}.}
+\code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}} with
+\code{factorise = TRUE} (see \code{\link{factorised_levels}}).}
 
 \item{drop}{A \code{\link[base]{character}} vector naming the equations to
 remove from the set. A \code{\link{bayesnecfit}} contains one equation, so
@@ -115,8 +116,18 @@ the \code{timeout} given to \code{amend()} applies. After
 \code{\link{update.bnecfit}} with a different backend or algorithm, only the
 \code{control} and \code{seed} supplied to that update are passed on.
 
+Where a \code{seed} is recorded, the model weights and the model-averaging
+draw of the amended set are drawn under it, whether or not an equation is
+added, so they do not depend on the plan or on the session's random number
+stream. Otherwise they are drawn from that stream (see the section on
+reproducibility in \code{\link{bnec}}).
+
+For a \code{\link{bayesnecgroupfit}}, \code{priors} applies to the
+added equations at all levels. If it is omitted, each level uses its
+own recorded call.
+
 Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
-of priors, an added equation named in the list is given its element. A
+named by equation, an added equation named in the list is given its element. A
 single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
 applied to an added equation, because a parameter of the same name can have
 a different role in another equation, as \code{beta} does. The added

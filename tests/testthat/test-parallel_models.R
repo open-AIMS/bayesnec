@@ -1,53 +1,5 @@
 skip_unless_full_suite()
 
-# Use multisession to exercise serialisation on every supported platform.
-# Restore the caller's plan after the test.
-with_parallel_plan <- function(code, workers = 2) {
-  # Temporarily lift the worker limit: setup.R sets mc.cores to one, which
-  # parallelly otherwise treats as the budget for these explicit worker tests.
-  old_limit <- options(parallelly.maxWorkers.localhost = Inf)
-  on.exit(options(old_limit), add = TRUE)
-  old <- future::plan(future::multisession, workers = workers)
-  on.exit(future::plan(old), add = TRUE)
-  code
-}
-
-# Exercise forked workers separately: they inherit memory and RNG state and
-# share stderr, so multisession alone does not cover this backend.
-# Skip when future cannot provide the requested forked workers.
-with_fork_plan <- function(code, workers = 2) {
-  old_limit <- options(parallelly.maxWorkers.localhost = Inf)
-  on.exit(options(old_limit), add = TRUE)
-  old <- suppressWarnings(future::plan(future::multicore, workers = workers))
-  on.exit(future::plan(old), add = TRUE)
-  # Ask future whether this plan actually forks; unavailable backends use one
-  # worker. Avoid a direct call to the undeclared parallelly dependency.
-  skip_if(future::nbrOfWorkers() < workers,
-          "forking is not available on this platform")
-  code
-}
-
-skip_unless_future <- function() {
-  skip_on_cran()
-  skip_if_not_installed("future")
-  skip_if_not_installed("future.apply")
-}
-
-# Multisession workers load the installed package, not load_all() internals.
-# Skip when that installation lacks the required helpers; R CMD check
-# installs the package before running these tests.
-skip_unless_worker_sees_internals <- function() {
-  ok <- tryCatch(
-    future.apply::future_lapply(1, function(i) {
-      exists("bnec_parallel_lapply", envir = asNamespace("bayesnec"),
-             inherits = FALSE)
-    }, future.seed = TRUE)[[1]],
-    error = function(e) FALSE
-  )
-  skip_if(!isTRUE(ok),
-          "worker cannot reach the bayesnec internals under test")
-}
-
 test_that("a sequential plan is not a parallel one, and a multisession is", {
   skip_unless_future()
   old <- future::plan(future::sequential)
@@ -278,6 +230,19 @@ test_that("only what the applied function names travels to a worker", {
   expect_identical(parent.env(environment(fn)), asNamespace("bayesnec"))
 })
 
+test_that("a worker does not receive the input list through the RNG wrapper", {
+  skip_unless_future()
+  set.seed(17)
+  has_list <- function(i) {
+    exists("X", envir = parent.env(parent.frame()), inherits = FALSE)
+  }
+  seen <- with_parallel_plan(
+    bnec_parallel_lapply(as.list(1:3), has_list, parallel = TRUE),
+    workers = I(1)
+  )
+  expect_identical(seen, rep(list(FALSE), 3L))
+})
+
 test_that("brm_args does not export a family object's calling environment", {
   skip_unless_future()
   # A family constructed beside a large object can retain it through closures,
@@ -387,8 +352,7 @@ test_that("a model set fitted in parallel reproduces the sequential fit", {
   })
   expect_s3_class(parallel, "bayesmanecfit")
   expect_identical(names(parallel$mod_fits), names(sequential$mod_fits))
-  # Compare fitted-model draws only. The model-averaging seed and indices
-  # come from ambient streams that differ between the two arrangements.
+  # Compare the fitted-model draws, excluding stored calls.
   for (m in names(sequential$mod_fits)) {
     expect_equal(
       brms::as_draws_matrix(parallel$mod_fits[[m]]$fit),
@@ -396,6 +360,10 @@ test_that("a model set fitted in parallel reproduces the sequential fit", {
       info = m
     )
   }
+  # The seed fixes the weights and the model-averaging draw under either plan.
+  expect_equal(parallel$mod_stats$wi, sequential$mod_stats$wi)
+  expect_identical(parallel$w_draw_seed, sequential$w_draw_seed)
+  expect_identical(parallel$w_draw_index, sequential$w_draw_index)
 })
 
 test_that("a timeout ends a parallel run exactly as it ends a sequential one", {
@@ -503,6 +471,21 @@ test_that("a nested plan is honoured without being counted", {
   expect_true(out$concurrent)
 })
 
+test_that("a single outer worker dispatches levels one at a time", {
+  skip_unless_future()
+  old <- future::plan(list(
+    future::tweak(future::multisession, workers = 1),
+    future::tweak(future::multisession, workers = I(2))
+  ))
+  on.exit(future::plan(old), add = TRUE)
+  expect_message(
+    out <- bayesnec:::plan_group_levels(2L, 2L, caller = "refit_failing"),
+    "one at a time"
+  )
+  expect_true(out$dispatch)
+  expect_false(out$concurrent)
+})
+
 test_that("only the next strategy can drive the nested model loop", {
   skip_unless_future()
   old <- future::plan(list(
@@ -578,8 +561,8 @@ test_that("a grouped call fits each level on its own rows", {
   d <- nec_data
   d$site <- rep(c("a", "b"), length.out = nrow(d))
   fit <- suppressMessages(suppressWarnings(
-    bnec_group(y ~ crf(x, model = "nec3param"), data = d, group_var = "site",
-               seed = 338, chains = 2, iter = 200, refresh = 0)
+    bnec(y ~ crf(x, model = "nec3param", by = site), data = d,
+         seed = 338, chains = 2, iter = 200, refresh = 0, factorise = TRUE)
   ))
   expect_identical(names(fit$fits), c("a", "b"))
   expect_identical(fit$levels, c("a", "b"))
@@ -637,8 +620,9 @@ test_that("a grouped call dispatches its levels under a plan", {
   local_mocked_bindings(bnec = mock_bnec, .package = "bayesnec")
   expect_message(
     out <- suppressWarnings(with_fork_plan(
-      bnec_group(y ~ crf(x, model = "nec3param"), data = d,
-                 group_var = "site", seed = 338)
+      bnec_unmocked(y ~ crf(x, model = "nec3param", by = site), data = d,
+                    seed = 338,
+                    factorise = TRUE)
     )),
     "Fitting 2 levels in parallel"
   )
@@ -845,9 +829,9 @@ test_that("the levels of a grouped call are seeded from the caller", {
   d <- nec_data
   d$site <- rep(c("a", "b"), length.out = nrow(d))
   expect_error(
-    suppressMessages(bnec_group(
-      y ~ crf(x, model = "nec3param"), data = d, group_var = "site",
-      family = "Beta", seed = "bad"
+    suppressMessages(bnec(
+      y ~ crf(x, model = "nec3param", by = site), data = d,
+      family = "Beta", seed = "bad", factorise = TRUE
     )),
     "supplied seed"
   )
@@ -875,7 +859,7 @@ test_that("the levels of a grouped call are seeded from the caller", {
 test_that("a seeded level gives one answer with either model arrangement", {
   skip_unless_future()
   skip_unless_worker_sees_internals()
-  # Mock both nested loops without Stan. with_group_seed() must make the
+  # Mock both nested loops without Stan. with_averaging_seed() must make the
   # weighted draw independent of the ambient stream left by the model loop.
   level_seed <- bayesnec:::group_level_seeds(1, 17)
   run_level <- function(parallel) {
@@ -884,7 +868,7 @@ test_that("a seeded level gives one answer with either model arrangement", {
       set.seed(level_seed)
       runif(2)
     }, parallel = parallel)
-    draw_seed <- bayesnec:::with_group_seed(
+    draw_seed <- bayesnec:::with_averaging_seed(
       level_seed, sample.int(.Machine$integer.max, 1)
     )
     list(fits = fits, draw_seed = draw_seed)
@@ -893,12 +877,14 @@ test_that("a seeded level gives one answer with either model arrangement", {
     run_level(FALSE),
     with_parallel_plan(run_level(TRUE))
   )
-  # A standalone bnec() call supplies NULL and retains the ambient-stream
-  # behaviour documented for its model-averaging draw.
+  # An unseeded call supplies NULL, or brms's NA, and draws from the session's
+  # stream.
   set.seed(2)
   expected <- runif(1)
   set.seed(2)
-  expect_identical(bayesnec:::with_group_seed(NULL, runif(1)), expected)
+  expect_identical(bayesnec:::with_averaging_seed(NULL, runif(1)), expected)
+  set.seed(2)
+  expect_identical(bayesnec:::with_averaging_seed(NA, runif(1)), expected)
 })
 
 test_that("a level seed means one thing whatever sampler the session is in", {
@@ -932,9 +918,9 @@ test_that("a grouped call leaves the caller's stream where it found it", {
   after <- function(i) {
     set.seed(i)
     suppressMessages(suppressWarnings(try(
-      bnec_group(y ~ crf(x, model = "nec3param"), data = d,
-                 group_var = "site", seed = 1, timeout = 0.001, chains = 2,
-                 iter = 200, refresh = 0),
+      bnec(y ~ crf(x, model = "nec3param", by = site), data = d, seed = 1,
+           timeout = 0.001, chains = 2,
+           iter = 200, refresh = 0, factorise = TRUE),
       silent = TRUE
     )))
     runif(1)

@@ -153,9 +153,10 @@ survivors can be fitted with a Gamma distribution as recorded.
 # The factorised route
 
 `bayesnec` provides two ways of fitting a hurdle model. In the factorised route,
-`bnec_hurdle()` fits two ordinary `bnec()` models (a zero-bounded model to the
-non-zero responses, and a `bernoulli` model to the survival indicator over all
-individuals) and returns them together as a `bayesnechurdlefit`. The combined
+`bnec()` with `factorise = TRUE` fits two ordinary `bnec()` models (a
+zero-bounded model to the non-zero responses, and a `bernoulli` model to the
+survival indicator over all individuals) and returns them together as a
+`bayesnechurdlefit`. The combined
 endpoint is formed afterwards by multiplying the growth and survival posteriors.
 The joint route, which fits both components as one model, is described in *The
 joint route*.
@@ -175,13 +176,13 @@ factorised fit*).
 ``` r
 # bayesnec does not set cores; unless mc.cores is set, brms then runs the
 # chains one after another. adapt_delta is raised for the reason given below.
-fit_f <- bnec_hurdle(
+fit_f <- bnec(
   # Write the offset as 0.001 / 10: brms writes 1e-04 into the Stan program
   # as `1e - 04`, which Stan cannot parse.
   growth ~ crf(log(dose + 0.001 / 10), model = "ecxll3",
                survival = "nec3param"),
   data = snails, seed = 10, refresh = 0,
-  cores = 4, control = list(adapt_delta = 0.999)
+  cores = 4, control = list(adapt_delta = 0.999), factorise = TRUE
 )
 ```
 
@@ -212,7 +213,7 @@ control value of 1, these data locate the decline at about 15
 but do not limit how steeply it falls: a curve that drops abruptly at 15 fits
 them about as well as one that falls steadily from 10 to 20. The sampler is
 therefore likely to have difficulty where it explores those steep curves, and
-the raised setting reduces the step size it uses there. `bnec_hurdle()` passes
+the raised setting reduces the step size it uses there. A factorised fit passes
 these settings to both components, so growth is fitted with them too. With
 these settings the growth component produced 0
 divergent transitions and the survival component
@@ -356,15 +357,13 @@ does not fit to a negative predictor such as `log(dose + 0.0001)`.
 
 
 ``` r
-# The pseudo-BMA weights use a Bayesian bootstrap, which draws from R's random
-# number stream.
 set.seed(10)
 
-fit_m <- bnec_hurdle(growth ~ crf(log(dose + 0.001 / 10), model = "decline",
-                                   survival = "decline"),
-                     data = snails, seed = 10,
-                     refresh = 0, cores = 4,
-                     control = list(adapt_delta = 0.999))
+fit_m <- bnec(growth ~ crf(log(dose + 0.001 / 10), model = "decline",
+                            survival = "decline"),
+              data = snails, seed = 10,
+              refresh = 0, cores = 4,
+              control = list(adapt_delta = 0.999), factorise = TRUE)
 ```
 
 `check_sampling()` gives the sampler diagnostics for each equation of the growth
@@ -376,39 +375,39 @@ sampling_m <- check_sampling(fit_m)
 sampling_m
 #> $growth
 #>        model max_rhat  min_ess min_ess_ratio n_divergent divergent_ratio failed
-#> 1  nec3param 1.002629 1823.844     0.2279805           0        0.000000  FALSE
-#> 2  nec4param 1.002323 2032.782     0.2540978           0        0.000000  FALSE
-#> 3     ecxexp 1.001427 3224.339     0.4030424           0        0.000000  FALSE
-#> 4  ecx4param 1.002173 2520.494     0.3150618           0        0.000000  FALSE
-#> 5     ecxwb1 1.001704 1758.125     0.2197656           0        0.000000  FALSE
-#> 6     ecxwb2 1.001461 3002.143     0.3752678           0        0.000000  FALSE
-#> 7   ecxwb1p3 1.001153 1993.339     0.2491674           0        0.000000  FALSE
-#> 8   ecxwb2p3 1.001604 2307.141     0.2883926           0        0.000000  FALSE
-#> 9     ecxll5 1.001743 2037.953     0.2547441           1        0.000125  FALSE
-#> 10    ecxll4 1.001674 2268.232     0.2835289           0        0.000000  FALSE
-#> 11    ecxll3 1.002435 2521.702     0.3152127           0        0.000000  FALSE
-#> 12   ecxflat 1.001778 2548.752     0.3185940           0        0.000000  FALSE
+#> 1  nec3param 1.002629 1823.844     0.2279805           0               0  FALSE
+#> 2  nec4param 1.002323 2032.782     0.2540978           0               0  FALSE
+#> 3     ecxexp 1.001427 3224.339     0.4030424           0               0  FALSE
+#> 4  ecx4param 1.002173 2520.494     0.3150618           0               0  FALSE
+#> 5     ecxwb1 1.001684 1886.171     0.2357714           0               0  FALSE
+#> 6     ecxwb2 1.002035 2870.575     0.3588219           0               0  FALSE
+#> 7   ecxwb1p3 1.001153 1993.339     0.2491674           0               0  FALSE
+#> 8   ecxwb2p3 1.001604 2307.141     0.2883926           0               0  FALSE
+#> 9     ecxll5 1.004384 1049.057     0.1311322           0               0  FALSE
+#> 10    ecxll4 1.001674 2268.232     0.2835289           0               0  FALSE
+#> 11    ecxll3 1.002435 2521.702     0.3152127           0               0  FALSE
+#> 12   ecxflat 1.001778 2548.752     0.3185940           0               0  FALSE
 #> 
 #> $survival
 #>        model max_rhat    min_ess min_ess_ratio n_divergent divergent_ratio failed
 #> 1  nec3param 1.005095  476.29149   0.059536436          10        0.001250  FALSE
 #> 2  nec4param 1.002213 1112.19432   0.139024290          18        0.002250   TRUE
 #> 3     ecxexp 1.078749   35.33660   0.004417075        6886        0.860750   TRUE
-#> 4  ecx4param 1.002185 1814.41538   0.226801922         911        0.113875   TRUE
-#> 5     ecxwb1 1.001495 1499.57394   0.187446743           9        0.001125  FALSE
-#> 6     ecxwb2 1.003233 1402.65127   0.175331409        1065        0.133125   TRUE
-#> 7   ecxwb1p3 1.013816   51.72488   0.006465610         120        0.015000   TRUE
-#> 8   ecxwb2p3 1.003284 1091.15806   0.136394758        1124        0.140500   TRUE
-#> 9     ecxll5 1.008115  860.82080   0.107602599         422        0.052750   TRUE
-#> 10    ecxll4 1.001835  467.40989   0.058426237          23        0.002875   TRUE
-#> 11    ecxll3 1.002536 1834.76340   0.229345425           0        0.000000  FALSE
+#> 4  ecx4param 1.093525   19.25922   0.002407403           5        0.000625   TRUE
+#> 5     ecxwb1 1.003712 1286.64662   0.160830827           3        0.000375  FALSE
+#> 6     ecxwb2 1.003862  956.44012   0.119555015           9        0.001125  FALSE
+#> 7   ecxwb1p3 1.001576 1615.54389   0.201942986           6        0.000750  FALSE
+#> 8   ecxwb2p3 1.004902 1383.37240   0.172921550           0        0.000000  FALSE
+#> 9     ecxll5 1.003407 1330.82300   0.166352875           4        0.000500  FALSE
+#> 10    ecxll4 1.003126 1194.56257   0.149320321           5        0.000625  FALSE
+#> 11    ecxll3 1.003856 1035.50253   0.129437816           0        0.000000  FALSE
 #> 12   ecxflat 1.004722 1612.38942   0.201548678           0        0.000000  FALSE
 ```
 
 
 
-In this fit, none of the 12 growth equations and
-8 of the 12 survival equations (`nec4param`, `ecxexp`, `ecx4param`, `ecxwb2`, `ecxwb1p3`, `ecxwb2p3`, `ecxll5` and `ecxll4`) fail at least one check (table
+In this fit, no growth equation fails a check and
+3 of the 12 survival equations (`nec4param`, `ecxexp` and `ecx4param`) fail at least one check (table
 above).
 The survival failures are likely to follow from the design, because the data do not limit how steeply survival falls at 15 (see *The factorised route*).
 A combination of a growth and a survival equation should contribute to the
@@ -440,25 +439,25 @@ different objective whose solution is not in general a product of this kind.
 crossed_ms <- crossed_weights(fit_ms)
 round(crossed_ms, 2)
 #>            survival
-#> growth      nec3param ecxwb1 ecxll3 ecxflat
-#>   nec3param      0.00   0.00   0.00       0
-#>   nec4param      0.00   0.00   0.00       0
-#>   ecxexp         0.00   0.00   0.00       0
-#>   ecx4param      0.02   0.01   0.02       0
-#>   ecxwb1         0.05   0.02   0.07       0
-#>   ecxwb2         0.01   0.00   0.01       0
-#>   ecxwb1p3       0.19   0.09   0.26       0
-#>   ecxwb2p3       0.01   0.00   0.01       0
-#>   ecxll5         0.01   0.01   0.02       0
-#>   ecxll4         0.02   0.01   0.03       0
-#>   ecxll3         0.05   0.02   0.06       0
-#>   ecxflat        0.00   0.00   0.00       0
+#> growth      nec3param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxflat
+#>   nec3param      0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
+#>   nec4param      0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
+#>   ecxexp         0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
+#>   ecx4param      0.01   0.00   0.00     0.02     0.01   0.00   0.00   0.01       0
+#>   ecxwb1         0.02   0.01   0.00     0.05     0.02   0.00   0.00   0.02       0
+#>   ecxwb2         0.00   0.00   0.00     0.01     0.00   0.00   0.00   0.00       0
+#>   ecxwb1p3       0.08   0.03   0.01     0.21     0.09   0.02   0.01   0.10       0
+#>   ecxwb2p3       0.00   0.00   0.00     0.01     0.00   0.00   0.00   0.00       0
+#>   ecxll5         0.01   0.00   0.00     0.01     0.01   0.00   0.00   0.01       0
+#>   ecxll4         0.01   0.00   0.00     0.02     0.01   0.00   0.00   0.01       0
+#>   ecxll3         0.02   0.01   0.00     0.05     0.02   0.00   0.00   0.02       0
+#>   ecxflat        0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0
 ```
 
 
 
-No growth equation failed a check, so `screen_models()` returns the growth weights unchanged. Before screening, the survival equations that failed a check were given 0.61 of the survival weight, and `screen_models()` drops them from the average. After screening, 4 survival equations remain, and the weight is spread across their combinations with the growth equations.
-Of the growth weight after screening, 0.53
+No growth equation failed a check, so `screen_models()` returns the growth weights unchanged. Before screening, the survival equations that failed a check were given 0.04 of the survival weight, and `screen_models()` drops them from the average. After screening, 9 survival equations remain, and the weight is spread across their combinations with the growth equations.
+Of the growth weight after screening, 0.54
 is given to `` ecxwb1p3 `` and
 less than 0.01 to the threshold equations (`nec3param` and `nec4param`) (table above). The model
 average is compared with a single combination in *Refitting a selected
@@ -495,7 +494,7 @@ autoplot(fit_ms, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose")
 
 
 
-On the growth panel, the no-effect estimate of the average is an N(S)EC of 0.034 (0.0042--0.11), close to the NSEC of `ecxll3` in the single factorised fit, 0.034 (0.0038--0.092). On the survival panel, 0.64 of the weight is given to smooth equations, whose contribution to the no-effect estimate is an NSEC, so the survival no-effect estimate of the average is an N(S)EC of 13 (7.3--15). This is below the NEC of `nec3param` in the single factorised fit, 14 (11--15), and its interval is 1.8 times as wide. The combined no-effect estimate of the average is an N(S)EC of 0.033 (0.0022--0.11), close to its growth estimate.
+On the growth panel, the no-effect estimate of the average is an N(S)EC of 0.034 (0.0044--0.11), close to the NSEC of `ecxll3` in the single factorised fit, 0.034 (0.0038--0.092). On the survival panel, 0.84 of the weight is given to smooth equations, whose contribution to the no-effect estimate is an NSEC, so the survival no-effect estimate of the average is an N(S)EC of 12 (6.8--15). This is below the NEC of `nec3param` in the single factorised fit, 14 (11--15), and its interval is 1.8 times as wide. The combined no-effect estimate of the average is an N(S)EC of 0.034 (0.0024--0.11), close to its growth estimate.
 
 # The joint route
 
@@ -510,7 +509,7 @@ what each can fit (Table 2).
 
 Table: **Table 2.** The factorised and joint routes to a hurdle model compared.
 
-| | factorised (`bnec_hurdle`) | joint (`family = "hurdle_gamma"`) |
+| | factorised (`factorise = TRUE`) | joint (`family = "hurdle_gamma"`) |
 |---|---|---|
 | different equation on each block | yes, via `crf(..., survival = )` | yes, via `crf(..., survival = )` |
 | model averaging | full crossed set via `crossed_weights()` | response block only |
@@ -521,21 +520,21 @@ We recommend the factorised route by default, because it makes the crossed model
 comparison tractable. The joint route is needed where the growth and survival
 blocks must share structure (e.g. a group-level effect common to both), which
 the factorisation cannot express. The routes are intended to be used in
-sequence: the model sets are fitted with `bnec_hurdle()`, screened with
+sequence: the model sets are fitted with `factorise = TRUE`, screened with
 `screen_models()` and averaged, a combination is selected from
-`crossed_weights()`, and `bnec_joint()` refits that combination jointly, with
+`crossed_weights()`, and `refit_joint()` refits that combination jointly, with
 whatever shared structure is required.
 
 ## Survival in the second block
 
 Both routes model the probability of surviving, which declines with dose, but
 they arrive at it in different ways. In the factorised route the second fit has
-a response of its own: `bnec_hurdle()` constructs an alive/dead indicator (`1`
-for alive) and fits an ordinary `bernoulli` model to it, so nothing is inverted.
-In the joint route, however, `hu` is a distributional parameter of the response
-itself, and `brms` defines it as the probability of a zero (i.e. mortality).
-This definition belongs to the family and cannot be exchanged for its
-complement, so `bayesnec` writes
+a response of its own: the factorised fit constructs an alive/dead indicator
+(`1` for alive) and fits an ordinary `bernoulli` model to it, so nothing is
+inverted. In the joint route, however, `hu` is a distributional parameter of the
+response itself, and `brms` defines it as the probability of a zero (i.e.
+mortality). This definition belongs to the family and cannot be exchanged for
+its complement, so `bayesnec` writes
 
 ```
 hu = 1 - (an ordinary bayesnec equation, parameters prefixed)
@@ -566,7 +565,7 @@ near-complete survival in the controls).
 Model averaging is done on the factorised fit, because the joint route can
 average over the response block only. Where a single fit is required,
 `best_crossed()` identifies the combination with the largest crossed weight, and
-`bnec_joint()` refits a combination as one two-block model, by default the one
+`refit_joint()` refits a combination as one two-block model, by default the one
 `best_crossed()` selects. We apply both to the screened sets, so that the
 selected combination is one whose growth and survival equations both sampled
 properly.
@@ -579,19 +578,19 @@ best
 #> [1] "ecxwb1p3"
 #> 
 #> $survival
-#> [1] "ecxll3"
+#> [1] "ecxwb1p3"
 #> 
 #> $weight
-#> [1] 0.2552985
+#> [1] 0.2072417
 ```
 
 Here the combination with the largest weight is `` ecxwb1p3 `` growth
-with `` ecxll3 `` survival (0.26).
+with `` ecxwb1p3 `` survival (0.21).
 
 
 ``` r
-fit_j <- bnec_joint(fit_ms, seed = 10, refresh = 0, cores = 4,
-                    control = list(adapt_delta = 0.999))
+fit_j <- refit_joint(fit_ms, seed = 10, refresh = 0, cores = 4,
+                     control = list(adapt_delta = 0.999))
 ```
 
 `pull_best()` returns the factorised fit of this combination from the screened
@@ -625,22 +624,22 @@ ec10 <- rbind(
 signif(ec10, 2)
 #>                            Q50  Q2.5 Q97.5
 #> growth, factorised       0.068 0.013  0.28
-#> growth, joint            0.069 0.011  0.28
-#> growth, model average    0.076 0.013  0.32
-#> survival, factorised    13.000 9.900 15.00
-#> survival, joint         13.000 9.700 15.00
-#> survival, model average 13.000 9.700 15.00
+#> growth, joint            0.068 0.012  0.29
+#> growth, model average    0.077 0.014  0.32
+#> survival, factorised    12.000 9.200 15.00
+#> survival, joint         12.000 9.100 15.00
+#> survival, model average 13.000 9.600 15.00
 #> combined, factorised     0.068 0.013  0.28
-#> combined, joint          0.069 0.011  0.28
-#> combined, model average  0.076 0.013  0.32
+#> combined, joint          0.068 0.012  0.29
+#> combined, model average  0.077 0.014  0.32
 ```
 
 
 
 The EC10 medians of the factorised and joint fits of the selected combination
-differ by at most 0.9% across the three endpoints
+differ by at most 0.2% across the three endpoints
 (computed from the unrounded estimates in the table above). Both routes fit the equations with identical likelihoods and
-priors, so they estimate one posterior, and the difference is therefore likely to reflect Monte Carlo error. The joint fit produced 0 divergent transitions and passes the checks of `check_sampling()`, as both of its equations did in the factorised fit.
+priors, so they estimate one posterior, and the difference is therefore likely to reflect Monte Carlo error. The joint fit produced 6 divergent transitions and passes the checks of `check_sampling()`, as both of its equations did in the factorised fit.
 These results suggest that the factorised and joint routes differ in the models they can fit, and not in the estimates they give for a model both can fit.
 
 `autoplot()` takes the same `which` argument for a joint fit as for a
@@ -661,23 +660,23 @@ autoplot(fit_j, which = "all", x_scale = "fitted", ecx = TRUE, xlab = "Dose",
 
 
 On the combined panel the grey lines mark the combined NSEC of the joint
-refit, 0.035 (0.0032--0.097), and the blue lines its combined EC10, and the EC10
+refit, 0.032 (0.0027--0.091), and the blue lines its combined EC10, and the EC10
 of each block is in the table above. At a dose of 15, where
 survival has fallen to about half its control value, the median expected growth
-per snail exposed is 3.5 for the joint
-refit and 3.6 for the model average (Figure 3),
+per snail exposed is 3.6 for the joint
+refit and 3.7 for the model average (Figure 3),
 against 3.7 for the single factorised fit of `ecxll3` with
 `nec3param` (Figure 2). At this dose, selecting one combination therefore changes the combined response little from that of the model average.
 
-The model average gives a growth EC10 of 0.076
-(0.013–0.32), against
+The model average gives a growth EC10 of 0.077
+(0.014–0.32), against
 0.068 (0.013–0.28)
-for the selected combination alone (table above). The interval of the model average is wider than that of the selected combination, which is likely to reflect the 0.47 of the growth weight given to equations other than `ecxwb1p3`, whose curves may begin to decline at different doses.
+for the selected combination alone (table above). The interval of the model average is wider than that of the selected combination, which is likely to reflect the 0.46 of the growth weight given to equations other than `ecxwb1p3`, whose curves may begin to decline at different doses.
 
 The equation for each block is set independently, so a joint fit with any
 combination can also be requested directly, with `crf()` naming the equation for
 the response block and `crf(..., survival = )` the equation for the survival block.
-`bnec_joint()` is a convenience wrapper that fills in these names from
+`refit_joint()` is a convenience wrapper that fills in these names from
 `best_crossed()` where they are not given.
 
 
@@ -692,7 +691,7 @@ a substantial loss of information where the weights are spread across several
 combinations. This step is therefore justified only where the joint form is
 needed for a reason the factorisation cannot accommodate. The main such reason
 is group-level structure spanning both blocks, which is supplied through the
-`formula` argument of `bnec_joint()`.
+`formula` argument of `refit_joint()`.
 
 # Other response families
 
@@ -702,7 +701,7 @@ A structural zero in a count response uses `hurdle_poisson` or
 `hurdle_negbinomial`, not the similarly named zero-inflated family. A hurdle
 states that every zero came from the survival process. Its positive-count
 likelihood is therefore conditional on `Y > 0`, and the two blocks factorise.
-`bnec_hurdle()` applies `trunc(lb = 1)` internally to the growth fit, while the
+A factorised fit applies `trunc(lb = 1)` internally to the growth fit, while the
 joint hurdle families include the same normalisation in their density.
 
 `zero_inflated_poisson` and `zero_inflated_negbinomial` apply where the source
@@ -723,9 +722,9 @@ The fitted `top` and `bot` parameters of the joint equation remain on the
 underlying count-mean scale.
 
 The factorised count route requires brms 2.23.2 or later. Earlier brms versions
-used a different lower-bound convention in `log_lik()`, so `bnec_hurdle()`
-refuses the route before fitting and points to the corresponding joint hurdle
-family.
+used a different lower-bound convention in `log_lik()`, so `bnec()` with
+`factorise = TRUE` refuses the route before fitting and points to the
+corresponding joint hurdle family.
 
 ## The hurdle Beta
 
@@ -860,16 +859,17 @@ concentrations, in increasing numbers instead of all at once, and at least
 concentration, which leaves the response block with data at each dose and the
 survival threshold identifiable (table above).
 
-`bnec_hurdle()` takes the data unchanged. It selects the response family from
-the non-zero rows, and so chooses a Beta here, where it chose a Gamma for the
-snail growth. The joint route would instead name the family, as
-`family = "zero_inflated_beta"`, and its second block is named `zi`, not `hu`,
-so the survival parameters appear as `zitop`, `zibeta` and `zinec`.
+The factorised fit takes the data unchanged. Without `family`, it selects the
+response family from the non-zero rows, and so chooses `zero_inflated_beta`
+here, where it chose `hurdle_gamma` for the snail growth. The joint route names
+the family, as `family = "zero_inflated_beta"`, and its second block is named
+`zi`, not `hu`, so the survival parameters appear as `zitop`, `zibeta` and
+`zinec`.
 
 
 ``` r
-zib_f <- bnec_hurdle(y ~ crf(log(x + 1), model = "nec3param"),
-                     data = zib_dat, seed = 101, refresh = 0)
+zib_f <- bnec(y ~ crf(log(x + 1), model = "nec3param"),
+              data = zib_dat, seed = 101, refresh = 0, factorise = TRUE)
 ```
 
 
@@ -901,7 +901,7 @@ data.frame(generating = signif(generating, 3), signif(zib_est, 3))
 
 The combined no-effect estimate is the per-draw minimum of the growth and
 survival NECs, so its generating value is the smaller threshold, 3.
-Each generating value lies inside its 95% credible interval except that of the growth NEC and the combined no-effect estimate (table above). In this simulated data set the mean of the cultures that grew is 0.73 at the control and 0.69 at a concentration of 2, whereas the generating curve is at 0.70 for both, so the data decline from below the generating threshold, and the growth NEC is estimated below it. The precision of the thresholds is limited by the
+Each generating value lies inside its 95% credible interval except those of the growth NEC and the combined no-effect estimate (table above). In this simulated data set the mean of the cultures that grew is 0.73 at the control and 0.69 at a concentration of 2, whereas the generating curve is at 0.70 for both, so the data decline from below the generating threshold, and the growth NEC is estimated below it. The precision of the thresholds is limited by the
 design, not by the family. A threshold model can locate a change point only as
 sharply as the dose spacing around it allows. The generating growth threshold
 of 3 falls in the gap between the doses at 2 and 4, and the survival threshold
@@ -1125,7 +1125,8 @@ them and what not to do:
 
 These sentences concern negative *inhibition* (growth stimulation at low
 concentrations), not negative growth rates, so they are not a ruling on this
-case. However, the reason and the remedy are both general, and both apply here:
+case. However, the reason and the recommended action are both general, and both
+apply here:
 change the function, not the values.
 
 ### The meaning of "distorts the error distribution"
@@ -1142,7 +1143,8 @@ Table: **Table 4.** The likelihood contribution of a unit whose growth was measu
 | keep `y`, on a real-line scale | `f(y; µ(x), σ)` | the true value **is** `y` – true |
 | floor to zero | `f(0; µ(x), σ)` | the true value **is** 0 – false |
 
-The first row of Table 4 is the remedy the guideline points to (i.e. keep the value, and
+The first row of Table 4 is the approach the guideline recommends (i.e. keep the
+value, and
 choose a regression function able to accommodate it). Its contribution is
 largest when `µ(x)` is near `y`, so the fitted curve is free to follow the data
 down. Flooring (the second row) replaces this with a contribution that is
@@ -1201,7 +1203,7 @@ magnitude.
 ## Deaths recorded by omission
 
 Deaths are often recorded by omission or by a sentinel code, not as zeros, and
-must be reconstructed before fitting. `bnec_hurdle()` requires each unit that
+must be reconstructed before fitting. A factorised fit requires each unit that
 entered the experiment to be present in the data, with `0` recorded for those
 that gave no response. Rows omitted, instead of recorded as zero, cannot be
 distinguished from rows that were never run, and would be read as a smaller

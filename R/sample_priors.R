@@ -32,7 +32,10 @@
 #'
 #' @seealso \code{\link{bnec}}
 #' @return For \code{plot = NA}, a \code{\link[base]{list}} of numeric
-#' vectors of draws, one per parameter, named \code{b_<parameter>}. For
+#' vectors of draws, one per distribution, named \code{b_<parameter>}.
+#' For a joint fit, a level coefficient has the name
+#' \code{b_<parameter>_<coefficient>}, for example \code{b_beta_sitea} or
+#' \code{b_sigma_sitea}. For
 #' \code{plot = "ggplot"}, a \code{\link[ggplot2]{ggplot}}. For
 #' \code{plot = "base"}, \code{NULL}, called for the histograms it draws.
 #'
@@ -57,13 +60,17 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
   }
   priors <- as.data.frame(priors) |>
     filter(class == "b")
-  priors <- blank_bounds_to_na(priors)
+  priors <- shared_prior_bounds(priors)
   priors <- priors[priors$prior != "", ]
-  par_names <- character(length = nrow(priors))
-  for (j in seq_along(par_names)) {
-    sep <- ifelse(priors$class[j] == "b", "_", "")
-    par_names[j] <- paste(priors$class[j], priors$nlpar[j], sep = sep)
+  # A dispersion coefficient has dpar set and an empty nlpar.
+  par_names <- priors$nlpar
+  if ("dpar" %in% names(priors)) {
+    empty <- !nzchar(par_names)
+    par_names[empty] <- priors$dpar[empty]
   }
+  par_names <- paste0("b_", par_names, recycle0 = TRUE)
+  level <- which(nzchar(priors$coef) & priors$coef != "Intercept")
+  par_names[level] <- paste0(par_names[level], "_", priors$coef[level])
   out <- vector(mode = "list", length = nrow(priors))
   # Prior inspection should repeat without affecting later simulation.
   # Fix the sampling algorithm as well as the seed, and restore both on exit.
@@ -78,15 +85,15 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
       }
       bits <- gsub("\\(|\\)", ",", priors$prior[j])
       bits <- strsplit(bits, ",", fixed = TRUE)[[1]]
-      fct_i <- prior_sampler(bits[1])
+      dist <- trimws(bits[1])
       v1 <- as.numeric(bits[2])
       v2 <- as.numeric(bits[3])
       bounds <- as.numeric(priors[j, c("lb", "ub")])
-      if (all(is.na(bounds))) {
-        out[[j]] <- fct_i(n_samples, v1, v2)
+      if (all(is.na(bounds)) && !dist %in% c("student_t", "inv_gamma")) {
+        out[[j]] <- prior_sampler(dist)(n_samples, v1, v2)
       } else {
-        out[[j]] <- draw_truncated(bits[1], n_samples, v1, v2, bounds,
-                                   priors[j, ])
+        out[[j]] <- draw_truncated(dist, n_samples, v1, v2, bounds,
+                                   priors[j, ], scale = as.numeric(bits[4]))
       }
     }
   })
@@ -125,6 +132,7 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
 #' matching generator in \code{prior_samplers()} takes them.
 #' @param bounds A \code{\link[base]{numeric}} vector of length 2, the lower
 #' and upper bound, \code{NA} where absent.
+#' @param scale The third parameter of a Student t prior.
 #' @param prior_row The one-row \code{\link[base]{data.frame}} of the prior,
 #' read for the message.
 #'
@@ -137,15 +145,37 @@ sample_priors <- function(priors, n_samples = 10000, plot = "ggplot",
 #'
 #' @importFrom stats pbeta pgamma plnorm punif qbeta qlnorm qunif
 #' @noRd
-draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row) {
-  prior_sampler(dist)
+draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row,
+                           scale = NA_real_) {
   dist <- trimws(dist)
-  p_fun <- switch(dist, gamma = pgamma, normal = pnorm, beta = pbeta,
-                  uniform = punif, lognormal = plnorm)
-  q_fun <- switch(dist, gamma = qgamma, normal = qnorm, beta = qbeta,
-                  uniform = qunif, lognormal = qlnorm)
+  # brms uses these priors for the level dispersions of joint Gaussian
+  # and negative-binomial fits. Neither enters the curve's init search.
+  if (dist == "student_t") {
+    if (!is.finite(scale) || scale <= 0) {
+      stop("A student_t prior requires a positive scale.", call. = FALSE)
+    }
+    p_fun <- function(x, v1, v2) stats::pt((x - v2) / scale, df = v1)
+    q_fun <- function(p, v1, v2) v2 + scale * stats::qt(p, df = v1)
+  } else if (dist == "inv_gamma") {
+    # If X has an inverse gamma prior, 1/X has a gamma distribution.
+    p_fun <- function(x, v1, v2) {
+      if (x <= 0) 0 else pgamma(1 / x, shape = v1, rate = v2, lower.tail = FALSE)
+    }
+    q_fun <- function(p, v1, v2) {
+      1 / qgamma(p, shape = v1, rate = v2, lower.tail = FALSE)
+    }
+  } else {
+    prior_sampler(dist)
+    p_fun <- switch(dist, gamma = pgamma, normal = pnorm, beta = pbeta,
+                    uniform = punif, lognormal = plnorm)
+    q_fun <- switch(dist, gamma = qgamma, normal = qnorm, beta = qbeta,
+                    uniform = qunif, lognormal = qlnorm)
+  }
   lower <- if (is.na(bounds[1])) -Inf else min(bounds, na.rm = TRUE)
   upper <- if (is.na(bounds[2])) Inf else max(bounds, na.rm = TRUE)
+  if (dist == "normal" && lower == -Inf && is.finite(upper)) {
+    return(rnorm_upper(n_samples, v1, v2, upper))
+  }
   p_lower <- p_fun(lower, v1, v2)
   p_upper <- p_fun(upper, v1, v2)
   if (!(p_upper > p_lower)) {
@@ -160,4 +190,35 @@ draw_truncated <- function(dist, n_samples, v1, v2, bounds, prior_row) {
   # Rounding in the quantile function can place a draw on the wrong side of a
   # bound by one unit in the last place.
   pmin(pmax(draws, lower), upper)
+}
+
+# At a sufficiently negative steepness bound, pnorm() rounds to zero
+# even though the truncated normal has finite quantiles.
+rnorm_upper <- function(n, mean, sd, upper) {
+  log_p <- pnorm(upper, mean, sd, log.p = TRUE) + log(runif(n))
+  pmin(qnorm(log_p, mean, sd, log.p = TRUE), upper)
+}
+
+# Expand the bounds for drawing and checking priors. brms itself requires
+# the bounds on the vector and the distributions on its coefficients.
+shared_prior_bounds <- function(priors) {
+  priors <- blank_bounds_to_na(priors)
+  # A level can override a shared distribution without changing its bounds.
+  if (!any(nzchar(priors$coef))) return(priors)
+  for (i in which(!nzchar(priors$coef))) {
+    rows <- nzchar(priors$coef)
+    for (key in intersect(c("nlpar", "dpar", "resp", "group"), names(priors))) {
+      rows <- rows & priors[[key]] == priors[[key]][i]
+    }
+    # A curve parameter with only an Intercept uses its distribution in
+    # place of the general one. The general row still supplies the bounds.
+    if (nzchar(priors$nlpar[i]) && any(rows & nzchar(priors$prior)) &&
+        all(priors$coef[rows] == "Intercept")) {
+      priors$prior[i] <- ""
+    }
+    for (side in c("lb", "ub")) {
+      priors[[side]][rows & is.na(priors[[side]])] <- priors[[side]][i]
+    }
+  }
+  priors
 }

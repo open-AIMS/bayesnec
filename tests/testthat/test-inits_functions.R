@@ -1804,26 +1804,23 @@ test_that("add_brm_defaults passes the declaration to the search (#394)", {
   }
 })
 
-# An exp() that overflows leaves the curve finite in R but the gradient
-# infinite in Stan, so the chain cannot start.
-
-test_that("the largest exp() argument of an initial curve is recorded", {
-  # Chain 4 of the seed-17 search on nec_data, which Stan could not start.
+test_that("the tracer checks only exponentials that can overflow in Stan", {
+  # A steep but valid start has |exp(beta) * (x - ec50)| above 700.
   x <- sort(nec_data$x)
-  init <- list(b_beta = 6.723, b_top = 0.7253, b_bot = 0.4850,
+  init <- list(b_beta = 8, b_top = 0.7253, b_bot = 0.4850,
                b_ec50 = 1.1451)
   for (m in c("ecx4param", "ecxwb1")) {
     out <- bayesnec:::exp_traced_predictions(
       init, x, get(paste0("pred_", m), asNamespace("bayesnec")), names(init)
     )
     expect_true(all(is.finite(out$preds)))
-    expect_gt(out$largest, 700)
+    expect_equal(out$largest, init$b_beta)
   }
   out <- bayesnec:::exp_traced_predictions(
-    list(b_top = 1, b_bot = 0, b_beta = 0, b_nec = 1), x,
+    list(b_top = 1, b_bot = 0, b_beta = 701, b_nec = 1), x,
     bayesnec:::pred_nec4param, c("b_top", "b_bot", "b_beta", "b_nec")
   )
-  expect_lt(out$largest, 1)
+  expect_equal(out$largest, 701)
 })
 
 test_that("the seed-17 search on nec_data gives initial values Stan can start", {

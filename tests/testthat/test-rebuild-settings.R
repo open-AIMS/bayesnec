@@ -93,8 +93,8 @@ test_that("redundant model edits do not suppress changed settings", {
                   loo_controls = list(fitting = list(draw_ids = 1:50))))
   expect_equal(attr(out, "bnec_expand_args")$loo_controls$fitting,
                list(draw_ids = 1:50))
-  expect_equal(out$fit$criteria$waic$estimates,
-               expanded_ecx4param(expand_record())$fit$criteria$waic$estimates)
+  expect_equal(out$fit$criteria$loo$estimates,
+               expanded_ecx4param(expand_record())$fit$criteria$loo$estimates)
   expect_identical(q(amend(ecx4param, add = "ecx4param")), ecx4param)
 })
 
@@ -108,7 +108,8 @@ test_that("pull_out honours settings when the requested group keeps every model"
   expect_identical(attr(out, "bnec_expand_args"),
                    expand_record(resolution = 250, fitting = list()))
   expect_equal(nrow(out$w_pred_vals$data), 250)
-  expect_equal(out$mod_stats$waic, manec_example$mod_stats$waic)
+  expect_equal(out$mod_stats$elpd,
+               expanded_manec(default_expand_record())$mod_stats$elpd)
   quiet <- q(pull_out(m, "all", resolution = 250,
                       loo_controls = list(report_k = FALSE)))
   expect_false(attr(quiet, "bnec_expand_args")$loo_controls$report_k)
@@ -134,11 +135,6 @@ test_that("pull_out reports selected high k unless reporting is disabled", {
       message = function(m) {
         seen <<- c(seen, conditionMessage(m))
         invokeRestart("muffleMessage")
-      },
-      warning = function(w) {
-        if (grepl("p_waic", conditionMessage(w))) {
-          invokeRestart("muffleWarning")
-        }
       }
     )
     seen

@@ -101,7 +101,7 @@ test_that("poisson and negbinomial are accepted", {
   }
 })
 
-test_that("bnec_hurdle refuses a rate term with a reason", {
+test_that("a factorised hurdle fit refuses a rate term with a reason", {
   # Only one component is a count; the survival component is one Bernoulli
   # trial per individual and has no rate to take a denominator.
   d <- rate_data()

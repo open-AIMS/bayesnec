@@ -313,7 +313,7 @@ test_that("case 1 — nothing failed: unchanged, amend not called", {
 
 test_that("case 2 — some failed: the failures are dropped", {
   # No fixture in the package has a mixed pass/fail set, so the cutoff is put
-  # between the two models' Rhats (1.213 and 1.088) rather than building one.
+  # between the two models' Rhats (1.217 and 1.088) rather than building one.
   skip_on_cran()
   suppressWarnings(expect_message(
     out <- screen_models(manec_example, rhat_cutoff = 1.15, ess_cutoff = 0,

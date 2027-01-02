@@ -8,7 +8,7 @@ bnec(
   formula,
   data,
   x_range = NA,
-  resolution = 1000,
+  resolution = 500,
   sig_val = 0.01,
   loo_controls,
   x_var = NULL,
@@ -23,6 +23,7 @@ bnec(
   timeout = Inf,
   predictor_scale = "auto",
   x_control = NULL,
+  factorise = FALSE,
   ...
 )
 }
@@ -52,7 +53,7 @@ concentration, set by the \code{x_control} argument of \code{\link{bnec}},
 to the highest observed value.}
 
 \item{resolution}{The number of points in the prediction grid, a whole
-number of at least 2. The default is 1000. A larger value gives a finer
+number of at least 2. The default is 500. A larger value gives a finer
 grid and takes longer.}
 
 \item{sig_val}{The lower quantile of the posterior of the control response
@@ -120,25 +121,59 @@ terms in \code{formula} instead.}
 \item{random_vars}{Not used. Supplying it is an error: write the group-level
 terms in \code{formula} instead.}
 
-\item{prior}{A \code{\link[brms]{brmsprior}} object or, where more than one
-equation is fitted, a \code{\link[base]{list}} of them named by equation,
-each name at most once. A supplied prior is used as written, and any
-parameter or equation it omits takes its default from \code{prior_type}.
-Where \code{crf()} names a group of equations, the names of the list are
-the names of the equations, for example \code{names(models("ecx"))}, not
-the name of the group. The default \code{NULL} builds every prior from
+\item{prior}{A \code{\link[brms]{brmsprior}} or a \code{\link[base]{list}}
+of them named by equation, each name at most once. With \code{by} and
+\code{factorise = TRUE}, these priors apply at all levels where the
+equation is fitted. To supply different priors for the same equation,
+name the list by level, for example \code{prior = list(Cu = p_cu, Zn = p_zn)}.
+Each entry can be a \code{brmsprior} or a list named by equation.
+Omitted levels use their own defaults, with a message.
+Supply finite, increasing numeric limits for uniform priors.
+Use a decimal such as \code{0.5}. To keep an expression such as
+\code{1.0/2.0}, write the prior with \code{\link[brms]{prior_string}}.
+See \code{\link{factorised_levels}} for the naming rules.
+A supplied prior replaces the default for each
+parameter it sets. A prior on a standard deviation for one grouping
+factor leaves the default in place for other grouping factors on the
+same parameter. Bounds alone on a standard deviation restrict its
+default distribution. A warning names the parameters completed from the
+defaults. A message names any equation omitted from the list. Both give
+the values of \code{prior_type} and \code{asymptote_observed} used to
+build the defaults. A joint fit identifies the level or component
+that uses each default curve prior. If the defaults cannot be built,
+a warning names the coefficients that would have flat priors, including
+those of the survival equation, a variance function or \code{ogl()}.
+The search for initial values requires a prior for each curve parameter.
+For a single curve or a hurdle component, a curve coefficient with
+bounds and no distribution has a flat prior within those bounds.
+In a joint fit with \code{by},
+a bound on a coefficient vector applies to the distributions of its levels.
+Where \code{crf()} names a group, use the individual equation names
+in a list by equation, for example \code{names(models("ecx"))}.
+The default \code{NULL} builds every prior from
 \code{prior_type}. \code{\link{get_priors}} returns the default priors,
 without fitting, in the form this argument accepts.}
 
 \item{prior_type}{The set of default priors: \code{"uninformative"} (the
 default) or \code{"regularizing"}. \code{"uninformative"} gives the weakly
-informative priors described by Fisher et al. (2024). \code{"regularizing"}
-gives narrower priors: \code{top} and \code{bot} are centred on the mean
-response over the lowest and the highest concentrations tested, the other
+informative priors described by Fisher et al. (2024), except that the
+\code{nec} and \code{ec50} prior for a predictor on the concentration scale
+is a lognormal. \code{"regularizing"} gives narrower priors: \code{top} and
+\code{bot} are centred on the mean response over the lowest and the highest
+concentrations tested, the other
 response-scaled and group-level priors are narrower, the \code{nec} and
 \code{ec50} priors are set so that their central 98\% covers the tested
 concentrations, and \code{d} and \code{f} take \code{normal(0, 1)} in place
-of \code{normal(0, 5)}. With a \code{disp("power")} term on a \code{Gamma},
+of \code{normal(0, 5)}. \code{"regularizing"} also bounds \code{beta}
+above by truncating its \code{normal(0, 5)} prior. The bound is based
+on a decline from 90\% to 10\% of the range of the curve on the link scale
+over one tenth of the smallest gap between adjacent tested concentrations
+(on the fitted scale, including a tested control). For \code{ecxll5},
+\code{f} is also bounded above at 2. For \code{ecxsigm} the bound is on
+\code{d}, with the gap measured between the logs of positive concentrations.
+No steepness bound applies to \code{necsigm} or \code{neclinhorme}.
+The bounds apply to population coefficients. Group-level deviations can
+give steeper curves. With a \code{disp("power")} term on a \code{Gamma},
 \code{gaussian} or \code{negbinomial} response, \code{"regularizing"} also
 centres the prior on \code{c1} on the slope of the log dispersion on the log
 mean, estimated from the predictor values with two or more observations.
@@ -146,7 +181,16 @@ The same observations are used in the likelihood, and they are grouped by
 predictor value alone, whatever group-level terms the formula has. The
 centre is zero where fewer than three predictor values are replicated or
 the slope cannot be computed, and for a \code{negbinomial} response with a
-\code{rate()} term or as the growth component of \code{\link{bnec_hurdle}}.
+\code{rate()} term or as the growth component of a \code{hurdle_negbinomial}
+fit with \code{factorise = TRUE}.
+When the response is constant on the link scale, the usual normal
+priors for \code{top} and \code{bot} would have zero standard deviation.
+Both sets then use one tenth of the absolute value of that constant
+as the standard deviation, or 1 if the constant is zero.
+For identical Gaussian observations, the posterior of \code{ecxflat}
+can still be improper as \code{sigma} approaches zero. Consider a
+positive lower bound on \code{sigma} if the measurement precision
+justifies one.
 Both sets assume that the
 highest concentrations tested reached the lower asymptote of the curve (see
 \code{asymptote_observed}). The rules for each prior are given in the
@@ -162,8 +206,9 @@ highest. \code{FALSE} removes the upper bound, replaces the default
 response to the mean response at the highest concentrations, and widens the
 search for initial values. The floor is zero. A \code{gaussian} response
 with negative values, and any response fitted on a link other than the
-identity, has no floor, and \code{FALSE} is refused for it unless
-\code{prior} supplies \code{bot}. Under
+identity, has no floor. If the equation estimates \code{bot} and
+there is no floor or no observation above it, supply a prior for
+\code{bot} to use \code{FALSE}. Under
 \code{FALSE}, a message is given where the set includes equations with a
 \code{bot} parameter and equations in \code{models()$bot_free}, because the
 data cannot distinguish them.
@@ -212,14 +257,46 @@ extrapolated to it. With
 mean response over the lowest concentrations from the control upwards, and
 a control with no observation requires \code{prior} to supply \code{top}.}
 
+\item{factorise}{A \code{\link[base]{logical}}. \code{FALSE}, the default,
+fits the formula as one model. \code{TRUE} splits the data into parts and
+fits the formula to each part separately. Where \code{crf()} has a
+\code{by} column, the parts are its levels, and the result is a
+\code{\link{bayesnecgroupfit}}; see \code{\link{factorised_levels}}.
+Otherwise the family must be a two-block family, or be left to
+\code{bnec()} to choose one, and the parts are its two blocks, the growth of
+survivors and survival, fitted as a \code{\link{bayesnechurdlefit}}; see
+\code{\link{factorised_hurdle}}.
+
+With \code{by} and \code{factorise = FALSE}, specify one equation per
+level, either a common equation or a named list (see
+\code{\link{bayesnecformula}}). The direct joint fit uses each level's
+data for its curve priors and initial values. For each non-constant
+curve, the search adds 128 prior draws per chain to the usual starting
+values, checks them against the same limits and keeps the curves closest
+to that level's observations. It uses Gamma deviance for a Gamma family
+with an identity link and squared errors on the link scale otherwise.
+This choice affects only the initial values. Check that the chains agree,
+particularly where group-level terms and dispersion are shared. The joint
+model has no model weights, so \code{loo_controls} is refused.
+Use \code{factorise = TRUE} to average equations within levels or to fit
+a two-block family by level.
+For a single-block family, \code{\link{refit_joint}} can then use posterior
+draws from the separate fits to initialise the joint model.}
+
 \item{...}{Further arguments to \code{\link[brms]{brm}}, such as
-\code{family}, \code{iter} and \code{seed}.}
+\code{family}, \code{iter} and \code{seed}. \code{family} is the
+distribution of the whole response.}
 }
 \value{
-A \code{\link{bayesnecfit}} where one equation is fitted, or where
+With \code{by} and \code{factorise = FALSE}, a
+\code{\link{bayesnecjointfit}}. Without \code{by} or factorisation,
+a \code{\link{bayesnecfit}} where one equation is fitted, or where
 only one equation of a set fits; otherwise a \code{\link{bayesmanecfit}},
 which also contains the model-averaged predictions and estimates. Equations
-that failed are listed by \code{\link{failed_models}}.
+that failed are listed by \code{\link{failed_models}}. With
+\code{factorise = TRUE}, a \code{\link{bayesnecgroupfit}} where
+\code{crf()} has \code{by}, and otherwise a
+\code{\link{bayesnechurdlefit}}.
 }
 \description{
 Fits one or more of the concentration–response equations of \pkg{bayesnec}
@@ -234,7 +311,14 @@ chooses the family from the response, builds the priors (see
 \code{prior_type}) and the initial values, and sets \code{chains = 4},
 \code{iter = 1e4}, \code{warmup = floor(iter / 5) * 4} and
 \code{sample_prior = "yes"}. The prior draws can be used, for example, to
-calculate Bayes factors with \code{\link[brms]{hypothesis}}. The formula
+calculate Bayes factors with \code{\link[brms]{hypothesis}}.
+If the upper bound on \code{beta} admits fewer than one in a million
+draws from its normal prior, rejection
+sampling in Stan can take an impractical time. For that equation the
+default changes to \code{sample_prior = "no"} with a message, and an
+explicit \code{sample_prior = "yes"} is refused. The prior used to fit
+the model is unchanged. Use \code{\link{sample_priors}} to draw from it.
+The formula
 can include \pkg{brms} addition terms, group-level terms and a dispersion
 sub-model; see \code{\link{bayesnecformula}}.
 
@@ -325,11 +409,13 @@ its family (every value 0 or every value 1, or every count 0 or equal to its
 trials) identifies no curve. \code{bnec()} then fits \code{ecxflat} alone,
 whatever was requested, with a message. A \code{Beta} or
 \code{zero_inflated_beta} response of 0 in every observation is refused.
-\code{\link{bnec_group}} applies the same rule to each level.
-\code{\link{get_priors}}, \code{\link{amend}}, \code{update()} and
-\code{\link{bnec_hurdle}} refuse such a response unless \code{ecxflat} is
-named alone. \code{\link{models}} describes the estimates \code{ecxflat}
-gives.
+A fit with \code{by} and \code{factorise = TRUE} applies the same rule to
+each level. \code{\link{get_priors}}, \code{\link{amend}}, \code{update()}
+and the growth component of a factorised hurdle fit refuse such a response
+unless \code{ecxflat} is named alone. A joint fit with \code{by} and
+\code{factorise = FALSE} refuses a level whose response is entirely at
+one bound unless \code{ecxflat} is named for that level. \code{\link{models}} describes the
+estimates \code{ecxflat} gives.
 
 A zero concentration is fitted as recorded. A transformation in
 \code{crf()} or \code{disp()} that is not finite at zero, such as
@@ -362,18 +448,18 @@ argument of \code{\link{ecx}} and \code{\link{nsec}} selects one component.
 Where each block uses \code{nec3param}, \code{nec4param}, \code{neclin} or
 \code{necsigm}, \code{\link{nec}} returns the lower of the two sampled
 thresholds; otherwise the no-effect estimate is calculated from the
-combined curve. \code{\link{bnec_hurdle}} fits the two components
-separately, which allows the crossed comparison of
-\code{\link{crossed_weights}}, and
-\code{\link{bnec_joint}} refits a selected pair jointly. The article
+combined curve. With \code{factorise = TRUE}, \code{bnec()} fits the two
+components separately (see \code{\link{factorised_hurdle}}), which allows the
+crossed comparison of \code{\link{crossed_weights}}, and
+\code{\link{refit_joint}} refits a selected pair jointly. The article
 \href{https://open-aims.github.io/bayesnec/articles/example6.html}{\emph{Hurdle
 and zero-inflated concentration–response models}} compares the two routes.
 
 \code{zero_inflated_poisson} and \code{zero_inflated_negbinomial} are
 single-block families: the curve is fitted to \code{mu}, and \pkg{brms}
 estimates one constant \code{zi}. They take no survival equation,
-\code{disp()} is refused for them, and \code{\link{bnec_hurdle}} refuses
-them. Their predictions, from \code{predict}, \code{fitted},
+\code{disp()} is refused for them, and so is \code{factorise = TRUE}
+without \code{by}. Their predictions, from \code{predict}, \code{fitted},
 \code{autoplot} and the stored \code{pred_vals}, are of the mean of the
 mixture, \code{mu * (1 - zi)}, which is lower than the \code{top} and
 \code{bot} that \code{summary} prints on the scale of \code{mu}. The factor
@@ -437,15 +523,28 @@ for every level, and \code{\link{kfold_weights}} weights a set by them.
 The initial values and the seed of the sampler are drawn from the session's
 random number stream, so \code{\link[base]{set.seed}} before the call fixes
 the fit of each equation, and so does a \code{seed} passed to
-\code{\link[brms]{brm}} through \code{...}. The model weights (under the
-default Bayesian bootstrap) and the draws each equation contributes to the
-model average are drawn from the session's random number stream after
-fitting, and \code{set.seed()} before the call fixes them. Under a parallel
-plan with a \code{seed}, each equation is identical to the same equation
-fitted in sequence, but the weights and model-averaged estimates differ from
-those of the sequential run, because the two runs leave the session's stream
-in different states. \code{set.seed()} before the call makes a parallel run
-repeat. A fit repeats only under the same versions of \pkg{bayesnec},
+\code{\link[brms]{brm}} through \code{...}. Under a parallel plan with a
+\code{seed}, each equation is identical to the same equation fitted in
+sequence.
+
+The model weights (under the default Bayesian bootstrap) and the draws each
+equation contributes to the model average are drawn after fitting. With a
+\code{seed}, they are drawn under that seed, so the weights and
+model-averaged estimates are the same under any plan, whatever the state of
+the session's stream before the call. Drawing them under the seed leaves
+the session's stream where fitting left it. Without a \code{seed}, they are
+drawn from the session's stream, which a parallel run leaves in a different
+state from a sequential run. \code{set.seed()} before the call then makes
+either run repeat, but the two runs give different weights.
+\code{\link{amend}} and \code{\link{pull_out}} draw them under the seed
+recorded with the set, and \code{\link[=update.bnecfit]{update}} under a
+\code{seed} passed to it. \code{\link{refit_failing}} draws them under a
+\code{seed} passed to it, or under one derived from the seed recorded with
+the set.
+\code{\link[=c.bnecfit]{c}}, which can combine sets fitted with different
+seeds, draws them from the session's stream.
+
+A fit repeats only under the same versions of \pkg{bayesnec},
 \pkg{brms}, Stan and the compiler. Within-chain threading is adaptive by
 default and does not repeat under a seed; pass \code{threads = threading(n,
 static = TRUE)} where a threaded fit must repeat (see
@@ -467,8 +566,8 @@ plan(sequential)
 
 This requires the \pkg{future} and \pkg{future.apply} packages. Under a
 plan with more than one worker, the chains of each equation are sampled one
-after another unless \code{cores} is supplied. \code{\link{amend}} uses a plan
-in the same way. The article
+after another unless \code{cores} is supplied. \code{\link{amend}} and
+\code{\link{refit_failing}} use a plan in the same way. The article
 \href{https://open-aims.github.io/bayesnec/articles/example2.html}{\emph{Multi
 model usage}}
 describes the choice of plan and Stan backend, run times and memory.
@@ -484,6 +583,17 @@ exmp_a <- bnec(y ~ crf(x, model = "nec4param"), data = nec_data, chains = 2)
 # Two equations
 exmp_b <- bnec(y ~ crf(x, model = c("nec4param", "ecx4param")),
                data = nec_data, chains = 2)
+
+# Each level of a factor fitted separately
+nec_data$site <- rep(c("a", "b"), length.out = nrow(nec_data))
+exmp_c <- bnec(y ~ crf(x, "nec3param", by = site), data = nec_data,
+               factorise = TRUE, chains = 2)
+# The two blocks of a two-block family fitted separately
+hurdle_data <- nec_data
+hurdle_data$y[hurdle_data$x > 2.5] <- 0
+exmp_d <- bnec(y ~ crf(x, "nec3param"), data = hurdle_data,
+               family = zero_inflated_beta(), factorise = TRUE,
+               chains = 2)
 }
 
 }
@@ -515,5 +625,8 @@ and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.
 \code{\link{models}},
 \code{\link{show_params}},
 \code{\link{get_priors}},
-\code{\link{nec}}
+\code{\link{nec}},
+\code{\link{factorised_levels}},
+\code{\link{factorised_hurdle}},
+\code{\link{refit_joint}}
 }

@@ -44,3 +44,4 @@ README.Rmd
 ^vignettes/fit_store\.R$
 ^vignettes/exmp2b_theoretical_curves\.R$
 ^cran-comments\.md$
+^\.last-deploy$

@@ -735,9 +735,14 @@ predictor_prior <- function(predictor, prior_type = "uninformative",
 #' See \code{define_hurdle_prior()}.
 #' @param tested_range The lowest and highest predictor values tested, on the
 #' fitted scale, which bound the \code{nec} and \code{ec50} entries. Defaults
-#' to the range of \code{prior_predictor}. \code{\link{bnec_hurdle}} supplies
+#' to the range of \code{prior_predictor}. A factorised hurdle fit supplies
 #' the whole series for its growth component, which is fitted to survivors
 #' only.
+#' @param tested_levels The tested predictor values, on the fitted scale, whose
+#' smallest gap sets the steepness bound of the \code{"regularizing"} set (see
+#' \code{steepness_bounds()}): a vector, or a list of vectors, one per level
+#' of a joint fit. Defaults to \code{prior_predictor}.
+#' A factorised hurdle fit supplies the whole series for growth.
 #' @param supplied_pars The curve parameters the caller's own prior sets, from
 #' \code{supplied_curve_pars()}. Where it holds \code{"bot"}, the declaration
 #' needs no floor, because the caller's entry replaces the one it would build.
@@ -762,12 +767,15 @@ define_prior <- function(model, family, predictor, response,
                          predictor_scale = "auto", rate_response = FALSE,
                          truncated_response = FALSE, tested_range = NULL,
                          supplied_pars = character(0), x_control = NULL,
-                         x_control_fitted = NULL) {
+                         x_control_fitted = NULL, tested_levels = NULL) {
   if (is.null(prior_predictor)) {
     prior_predictor <- predictor
   }
   if (is.null(x_control_fitted)) {
     x_control_fitted <- x_control
+  }
+  if (is.null(tested_levels)) {
+    tested_levels <- prior_predictor
   }
   # The scale an ogl deviation is applied on sets the width of its prior. It
   # depends on the model and the family, which define_group_prior() lacks.
@@ -790,7 +798,8 @@ define_prior <- function(model, family, predictor, response,
                                          tested_range = tested_range,
                                          supplied_pars = supplied_pars,
                                          x_control = x_control,
-                                         x_control_fitted = x_control_fitted)
+                                         x_control_fitted = x_control_fitted,
+                                         tested_levels = tested_levels)
     # A group-level term reaches the mu block only, because add_formula_glef()
     # runs before the hu sub-formulas are attached. Build its priors from the
     # survivors, on the link scale of the mu family, which is the quantity the
@@ -873,7 +882,10 @@ define_prior <- function(model, family, predictor, response,
   # all-negative response is ordinary input, and positive_scale() would refuse
   # it.
   gamma_scaled <- zero_bounded_family(family)
-  if (prior_type == "uninformative") {
+  # Both sets use the fallback in regularizing_entry() when a constant
+  # response would give a normal prior with zero standard deviation.
+  constant_normal <- identical(fam_tag, "gaussian") && isTRUE(sd(response) == 0)
+  if (prior_type == "uninformative" && !constant_normal) {
     u_t_g <- u_b_g <- NA_character_
     if (gamma_scaled) {
       u_t_g <- paste0("gamma(2, ",
@@ -978,19 +990,13 @@ define_prior <- function(model, family, predictor, response,
                  "beta_binomial" = u_b_b,
                  beta = u_b_b)
   }
-  # The declaration replaces the bot entry of whichever set was built, so a
-  # user with an incomplete design keeps the rest of the regularizing set.
-  bot_declared <- !asymptote_observed && "bot" %in% equation_par_names(model)
-  if (bot_declared && !is.finite(asymptote_floor(family, response))) {
-    # The caller's own bot needs no floor: it replaces the ordinary entry.
-    # bnec() refuses earlier; this refusal serves get_priors() and amend().
-    if (!"bot" %in% supplied_pars) {
+  # A supplied bot needs neither a floor nor a positive endpoint.
+  if (!asymptote_observed && "bot" %in% equation_par_names(model) &&
+      !"bot" %in% supplied_pars) {
+    if (!is.finite(asymptote_floor(family, response))) {
       stop(asymptote_floor_error(no_floor_reason(family, response)),
            call. = FALSE)
     }
-    bot_declared <- FALSE
-  }
-  if (bot_declared) {
     branch <- if (gamma_scaled) {
       "gamma"
     } else if (identical(fam_tag, "gaussian")) {
@@ -1042,8 +1048,16 @@ define_prior <- function(model, family, predictor, response,
   } else {
     c(beta = 5, slope = 5, d = 5, f = 5)
   }
+  # The steepness bound is in the units of the predictor, as beta is.
+  shape_ubs <- if (prior_type == "regularizing") {
+    steepness_bounds(model, tested_levels)
+  } else {
+    c(beta = NA_real_, d = NA_real_, f = NA_real_)
+  }
   shape_prior <- function(par) {
-    prior_string(paste0("normal(0, ", shape_scales[[par]], ")"), nlpar = par)
+    ub <- if (par %in% names(shape_ubs)) shape_ubs[[par]] else NA
+    prior_string(paste0("normal(0, ", shape_scales[[par]], ")"), nlpar = par,
+                 ub = ub)
   }
   pr_d <- shape_prior("d")
   pr_beta <- shape_prior("beta")
@@ -1358,7 +1372,8 @@ define_hurdle_prior <- function(model, family, predictor, response,
                                 tested_range = NULL,
                                 supplied_pars = character(0),
                                 x_control = NULL,
-                                x_control_fitted = NULL) {
+                                x_control_fitted = NULL,
+                                tested_levels = NULL) {
   if (is.null(prior_predictor)) {
     prior_predictor <- predictor
   }
@@ -1382,7 +1397,8 @@ define_hurdle_prior <- function(model, family, predictor, response,
                             tested_range = tested_range,
                             supplied_pars = supplied_pars,
                             x_control = x_control,
-                            x_control_fitted = x_control_fitted)
+                            x_control_fitted = x_control_fitted,
+                            tested_levels = tested_levels)
   # second block: reuse the bernoulli/identity defaults on the proportion
   # non-zero, then rename every non-linear parameter into its namespace.
   hu_priors <- define_prior(model_survival, bernoulli(link = "identity"),
@@ -1393,10 +1409,11 @@ define_hurdle_prior <- function(model, family, predictor, response,
                             tested_range = tested_range,
                             supplied_pars = hu_supplied,
                             x_control = x_control,
-                            x_control_fitted = x_control_fitted)
+                            x_control_fitted = x_control_fitted,
+                            tested_levels = tested_levels)
   hu_priors$nlpar <- ifelse(nzchar(hu_priors$nlpar),
                             paste0(dpar, hu_priors$nlpar), hu_priors$nlpar)
-  # Both blocks predict across the full design. Use its predictor for nec and
-  # ec50 bounds; survivors alone can contain no positive dose.
+  # Both blocks predict across the full design. Use its predictor for the nec,
+  # ec50 and steepness bounds; survivors alone can contain no positive dose.
   mu_priors + hu_priors
 }

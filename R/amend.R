@@ -9,7 +9,8 @@
 #'
 #' @param object An object of class \code{\link{bayesmanecfit}} or
 #' \code{\link{bayesnecfit}}, as returned by \code{\link{bnec}}, or of class
-#' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec_group}}.
+#' \code{\link{bayesnecgroupfit}}, as returned by \code{\link{bnec}} with
+#' \code{factorise = TRUE} (see \code{\link{factorised_levels}}).
 #' @param drop A \code{\link[base]{character}} vector naming the equations to
 #' remove from the set. A \code{\link{bayesnecfit}} contains one equation, so
 #' \code{drop} is refused for it.
@@ -72,8 +73,18 @@
 #' \code{\link{update.bnecfit}} with a different backend or algorithm, only the
 #' \code{control} and \code{seed} supplied to that update are passed on.
 #'
+#' Where a \code{seed} is recorded, the model weights and the model-averaging
+#' draw of the amended set are drawn under it, whether or not an equation is
+#' added, so they do not depend on the plan or on the session's random number
+#' stream. Otherwise they are drawn from that stream (see the section on
+#' reproducibility in \code{\link{bnec}}).
+#'
+#' For a \code{\link{bayesnecgroupfit}}, \code{priors} applies to the
+#' added equations at all levels. If it is omitted, each level uses its
+#' own recorded call.
+#'
 #' Where \code{priors} is not supplied and \code{\link{bnec}} was given a list
-#' of priors, an added equation named in the list is given its element. A
+#' named by equation, an added equation named in the list is given its element. A
 #' single \code{\link[brms]{brmsprior}} given to \code{\link{bnec}} is not
 #' applied to an added equation, because a parameter of the same name can have
 #' a different role in another equation, as \code{beta} does. The added
@@ -373,13 +384,14 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
   )
   inherited <- recorded_expand_args(list(object), method = old_method,
                                     fam_tag = fam_tag)
+  unchanged <- identical(expand_args, inherited) &&
+    !needs_grid_rebuild(object, resolution)
   if (!is.null(loo_controls)) {
     if (identical(expand_args$loo_controls, inherited$loo_controls) &&
         !kfold_changed) {
       message("No new LOO fitting/weighting arguments have been specified;",
               " ignoring argument loo_controls.")
-      if (is.null(drop) && is.null(add) &&
-            identical(expand_args, inherited)) {
+      if (is.null(drop) && is.null(add) && unchanged) {
         message(general_error)
         return(object)
       }
@@ -402,9 +414,7 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
   }
   # A saved fit can need its observed-level display or its hormesis no-effect
   # estimate rebuilt with the same resolution and arguments it recorded.
-  if (identical(model_set, names(mod_fits)) &&
-        identical(expand_args, inherited) &&
-        !kfold_changed &&
+  if (identical(model_set, names(mod_fits)) && unchanged && !kfold_changed &&
         !needs_observed_rebuild(object) && !needs_ne_rebuild(object)) {
     message("Nothing to amend, please specify a model to ",
             "either add or drop that differs from the original set.")
@@ -472,12 +482,10 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
     check_trials_term(bdat, family)
     check_response_at_bound(bdat, family, model = model_set[needs_fit])
   }
-  # Keep the call's prior as recorded, so that an equation added later by
-  # another amend() reads the same. A single brmsprior is not inherited: it
-  # names parameters of the equations it was written for.
-  call_prior <- if (is.null(priors)) call_args$prior else priors
-  fit_prior <- call_prior
-  if (is.null(priors) && inherits(call_prior, "brmsprior")) {
+  # Keep the equation list for later additions. A single brmsprior
+  # applies only to the equations it was supplied for.
+  fit_prior <- if (is.null(priors)) call_args$prior else priors
+  if (is.null(priors) && inherits(fit_prior, "brmsprior")) {
     fit_prior <- NULL
     if (any(needs_fit)) {
       message("The prior this set was fitted with is a single brmsprior,",
@@ -523,8 +531,11 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
         call_args$brm_args,
         set_plan$brm_args
       )
+      # Let the default for an added equation account for its own beta bound.
+      if (identical(simdat$sample_prior, "yes")) brm_args$sample_prior <- NULL
       brm_args$prior <- fit_prior
-      model_priors <- validate_priors(brm_args$prior, model)
+      model_priors <- validate_priors(brm_args$prior, model, prior_type,
+                                      asymptote_observed)
       if (is.null(model_priors)) {
         x <- retrieve_var(bdat, "x_var", error = TRUE)
         y <- retrieve_var(bdat, "y_var", error = TRUE)
@@ -554,6 +565,7 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
           truncated_response = isTRUE(attr(
             single_form, "bayesnec_internal_truncation")),
           tested_range = attr(single_form, "bayesnec_tested_range"),
+          tested_levels = attr(single_form, "bayesnec_tested_levels"),
           x_control = x_control,
           x_control_fitted = if (is.null(x_control)) NULL else
             sub_x_transformation(x_control, formula)
@@ -596,7 +608,7 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
     model <- model_set[which(needs_fit)[i]]
     fit_m <- attempts[[i]]
     if (!inherits(fit_m, "try-error")) {
-      fit_m$call_args["prior"] <- list(call_prior)
+      fit_m$call_args["prior"] <- list(fit_prior)
       version_records <- rbind(version_records, attempt_version(model, fit_m))
       attr(fit_m, "bnec_installation") <- NULL
       mod_fits[[model]] <- fit_m
@@ -606,11 +618,12 @@ amend_model_set <- function(object, mod_fits, old_method, drop = NULL,
     }
   }
   formulas <- lapply(mod_fits, extract_formula)
-  mod_fits <- expand_manec(mod_fits, formula = formulas,
-                           x_range = expand_args$x_range,
-                           resolution = expand_args$resolution,
-                           sig_val = expand_args$sig_val,
-                           loo_controls = loo_controls)
+  # Use the recorded seed, which any added equation was fitted with.
+  mod_fits <- with_averaging_seed(call_args$brm_args[["seed"]], expand_manec(
+    mod_fits, formula = formulas, x_range = expand_args$x_range,
+    resolution = expand_args$resolution, sig_val = expand_args$sig_val,
+    loo_controls = loo_controls
+  ))
   if (length(mod_fits) > 1) {
     out <- allot_class(mod_fits, c("bayesmanecfit", "bnecfit"))
   } else {
@@ -683,7 +696,7 @@ amend_call_args <- function(mod_fits, bdat) {
   if (!is_hurdle_family(first$fit$family)) {
     model_survival <- NULL
   }
-  list(model_survival = model_survival, prior = rec$prior,
+  list(model_survival = model_survival, prior = rec[["prior"]],
        x_control = recorded_x_control(first),
        brm_args = brm_args)
 }
@@ -732,19 +745,8 @@ stored_model_survival <- function(mod_fits, bdat) {
   # Read the predictor column as wrangle_model_formula() does, or no
   # generated block matches the stored one.
   x_var <- names(bdat)[which(names(attr(bdat, "bnec_pop")) == "x_var")]
-  generated <- vapply(mod_groups$all, function(eq) {
-    deparse1(hu_block_formula(eq, x_var, dpar)[[3]])
-  }, character(1))
-  survival <- vapply(mod_fits, function(m) {
-    stored <- m$fit$formula$pforms[[dpar]]
-    hit <- if (is.null(stored)) {
-      character()
-    } else {
-      names(generated)[generated == deparse1(stored[[3]])]
-    }
-    if (length(hit) == 1) hit else NA_character_
-  }, character(1))
-  survival <- unique(survival)
+  forms <- lapply(mod_fits, function(m) m$fit$formula$pforms[[dpar]])
+  survival <- unique(match_hu_models(forms, x_var, dpar))
   if (length(survival) != 1 || is.na(survival) ||
         identical(names(mod_fits), survival)) {
     return(NULL)

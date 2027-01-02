@@ -48,7 +48,7 @@ compare_posterior.bayesnechurdlefit <- function(x, comparison = "n(s)ec", ...) {
 
 #' Joint refit of a fit that has no levels or components
 #'
-#' \code{\link{bnec_joint}} refits a \code{\link{bayesnecgroupfit}} or a
+#' \code{\link{refit_joint}} refits a \code{\link{bayesnecgroupfit}} or a
 #' \code{\link{bayesnechurdlefit}}. These methods stop with an error naming
 #' what to use instead.
 #'
@@ -57,42 +57,42 @@ compare_posterior.bayesnechurdlefit <- function(x, comparison = "n(s)ec", ...) {
 #' @param ... Not used.
 #' @return None; each method stops with an error. For a
 #' \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, the message
-#' asks for a fit from \code{\link{bnec_group}} or
-#' \code{\link{bnec_hurdle}}.
-#' @method bnec_joint bayesnecfit
+#' asks for a fit from \code{\link{bnec}} with \code{factorise = TRUE}.
+#' @method refit_joint bayesnecfit
 #' @export
-bnec_joint.bayesnecfit <- function(object, ...) {
-  refuse_fit_method("bnec_joint", object,
-                    "Use a bayesnecgroupfit from bnec_group() or a",
-                    " bayesnechurdlefit from bnec_hurdle().")
+refit_joint.bayesnecfit <- function(object, ...) {
+  refuse_fit_method("refit_joint", object,
+                    "Use a bayesnecgroupfit or a bayesnechurdlefit, from",
+                    " bnec(..., factorise = TRUE).")
 }
 
-#' @rdname bnec_joint.bayesnecfit
-#' @method bnec_joint bayesmanecfit
+#' @rdname refit_joint.bayesnecfit
+#' @method refit_joint bayesmanecfit
 #' @export
-bnec_joint.bayesmanecfit <- function(object, ...) {
-  refuse_fit_method("bnec_joint", object,
-                    "Use a bayesnecgroupfit from bnec_group() or a",
-                    " bayesnechurdlefit from bnec_hurdle().")
+refit_joint.bayesmanecfit <- function(object, ...) {
+  refuse_fit_method("refit_joint", object,
+                    "Use a bayesnecgroupfit or a bayesnechurdlefit, from",
+                    " bnec(..., factorise = TRUE).")
 }
 
-#' @rdname bnec_joint.bayesnecfit
+#' @rdname refit_joint.bayesnecfit
 #' @return For a \code{\link{bayesnecjointfit}}, the message asks for
 #' \code{update()} to refit it.
-#' @method bnec_joint bayesnecjointfit
+#' @method refit_joint bayesnecjointfit
 #' @export
-bnec_joint.bayesnecjointfit <- function(object, ...) {
-  refuse_fit_method("bnec_joint", object,
+refit_joint.bayesnecjointfit <- function(object, ...) {
+  refuse_fit_method("refit_joint", object,
                     "Use update() to refit an existing joint fit.")
 }
 
 #' Combining a joint refit with other fits
 #'
 #' \code{c()} and \code{+} stop with an error on a
-#' \code{\link{bayesnecjointfit}}, because each level of a joint refit has
-#' one equation and the refit is not a model set. To compare equations, fit
-#' the candidate sets with \code{\link{bnec_group}}, then name the equation
-#' to refit in \code{crf()} of the formula given to \code{\link{bnec_joint}}.
+#' \code{\link{bayesnecjointfit}}, because each level of a joint fit has
+#' one equation and the fit is not a model set. To compare equations, fit
+#' the candidate sets with \code{\link{bnec}} and \code{factorise = TRUE}.
+#' To fit other equations jointly, name them in \code{crf()} of the formula
+#' given to \code{\link{bnec}} or \code{\link{refit_joint}}.
 #'
 #' @param x An object of class \code{\link{bayesnecjointfit}}.
 #' @param ... Other fits.
@@ -106,9 +106,10 @@ c.bayesnecjointfit <- function(x, ...) {
 #' @noRd
 refuse_joint_combination <- function(x, generic = "c") {
   refuse_fit_method(generic, x,
-                    "A joint refit cannot join a set. Fit candidate sets",
-                    " with bnec_group(), then name the equation to refit in",
-                    " crf() of the formula given to bnec_joint().")
+                    "A joint fit cannot join a set. Fit candidate sets",
+                    " with bnec(..., factorise = TRUE). To fit other",
+                    " equations jointly, name them in crf() of the formula",
+                    " given to bnec() or refit_joint().")
 }
 
 #' Percent effect at the NSEC of a single fit or model set
@@ -143,7 +144,8 @@ ecnsec.bayesmanecfit <- function(object, ...) ecnsec.bnecfit(object, ...)
 #' \code{\link{bayesmanecfit}} or \code{\link{bayesnechurdlefit}}.
 #' @param ... Arguments of \code{\link{exceedance}}, including
 #' \code{threshold}.
-#' @return A \code{\link[base]{data.frame}} with one row, as described in
+#' @return A \code{\link[base]{data.frame}} with one row, or one row per level
+#' of a group-level term read with \code{pool = "none"}, as described in
 #' \code{\link{exceedance}}. For a \code{\link{bayesnechurdlefit}}, the
 #' estimate compared is that of the curve selected by \code{which}, passed
 #' in \code{...}, and by default of the combined curve.

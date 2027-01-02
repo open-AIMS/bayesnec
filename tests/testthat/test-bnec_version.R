@@ -343,7 +343,8 @@ test_that("a hurdle fit reports the record of each component", {
   )
   dat <- data.frame(x = rep(1:4, each = 5),
                     y = c(seq(1, 3, length.out = 15), rep(0, 5)))
-  h <- suppressMessages(bnec_hurdle(y ~ crf(x, "nec3param"), data = dat))
+  h <- suppressMessages(bnec_unmocked(y ~ crf(x, "nec3param"), data = dat,
+                                      factorise = TRUE))
   v <- bnec_version(h)
   expect_equal(v$component, c("growth", "survival", "survival"))
   expect_equal(v$model, c("nec4param", "nec4param", "ecx4param"))
@@ -360,8 +361,8 @@ test_that("a grouped fit reports the record of each level", {
   d <- nec_data[, c("x", "y")]
   d$site <- rep(c("a", "b"), length.out = nrow(d))
   g <- suppressWarnings(suppressMessages(
-    bnec_group(y ~ crf(x, "nec4param"), data = d, group_var = "site",
-               family = "beta")
+    bnec_unmocked(y ~ crf(x, "nec4param", by = site), data = d,
+                  family = "beta", factorise = TRUE)
   ))
   v <- bnec_version(g)
   expect_equal(v$level, c("a", "b"))
@@ -397,7 +398,7 @@ test_that("a joint refit of a grouped fit records the installation", {
     bayesnec_description = function() github_at(sha_b),
     .package = "bayesnec"
   )
-  j <- suppressMessages(bnec_joint(grouped))
+  j <- suppressMessages(refit_joint(grouped))
   v <- bnec_version(j)
   expect_equal(v$level, c("a", "b"))
   expect_equal(v$model, c("nec4param", "nec4param"))

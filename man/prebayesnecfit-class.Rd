@@ -41,7 +41,7 @@ concentration. \code{model_survival} is \code{NULL} outside a hurdle fit,
 and \code{control}, \code{seed}, \code{prior} and \code{x_control} are
 \code{NULL} where the call did not supply them.
 \code{\link{amend}} uses \code{model_survival}, \code{control} and
-\code{seed} for an added equation, and \code{\link{bnec_joint}} uses the
+\code{seed} for an added equation, and \code{\link{refit_joint}} uses the
 prior settings. A fit made by an earlier version of \pkg{bayesnec} may lack
 this element, or have only \code{model_survival}, \code{control} and
 \code{seed}, after \code{\link[=update.bnecfit]{update}} or

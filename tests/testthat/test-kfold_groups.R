@@ -1,3 +1,60 @@
+test_that("refit_inits sizes the deviations to the refit's levels", {
+  fit <- list(ranef = data.frame(id = c(1, 2), group = c("plate", "plate:cell"),
+                                 stringsAsFactors = FALSE))
+  train <- data.frame(plate = rep(1:2, each = 3), cell = rep(1:3, 2))
+  init <- list(list(b_top = 1, z_1 = matrix(0, 1, 2), z_2 = matrix(0, 1, 7)))
+  out <- bayesnec:::refit_inits(init, fit, train)
+  expect_identical(dim(out[[1]]$z_1), c(1L, 2L))
+  expect_identical(dim(out[[1]]$z_2), c(1L, 6L))
+  expect_identical(out[[1]]$b_top, 1)
+  expect_identical(bayesnec:::refit_inits("random", fit, train), "random")
+  # A number applies at any number of levels, so the refit keeps it.
+  expect_identical(bayesnec:::refit_inits(0, fit, train), 0)
+  expect_identical(bayesnec:::refit_inits(NULL, fit, train), "random")
+  expect_identical(bayesnec:::refit_inits(function() list(), fit, train),
+                   "random")
+})
+
+test_that("K-fold refits use the fold seed when the equation has no seed", {
+  local_mocked_bindings(
+    update = function(object, seed, ...) stop("sampler seed ", seed),
+    .package = "stats"
+  )
+  run <- function(seed) {
+    eq <- list(fit = list(), init = "0", call_args = list(seed = seed))
+    bayesnec:::kfold_refit(eq, data.frame(y = 1:2), "cell", c("a", "b"),
+                          c(a = 1L, b = 2L), 1L, list(seed = 17L))
+  }
+  expect_error(run(NULL), "sampler seed 17")
+  expect_error(run(NA), "sampler seed 17")
+  expect_error(run(42L), "sampler seed 42")
+})
+
+test_that("rebuilding a model for scoring leaves the weighting stream intact", {
+  set.seed(17)
+  calls <- list()
+  local_mocked_bindings(
+    update = function(object, seed, recompile = NULL, ...) {
+      value <- stats::runif(1)
+      calls[[length(calls) + 1L]] <<- list(seed = seed, draw = value)
+      if (!isTRUE(recompile)) {
+        stop("the compiled object from C++ code for this model is invalid")
+      }
+      value
+    }, .package = "stats"
+  )
+  args <- list(list(), seed = 42L)
+  before <- .Random.seed
+  value <- bayesnec:::refit_held_out(args)
+  expect_identical(.Random.seed, before)
+  expect_length(calls, 2L)
+  expect_identical(calls[[1]], calls[[2]])
+  expect_identical(value, calls[[1]]$draw)
+  expect_error(bayesnec:::refit_held_out(args, FALSE), "compiled object")
+  expect_length(calls, 3L)
+  expect_identical(.Random.seed, before)
+})
+
 test_that("level folds are stratified, stored and accepted from the caller", {
   level <- factor(rep(paste0("cell", seq_len(18)), each = 2))
   concentration <- rep(rep(1:3, each = 6), each = 2)

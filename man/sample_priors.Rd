@@ -29,7 +29,10 @@ R's default, \code{normal.kind = "Inversion"}, does not have this effect.}
 }
 \value{
 For \code{plot = NA}, a \code{\link[base]{list}} of numeric
-vectors of draws, one per parameter, named \code{b_<parameter>}. For
+vectors of draws, one per distribution, named \code{b_<parameter>}.
+For a joint fit, a level coefficient has the name
+\code{b_<parameter>_<coefficient>}, for example \code{b_beta_sitea} or
+\code{b_sigma_sitea}. For
 \code{plot = "ggplot"}, a \code{\link[ggplot2]{ggplot}}. For
 \code{plot = "base"}, \code{NULL}, called for the histograms it draws.
 }

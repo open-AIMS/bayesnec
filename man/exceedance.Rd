@@ -40,15 +40,16 @@ fitted by \code{crf()}.}
 
 \item{...}{Further arguments passed to \code{\link{nec}}, \code{\link{nsec}}
 or \code{\link{ecx}}, such as \code{x_range}, \code{resolution},
-\code{type}, \code{sig_val} or \code{extrapolate}, \code{which} for a
-\code{\link{bayesnechurdlefit}}, and \code{no_effect} for a
+\code{type}, \code{sig_val}, \code{extrapolate} or \code{pool},
+\code{which} for a \code{\link{bayesnechurdlefit}}, and \code{no_effect} for a
 \code{\link{bayesnecjointfit}}. \code{posterior} is refused, because the
 full posterior is always used.}
 }
 \value{
-A \code{\link[base]{data.frame}} with one row, and for a
-\code{\link{bayesnecgroupfit}} or a \code{\link{bayesnecjointfit}} one
-row per level preceded by a column \code{level}. The columns are:
+A \code{\link[base]{data.frame}} with one row per posterior.
+Where the estimator returns separate draws for each level, the first
+column, \code{level}, identifies the level. A pooled posterior gives
+one row without this column. The other columns are:
 \describe{
 \item{\code{threshold}}{The threshold supplied.}
 \item{\code{prob}}{The posterior probability that the estimate exceeds
@@ -78,11 +79,24 @@ does not exceed it. The draws are those the estimator returns with
 under \code{"nec"} mixes NEC and NSEC draws where the set contains smooth or
 hormesis threshold equations. For a \code{\link{bayesnechurdlefit}} they
 are the combined endpoint unless \code{which} names a component (see
-\code{\link{nec.bayesnechurdlefit}}). For a \code{\link{bayesnecgroupfit}}
-or a \code{\link{bayesnecjointfit}}, each level is compared in turn. Under
-\code{"nec"}, a level whose equation has no \code{nec} parameter has
-\code{NA} probabilities and an \code{n_draws} of 0, with a message, and
-\code{exceedance()} stops where every level lacks one. For a
+\code{\link{nec.bayesnechurdlefit}}).
+
+For a fit with a group-level term, \code{pool = "none"} gives one
+probability per observed combination of levels that spans more than one
+concentration. For a model average, the labels of these combinations
+must be distinct so that the groups can be matched across equations.
+By default the estimator combines the levels in a mixture (see
+\code{\link{nsec}}). For a \code{\link{bayesnecgroupfit}}
+or \code{\link{bayesnecjointfit}}, \code{pool} applies to the levels of
+the \code{by} column and defaults to \code{"none"}. For example, where
+plates are grouped within sites and \code{by = site}, the comparison is
+per site. To compare the plates within a site fitted separately, call
+\code{exceedance()} on that site's fit with \code{pool = "none"}.
+
+Under \code{"nec"}, a level whose equation has no \code{nec} parameter has
+\code{NA} probabilities and an \code{n_draws} of 0, with a message.
+The estimator refuses to pool these levels or to return a NEC where
+every level lacks a \code{nec} parameter. For a
 \code{\link{bayesnecjointfit}}, \code{no_effect = TRUE} compares the NSEC
 of such a level instead, as \code{nec(x, no_effect = TRUE)} returns it.
 

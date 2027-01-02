@@ -89,17 +89,17 @@ test_that("grouped fits check each level before sampling", {
     },
     .package = "bayesnec"
   )
-  expect_error(suppressMessages(bnec_group(
-    y ~ crf(x, "nec4param"), d, group_var = "site",
+  expect_error(suppressMessages(bnec_unmocked(
+    y ~ crf(x, "nec4param", by = site), d,
     family = Gamma(link = "identity"),
-    prior_type = "regularizing", x_control = 0
+    prior_type = "regularizing", x_control = 0, factorise = TRUE
   )), "Supply a prior for `top`")
   expect_false(reached)
   top <- brms::prior_string("normal(213, 28.5)", nlpar = "top")
-  expect_error(suppressMessages(bnec_group(
-    y ~ crf(x, "nec4param"), d, group_var = "site",
+  expect_error(suppressMessages(bnec_unmocked(
+    y ~ crf(x, "nec4param", by = site), d,
     family = Gamma(link = "identity"), prior_type = "regularizing",
-    prior = top, x_control = 0
+    prior = top, x_control = 0, factorise = TRUE
   )), "fit reached")
   expect_equal(received$x_control, 0)
 })
@@ -225,10 +225,10 @@ test_that("grouped and hurdle pre-fit checks transform the control", {
   top <- brms::prior_string("normal(90, 10)", nlpar = "top")
   msgs <- character(0)
   withCallingHandlers(
-    expect_error(bnec_group(
-      y ~ crf(log(x), "nec4param"), d, group_var = "site",
+    expect_error(bnec_unmocked(
+      y ~ crf(log(x), "nec4param", by = site), d,
       family = Gamma(link = "identity"), prior_type = "regularizing",
-      prior = top, x_control = 0.25
+      prior = top, x_control = 0.25, factorise = TRUE
     ), "fit reached"),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -238,9 +238,9 @@ test_that("grouped and hurdle pre-fit checks transform the control", {
   expect_true(any(grepl("below the lowest observed concentration in 1 group",
                         msgs)))
   expect_equal(received$x_control, 0.25)
-  expect_error(suppressMessages(bnec_group(
-    y ~ crf(log(x), "nec4param"), d, group_var = "site",
-    family = Gamma(link = "identity"), x_control = 8
+  expect_error(suppressMessages(bnec_unmocked(
+    y ~ crf(log(x), "nec4param", by = site), d,
+    family = Gamma(link = "identity"), x_control = 8, factorise = TRUE
   )), "below the highest observed concentration")
 
   h <- log_control_data()
@@ -248,9 +248,9 @@ test_that("grouped and hurdle pre-fit checks transform the control", {
   h$y[h$x == 8][1:2] <- 0
   msgs <- character(0)
   withCallingHandlers(
-    expect_error(bnec_hurdle(
+    expect_error(bnec_unmocked(
       y ~ crf(log(x), "nec3param"), h, prior_type = "regularizing",
-      x_control = 0.5
+      x_control = 0.5, factorise = TRUE
     ), "fit reached"),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -260,8 +260,9 @@ test_that("grouped and hurdle pre-fit checks transform the control", {
   expect_false(any(grepl("below the lowest observed", msgs)))
   msgs <- character(0)
   withCallingHandlers(
-    expect_error(bnec_hurdle(y ~ crf(log(x), "nec3param"), h,
-                             x_control = 0.25), "fit reached"),
+    expect_error(bnec_unmocked(y ~ crf(log(x), "nec3param"), h,
+                               x_control = 0.25, factorise = TRUE),
+                 "fit reached"),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
       invokeRestart("muffleMessage")

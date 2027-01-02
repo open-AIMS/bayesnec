@@ -7,9 +7,10 @@
 \title{Class \code{bayesnecgroupfit} of models fitted separately at each level of a
 factor}
 \description{
-Returned by \code{\link{bnec_group}}. Each element of \code{fits} is a
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, so the methods
-for those classes can be applied to each level.
+Returned by \code{\link{bnec}} where \code{crf()} has \code{by} and
+\code{factorise = TRUE}; see \code{\link{factorised_levels}}. Each element of
+\code{fits} is a \code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}, so
+the methods for those classes can be applied to each level.
 }
 \details{
 \code{methods(class = "bayesnecgroupfit")} lists the methods for
@@ -49,8 +50,8 @@ one.
 
 \item{\code{n}}{The number of observations per level.}
 
-\item{\code{weights_method}}{The model-weighting method requested of
-\code{\link{bnec_group}}. \code{\link{crossed_group_weights}} uses the
+\item{\code{weights_method}}{The model-weighting method requested in the call to
+\code{\link{bnec}}. \code{\link{crossed_group_weights}} uses the
 method recorded on the fits where they record one, and this slot
 otherwise.}
 
@@ -60,6 +61,7 @@ calling session before any level was fitted, in the order of
 }}
 
 \seealso{
-\code{\link{bnec_group}}, \code{\link{crossed_group_weights}},
-\code{\link{bayesnecfit}}, \code{\link{bayesmanecfit}}
+\code{\link{factorised_levels}},
+\code{\link{crossed_group_weights}}, \code{\link{bayesnecfit}},
+\code{\link{bayesmanecfit}}
 }

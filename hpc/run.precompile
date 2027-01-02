@@ -24,10 +24,10 @@
 # the models of one set run in parallel rather than in sequence. precompile.R
 # sets both mc.cores and, where BAYESNEC_VIGNETTE_WORKERS is set, the plan, from
 # this number. The useful width is the number of equations in one call --- the
-# parallelism is inside bnec(), and bnec_group() still fits its levels in
-# sequence --- so example8's 15 to 18 equation sets take about 16 workers and
-# gain nothing beyond that. A vignette rendered without the variable set uses
-# these cores for chains, as before.
+# parallelism is inside bnec(), and a grouped fit (factorise = TRUE) still fits
+# its levels in sequence under this plan --- so example8's 15 to 18 equation
+# sets take about 16 workers and gain nothing beyond that. A vignette rendered
+# without the variable set uses these cores for chains, as before.
 #
 # --mem=32GB is ample while one model is fitted at a time: example8 peaked at
 # 10GB over 23 h on 2026-09-12. A parallel run needs far more, and gets it from
@@ -38,7 +38,7 @@
 # ecx() and nsec() extraction rather than sampling (#306). A day was generous
 # for that, but example8 fits 189 models across five datasets -- two model
 # averaged sets on 748 rows with a group-level term and a dispersion sub-model,
-# and two bnec_group() calls -- and scales from the measured runs to 10 to 20
+# and two grouped calls -- and scales from the measured runs to 10 to 20
 # hours depending on how much faster cmdstanr is than rstan. Three days leaves
 # margin without approaching the 14-day partition limit. The request does not
 # reserve the time, so a shorter run is not penalised.

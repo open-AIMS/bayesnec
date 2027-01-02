@@ -68,8 +68,9 @@ test_that("an NA or NaN row is refused, and the row is named", {
   msg <- tryCatch(cd_run(y ~ crf(x, model = "nec3param"), d, gaussian()),
                   error = conditionMessage)
   expect_match(msg, "remove or impute those rows")
-  # And no function is named, because three of them reach this check: bnec()
-  # and bnec_group() before they fit anything, and get_priors() per model.
+  # And no function is named, because two of them reach this check: bnec(),
+  # including a grouped fit, before it fits anything, and get_priors() per
+  # model.
   expect_false(grepl("The function bnec", msg))
 })
 
@@ -544,7 +545,7 @@ test_that("a disp term written with a local function is still checked", {
 
 # A bounded response at one boundary in every observation.
 
-# Six concentrations of five, so a level of bnec_group() holds 30 rows.
+# Six concentrations of five, so a level of a grouped fit holds 30 rows.
 cd_at_bound_x <- function() rep(c(0.1, 0.5, 1, 3, 10, 30), each = 5)
 
 test_that("response_bound_reached names the bound every observation is at", {
@@ -779,7 +780,7 @@ test_that("constant_fallback replaces the set and records why (#419)", {
   # A name that is no equation is refused, not recorded as set aside.
   expect_error(constant_fallback(bdat, fam, c("nec3param", "bogus")),
                "\"bogus\" is not an equation that bayesnec fits", fixed = TRUE)
-  # Said once by bnec_group() for every level, so the level's call is silent.
+  # Said once by a grouped fit for every level, so the level's call is silent.
   expect_silent(constant_fallback(bdat, fam, "nec3param", report = FALSE))
   # A response one observation off the bound is fitted with the set asked for.
   near <- cd_bdat(cs$formula, cs$near)

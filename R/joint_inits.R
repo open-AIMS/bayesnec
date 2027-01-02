@@ -49,6 +49,36 @@ joint_start_values <- function(init, source, formula, data, family, priors,
     init <- replicate(chains, joint_random_starts(declarations),
                       simplify = FALSE)
   }
+  # A posterior draw may satisfy the vector bounds but have zero density
+  # under a new prior on an individual coefficient.
+  limits <- list()
+  if (identical(source$route, "grouped")) {
+    dpar <- if (isTRUE(source$disp_identity)) disp_dpar(family)
+    curve <- priors$class == "b" & nzchar(priors$nlpar) & !nzchar(priors$dpar)
+    for (par in unique(c(priors$nlpar[curve], dpar))) {
+      name <- paste0("b_", par)
+      coefs <- colnames(sdata[[paste0("X_", par)]])
+      if (!length(coefs)) next
+      bounds <- level_prior_limits(priors, par, coefs,
+                                   dispersion = identical(par, dpar))
+      if (!is.null(declarations[[name]])) {
+        limits[[name]] <- bounds
+      } else {
+        # brms declares the free coefficients as scalars when another
+        # coefficient of the same vector has a constant prior.
+        free <- paste0("par_", name, "_", seq_along(coefs))
+        for (i in which(free %in% names(declarations))) {
+          limits[[free[i]]] <- bounds[, i, drop = FALSE]
+        }
+      }
+    }
+    if (random_baseline) init <- lapply(init, function(chain) {
+      for (name in names(limits)) {
+        chain[[name]] <- starts_inside_limits(chain[[name]], limits[[name]])
+      }
+      chain
+    })
+  }
   fits <- lapply(source$fits, function(fit) {
     if (is.null(fit) || !inherits(fit, "brmsfit")) return(NULL)
     list(draws = brms::as_draws_df(fit),
@@ -65,7 +95,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
                     }
                   }))
   if (!length(available)) {
-    return(list(init = if (random_baseline) "random" else init,
+    if (random_baseline && !length(limits)) init <- "random"
+    return(list(init = init,
                 record = list(origin = "current", reason = "no matching fit")))
   }
   too_short <- available[vapply(fits[available], function(x) {
@@ -91,7 +122,10 @@ joint_start_values <- function(init, source, formula, data, family, priors,
       key <- joint_start_key(name, index)
       decl <- declarations[[name]]
       if (is.null(decl) || !is.finite(value)) return(invisible(FALSE))
-      if (value <= decl$lower || value >= decl$upper) {
+      bounds <- limits[[name]]
+      if (value <= decl$lower || value >= decl$upper ||
+          (!is.null(bounds) && (value <= bounds[1, index] ||
+                                value >= bounds[2, index]))) {
         outside <<- c(outside, key)
         return(invisible(FALSE))
       }
@@ -140,8 +174,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
         for (m in seq_len(n_terms)) {
           labels <- joint_group_sources(source, fits, meta$by_labels[[j]],
                                         meta$parameters[[m]], meta$by_var)
-          p <- joint_source_parameter(source, meta$parameters[[m]])
           candidates <- vapply(labels, function(label) {
+            p <- joint_source_parameter(source, meta$parameters[[m]], label)
             joint_group_sd(fits[[label]], draws[[label]], meta$group, p)
           }, numeric(1))
           candidates <- candidates[is.finite(candidates) & candidates > 0]
@@ -169,8 +203,8 @@ joint_start_values <- function(init, source, formula, data, family, priors,
           source_labels <- joint_group_sources(source, fits, by,
                                                meta$parameters[[m]],
                                                meta$by_var)
-          p <- joint_source_parameter(source, meta$parameters[[m]])
           candidates <- vapply(source_labels, function(src) {
+            p <- joint_source_parameter(source, meta$parameters[[m]], src)
             joint_group_effect(fits[[src]], draws[[src]], meta$group,
                                label, p)
           }, numeric(1))
@@ -212,7 +246,7 @@ joint_start_values <- function(init, source, formula, data, family, priors,
 joint_random_starts <- function(declarations) {
   out <- list()
   for (name in names(declarations)) {
-    if (!grepl("^(b_|sd_|z_|sigma$|shape$|phi$)", name)) next
+    if (!grepl("^(b_|par_b_|sd_|z_|sigma$|shape$|phi$)", name)) next
     decl <- declarations[[name]]
     n <- prod(decl$dim)
     if (!n) next
@@ -242,8 +276,13 @@ joint_draw_value <- function(fit, draw, parameter) {
   as.numeric(fit$draws[[found[[1]]]][[draw]])
 }
 
-joint_source_parameter <- function(source, parameter) {
-  if (identical(source$route, "hurdle") && startsWith(parameter, "hu")) {
+joint_source_parameter <- function(source, parameter, level = NULL) {
+  # The shared horizontal deviation may shift nec at one level and ec50
+  # at another. Read the parameter that the source fit used for that level.
+  if (!is.null(level) && !is.null(source$shared[[parameter]])) {
+    return(source$shared[[parameter]][[level]])
+  }
+  if (identical(source$route, "hurdle") && grepl("^(hu|zi)", parameter)) {
     substring(parameter, 3)
   } else {
     parameter
@@ -253,7 +292,7 @@ joint_source_parameter <- function(source, parameter) {
 joint_fixed_sources <- function(source, parameter, index, n, fits, draws,
                                 centres = NULL) {
   if (identical(source$route, "hurdle")) {
-    label <- if (startsWith(parameter, "hu")) "survival" else "growth"
+    label <- if (grepl("^(hu|zi)", parameter)) "survival" else "growth"
     p <- joint_source_parameter(source, parameter)
     value <- joint_disp_value(fits[[label]], draws[[label]], p,
                               centres$joint, centres$fits[[label]])
@@ -322,7 +361,35 @@ joint_disp_value <- function(fit, draw, parameter, joint_centre,
   value
 }
 
-joint_stan_parameters <- function(code, data) {
+# R and Stan disagree on 1/2. Keep the spelling of the literals so that
+# 1/2.0 still works, and check each division in a longer expression.
+check_integer_division <- function(text) {
+  if (!grepl("/", text, fixed = TRUE)) return(invisible(NULL))
+  parsed <- tryCatch(parse(text = text, keep.source = TRUE),
+                     error = function(e) NULL)
+  if (is.null(parsed)) return(invisible(NULL))
+  tokens <- utils::getParseData(parsed, includeText = TRUE)
+  divisions <- tokens$parent[tokens$text == "/"]
+  expressions <- tokens$text[tokens$id %in% divisions]
+  if (any(grepl("^[0-9()*/+[:space:]-]+$", expressions))) {
+    stop("Stan uses integer division in ", text, ". Use a decimal value",
+         " such as 0.5 or preserve 1.0/2.0 with brms::prior_string().",
+         call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+# For automatic starts, read only numeric constants and arithmetic.
+prior_bound_number <- function(bound) {
+  value <- suppressWarnings(as.numeric(bound))
+  if (!is.na(value) || is.na(bound)) return(value)
+  check_integer_division(bound)
+  value <- tryCatch(prior_constant(list(str2lang(bound)), 1L),
+                    error = function(e) NULL)
+  if (is.null(value)) NA_real_ else value
+}
+
+joint_stan_parameters <- function(code, data, sd_only = FALSE) {
   lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
   first <- which(trimws(lines) == "parameters {")[[1]]
   last <- first + which(trimws(lines[(first + 1L):length(lines)]) == "}")[[1]]
@@ -332,6 +399,7 @@ joint_stan_parameters <- function(code, data) {
     match <- regmatches(line, regexec(" ([A-Za-z][A-Za-z0-9_]*)\\s*;", line))[[1]]
     if (length(match) < 2L) next
     name <- match[[2]]
+    if (sd_only && !grepl("^sd_[0-9]+$", name)) next
     dim <- if (startsWith(name, "b_")) {
       data[[paste0("K_", substring(name, 3))]]
     } else if (grepl("^(sd|z|L)_[0-9]+$", name)) {
@@ -350,9 +418,14 @@ joint_stan_parameters <- function(code, data) {
       part <- regmatches(bounds, regexec(paste0(which, "=([^,]+)"),
                                        bounds))[[1]]
       if (length(part) < 2L) return(fallback)
-      value <- try(eval(parse(text = part[[2]]), envir = data), silent = TRUE)
+      value <- if (sd_only) {
+        prior_bound_number(part[[2]])
+      } else {
+        try(eval(parse(text = part[[2]]), envir = data), silent = TRUE)
+      }
       if (inherits(value, "try-error") || length(value) != 1L ||
           !is.finite(as.numeric(value))) {
+        if (sd_only) return(NA_real_)
         stop("Could not read the joint Stan ", which, " bound for ", name,
              ".", call. = FALSE)
       }
@@ -411,7 +484,7 @@ joint_group_sources <- function(source, fits, by, parameter = "",
                                 by_var = NULL) {
   labels <- names(fits)[!vapply(fits, is.null, logical(1))]
   if (identical(source$route, "hurdle")) {
-    label <- if (startsWith(parameter, "hu")) "survival" else "growth"
+    label <- if (grepl("^(hu|zi)", parameter)) "survival" else "growth"
     return(intersect(labels, label))
   }
   if (identical(by_var, source$group_var)) intersect(labels, by) else labels
@@ -439,7 +512,7 @@ joint_group_cholesky <- function(source, fits, draws, meta, n_terms) {
     cor <- fits[[label]]$variation[[meta$group]]$cor
     if (is.null(cor)) next
     pars <- vapply(meta$parameters, function(p) {
-      joint_source_parameter(source, p)
+      joint_source_parameter(source, p, label)
     }, character(1))
     terms <- paste0(pars, "_Intercept")
     if (!all(terms %in% dimnames(cor)[[2]])) next

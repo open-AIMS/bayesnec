@@ -8,7 +8,7 @@ expand_nec(
   object,
   formula,
   x_range = NA,
-  resolution = 1000,
+  resolution = 500,
   sig_val = 0.01,
   loo_controls,
   ...
@@ -29,7 +29,7 @@ concentration, set by the \code{x_control} argument of \code{\link{bnec}},
 to the highest observed value.}
 
 \item{resolution}{The number of points in the prediction grid, a whole
-number of at least 2. The default is 1000. A larger value gives a finer
+number of at least 2. The default is 500. A larger value gives a finer
 grid and takes longer.}
 
 \item{sig_val}{The lower quantile of the posterior of the control response
@@ -51,8 +51,8 @@ A \code{\link[base]{list}} with the elements of a
 }
 \description{
 Adds to a \code{\link{prebayesnecfit}}, the stored form of one fitted
-equation, the elements of a \code{\link{bayesnecfit}}: the LOO and WAIC
-criteria, the parameter estimates, the predictions over the prediction
+equation, the elements of a \code{\link{bayesnecfit}}: the LOO
+criterion, the parameter estimates, the predictions over the prediction
 grid, the no-effect estimate and its posterior, and the dispersion
 statistic. \code{\link{bnec}}, \code{\link{amend}} and
 \code{\link[=update.bnecfit]{update}} call it for each equation.

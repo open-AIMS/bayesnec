@@ -19,8 +19,8 @@ ggbnec_data(
 \arguments{
 \item{x}{An object of class \code{\link{bayesnecfit}} or
 \code{\link{bayesmanecfit}}, as returned by function \code{\link{bnec}},
-a \code{\link{bayesnecgroupfit}} returned by \code{\link{bnec_group}}, or
-a \code{\link{bayesnecjointfit}} returned by \code{\link{bnec_joint}}.}
+a \code{\link{bayesnecgroupfit}} (see \code{\link{factorised_levels}}), or
+a \code{\link{bayesnecjointfit}} returned by \code{\link{refit_joint}}.}
 
 \item{add_nec}{Whether to add the no-effect estimate that \code{\link{nec}}
 returns. Defaults to \code{TRUE}.}

@@ -1,5 +1,3 @@
-skip_unless_full_suite()
-
 # Use minimal structural mocks for selection and formula checks. Tests that
 # need posterior draws use the cached fitted fixtures below.
 
@@ -60,16 +58,17 @@ test_that("best_crossed handles a single-model component", {
   expect_equal(best$weight, 0.7)
 })
 
-test_that("crossed_weights and bnec_joint reject the wrong class", {
+test_that("crossed_weights and refit_joint reject the wrong class", {
   expect_error(crossed_weights(1:3), "class bayesnechurdlefit")
-  expect_error(bnec_joint(1:3), "class bayesnechurdlefit")
+  expect_error(refit_joint(1:3), "class bayesnechurdlefit")
   # The generic accepts two classes, so the refusal has to name both: a user
-  # who reached it from bnec_group() is told nothing by the hurdle class alone.
-  expect_error(bnec_joint(1:3), "bayesnecgroupfit")
-  expect_error(bnec_joint(manec_example), "bayesnecgroupfit")
+  # who reached it from a grouped fit is told nothing by the hurdle class
+  # alone.
+  expect_error(refit_joint(1:3), "bayesnecgroupfit")
+  expect_error(refit_joint(manec_example), "bayesnecgroupfit")
 })
 
-test_that("bnec_joint errors where there is no two-block family", {
+test_that("refit_joint errors where there is no two-block family", {
   o <- mock_crossed()
   # a growth component fitted with a family that has no hurdle counterpart
   o$growth <- structure(
@@ -77,11 +76,11 @@ test_that("bnec_joint errors where there is no two-block family", {
          fit = structure(list(family = gaussian()), class = "brmsfit")),
     class = c("bayesnecfit", "bnecfit")
   )
-  expect_error(bnec_joint(o), "no two-block family")
+  expect_error(refit_joint(o), "no two-block family")
 })
 
 # A crossed mock whose growth component was fitted with `growth_family`, on
-# nec_data with the responses above x = 1.8 recorded as zeros. bnec_joint()
+# nec_data with the responses above x = 1.8 recorded as zeros. refit_joint()
 # reads the family off the first stored growth fit and nothing else from it.
 mock_disp_crossed <- function(formula, growth_family, scale = 1) {
   o <- mock_crossed()
@@ -97,7 +96,7 @@ mock_disp_crossed <- function(formula, growth_family, scale = 1) {
   o
 }
 
-# Replaces bnec() inside bnec_joint() and records what it was given, so the
+# Replaces bnec() inside refit_joint() and records what it was given, so the
 # joint model can be built without being fitted.
 capture_joint_call <- function(env = parent.frame()) {
   captured <- new.env()
@@ -114,17 +113,31 @@ capture_joint_call <- function(env = parent.frame()) {
   captured
 }
 
+test_that("a joint hurdle refit keeps the growth links", {
+  o <- mock_disp_crossed(y ~ crf(x, "ecx4param"), "Beta")
+  o$growth$mod_fits[[1]]$fit$family <- brms::Beta(
+    link = "logit", link_phi = "identity"
+  )
+  captured <- capture_joint_call()
+  suppressMessages(refit_joint(o))
+  expect_identical(captured$family$family, "zero_inflated_beta")
+  expect_identical(captured$family$link, "logit")
+  expect_identical(captured$family$link_phi, "identity")
+  expect_identical(captured$family$link_zi, "identity")
+  expect_error(refit_joint(o, fact = TRUE), "`factorise` is an argument")
+})
+
 test_that("a supplied hurdle formula selects each block by its declaration", {
   o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
   captured <- capture_joint_call()
-  suppressMessages(bnec_joint(
+  suppressMessages(refit_joint(
     o, formula = y ~ crf(x, "nec3param", survival = "ecx4param")
   ))
   expect_identical(bayesnec:::get_model_from_formula(captured$formula),
                    "nec3param")
   expect_identical(bayesnec:::get_survival_from_formula(captured$formula),
                    "ecx4param")
-  suppressMessages(bnec_joint(
+  suppressMessages(refit_joint(
     o, formula = y ~ crf(x, c("nec3param", "ecx4param"),
                          survival = c("nec3param", "ecx4param"))
   ))
@@ -134,15 +147,26 @@ test_that("a supplied hurdle formula selects each block by its declaration", {
                    "nec3param")
 })
 
+test_that("named equations retain the block names for joint priors", {
+  o <- mock_disp_crossed(y ~ crf(x, "ecx4param"), "Gamma")
+  captured <- capture_joint_call()
+  suppressMessages(refit_joint(
+    o, formula = y ~ crf(x, c(a = "ecx4param"), survival = c(b = "ecxll5")),
+    prior_type = "regularizing"
+  ))
+  expect_identical(captured$dots$.bayesnec_joint_source$models,
+                   c(growth = "ecx4param", survival = "ecxll5"))
+})
+
 test_that("the joint refit of a stacked hurdle fit names no crossed weight", {
   o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
   captured <- capture_joint_call()
-  msgs <- capture_messages(bnec_joint(o))
+  msgs <- capture_messages(refit_joint(o))
   expect_match(grep("Refitting jointly", msgs, value = TRUE),
                "(crossed weight 0.56)", fixed = TRUE)
   attr(o$growth$mod_stats$wi, "method") <- "stacking"
   attr(o$survival$mod_stats$wi, "method") <- "stacking"
-  msgs <- capture_messages(bnec_joint(o))
+  msgs <- capture_messages(refit_joint(o))
   expect_identical(bayesnec:::get_model_from_formula(captured$formula),
                    "ecx4param")
   expect_identical(bayesnec:::get_survival_from_formula(captured$formula),
@@ -152,11 +176,11 @@ test_that("the joint refit of a stacked hurdle fit names no crossed weight", {
   expect_false(grepl("crossed weight", msg))
 })
 
-test_that("bnec_joint() keeps hgl() in a hurdle refit", {
+test_that("refit_joint() keeps hgl() in a hurdle refit", {
   o <- mock_disp_crossed(y ~ crf(x, "nec3param"), "Gamma")
   o$data$tank <- factor(rep(c("t1", "t2"), length.out = nrow(o$data)))
   captured <- capture_joint_call()
-  suppressMessages(bnec_joint(
+  suppressMessages(refit_joint(
     o, formula = y ~ crf(x, "nec3param") + hgl(tank)
   ))
   joint <- make_brmsformula(captured$formula, captured$data,
@@ -177,23 +201,27 @@ test_that("hurdle starts map growth and survival separately", {
   old$data <- nec_data[, c("x", "y")]
   old$data$y[old$data$x > 2.5] <- 0
   captured <- capture_joint_call()
-  suppressMessages(bnec_joint(old))
+  suppressMessages(refit_joint(old))
   source <- captured$dots$.bayesnec_joint_source
   expect_identical(source$route, "hurdle")
   expect_identical(source$fits$growth, growth)
   expect_identical(source$fits$survival, survival)
-  formula <- make_brmsformula(captured$formula, captured$data,
-                              family = validate_family("hurdle_gamma"))[[1]]
-  init <- rep(list(list(b_top = as.array(1), b_hutop = as.array(1))), 2)
-  mapped <- joint_start_values(init, source, formula, captured$data,
-                               validate_family("hurdle_gamma"), NULL,
-                               seed = 632)
-  for (i in seq_along(mapped$init)) {
-    draw <- mapped$record$chains[[i]]$draws
-    expect_equal(as.numeric(mapped$init[[i]]$b_top),
-                 brms::as_draws_df(growth)$b_top_Intercept[[draw[["growth"]]]])
-    expect_equal(as.numeric(mapped$init[[i]]$b_hutop),
-                 brms::as_draws_df(survival)$b_top_Intercept[[draw[["survival"]]]])
+  for (tag in c("hurdle_gamma", "zero_inflated_beta")) {
+    family <- validate_family(tag)
+    formula <- make_brmsformula(captured$formula, captured$data,
+                                family = family)[[1]]
+    top <- paste0("b_", hurdle_dpar(family), "top")
+    chain <- list(b_top = as.array(1))
+    chain[[top]] <- as.array(1)
+    mapped <- joint_start_values(rep(list(chain), 2), source, formula,
+                                 captured$data, family, NULL, seed = 632)
+    for (i in seq_along(mapped$init)) {
+      draw <- mapped$record$chains[[i]]$draws
+      expect_equal(as.numeric(mapped$init[[i]]$b_top),
+                   brms::as_draws_df(growth)$b_top_Intercept[[draw[["growth"]]]])
+      expect_equal(as.numeric(mapped$init[[i]][[top]]),
+                   brms::as_draws_df(survival)$b_top_Intercept[[draw[["survival"]]]])
+    }
   }
 })
 
@@ -201,7 +229,7 @@ test_that("an inherited hurdle control still uses recorded priors", {
   o <- mock_disp_crossed(y ~ crf(x, "nec3param"), "Gamma")
   o$growth$mod_fits[[1]]$call_args <- list(x_control = 1)
   captured <- capture_joint_call()
-  suppressMessages(bnec_joint(o))
+  suppressMessages(refit_joint(o))
   expect_true(captured$dots$.bayesnec_joint_source$reuse_applied_prior)
 })
 
@@ -213,11 +241,11 @@ test_that("a factorised censored survivor is marked for a joint likelihood", {
   survivor <- which(o$data$y > 0)[1]
   o$data$censor[survivor] <- "left"
   captured <- capture_joint_call()
-  suppressMessages(bnec_joint(o))
+  suppressMessages(refit_joint(o))
   expect_true(is.list(attr(captured$formula,
                            "bayesnec_survivor_cens")))
   expect_identical(captured$data, o$data)
-  suppressMessages(bnec_joint(
+  suppressMessages(refit_joint(
     o, formula = y ~ crf(x, "nec3param")
   ))
   expect_null(attr(captured$formula, "bayesnec_survivor_cens"))
@@ -231,16 +259,16 @@ test_that("a Beta joint refit with a censored survivor stops before fitting", {
   survivor <- which(o$data$y > 0)[1]
   o$data$censor[survivor] <- "left"
   captured <- capture_joint_call()
-  expect_error(bnec_joint(o), "beta_lccdf\\(0\\)")
+  expect_error(refit_joint(o), "beta_lccdf\\(0\\)")
   expect_null(captured$formula)
-  suppressMessages(bnec_joint(o, formula = y ~ crf(x, "nec3param")))
+  suppressMessages(refit_joint(o, formula = y ~ crf(x, "nec3param")))
   expect_null(attr(captured$formula, "bayesnec_survivor_cens"))
   o$data$censor[survivor] <- "right"
-  suppressMessages(bnec_joint(o))
+  suppressMessages(refit_joint(o))
   expect_null(attr(captured$formula, "bayesnec_survivor_cens"))
 })
 
-test_that("bnec_joint includes the growth component's disp() term (#410)", {
+test_that("refit_joint includes the growth component's disp() term (#410)", {
   cases <- list(
     list(family = "Gamma", scale = 10, joint = "hurdle_gamma", dpar = "shape",
          disp = 'disp("power")'),
@@ -251,8 +279,8 @@ test_that("bnec_joint includes the growth component's disp() term (#410)", {
     f <- paste0('y ~ crf(x, c("nec3param", "ecx4param")) + ', cs$disp)
     o <- mock_disp_crossed(f, cs$family, cs$scale)
     captured <- capture_joint_call()
-    suppressMessages(bnec_joint(o))
-    expect_equal(captured$family, cs$joint)
+    suppressMessages(refit_joint(o))
+    expect_equal(captured$family$family, cs$joint)
     expect_false(is.null(bayesnec:::parse_disp_term(captured$formula)))
     # The joint model's dispersion sub-model is the one the growth component
     # is built with: same curve, same centring literal. ecx4param is the
@@ -268,34 +296,34 @@ test_that("bnec_joint includes the growth component's disp() term (#410)", {
   }
 })
 
-test_that("a formula passed to bnec_joint replaces the held disp() term", {
+test_that("a formula passed to refit_joint replaces the held disp() term", {
   o <- mock_disp_crossed(
     'y ~ crf(x, c("nec3param", "ecx4param")) + disp("power")', "Gamma", 10
   )
   captured <- capture_joint_call()
-  suppressMessages(bnec_joint(o, formula = y ~ crf(x, "nec3param")))
+  suppressMessages(refit_joint(o, formula = y ~ crf(x, "nec3param")))
   expect_null(bayesnec:::parse_disp_term(captured$formula))
 })
 
-test_that("bnec_joint refuses a non-syntactic name before rebuilding (#398)", {
+test_that("refit_joint refuses a non-syntactic name before rebuilding (#398)", {
   # Check names before rebuilding crf() from text, which cannot retain
   # backticked column names.
   o <- mock_disp_crossed('y ~ crf(x, c("nec3param", "ecx4param"))', "Gamma",
                          10)
   captured <- capture_joint_call()
-  expect_error(bnec_joint(o, formula = y ~ crf(`odd x`, "nec3param")),
+  expect_error(refit_joint(o, formula = y ~ crf(`odd x`, "nec3param")),
                "not syntactic R names.*odd x")
   expect_null(captured$formula)
 })
 
-test_that("bnec_joint refuses a crf() predictor with a leading minus (#438)", {
+test_that("refit_joint refuses a crf() predictor with a leading minus (#438)", {
   # Refuse before rebuilding crf(), calling bnec() or announcing a refit.
   o <- mock_disp_crossed('y ~ crf(x, c("nec3param", "ecx4param"))', "Gamma",
                          10)
   captured <- capture_joint_call()
   msgs <- character(0)
   err <- withCallingHandlers(
-    tryCatch(bnec_joint(o, formula = y ~ crf(-x, "nec3param")),
+    tryCatch(refit_joint(o, formula = y ~ crf(-x, "nec3param")),
              error = conditionMessage),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -305,7 +333,7 @@ test_that("bnec_joint refuses a crf() predictor with a leading minus (#438)", {
   expect_match(err, "is written with a leading minus")
   # The same refusal applies to other top-level formula operators.
   err <- withCallingHandlers(
-    tryCatch(bnec_joint(o, formula = y ~ crf(x^2, "nec3param")),
+    tryCatch(refit_joint(o, formula = y ~ crf(x^2, "nec3param")),
              error = conditionMessage),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -318,7 +346,8 @@ test_that("bnec_joint refuses a crf() predictor with a leading minus (#438)", {
   expect_null(captured$formula)
 })
 
-test_that("bnec_joint refits a negative binomial growth disp() jointly (#410)", {
+test_that("refit_joint refits a negative binomial growth disp() jointly (#410)",
+          {
   # The joint model takes the growth component's variance function and
   # centring literal.
   d_counts <- function(o) {
@@ -329,8 +358,8 @@ test_that("bnec_joint refits a negative binomial growth disp() jointly (#410)", 
     'y ~ crf(x, c("nec3param", "ecx4param")) + disp("power")', "negbinomial"
   ))
   captured <- capture_joint_call()
-  suppressMessages(bnec_joint(o))
-  expect_equal(captured$family, "hurdle_negbinomial")
+  suppressMessages(refit_joint(o))
+  expect_equal(captured$family$family, "hurdle_negbinomial")
   expect_equal(bayesnec:::parse_disp_term(captured$formula),
                list(route = "B", value = "power"))
   joint <- make_brmsformula(captured$formula, captured$data,
@@ -343,9 +372,9 @@ test_that("bnec_joint refits a negative binomial growth disp() jointly (#410)", 
                    deparse1(growth$pforms$shape[[3]]))
 })
 
-test_that("bnec_joint refuses a disp(~z) column on hurdle_negbinomial up front", {
-  # Only a supplied formula can hold the column, because bnec_hurdle() refuses
-  # it on a held one.
+test_that("refit_joint refuses a disp(~z) column on hurdle_negbinomial up front", {
+  # Only a supplied formula can hold the column, because bnec(factorise =
+  # TRUE) refuses it on a held one.
   o <- mock_disp_crossed('y ~ crf(x, c("nec3param", "ecx4param"))',
                          "negbinomial")
   o$data$y <- as.integer(round(o$data$y * 20))
@@ -353,7 +382,7 @@ test_that("bnec_joint refuses a disp(~z) column on hurdle_negbinomial up front",
   captured <- capture_joint_call()
   msgs <- character(0)
   err <- withCallingHandlers(
-    tryCatch(bnec_joint(o, formula = y ~ crf(x, "nec3param") + disp(~z)),
+    tryCatch(refit_joint(o, formula = y ~ crf(x, "nec3param") + disp(~z)),
              error = conditionMessage),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -365,8 +394,8 @@ test_that("bnec_joint refuses a disp(~z) column on hurdle_negbinomial up front",
   expect_false(any(grepl("Refitting jointly", msgs)))
   expect_null(captured$formula)
   # a term on the predictor reaches bnec()
-  suppressMessages(bnec_joint(o, formula = y ~ crf(x, "nec3param") + disp(~x)))
-  expect_equal(captured$family, "hurdle_negbinomial")
+  suppressMessages(refit_joint(o, formula = y ~ crf(x, "nec3param") + disp(~x)))
+  expect_equal(captured$family$family, "hurdle_negbinomial")
   expect_equal(bayesnec:::parse_disp_term(captured$formula)$route, "A")
 })
 
@@ -385,6 +414,45 @@ mock_group_fit <- function(weights) {
   )
 }
 
+test_that("a new equation respects the bound with one supplied site prior", {
+  g <- mock_group_fit(list(a = c(ecxll4 = 1), b = c(ecxll4 = 1)))
+  d <- expand.grid(site = c("a", "b"), x = (0:5) * 1e4, batch = 1:3)
+  d$y <- ifelse(d$site == "a", 2, 20) / (1 + d$x / 1e4)
+  g$data <- d
+  g$formula <- bnf(y ~ crf(x, "ecxll4", by = site))
+  supplied <- prior_string("normal(0, 5)", nlpar = "beta", coef = "sitea")
+  sent <- NULL
+  local_mocked_bindings(
+    brm = function(..., init, prior) {
+      sent <<- list(init = init, prior = as.data.frame(prior))
+      stop("sampler reached")
+    },
+    .package = "bayesnec"
+  )
+  expect_error(suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), prior_type = "regularizing",
+    prior = supplied, seed = 706, chains = 4
+  ))), "sampler reached")
+  ub <- with(sent$prior, as.numeric(ub[nlpar == "beta" & !nzchar(coef)]))
+  starts <- unlist(lapply(sent$init, function(chain) chain$b_beta))
+  expect_equal(ub, log(log(9) / 1e3))
+  expect_length(starts, 8)
+  expect_true(all(starts < ub))
+
+  # A supplied bound alone leaves both site distributions to the defaults.
+  bound <- prior_string("", nlpar = "beta", ub = -7)
+  expect_error(suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), prior_type = "regularizing",
+    prior = bound, seed = 706, chains = 4
+  ))), "sampler reached")
+  beta <- sent$prior[sent$prior$nlpar == "beta", ]
+  expect_identical(beta$prior[nzchar(beta$coef)], rep("normal(0, 5)", 2))
+  expect_equal(as.numeric(beta$ub[!nzchar(beta$coef)]), -7)
+  starts <- unlist(lapply(sent$init, function(chain) chain$b_beta))
+  expect_length(starts, 8)
+  expect_true(all(starts < -7))
+})
+
 test_that("a joint formula keeps the fitted response and predictor", {
   grouped <- mock_group_fit(list(a = c(nec3param = 1),
                                  b = c(nec3param = 1)))
@@ -394,7 +462,7 @@ test_that("a joint formula keeps the fitted response and predictor", {
     for (formula in list(y ~ crf(log(x), "nec3param"),
                          other_y ~ crf(x, "nec3param"))) {
       err <- withCallingHandlers(
-        tryCatch(bnec_joint(object, formula = formula),
+        tryCatch(refit_joint(object, formula = formula),
                  error = conditionMessage),
         message = function(m) {
           messages <<- c(messages, conditionMessage(m))
@@ -411,9 +479,9 @@ test_that("a joint formula keeps the fitted response and predictor", {
     }
     expect_length(messages, 0L)
   }
-  expect_error(bnec_joint(grouped, formula = y ~ 1),
+  expect_error(refit_joint(grouped, formula = y ~ 1),
                "must contain one crf() term", fixed = TRUE)
-  expect_error(bnec_joint(hurdle, formula = y ~ 1),
+  expect_error(refit_joint(hurdle, formula = y ~ 1),
                "must contain one crf() term", fixed = TRUE)
 })
 
@@ -442,7 +510,7 @@ test_that("each level is fitted the equation its own weights favour", {
   g <- spread_group_fit()
   expect_equal(joint_level_equations(g),
                c(a = "nec3param", b = "nec4param"))
-  msg <- paste(capture_messages(try(bnec_joint(g), silent = TRUE)),
+  msg <- paste(capture_messages(try(refit_joint(g), silent = TRUE)),
                collapse = "")
   expect_match(msg, "composing nec3param at \"a\", nec4param at \"b\"")
   expect_match(msg, "each level with its own curve parameters")
@@ -451,16 +519,18 @@ test_that("each level is fitted the equation its own weights favour", {
 test_that("one equation in crf() is fitted at every level", {
   g <- spread_group_fit()
   msg <- paste(
-    capture_messages(try(bnec_joint(g, formula = y ~ crf(x, "ecx4param")), silent = TRUE)),
+    capture_messages(try(refit_joint(g, formula = y ~ crf(x, "ecx4param")),
+                         silent = TRUE)),
     collapse = ""
   )
   expect_match(msg, "Refitting jointly as one ecx4param model")
   expect_false(grepl("composing", msg))
-  expect_error(bnec_joint(g, model = "nec3param"), "Name the equation in crf()")
-  expect_error(bnec_joint(g, mod = "nec3param"),
+  expect_error(refit_joint(g, model = "nec3param"),
+               "Name the equation in crf()")
+  expect_error(refit_joint(g, mod = "nec3param"),
                "Name the equation in crf() in `formula` instead of passing `model`",
                fixed = TRUE)
-  msg <- paste(capture_messages(try(bnec_joint(
+  msg <- paste(capture_messages(try(refit_joint(
     g, formula = y ~ crf(x, c("nec3param", "nec4param"))
   ), silent = TRUE)), collapse = "")
   expect_match(msg, "composing nec3param at \"a\", nec4param at \"b\"")
@@ -471,22 +541,10 @@ test_that("levels that agree take the dummy-coded form, not a composition", {
   # route and name that equation in the message.
   g <- mock_group_fit(list(a = c(nec3param = 0.6, nec4param = 0.4),
                            b = c(nec3param = 0.8, nec4param = 0.2)))
-  msg <- paste(capture_messages(try(bnec_joint(g), silent = TRUE)),
+  msg <- paste(capture_messages(try(refit_joint(g), silent = TRUE)),
                collapse = "")
   expect_match(msg, "Refitting jointly as one nec3param model")
   expect_false(grepl("composing", msg))
-})
-
-test_that("a group-level term is refused where the equations differ", {
-  g <- spread_group_fit()
-  g$formula <- bnf(y ~ crf(x, "nec3param") + ogl(tank))
-  expect_error(bnec_joint(g), "group-level term cannot be written")
-  expect_error(bnec_joint(g), "one equation in crf()")
-  # and is accepted once one equation is forced at every level
-  expect_false(grepl("group-level term cannot be written",
-                     paste(capture_messages(try(
-                       bnec_joint(g, formula = y ~ crf(x, "nec3param") + ogl(tank)), silent = TRUE)),
-                       collapse = "")))
 })
 
 test_that("a composed refit accepts tagged priors but refuses init", {
@@ -501,13 +559,14 @@ test_that("a composed refit accepts tagged priors but refuses init", {
     .package = "bayesnec"
   )
   tagged <- brms::prior(normal(0, 1), nlpar = "topaLv1")
-  expect_error(suppressMessages(bnec_joint(g, prior = tagged)), "fit reached")
+  expect_error(suppressMessages(refit_joint(g, prior = tagged)), "fit reached")
   expect_identical(captured$brm_args$prior, tagged)
-  expect_error(bnec_joint(g, init = list(list(b_top = 0.5))),
+  expect_error(refit_joint(g, init = list(list(b_top = 0.5))),
                "cannot be supplied where the levels favour different")
   # A direct init can still name the coefficients of a single equation.
   expect_false(grepl("cannot be supplied", paste(capture_messages(try(
-    bnec_joint(g, formula = y ~ crf(x, "nec3param"), init = list(list(b_top = 0.5))),
+    refit_joint(g, formula = y ~ crf(x, "nec3param"),
+                init = list(list(b_top = 0.5))),
     silent = TRUE)), collapse = "")))
 })
 
@@ -520,7 +579,7 @@ prior_record <- function(prior_type = "regularizing", asymptote_observed = FALSE
        predictor_scale = predictor_scale, x_control = NULL, prior = NULL)
 }
 
-# Replaces fit_bayesnec() inside bnec_joint() and records what it was given.
+# Replaces fit_bayesnec() inside refit_joint() and records what it was given.
 capture_joint_fit <- function(env = parent.frame()) {
   captured <- new.env()
   local_mocked_bindings(
@@ -536,23 +595,111 @@ capture_joint_fit <- function(env = parent.frame()) {
   captured
 }
 
+test_that("a composed refit shares an offset and a dispersion formula", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$data$tank <- rep(c("a", "b"), 2)
+  captured <- capture_joint_fit()
+  f <- y ~ crf(x, list(b = "nec4param", a = "nec3param"), by = site) +
+    ogl(tank) + disp(~x)
+  expect_error(suppressMessages(refit_joint(g, f, disp_by_level = FALSE)),
+               "fit reached")
+  expect_identical(unlist(captured$dots$level_spec$models),
+                   c(a = "nec3param", b = "nec4param"))
+  expect_false(captured$dots$level_spec$disp)
+  expect_true(parse_group_terms(captured$formula, "nec3param")$ogl)
+  expect_identical(parse_disp_term(captured$formula)$route, "A")
+  expect_error(refit_joint(g, f), "already has a disp", fixed = TRUE)
+  expect_error(refit_joint(g, y ~ crf(x, "nec3param") + ogl(site)),
+               "the `by` column")
+  g$formula <- bnf(y ~ crf(x, "nec3param") + pgl(tank))
+  expect_error(refit_joint(g), "pgl()", fixed = TRUE)
+})
+
+test_that("a shared horizontal shift reads the source parameter by level", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$data$tank <- rep(c("a", "b"), 2)
+  captured <- capture_joint_fit()
+  f <- y ~ crf(x, list(a = "nec3param", b = "ecxll5"), by = site) +
+    hgl(tank)
+  expect_error(suppressMessages(refit_joint(g, f)), "fit reached")
+  source <- captured$dots$joint_source
+  expect_identical(joint_source_parameter(source, "nec", "a"), "nec")
+  expect_identical(joint_source_parameter(source, "nec", "b"), "ec50")
+  expect_identical(joint_source_parameter(source, "top", "b"), "top")
+})
+
+test_that("different equations need one prior with level-specific names", {
+  d <- rbind(transform(nec_data, site = "a"), transform(nec_data, site = "b"))
+  f <- y ~ crf(x, list(a = "nec3param", b = "ecxll5"), by = site)
+  expect_error(make_brmsformula(f, transform(d, topaLv1 = 1), family = "beta"),
+               "topaLv1")
+  prior <- get_priors(f, d, family = "beta")
+  expect_error(suppressMessages(bnec(f, d, family = "beta",
+                                     prior = list(nec3param = prior))),
+               "one brmsprior")
+  local_mocked_bindings(brm = function(...) stop("sampler reached"),
+                        .package = "bayesnec")
+  expect_no_warning(expect_error(suppressMessages(
+    bnec(f, d, family = "beta", prior = prior, chains = 1, seed = 17)
+  ), "sampler reached"))
+})
+
 test_that("a supplied grouped formula fits its equation at every level", {
   g <- spread_group_fit()
   g$data$y <- c(0.9, 0.8, 0.5, 0.3)
   captured <- capture_joint_fit()
-  expect_error(suppressMessages(bnec_joint(
+  expect_error(suppressMessages(refit_joint(
     g, formula = y ~ crf(x, "ecx4param")
   )), "fit reached")
   expect_identical(unlist(captured$dots$level_spec$models),
                    c(a = "ecx4param", b = "ecx4param"))
 })
 
-test_that("bnec_joint() keeps hgl() in a grouped refit", {
+test_that("a grouped joint refit keeps the mean link with either dispersion", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$family <- brms::Beta(link = "logit")
+  captured <- capture_joint_fit()
+  expect_error(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param", by = site)
+  )), "valid for a logit link")
+  for (separate in c(TRUE, FALSE)) {
+    expect_error(suppressMessages(refit_joint(
+      g, formula = y ~ crf(x, "ecx4param", by = site), disp_by_level = separate
+    )), "fit reached")
+    expect_identical(captured$brm_args$family$link, "logit")
+    expect_identical(captured$brm_args$family$link_phi,
+                     if (separate) "identity" else "log")
+  }
+})
+
+test_that("a grouped refit reads `by` only as the grouping column", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  captured <- capture_joint_fit()
+  expect_error(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "ecx4param", by = site)
+  )), "fit reached")
+  expect_identical(unlist(captured$dots$level_spec$models),
+                   c(a = "ecx4param", b = "ecx4param"))
+  g$data$tank <- c("p", "q", "p", "q")
+  expect_error(refit_joint(g, formula = y ~ crf(x, "ecx4param", by = tank)),
+               "levels of this fit are those of \"site\"")
+  expect_error(refit_joint(mock_crossed(),
+                           formula = y ~ crf(x, "nec3param", by = site)),
+               "A hurdle fit has no levels")
+  expect_error(refit_joint(g, factorise = TRUE),
+               "`factorise` is an argument of bnec()", fixed = TRUE)
+})
+
+test_that("refit_joint() keeps hgl() in a grouped refit", {
   g <- spread_group_fit()
   g$data$tank <- factor(c("t1", "t2", "t1", "t2"))
   g$data$y <- c(0.9, 0.8, 0.5, 0.3)
   captured <- capture_joint_fit()
-  expect_error(suppressMessages(bnec_joint(
+  expect_error(suppressMessages(refit_joint(
     g, formula = y ~ crf(x, "nec3param") + hgl(tank)
   )), "fit reached")
   joint <- make_brmsformula(captured$formula, captured$data,
@@ -569,19 +716,19 @@ test_that("a grouped joint refit builds its priors as the grouped fit did (#516)
     g$data$y <- c(0.9, 0.8, 0.5, 0.3)
     captured <- capture_joint_fit()
     # A fit that records nothing takes bnec()'s defaults.
-    expect_error(suppressMessages(bnec_joint(g)), "fit reached")
+    expect_error(suppressMessages(refit_joint(g)), "fit reached")
     expect_identical(captured$dots$prior_type, "uninformative")
     expect_true(captured$dots$asymptote_observed)
     expect_identical(captured$dots$predictor_scale, "auto")
     # The record of the first level supplies them.
     g$fits[[1]]$mod_fits[[1]] <- list(call_args = prior_record())
-    expect_error(suppressMessages(bnec_joint(g)), "fit reached")
+    expect_error(suppressMessages(refit_joint(g)), "fit reached")
     expect_identical(captured$dots$prior_type, "regularizing")
     expect_false(captured$dots$asymptote_observed)
     expect_identical(captured$dots$predictor_scale, "concentration")
     # An argument supplied here replaces the record, and none reaches brm().
     expect_error(suppressMessages(
-      bnec_joint(g, asymptote_observed = TRUE, prior_type = "uninformative")
+      refit_joint(g, asymptote_observed = TRUE, prior_type = "uninformative")
     ), "fit reached")
     expect_true(captured$dots$asymptote_observed)
     expect_identical(captured$dots$prior_type, "uninformative")
@@ -591,14 +738,14 @@ test_that("a grouped joint refit builds its priors as the grouped fit did (#516)
   # A `prior` for brm() is not read as `prior_type`.
   top_prior <- brms::prior(normal(0, 1), nlpar = "top")
   expect_error(suppressMessages(
-    bnec_joint(g, formula = y ~ crf(x, "nec3param"), prior = top_prior)
+    refit_joint(g, formula = y ~ crf(x, "nec3param"), prior = top_prior)
   ), "fit reached")
   expect_identical(captured$brm_args$prior, top_prior)
   expect_identical(captured$dots$prior_type, "regularizing")
   # Checked as bnec() checks them, before the refit is announced.
   g <- spread_group_fit()
-  expect_error(bnec_joint(g, asymptote_observed = NA), "asymptote_observed")
-  expect_error(bnec_joint(g, predictor_scale = "linear"), "should be one of")
+  expect_error(refit_joint(g, asymptote_observed = NA), "asymptote_observed")
+  expect_error(refit_joint(g, predictor_scale = "linear"), "should be one of")
 })
 
 test_that("a grouped joint refit checks a missing control despite partial priors", {
@@ -614,14 +761,81 @@ test_that("a grouped joint refit checks a missing control despite partial priors
     fit_bayesnec = function(...) stop("fit reached"),
     .package = "bayesnec"
   )
-  expect_error(suppressMessages(bnec_joint(
+  expect_error(suppressMessages(refit_joint(
     g, formula = y ~ crf(x, "nec3param"),
     prior = brms::prior(normal(0, 1), nlpar = "bot")
   )), "Supply a prior for `top`")
-  expect_error(suppressMessages(bnec_joint(
+  expect_error(suppressMessages(refit_joint(
     g, formula = y ~ crf(x, "nec3param"),
     prior = brms::prior(normal(0, 1), nlpar = "top")
   )), "fit reached")
+})
+
+test_that("control checks combine recorded priors and current overrides", {
+  earlier <- prior_record(asymptote_observed = TRUE)
+  earlier$x_control <- 0
+  earlier$prior <- list(nec3param = brms::prior(normal(4, 1), nlpar = "top"))
+  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  for (i in seq_along(g$fits)) {
+    g$fits[[i]]$mod_fits[[1]] <- list(call_args = earlier)
+  }
+  o <- mock_disp_crossed(y ~ crf(x, "nec3param"), "Gamma", scale = 10)
+  o$data$x <- o$data$x + 1
+  o$growth$mod_fits[[1]]$call_args <- earlier
+  earlier$prior <- brms::prior(beta(4, 1), nlpar = "top", lb = 0, ub = 1)
+  o$survival$mod_fits[[1]] <- list(call_args = earlier)
+  prepared <- NULL
+  build <- fit_bayesnec
+  local_mocked_bindings(
+    fit_bayesnec = function(..., prepare = NULL) {
+      prepared <<- build(..., prepare = "priors")
+      stop("priors ready")
+    },
+    .package = "bayesnec"
+  )
+  refit <- function(obj, prior = NULL) {
+    suppressMessages(suppressWarnings(refit_joint(
+      obj, formula = y ~ crf(x, "nec3param"), prior = prior
+    )))
+  }
+  beta <- brms::prior(normal(1, 2), nlpar = "beta")
+  for (p in list(NULL, beta)) {
+    expect_error(refit(g, p), "priors ready")
+    rows <- prepared$nlpar == "top" & nzchar(prepared$coef)
+    expect_equal(prepared$prior[rows], rep("normal(4, 1)", 2))
+    expect_error(refit(o, p), "priors ready")
+    expect_identical(prepared$prior[prepared$nlpar == "top"], "normal(4, 1)")
+    expect_identical(prepared$prior[prepared$nlpar == "hutop"], "beta(4, 1)")
+  }
+  o$survival$mod_fits[[1]]$call_args$prior <- NULL
+  expect_error(refit(o, beta), "for survival. Supply a prior for `hutop`",
+               fixed = TRUE)
+  g$fits$b$mod_fits[[1]]$call_args$prior <- NULL
+  expect_error(refit(g, beta), 'level "b".*Supply a prior for `top`')
+})
+
+test_that("a hurdle refit accepts the recorded bot on a log link", {
+  o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma",
+                         scale = 10)
+  rec <- prior_record()
+  rec$prior <- list(ecx4param = brms::prior(normal(0, 1), nlpar = "bot"))
+  o$growth$mod_fits[[1]]$fit$family <- Gamma(link = "log")
+  o$growth$mod_fits[[1]]$call_args <- rec
+  o$growth$mod_fits[[2]] <- o$growth$mod_fits[[1]]
+  prepared <- NULL
+  build <- fit_bayesnec
+  local_mocked_bindings(
+    fit_bayesnec = function(...) {
+      prepared <<- build(..., prepare = "priors")
+      stop("priors ready")
+    },
+    .package = "bayesnec"
+  )
+  expect_error(suppressMessages(suppressWarnings(refit_joint(o))), "priors ready")
+  expect_identical(prepared$prior[prepared$nlpar == "bot"], "normal(0, 1)")
+  o$growth$mod_fits[[2]]$call_args$prior <- NULL
+  expect_error(suppressMessages(refit_joint(o)), '"log" link', fixed = TRUE)
 })
 
 test_that("a hurdle joint refit builds its priors as the hurdle fit did (#516)", {
@@ -635,45 +849,45 @@ test_that("a hurdle joint refit builds its priors as the hurdle fit did (#516)",
     },
     .package = "bayesnec"
   )
-  suppressMessages(bnec_joint(o))
+  suppressMessages(refit_joint(o))
   expect_identical(seen$dots$prior_type, "uninformative")
   expect_true(seen$dots$asymptote_observed)
   expect_identical(seen$dots$predictor_scale, "auto")
   o$growth$mod_fits[[1]]$call_args <- prior_record()
-  suppressMessages(bnec_joint(o))
+  suppressMessages(refit_joint(o))
   expect_identical(seen$dots$prior_type, "regularizing")
   expect_false(seen$dots$asymptote_observed)
   expect_identical(seen$dots$predictor_scale, "concentration")
-  suppressMessages(bnec_joint(o, predictor_scale = "log"))
+  suppressMessages(refit_joint(o, predictor_scale = "log"))
   expect_identical(seen$dots$predictor_scale, "log")
   # A `prior` for bnec() is not read as `prior_type`.
   top_prior <- brms::prior(normal(0, 1), nlpar = "top")
-  suppressMessages(bnec_joint(o, prior = top_prior))
+  suppressMessages(refit_joint(o, prior = top_prior))
   expect_identical(seen$dots$prior, top_prior)
   expect_identical(seen$dots$prior_type, "regularizing")
 })
 
-test_that("each bnec_joint() method refuses the other's argument", {
+test_that("each refit_joint() method refuses the other's argument", {
   # Passed on to brm(), either argument fails only after sampling.
   o <- mock_disp_crossed(y ~ crf(x, c("nec3param", "ecx4param")), "Gamma")
   captured <- capture_joint_call()
-  expect_error(bnec_joint(o, disp_by_level = FALSE),
-               paste0("`disp_by_level` applies to bnec_joint() on a",
+  expect_error(refit_joint(o, disp_by_level = FALSE),
+               paste0("`disp_by_level` applies to refit_joint() on a",
                       " bayesnecgroupfit, and this is a bayesnechurdlefit."),
                fixed = TRUE)
   expect_null(captured$formula)
-  suppressMessages(bnec_joint(o))
+  suppressMessages(refit_joint(o))
   expect_false(is.null(captured$formula))
   g <- spread_group_fit()
   g$data$y <- c(0.9, 0.8, 0.5, 0.3)
   reached <- capture_joint_fit()
-  expect_error(bnec_joint(g, model = "nec3param"),
+  expect_error(refit_joint(g, model = "nec3param"),
                "Name the equation in crf()", fixed = TRUE)
-  expect_error(bnec_joint(g, model_s = "nec3param"),
+  expect_error(refit_joint(g, model_s = "nec3param"),
                "Name the equation in crf() in `formula` instead of passing `model_survival`",
                fixed = TRUE)
   expect_null(reached$brm_args)
-  expect_error(suppressMessages(bnec_joint(g)), "fit reached")
+  expect_error(suppressMessages(refit_joint(g)), "fit reached")
 })
 
 test_that("fit_bayesnec() records the arguments that build the priors (#516)", {
@@ -816,7 +1030,7 @@ test_that("a level that favours ecxflat composes with a curve (#485)", {
   g <- mock_group_fit(list(a = c(ecxflat = 0.6, nec3param = 0.4),
                            b = c(nec3param = 0.7, ecxflat = 0.3)))
   expect_equal(joint_level_equations(g), c(a = "ecxflat", b = "nec3param"))
-  msg <- paste(capture_messages(try(bnec_joint(g), silent = TRUE)),
+  msg <- paste(capture_messages(try(refit_joint(g), silent = TRUE)),
                collapse = "")
   expect_match(msg, "composing ecxflat at \"a\", nec3param at \"b\"",
                fixed = TRUE)
@@ -888,6 +1102,129 @@ joint_prior_fixture <- function() {
   pooled <- define_prior("ecxll5", family, d$x, d$y)
   list(data = d, family = family, spec = spec, pooled = pooled)
 }
+
+test_that("partial source priors use the joint fit's settings", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  top <- brms::prior(normal(9, 1), nlpar = "top")
+  fixture$spec$source_priors$a <- top
+  settings <- 'prior_type = "regularizing" and asymptote_observed = FALSE'
+  expect_warning(
+    per_level <- joint_level_priors(fixture$spec, fixture$family, d$x, d$y,
+                                   "regularizing", FALSE, "auto", NULL, NULL),
+    settings, fixed = TRUE
+  )
+  expect_identical(joint_curve_prior_row(per_level$a, "top")$prior, top$prior)
+  a <- d$site == "a"
+  expected <- define_prior("ecxll5", fixture$family, d$x[a], d$y[a],
+                           prior_type = "regularizing", asymptote_observed = FALSE)
+  expect_equal(joint_curve_prior_row(per_level$a, "ec50"),
+               joint_curve_prior_row(expected, "ec50"), ignore_attr = TRUE)
+
+  family <- validate_family("hurdle_gamma")
+  d$y[d$x > 1] <- 0
+  pooled <- define_prior("nec3param", family, d$x, d$y)
+  source <- list(models = c(growth = "nec3param", survival = "nec3param"),
+                 source_priors = list(growth = top))
+  expect_warning(
+    joint <- joint_hurdle_priors(pooled, source, family, d$x, d$y,
+                                 "regularizing", FALSE, "auto", NULL, NULL,
+                                 range(d$x)),
+    settings, fixed = TRUE
+  )
+  expect_identical(joint_curve_prior_row(joint, "top")$prior, top$prior)
+  expected <- define_prior("nec3param", fixture$family, d$x[d$y > 0],
+                           d$y[d$y > 0], tested_range = range(d$x),
+                           prior_type = "regularizing", asymptote_observed = FALSE)
+  expect_equal(joint_curve_prior_row(joint, "nec"),
+               joint_curve_prior_row(expected, "nec"), ignore_attr = TRUE)
+})
+
+test_that("a refit reports only defaults used alongside inherited priors", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  d$y[d$x > 1] <- 0
+  top <- brms::prior(normal(44, 1), nlpar = "top")
+  beta <- brms::prior(normal(1, 2), nlpar = "beta")
+  source <- list(route = "hurdle",
+                 models = c(growth = "nec3param", survival = "nec3param"),
+                 source_priors = list(growth = top))
+  result <- collect_warnings(add_brm_defaults(
+    list(prior = beta, init = "random"), "nec3param",
+    validate_family("hurdle_gamma"), d$x, d$y, FALSE, NULL,
+    prior_type = "regularizing", joint_source = source
+  ))
+  expect_length(result$warnings, 2L)
+  expect_match(result$warnings[1], "(growth) has no entry for nec.", fixed = TRUE)
+  expect_match(result$warnings[2], "(survival) has no entry for hutop", fixed = TRUE)
+  expect_identical(joint_curve_prior_row(result$value$prior, "top")$prior, top$prior)
+  expect_identical(joint_curve_prior_row(result$value$prior, "beta")$prior, beta$prior)
+
+  # Neither component has an observation at the stated control.
+  supplied <- top + brms::prior(beta(5, 1), nlpar = "hutop", lb = 0, ub = 1)
+  source$source_priors <- NULL
+  result <- collect_warnings(add_brm_defaults(
+    list(prior = supplied, init = "random"), "nec3param",
+    validate_family("hurdle_gamma"), d$x, d$y, FALSE, NULL,
+    prior_type = "regularizing", x_control = 0, joint_source = source
+  ))
+  expect_length(result$warnings, 2L)
+  expect_false(any(grepl("top", result$warnings)))
+  expect_identical(joint_curve_prior_row(result$value$prior, "hutop")$prior,
+                   "beta(5, 1)")
+})
+
+test_that("a complete joint prior supersedes an incomplete recorded list", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  spec$source_priors$a <- list(nec3param = brms::prior(normal(1, 2), nlpar = "top"))
+  current <- fixture$pooled
+  current$prior[current$nlpar == "top"] <- "normal(37, 1)"
+  spec$overrides <- joint_curve_overrides(current, spec)
+  expect_silent(result <- add_brm_defaults(
+    list(prior = current, init = "random"), "ecxll5", fixture$family, d$x, d$y,
+    FALSE, NULL, level_spec = spec, prior_type = "regularizing"
+  ))
+  expect_identical(result$prior, current)
+})
+
+test_that("an omitted equation can still inherit priors in a joint refit", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  earlier <- fixture$pooled
+  earlier$prior[earlier$nlpar == "top"] <- "normal(37, 1)"
+  spec$source_priors <- list(a = earlier, b = earlier)
+  other <- list(nec3param = brms::prior(normal(9, 1), nlpar = "top"))
+  expect_message(result <- add_brm_defaults(
+    list(prior = other, init = "random"), "ecxll5", fixture$family, d$x, d$y,
+    FALSE, NULL, level_spec = spec, prior_type = "regularizing"
+  ), 'without inherited priors.*prior_type = "regularizing"')
+  top <- result$prior$nlpar == "top" & nzchar(result$prior$coef)
+  expect_identical(result$prior$prior[top], rep("normal(37, 1)", 2))
+})
+
+test_that("a failed pooled default leaves no flat priors after rebuilding", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  build <- define_prior
+  local_mocked_bindings(
+    define_prior = function(model, family, predictor, ...) {
+      if (length(predictor) == nrow(d)) stop("no pooled defaults")
+      build(model, family, predictor, ...)
+    },
+    .package = "bayesnec"
+  )
+  top <- brms::prior(normal(9, 1), nlpar = "top")
+  result <- collect_warnings(add_brm_defaults(
+    list(prior = top, init = "random"), "ecxll5", fixture$family, d$x, d$y,
+    FALSE, NULL, level_spec = fixture$spec
+  ))
+  expect_length(result$warnings, 0L)
+  pr <- result$value$prior
+  expect_setequal(pr$nlpar[nzchar(pr$prior)], fixture$spec$nlpars)
+})
 
 test_that("same-equation curves use the levels' own priors and union bounds", {
   fixture <- joint_prior_fixture()
@@ -1011,7 +1348,7 @@ test_that("shared priors stay pooled and a joint prior takes precedence", {
   changed <- add_level_defaults(
     list(prior = filled_one, init = "random"), fixture$spec,
     fixture$family, d$y, predictor = d$x, user_prior = one_level,
-    prior_supplied = TRUE)
+    prior_supplied = TRUE, init_supplied = TRUE)
   rows <- as.data.frame(changed$prior)
   expect_identical(rows$prior[rows$nlpar == "bot" &
                                 rows$coef == "sitea"], "normal(99, 3)")
@@ -1050,6 +1387,90 @@ test_that("hurdle growth and survival use their component priors", {
                          joint_curve_prior_row(result, "nec")$prior))
 })
 
+test_that("a grouped refit inherits the vector bounds on an Intercept prior", {
+  fixture <- joint_prior_fixture()
+  d <- fixture$data
+  spec <- fixture$spec
+  p <- brms::prior_string("", nlpar = "beta", lb = 0, ub = 1) +
+    brms::prior(normal(0, 2), nlpar = "beta", coef = "Intercept")
+  spec$source_priors <- list(a = p, b = p)
+  result <- suppressWarnings(add_level_defaults(
+    list(prior = fixture$pooled, init = "random"), spec, fixture$family, d$y,
+    predictor = d$x, init_supplied = TRUE
+  ))
+  beta <- result$prior[result$prior$nlpar == "beta", ]
+  expect_equal(as.numeric(beta$lb[!nzchar(beta$coef)]), 0)
+  expect_equal(as.numeric(beta$ub[!nzchar(beta$coef)]), 1)
+  expect_identical(beta$prior[nzchar(beta$coef)], rep("normal(0, 2)", 2))
+})
+
+test_that("a level override can use the bounds of a flat prior", {
+  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
+  g$data <- joint_prior_fixture()$data
+  rec <- prior_record(asymptote_observed = TRUE)
+  rec$prior <- brms::prior_string("", nlpar = "nec", lb = 0.1, ub = 1)
+  for (i in seq_along(g$fits)) {
+    g$fits[[i]]$mod_fits[[1]] <- list(call_args = rec)
+  }
+  code <- NULL
+  local_mocked_bindings(
+    brm = function(formula, data, family, prior, ...) {
+      code <<- brms::make_stancode(formula, data, family = family, prior = prior)
+      stop("sampler reached")
+    },
+    .package = "bayesnec"
+  )
+  refit <- function(...) suppressWarnings(suppressMessages(refit_joint(
+    g, formula = y ~ crf(x, "nec3param"), ...
+  )))
+  current <- brms::prior(normal(0.5, 0.2), nlpar = "nec", coef = "sitea") +
+    brms::prior(normal(0.6, 0.2), nlpar = "nec", coef = "siteb")
+  expect_error(refit(prior = current, init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1>[K_nec] b_nec", fixed = TRUE)
+  expect_match(code, "normal_lpdf(b_nec[1] | 0.5, 0.2)", fixed = TRUE)
+  expect_match(code, "normal_lpdf(b_nec[2] | 0.6, 0.2)", fixed = TRUE)
+  expect_error(refit(init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1>[K_nec] b_nec", fixed = TRUE)
+  expect_false(grepl("_lpdf(b_nec", code, fixed = TRUE))
+  expect_error(refit(), "No prior was built for joint curve parameter nec")
+
+  for (i in seq_along(g$fits)) {
+    g$fits[[i]]$mod_fits[[1]]$call_args$prior$ub <- "1.0/2.0"
+  }
+  expect_error(refit(init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1.0/2.0>[K_nec] b_nec", fixed = TRUE)
+  expect_error(refit(prior = current), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=1.0/2.0>[K_nec] b_nec", fixed = TRUE)
+
+  g$fits$b$mod_fits[[1]]$call_args$prior$ub <- "sqrt(2.0)"
+  expect_error(refit(init = 0), "Supply a common bound")
+  shared <- brms::prior_string("", nlpar = "nec", lb = 0.1, ub = 0.8)
+  expect_error(refit(prior = shared, init = 0), "sampler reached")
+  expect_match(code, "vector<lower=0.1,upper=0.8>[K_nec] b_nec", fixed = TRUE)
+})
+
+test_that("a hurdle refit preserves a bounded flat growth prior", {
+  d <- joint_prior_fixture()$data
+  d$y[d$x > 1] <- 0
+  family <- validate_family("hurdle_gamma")
+  growth <- define_prior("nec3param", validate_family("Gamma"),
+                         d$x[d$y > 0], d$y[d$y > 0])
+  growth <- growth[growth$nlpar != "nec", ] +
+    brms::prior_string("", nlpar = "nec", lb = 0.01, ub = 1)
+  source <- list(route = "hurdle", reuse_applied_prior = TRUE,
+                 models = c(growth = "nec3param", survival = "nec3param"),
+                 fits = list(growth = list(prior = growth)))
+  p <- add_brm_defaults(list(init = 0), "nec3param", family, d$x, d$y,
+                        FALSE, NULL, joint_source = source)$prior
+  expect_identical(p$prior[p$nlpar == "nec"], "")
+  expect_equal(as.numeric(p$lb[p$nlpar == "nec"]), 0.01)
+  expect_equal(as.numeric(p$ub[p$nlpar == "nec"]), 1)
+  f <- bnf(y ~ crf(x, "nec3param"))
+  joint <- wrangle_model_formula("nec3param", f, model.frame(f, d), family)
+  code <- brms::make_stancode(joint, d, family = family, prior = p)
+  expect_match(code, "vector<lower=0.01,upper=1>[K_nec] b_nec", fixed = TRUE)
+})
+
 test_that("a hurdle group term keeps its source prior beside a new term", {
   d <- data.frame(y = rep(c(2, 3, 4, 5), 4),
                   tank = factor(rep(c("a", "b"), each = 8)),
@@ -1061,16 +1482,165 @@ test_that("a hurdle group term keeps its source prior beside a new term", {
                      family = gaussian())
   growth <- brms::prior(student_t(3, 0, 1), class = "sd", nlpar = "top")
   pooled <- brms::prior(student_t(3, 0, 2), class = "sd", nlpar = "top")
-  out <- joint_hurdle_group_priors(pooled, growth, source_fit,
-                                   joint_formula, d, gaussian())
+  current <- brms::prior(normal(3, 2), nlpar = "top")
+  # Only the new batch term needs the pooled standard deviation.
+  expect_silent(joint_hurdle_group_priors(
+    pooled, growth, source_fit, source_formula, d, gaussian(), current,
+    model = "nec3param"
+  ))
+  expect_warning(
+    out <- joint_hurdle_group_priors(pooled, growth, source_fit,
+                                     joint_formula, d, gaussian(), current,
+                                     model = "nec3param"),
+    "has no entry for sd(top) for batch.", fixed = TRUE
+  )
   pr <- as.data.frame(out)
   expect_identical(pr$prior[pr$group == "tank"], "student_t(3, 0, 1)")
   expect_identical(pr$prior[!nzchar(pr$group)], "student_t(3, 0, 2)")
   expect_false("batch" %in% pr$group)
   code <- brms::make_stancode(
     joint_formula, d, family = gaussian(),
-    prior = out + brms::prior(normal(3, 2), nlpar = "top"))
+    prior = out + current)
   expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 2)", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
+})
+
+test_that("a refit keeps the group bound and the Intercept distribution", {
+  d <- joint_prior_fixture()$data
+  f <- brms::bf(y ~ beta, beta ~ 1 + (1 | site), nl = TRUE)
+  fit <- list(formula = f, data = d, family = gaussian())
+  base <- brms::prior(normal(1, 2), nlpar = "beta")
+  pooled <- brms::prior(student_t(3, 0, 0.2), class = "sd", nlpar = "beta")
+  bound <- brms::prior_string("", class = "sd", nlpar = "beta",
+                              group = "site", ub = 2)
+  specific <- brms::prior(student_t(3, 0, 1), class = "sd", nlpar = "beta",
+                          group = "site", coef = "Intercept")
+  fit$prior <- brms::validate_prior(base + bound + specific, f, d, gaussian())
+  saved <- get_priors(structure(list(fit = fit), class = "bayesnecfit"))
+  expect_identical(saved$prior[saved$coef == "Intercept"], specific$prior)
+  code <- brms::make_stancode(f, d, family = gaussian(), prior = saved)
+  expect_match(code, "student_t_lpdf(sd_1[1] | 3, 0, 1)", fixed = TRUE)
+  expect_match(code, "vector<lower=0,upper=2>[M_1] sd_1", fixed = TRUE)
+
+  bound$prior <- "student_t(3, 0, 4)"
+  inherited <- joint_hurdle_group_priors(
+    pooled, bound + specific, fit, f, d, gaussian())
+  expect_identical(inherited$prior[inherited$group == "site"], specific$prior)
+  expect_equal(as.numeric(inherited$ub[inherited$group == "site"]), 2)
+  code <- brms::make_stancode(f, d, family = gaussian(), prior = base + inherited)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 1)", fixed = TRUE)
+  expect_match(code, "vector<lower=0,upper=2>[M_1] sd_1", fixed = TRUE)
+
+  current <- brms::prior_string("", class = "sd", nlpar = "beta", ub = 0.5)
+  p <- fill_missing_priors(current, pooled, "nec3param", report = FALSE)
+  revised <- joint_hurdle_group_priors(
+    p, fit$prior, fit, f, d, gaussian(), as.data.frame(current))
+  code <- brms::make_stancode(f, d, family = gaussian(), prior = base + revised)
+  expect_match(code, "vector<lower=0,upper=0.5>[M_1] sd_1", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 1)", fixed = TRUE)
+})
+
+test_that("a refit distinguishes a rebuilt sd from an inherited one", {
+  d <- joint_prior_fixture()$data
+  d$y[d$x > 1] <- 0
+  family <- validate_family("hurdle_gamma")
+  form <- bnf(y ~ crf(x, "nec3param") + (beta | site))
+  group <- parse_group_terms(form, "nec3param")
+  joint <- wrangle_model_formula("nec3param", form, model.frame(form, d), family)
+  growth <- list(formula = brms::bf(y ~ beta, beta ~ 1 + (1 | site), nl = TRUE),
+                 data = d[d$y > 0, ], family = validate_family("Gamma"))
+  source <- list(route = "hurdle", fits = list(growth = growth),
+                 models = c(growth = "nec3param", survival = "nec3param"))
+  curves <- define_prior("nec3param", family, d$x, d$y)
+  refit <- function(source) {
+    collect_warnings(add_brm_defaults(
+      list(prior = curves, init = "random"), "nec3param", family, d$x, d$y,
+      FALSE, NULL, group_spec = group, joint_source = source,
+      brms_formula = joint, model_data = d, prior_type = "regularizing"
+    ))
+  }
+  rebuilt <- refit(source)
+  expect_length(rebuilt$warnings, 1L)
+  expect_match(rebuilt$warnings, "has no entry for sd(beta).", fixed = TRUE)
+  expect_match(rebuilt$warnings, 'prior_type = "regularizing"', fixed = TRUE)
+  p <- rebuilt$value$prior
+  expect_identical(p$prior[p$class == "sd" & p$group == "site"],
+                   "student_t(3, 0, 0.2)")
+  source$source_priors <- list(growth = brms::prior(
+    student_t(3, 0, 1), class = "sd", nlpar = "beta"))
+  inherited <- refit(source)
+  expect_length(inherited$warnings, 0L)
+  p <- inherited$value$prior
+  expect_identical(p$prior[p$class == "sd" & p$group == "site"],
+                   "student_t(3, 0, 1)")
+
+  # A current prior for site leaves batch to use the pooled default.
+  source$source_priors <- NULL
+  d$batch <- factor(d$replicate)
+  form <- bnf(y ~ crf(x, "nec3param") + (beta | site) + (beta | batch))
+  group <- parse_group_terms(form, "nec3param")
+  joint <- wrangle_model_formula("nec3param", form, model.frame(form, d), family)
+  inspect <- function() {
+    collect_warnings(get_priors(form, d, family = "hurdle_gamma",
+                                prior = curves, prior_type = "regularizing"))
+  }
+  curves <- curves + brms::prior(student_t(3, 0, 1), class = "sd",
+                                  group = "site", nlpar = "beta")
+  partial <- refit(source)
+  inspected <- inspect()
+  expect_length(partial$warnings, 1L)
+  expect_match(partial$warnings, "sd(beta) for batch.", fixed = TRUE)
+  expect_identical(inspected$warnings, partial$warnings)
+  expect_equal(inspected$value, partial$value$prior)
+  code <- brms::make_stancode(joint, d, family = family,
+                              prior = partial$value$prior)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 0.2)", fixed = TRUE)
+  expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
+
+  curves <- curves + brms::prior(student_t(3, 0, 4), class = "sd",
+                                  group = "batch", nlpar = "beta")
+  complete <- refit(source)
+  inspected <- inspect()
+  expect_length(complete$warnings, 0L)
+  expect_length(inspected$warnings, 0L)
+  expect_equal(complete$value$prior, curves)
+  expect_equal(inspected$value, curves)
+})
+
+test_that("an inherited site prior leaves the growth default for batch", {
+  d <- joint_prior_fixture()$data
+  d$y[d$x > 1] <- 0
+  d$batch <- factor(d$replicate)
+  family <- validate_family("hurdle_gamma")
+  form <- bnf(y ~ crf(x, "nec3param") + (nec | site) + (nec | batch))
+  joint <- wrangle_model_formula("nec3param", form, model.frame(form, d), family)
+  growth <- list(
+    formula = brms::bf(y ~ nec, nec ~ 1 + (1 | site) + (1 | batch), nl = TRUE),
+    data = d[d$y > 0, ], family = validate_family("Gamma"))
+  source <- list(route = "hurdle", fits = list(growth = growth),
+                 models = c(growth = "nec3param", survival = "nec3param"))
+  refit <- function(source) {
+    collect_warnings(add_brm_defaults(
+      list(init = "random"), "nec3param", family, d$x, d$y, FALSE, NULL,
+      group_spec = parse_group_terms(form, "nec3param"), joint_source = source,
+      brms_formula = joint, model_data = d, prior_type = "regularizing"
+    ))
+  }
+  # The range of concentrations among survivors is narrower than the full
+  # range. The two sets of data therefore give different scales for sd(nec).
+  baseline <- refit(source)$value$prior
+  source$source_priors <- list(growth = define_prior(
+    "nec3param", growth$family, growth$data$x, growth$data$y
+  ) + brms::prior(student_t(3, 0, 1), class = "sd", group = "site",
+                  nlpar = "nec"))
+  result <- refit(source)
+  expect_length(result$warnings, 1L)
+  expect_match(result$warnings, "sd(nec) for batch.", fixed = TRUE)
+  p <- result$value$prior
+  expect_identical(p$prior[p$group == "batch"],
+                   baseline$prior[baseline$group == "batch"])
+  code <- brms::make_stancode(joint, d, family = family, prior = p)
+  expect_match(code, "student_t_lpdf(sd_1 | 3, 0, 0.036)", fixed = TRUE)
   expect_match(code, "student_t_lpdf(sd_2 | 3, 0, 1)", fixed = TRUE)
 })
 
@@ -1101,21 +1671,24 @@ test_that("level dispersion keeps the source prior on its original scale", {
   expect_false(grepl("shape = exp(shape)", code, fixed = TRUE))
 })
 
-test_that("level dispersion retains a grouped hurdle family's survival link", {
-  g <- mock_group_fit(list(a = c(nec3param = 1), b = c(nec3param = 1)))
-  g$data$y <- c(2, 1, 0, 0)
-  g$family <- validate_family("hurdle_gamma")
-  captured <- new.env()
-  local_mocked_bindings(
-    fit_bayesnec = function(formula, data, model, brm_args, ...) {
-      captured$family <- brm_args$family
-      stop("fit reached")
-    },
-    .package = "bayesnec"
-  )
-  expect_error(suppressMessages(bnec_joint(g)), "fit reached")
-  expect_identical(captured$family$link_shape, "identity")
-  expect_identical(captured$family$link_hu, "identity")
+test_that("grouped refits refuse terms they cannot represent", {
+  g <- spread_group_fit()
+  g$data$y <- c(0.9, 0.8, 0.5, 0.3)
+  g$data$x[1] <- -1
+  expect_error(suppressMessages(refit_joint(
+    g, y ~ crf(x, "necsigm", by = site)
+  )), "negative predictor values")
+  f <- y ~ crf(x, "nec3param", survival = "ecx4param", by = site)
+  expect_error(refit_joint(g, f), "only applies to the two-block families")
+  expect_error(refit_joint(
+    g, y ~ crf(x, c("nec3param", "nec4param"), by = site) + disp(~x),
+    disp_by_level = TRUE
+  ), "already has a disp", fixed = TRUE)
+  for (tag in c("hurdle_gamma", "zero_inflated_beta")) {
+    g$family <- validate_family(tag)
+    expect_error(refit_joint(g), "grouped two-block fit")
+    expect_error(refit_joint(g, f), "grouped two-block fit")
+  }
 })
 
 test_that("the composed grid carries an indicator column per level", {
@@ -1186,7 +1759,8 @@ test_that("disp_by_level decides whether the dispersion varies by level", {
 test_that("a disp() term and disp_by_level cannot both model the dispersion", {
   g <- spread_group_fit()
   g$formula <- bnf(y ~ crf(x, "nec3param") + disp("power"))
-  expect_error(bnec_joint(g, formula = y ~ crf(x, "nec3param") + disp("power")),
+  expect_error(refit_joint(g, formula = y ~ crf(x,
+                                                "nec3param") + disp("power")),
                "disp\\(\\) term")
 })
 
@@ -1270,6 +1844,30 @@ test_that("a two-block family's dispersion prior and init name one family", {
   }
 })
 
+test_that("update() shifts the new data of a joint fit by level", {
+  d <- data.frame(
+    x = rep(c(0.1, 0.5, 1, 2, 4, 8), 2),
+    y = c(0.9, 0.8, 0.6, 0.4, 0.3, 0, 0.5, 0.3, 0.2, 0.1, 0.05, 0),
+    site = factor(rep(c("low", "high"), each = 6), levels = c("low", "high"))
+  )
+  j <- allot_class(
+    list(fit = list(family = brms::Beta(link = "identity")), data = d,
+         group_var = "site", levels = c("low", "high"),
+         models = c(low = "nec4param", high = "ecxll4"),
+         bayesnecformula = bnf(y ~ crf(x, "nec4param"))),
+    c("bayesnecjointfit", "bnecfit")
+  )
+  attr(j, "bnec_record") <- list(substitutions = NULL)
+  msg <- capture_messages(out <- joint_update_data(j, d))
+  # A pooled shift would give both levels a tenth of 0.05.
+  expect_equal(out$data$y[d$site == "low" & d$y == 0], 0.03)
+  expect_equal(out$data$y[d$site == "high" & d$y == 0], 0.005)
+  expect_identical(out$substitutions$level, c("low", "high"))
+  expect_match(msg, "At level \"high\" of site", fixed = TRUE, all = FALSE)
+})
+
+skip_unless_full_suite()
+
 # Share one posterior fixture: it requires two level fits and one joint refit.
 joint_gate_fixture <- local({
   cached <- NULL
@@ -1284,12 +1882,12 @@ joint_gate_fixture <- local({
     )
     d$site <- factor(d$site)
     grouped <- suppressWarnings(suppressMessages(
-      bnec_group(y ~ crf(x, "nec3param"), data = d, group_var = "site",
-                 iter = 2000, warmup = 1000, chains = 2, seed = 7,
-                 refresh = 0)
+      bnec(y ~ crf(x, "nec3param", by = site), data = d,
+           iter = 2000, warmup = 1000, chains = 2, seed = 7,
+           refresh = 0, factorise = TRUE)
     ))
     joint <- suppressWarnings(suppressMessages(
-      bnec_joint(grouped, iter = 2000, warmup = 1000, chains = 2, seed = 7,
+      refit_joint(grouped, iter = 2000, warmup = 1000, chains = 2, seed = 7,
                  refresh = 0)
     ))
     cached <<- list(data = d, grouped = grouped, joint = joint)
@@ -1447,7 +2045,8 @@ test_that("the joint refit carries a coefficient per level", {
   expect_false("phi" %in% vars)
 })
 
-test_that("per-level estimates agree with bnec_group on the same equation", {
+test_that("per-level estimates agree with the grouped fit on the same equation",
+          {
   # Matching priors give the two representations the same target posterior.
   # Compare their fitted parameters within the tolerance below; this is a
   # finite-sample check, not a diagnosis of why a comparison might fail.
@@ -1590,7 +2189,7 @@ test_that("joint posterior comparisons use the levels' matching draws", {
   expect_true(any(fixed$diff_list[["a-b"]] != 0))
 })
 
-test_that("per-level ecx from a joint refit agrees with bnec_group", {
+test_that("per-level ecx from a joint refit agrees with the grouped fit", {
   # Compare estimator output after the parameter-level checks. A discrepancy
   # confined to this comparison warrants checking the grid and extraction.
   skip_on_cran()
@@ -1724,7 +2323,7 @@ composed_gate_fixture <- local({
     brm_opts <- list(iter = 2000, warmup = 1000, chains = 2, seed = 7,
                      refresh = 0)
     joint <- suppressWarnings(suppressMessages(
-      do.call(bnec_joint, c(list(grouped), brm_opts))
+      do.call(refit_joint, c(list(grouped), brm_opts))
     ))
     singles <- list(
       a = suppressWarnings(suppressMessages(do.call(bnec, c(
@@ -1970,7 +2569,7 @@ test_that("a supplied formula with a non-syntactic name is refused (#398)", {
   g <- spread_group_fit()
   msgs <- character(0)
   err <- withCallingHandlers(
-    tryCatch(bnec_joint(g, formula = y ~ crf(`odd x`, "nec3param")),
+    tryCatch(refit_joint(g, formula = y ~ crf(`odd x`, "nec3param")),
              error = conditionMessage),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -1985,7 +2584,7 @@ test_that("a supplied formula with a leading minus in crf() is refused (#438)", 
   g <- spread_group_fit()
   msgs <- character(0)
   err <- withCallingHandlers(
-    tryCatch(bnec_joint(g, formula = y ~ crf(-x, "nec3param")),
+    tryCatch(refit_joint(g, formula = y ~ crf(-x, "nec3param")),
              error = conditionMessage),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -1995,7 +2594,7 @@ test_that("a supplied formula with a leading minus in crf() is refused (#438)", 
   expect_match(err, "is written with a leading minus")
   # The same refusal applies to other top-level formula operators.
   err <- withCallingHandlers(
-    tryCatch(bnec_joint(g, formula = y ~ crf(log(x) + 1, "nec3param")),
+    tryCatch(refit_joint(g, formula = y ~ crf(log(x) + 1, "nec3param")),
              error = conditionMessage),
     message = function(m) {
       msgs <<- c(msgs, conditionMessage(m))
@@ -2016,7 +2615,7 @@ test_that("a grouping variable with a non-syntactic name is refused (#398)", {
   for (m in list(NULL, "nec3param")) {
     msgs <- character(0)
     err <- withCallingHandlers(
-      tryCatch(bnec_joint(g, formula = if (is.null(m)) NULL else
+      tryCatch(refit_joint(g, formula = if (is.null(m)) NULL else
                             y ~ crf(x, "nec3param")), error = conditionMessage),
       message = function(cnd) {
         msgs <<- c(msgs, conditionMessage(cnd))
@@ -2030,9 +2629,9 @@ test_that("a grouping variable with a non-syntactic name is refused (#398)", {
   }
 })
 
-test_that("bnec_group() accepts a grouping variable the refit refuses", {
+test_that("a grouped fit accepts a grouping variable the refit refuses", {
   # A per-level fit never writes the grouping variable into a formula, so the
-  # refusal belongs to bnec_joint() alone. The first per-level bnec() call is
+  # refusal belongs to refit_joint() alone. The first per-level bnec() call is
   # replaced, so that reaching it is the evidence and nothing is fitted.
   d <- rbind(transform(nec_data[, c("x", "y")], g = "a"),
              transform(nec_data[, c("x", "y")], g = "b"))
@@ -2042,8 +2641,8 @@ test_that("bnec_group() accepts a grouping variable the refit refuses", {
     .package = "bayesnec"
   )
   expect_error(
-    suppressMessages(bnec_group(y ~ crf(x, "nec3param"), data = d,
-                                group_var = "odd site", family = "beta")),
+    suppressMessages(bnec(y ~ crf(x, "nec3param", by = `odd site`), data = d,
+                          family = "beta", factorise = TRUE)),
     "reached the per-level bnec\\(\\) call"
   )
 })
@@ -2200,10 +2799,12 @@ test_that("a joint refit refuses amend, pull_out, c and +, saying why", {
                fixed = TRUE)
   expect_error(amend(j, x_range = c(0, 1)),
                "nec() take those when called", fixed = TRUE)
-  expect_error(amend(j, add = "nec3param"), "amend() the bnec_group() fit",
+  expect_error(amend(j, add = "nec3param"), "amend() the grouped fit",
                fixed = TRUE)
   expect_error(pull_out(j, model = "nec4param"),
-               "name it in crf() in bnec_joint(formula = )", fixed = TRUE)
+               "name it in crf() in bnec() or in refit_joint(formula = )",
+               fixed = TRUE)
+  expect_error(amend(j, add = "nec3param"), "call bnec() again", fixed = TRUE)
   # Refused whichever side of the call the joint refit is on.
   expect_error(c(j, nec4param), "cannot join a set", fixed = TRUE)
   expect_error(c(nec4param, j), "cannot join a set", fixed = TRUE)
@@ -2244,7 +2845,10 @@ test_that("a joint newdata names its level, and update() keeps the model", {
   expect_equal(nd$bnecindhighLv1, c(1, 0))
   # Each is refused before brms is reached.
   expect_error(update(j, family = Beta()), "keeps the family", fixed = TRUE)
+  expect_error(update(j, family = Beta()), "call bnec() with that family",
+               fixed = TRUE)
   expect_error(update(j, formula. = ~ .), "keeps its formula", fixed = TRUE)
+  expect_error(update(j, formula. = ~ .), "pass it to bnec()", fixed = TRUE)
   expect_error(update(j, x_range = c(0, 1)), "`x_range` cannot be passed",
                fixed = TRUE)
   expect_error(update(j, prior_type = "regularizing"),
@@ -2299,6 +2903,9 @@ test_that("print() on a joint refit reports its equations and weights", {
   expect_match(out, "dispersion        : per level", fixed = TRUE)
   expect_match(out, "low = lowLv2, high = highLv1", fixed = TRUE)
   expect_no_match(out, "summed weight", fixed = TRUE)
+  j$family <- brms::brmsfamily("binomial", link = "identity")
+  out <- paste(capture.output(print(j)), collapse = "\n")
+  expect_match(out, "dispersion        : none", fixed = TRUE)
 })
 
 # The methods a joint refit shares with a bayesnecfit, on the fitted refits.
