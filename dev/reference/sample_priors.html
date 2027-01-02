@@ -34,7 +34,7 @@ prior returns its fixed value."><meta property="og:image" content="https://open-
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ prior returns its fixed value."><meta property="og:image" content="https://open-
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -151,7 +148,10 @@ R's default, <code>normal.kind = "Inversion"</code>, does not have this effect.<
     <div id="value">
     <h2>Value</h2>
     <p>For <code>plot = NA</code>, a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of numeric
-vectors of draws, one per parameter, named <code>b_&lt;parameter&gt;</code>. For
+vectors of draws, one per distribution, named <code>b_&lt;parameter&gt;</code>.
+For a joint fit, a level coefficient has the name
+<code>b_&lt;parameter&gt;_&lt;coefficient&gt;</code>, for example <code>b_beta_sitea</code> or
+<code>b_sigma_sitea</code>. For
 <code>plot = "ggplot"</code>, a <code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></code>. For
 <code>plot = "base"</code>, <code>NULL</code>, called for the histograms it draws.</p>
     </div>

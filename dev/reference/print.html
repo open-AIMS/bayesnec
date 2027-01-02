@@ -32,7 +32,7 @@ bayesmanecfit; see summary."><meta property="og:image" content="https://open-aim
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -75,9 +75,6 @@ bayesmanecfit; see summary."><meta property="og:image" content="https://open-aim
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -148,22 +145,22 @@ invisibly, after printing it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of draws in model average:  2400</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model weights (Method: pseudobma_bb_weights; each observation left out):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             waic   elpd   wi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nec4param 176.61 -87.84 0.83</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ecx4param 189.70 -95.36 0.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             elpd   wi</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nec4param -88.28 0.77</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ecx4param -94.03 0.23</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Summary of weighted N(S)EC posterior estimates:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NB: Model set combines sampled NEC and curve-read NSEC</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     estimates in proportion to model weight.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Estimate Q2.5 Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> N(S)EC     1.45 0.74  1.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N(S)EC     1.45 0.76  1.53</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bayesian R2 estimates:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error Q2.5 Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nec4param     0.86      0.02 0.81  0.90</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ecx4param     0.85      0.02 0.80  0.89</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nec4param     0.86      0.02 0.82  0.90</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ecx4param     0.85      0.02 0.80  0.88</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Divergent transitions after warmup:</span>
@@ -196,14 +193,14 @@ invisibly, after printing it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bot     -8.92      1.86   -13.49    -5.95 1.00     1172      939</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> top      2.16      0.06     2.04     2.28 1.00     1796     1335</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> beta    -0.74      0.23    -1.18    -0.27 1.00     1079     1003</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nec      1.46      0.04     1.39     1.53 1.00     1409     1479</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> bot     -9.06      1.80   -13.42    -5.87 1.00     1249     1263</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> top      2.16      0.06     2.04     2.29 1.00     1414     1166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> beta    -0.75      0.23    -1.18    -0.24 1.00     1180     1090</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nec      1.46      0.04     1.38     1.53 1.00     1520     1371</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Further Distributional Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma     0.53      0.04     0.46     0.62 1.01     1693     1455</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma     0.53      0.04     0.46     0.62 1.00     1565     1241</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>
@@ -213,12 +210,12 @@ invisibly, after printing it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Estimate Q2.5 Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> NEC     1.46 1.39  1.53</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> NEC     1.46 1.38  1.53</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bayesian R2 estimates:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Estimate Est.Error Q2.5 Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> R2     0.86      0.02 0.81  0.90</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> R2     0.86      0.02 0.82  0.90</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.</span>

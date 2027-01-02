@@ -35,7 +35,7 @@ the NSEC."><meta property="og:image" content="https://open-aims.github.io/bayesn
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -78,9 +78,6 @@ the NSEC."><meta property="og:image" content="https://open-aims.github.io/bayesn
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -263,8 +260,8 @@ predictor.</p></dd>
 <dd><p>The curve to draw for a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> with a
 two-block family (<code>"hurdle_gamma"</code>, <code>"zero_inflated_beta"</code>,
 <code>"hurdle_poisson"</code> or <code>"hurdle_negbinomial"</code>), from
-<code><a href="bnec.html">bnec</a></code> or from <code><a href="bnec_joint.html">bnec_joint</a></code> applied to a
-<code><a href="bnec_hurdle.html">bnec_hurdle</a></code> fit. <code>"combined"</code> (the default) is the
+<code><a href="bnec.html">bnec</a></code> or from <code><a href="refit_joint.html">refit_joint</a></code> applied to a
+<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>. <code>"combined"</code> (the default) is the
 expected response per individual exposed; <code>"growth"</code> is the response
 of survivors, selected by <code>dpar = "mu"</code> in <code><a href="ecx.html">ecx</a></code>;
 <code>"survival"</code> is the probability of a non-zero response, selected by

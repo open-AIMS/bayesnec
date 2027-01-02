@@ -33,7 +33,7 @@ model-averaged estimates of the combined set of equations."><meta property="og:i
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ model-averaged estimates of the combined set of equations."><meta property="og:i
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -141,7 +138,7 @@ error.</p>
 concentration, or the call is refused. Where an equation appears in more
 than one object, the first copy is kept. Grouped and hurdle fits are
 combined by their own <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> methods, and a fit from
-<code><a href="bnec_joint.html">bnec_joint</a></code> cannot be combined.</p>
+<code><a href="refit_joint.html">refit_joint</a></code> cannot be combined.</p>
 <p>The combined set is weighted by the method that the inputs were weighted by,
 where every input that records a method names the same one. Where no input
 records a method, as when two <code>bayesnecfit</code> objects are combined, the

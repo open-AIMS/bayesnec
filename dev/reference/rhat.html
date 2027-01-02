@@ -33,7 +33,7 @@ Rhat exceeds rhat_cutoff."><meta property="og:image" content="https://open-aims.
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ Rhat exceeds rhat_cutoff."><meta property="og:image" content="https://open-aims.
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -150,9 +147,9 @@ equation fails.</p>
 
 
 
-<p>The <code>prior_*</code> variables are excluded. <code><a href="bnec.html">bnec</a></code> sets
-<code>sample_prior = "yes"</code>, so every fit includes independent draws from
-the prior, and their Rhat does not measure the convergence of the sampler.
+<p>With <code>sample_prior = "yes"</code>, the <code>prior_*</code> variables are
+independent draws from the prior. These are excluded because their Rhat
+does not measure convergence of the sampler.
 Parameters with no variance, such as one fixed by a <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code>
 prior, are excluded because their Rhat is undefined. <code>lp__</code> and
 <code>lprior</code> are included, because they are calculated from the posterior

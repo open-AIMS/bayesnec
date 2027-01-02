@@ -52,7 +52,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu">
+  <ul class="dropdown-menu">
 <li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
@@ -96,9 +96,6 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -508,7 +505,7 @@ parameters using:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Family: binomial </span></span>
 <span><span class="co">#&gt;   Links: mu = identity </span></span>
-<span><span class="co">#&gt; Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(exp(beta) * (log(tah + 8) - ec50))) </span></span>
+<span><span class="co">#&gt; Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (log(tah + 8) - ec50)))) </span></span>
 <span><span class="co">#&gt;          ec50 ~ 1</span></span>
 <span><span class="co">#&gt;          top ~ 1</span></span>
 <span><span class="co">#&gt;          beta ~ 1</span></span>
@@ -518,9 +515,9 @@ parameters using:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; ec50     7.70      0.02     7.66     7.74 1.00     5568     5584</span></span>
-<span><span class="co">#&gt; top      0.96      0.00     0.96     0.97 1.00     5119     4938</span></span>
-<span><span class="co">#&gt; beta     0.41      0.03     0.35     0.47 1.00     5192     5550</span></span>
+<span><span class="co">#&gt; ec50     7.70      0.02     7.66     7.74 1.00     6006     5061</span></span>
+<span><span class="co">#&gt; top      0.96      0.00     0.96     0.97 1.00     5460     5145</span></span>
+<span><span class="co">#&gt; beta     0.41      0.03     0.35     0.47 1.00     5644     5701</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sample(hmc). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -532,7 +529,7 @@ parameters using:</p>
 <span><span class="co">#&gt; NB: Model ecxwb1p3 is an ECx model, thus the NEC estimate is an</span></span>
 <span><span class="co">#&gt;     NSEC surrogate.</span></span>
 <span><span class="co">#&gt;      Estimate  Q2.5  Q97.5</span></span>
-<span><span class="co">#&gt; NSEC    82.38 22.72 120.30</span></span>
+<span><span class="co">#&gt; NSEC    81.88 22.59 118.64</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Bayesian R2 estimates:</span></span>
@@ -587,11 +584,12 @@ posterior probability that the dispersion exceeds one.</p>
 <code class="sourceCode R"><span><span class="va">binom_disp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dispersion.html">dispersion</a></span><span class="op">(</span><span class="va">exp_1</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">binom_disp</span></span>
 <span><span class="co">#&gt; Estimate     Q2.5    Q97.5    P(&gt;1) </span></span>
-<span><span class="co">#&gt; 2.995875 2.000629 4.987003 1.000000</span></span></code></pre></div>
+<span><span class="co">#&gt; 2.995225 1.995729 4.931354 1.000000</span></span></code></pre></div>
 <p>Here the dispersion estimate is 3.00 (95% credible interval 2.00 to
-4.99), and <code>P(&gt;1)</code> is 1.00. These data are therefore
-overdispersed, although modestly. Modest overdispersion is probably more
-common in toxicity data than extreme overdispersion, and even modest
+4.93), and <code>P(&gt;1)</code> is 1.00. These data are therefore
+overdispersed, although modestly, at three times the variance the
+binomial allows. Modest overdispersion is probably more common in
+toxicity data than extreme overdispersion, and even modest
 overdispersion needs to be accommodated. The <em>NSEC</em> is defined
 against a lower quantile of the posterior distribution of the fitted
 control, so it depends on how precisely the control is estimated, and a
@@ -649,16 +647,16 @@ fit, together with the width of each 95% credible interval, in µg/L.</p>
 <span>                   <span class="fu">tox_table</span><span class="op">(</span><span class="va">exp_1b</span>, <span class="st">"beta_binomial"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">binom_cmp</span></span>
 <span><span class="co">#&gt;             fit estimate median  lower upper width</span></span>
-<span><span class="co">#&gt; 1      binomial     nsec   82.4   22.7   120  97.6</span></span>
-<span><span class="co">#&gt; 2      binomial     ec10  492.0  443.0   544 101.0</span></span>
+<span><span class="co">#&gt; 1      binomial     nsec   81.9   22.6   119  96.1</span></span>
+<span><span class="co">#&gt; 2      binomial     ec10  492.0  443.0   544 100.0</span></span>
 <span><span class="co">#&gt; 3      binomial     ec50 1730.0 1650.0  1810 152.0</span></span>
-<span><span class="co">#&gt; 4 beta_binomial     nsec  106.0   33.4   157 123.0</span></span>
-<span><span class="co">#&gt; 5 beta_binomial     ec10  462.0  387.0   539 153.0</span></span>
-<span><span class="co">#&gt; 6 beta_binomial     ec50 1720.0 1600.0  1840 246.0</span></span></code></pre></div>
+<span><span class="co">#&gt; 4 beta_binomial     nsec  106.0   33.1   155 122.0</span></span>
+<span><span class="co">#&gt; 5 beta_binomial     ec10  461.0  386.0   542 156.0</span></span>
+<span><span class="co">#&gt; 6 beta_binomial     ec50 1720.0 1600.0  1850 251.0</span></span></code></pre></div>
 <p>Allowing for the overdispersion changes the <em>NSEC</em> much more
 than the EC10 and EC50. Under the beta-binomial family, the median
 <em>NSEC</em> is 1.29 times its value under the binomial family (106
-against 82.4 µg/L), whereas the medians of the EC10 and EC50 are 0.94
+against 81.9 µg/L), whereas the medians of the EC10 and EC50 are 0.94
 and 0.99 times theirs. The beta-binomial fit estimates the control less
 precisely, so the lower quantile of the fitted control, against which
 the <em>NSEC</em> is defined, is lower, and the <em>NSEC</em> is at a
@@ -666,7 +664,7 @@ higher concentration. An ECx, in contrast, is measured at a fixed
 percentage of the fitted control in each draw, so allowing for the
 overdispersion changes it only through the fitted curve. The credible
 intervals of the <em>NSEC</em>, EC10 and EC50 are also wider under the
-beta-binomial family, by factors of 1.3, 1.5 and 1.6, so the binomial
+beta-binomial family, by factors of 1.3, 1.6 and 1.7, so the binomial
 fit understated the uncertainty in each of these estimates. See the <a href="example2b.html">Model details</a> vignette for the definitions of
 the <em>NEC</em>, <em>NSEC</em> and ECx, and the <a href="https://open-aims.github.io/bayesnec/articles/example4.html">Comparisons
 and exceedance probabilities</a> article for comparing such
@@ -684,7 +682,7 @@ no-effect estimate is on the data scale. For an ECx equation such as
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Family: beta_binomial </span></span>
 <span><span class="co">#&gt;   Links: mu = identity </span></span>
-<span><span class="co">#&gt; Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(exp(beta) * (log(tah + 8) - ec50))) </span></span>
+<span><span class="co">#&gt; Formula: suc | trials(tot) ~ 0 + (top - 0) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (log(tah + 8) - ec50)))) </span></span>
 <span><span class="co">#&gt;          ec50 ~ 1</span></span>
 <span><span class="co">#&gt;          top ~ 1</span></span>
 <span><span class="co">#&gt;          beta ~ 1</span></span>
@@ -694,13 +692,13 @@ no-effect estimate is on the data scale. For an ECx equation such as
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; ec50     7.71      0.03     7.64     7.77 1.00     6830     5730</span></span>
-<span><span class="co">#&gt; top      0.96      0.00     0.95     0.97 1.00     6442     5416</span></span>
-<span><span class="co">#&gt; beta     0.37      0.05     0.28     0.46 1.00     6945     5440</span></span>
+<span><span class="co">#&gt; ec50     7.71      0.03     7.64     7.77 1.00     5913     5264</span></span>
+<span><span class="co">#&gt; top      0.96      0.00     0.95     0.97 1.00     6449     4748</span></span>
+<span><span class="co">#&gt; beta     0.37      0.05     0.28     0.46 1.00     6005     5946</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Further Distributional Parameters:</span></span>
 <span><span class="co">#&gt;     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; phi    60.45     16.00    35.65   106.49 1.00     6647     5406</span></span>
+<span><span class="co">#&gt; phi    60.02     16.17    35.94   106.76 1.00     6447     5187</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sample(hmc). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -712,7 +710,7 @@ no-effect estimate is on the data scale. For an ECx equation such as
 <span><span class="co">#&gt; NB: Model ecxwb1p3 is an ECx model, thus the NEC estimate is an</span></span>
 <span><span class="co">#&gt;     NSEC surrogate.</span></span>
 <span><span class="co">#&gt;      Estimate  Q2.5  Q97.5</span></span>
-<span><span class="co">#&gt; NSEC   106.33 33.44 156.56</span></span>
+<span><span class="co">#&gt; NSEC   106.08 33.07 155.50</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Bayesian R2 estimates:</span></span>
@@ -793,7 +791,7 @@ leftmost points are the control, recorded as 0.1.
 </p>
 </div>
 <p>The median <em>NSEC</em> in Figure 3 is 11 µg/L, with a 95% credible
-interval of 8 to 13 µg/L.</p>
+interval of 7.8 to 13 µg/L.</p>
 </div>
 <div class="section level4">
 <h4 id="poisson-data">Poisson data<a class="anchor" aria-label="anchor" href="#poisson-data"></a>
@@ -900,8 +898,8 @@ Poisson fit predicts:</p>
 <code class="sourceCode R"><span><span class="va">pois_disp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dispersion.html">dispersion</a></span><span class="op">(</span><span class="va">exp_3</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">pois_disp</span></span>
 <span><span class="co">#&gt; Estimate     Q2.5    Q97.5    P(&gt;1) </span></span>
-<span><span class="co">#&gt; 4.539454 3.216263 6.703451 1.000000</span></span></code></pre></div>
-<p>The dispersion estimate is 4.54 (95% credible interval 3.22 to 6.70),
+<span><span class="co">#&gt; 4.551003 3.211800 6.657995 1.000000</span></span></code></pre></div>
+<p>The dispersion estimate is 4.55 (95% credible interval 3.21 to 6.66),
 with <code>P(&gt;1)</code> of 1.00, so the counts are more variable than
 this Poisson fit allows, as the variance-to-mean ratios above suggested.
 <span class="citation">Delignette-Muller et al. (2014)</span> also found
@@ -943,17 +941,17 @@ estimates of the two fits, in µg/L:</p>
 <span>                   <span class="fu">tox_table</span><span class="op">(</span><span class="va">exp_3b</span>, <span class="st">"negbinomial"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">count_cmp</span></span>
 <span><span class="co">#&gt;           fit estimate median  lower upper  width</span></span>
-<span><span class="co">#&gt; 1     poisson     nsec 0.0613 0.0104 0.110 0.0998</span></span>
-<span><span class="co">#&gt; 2     poisson     ec10 0.1240 0.0913 0.170 0.0788</span></span>
-<span><span class="co">#&gt; 3     poisson     ec50 1.5800 1.3300 1.850 0.5170</span></span>
-<span><span class="co">#&gt; 4 negbinomial     nsec 0.2310 0.0475 0.434 0.3870</span></span>
-<span><span class="co">#&gt; 5 negbinomial     ec10 0.1090 0.0486 0.269 0.2210</span></span>
-<span><span class="co">#&gt; 6 negbinomial     ec50 1.5000 0.8620 2.360 1.5000</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     poisson     nsec 0.0633 0.0117 0.111 0.0993</span></span>
+<span><span class="co">#&gt; 2     poisson     ec10 0.1230 0.0898 0.169 0.0791</span></span>
+<span><span class="co">#&gt; 3     poisson     ec50 1.5700 1.3300 1.850 0.5210</span></span>
+<span><span class="co">#&gt; 4 negbinomial     nsec 0.2250 0.0459 0.430 0.3840</span></span>
+<span><span class="co">#&gt; 5 negbinomial     ec10 0.1060 0.0473 0.254 0.2070</span></span>
+<span><span class="co">#&gt; 6 negbinomial     ec50 1.4700 0.8510 2.320 1.4700</span></span></code></pre></div>
 <p>Again the <em>NSEC</em> changes much more than the EC10 and EC50.
-Under the negative binomial family, the median <em>NSEC</em> is 3.77
+Under the negative binomial family, the median <em>NSEC</em> is 3.55
 times its value under the Poisson family, whereas the medians of the
-EC10 and EC50 are 0.88 and 0.95 times theirs. The credible intervals of
-the <em>NSEC</em>, EC10 and EC50 are 3.9, 2.8 and 2.9 times as wide, so
+EC10 and EC50 are 0.86 and 0.94 times theirs. The credible intervals of
+the <em>NSEC</em>, EC10 and EC50 are 3.9, 2.6 and 2.8 times as wide, so
 the Poisson fit understated the uncertainty in each of these
 estimates.</p>
 <p>The negative binomial distribution is not an exact description of
@@ -965,8 +963,8 @@ among the control daphnids, and its credible band at the control (Figure
 5) is much wider than that of the Poisson fit (Figure 4). As in the
 binomial example, the less precise control gives the higher
 <em>NSEC</em>, and under the negative binomial family the median
-<em>NSEC</em> (0.231 µg/L) exceeds the median EC10 of the same fit
-(0.109 µg/L).</p>
+<em>NSEC</em> (0.225 µg/L) exceeds the median EC10 of the same fit
+(0.106 µg/L).</p>
 <p>The low ratio in the control does not appear to be a consequence of
 its high mean. At 0.18 µg/L the mean count (103) is close to that of the
 control (116), but the variance-to-mean ratio is 4.5 against 0.91, so
@@ -1038,15 +1036,15 @@ scale, <code>log(conc + 0.045)</code>, and labelled in µg/L.
 <code class="sourceCode R"><span><span class="va">count_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">count_cmp</span>, <span class="fu">tox_table</span><span class="op">(</span><span class="va">exp_3d</span>, <span class="st">"negbinomial, rate"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">count_cmp</span></span>
 <span><span class="co">#&gt;                 fit estimate median  lower upper  width</span></span>
-<span><span class="co">#&gt; 1           poisson     nsec 0.0613 0.0104 0.110 0.0998</span></span>
-<span><span class="co">#&gt; 2           poisson     ec10 0.1240 0.0913 0.170 0.0788</span></span>
-<span><span class="co">#&gt; 3           poisson     ec50 1.5800 1.3300 1.850 0.5170</span></span>
-<span><span class="co">#&gt; 4       negbinomial     nsec 0.2310 0.0475 0.434 0.3870</span></span>
-<span><span class="co">#&gt; 5       negbinomial     ec10 0.1090 0.0486 0.269 0.2210</span></span>
-<span><span class="co">#&gt; 6       negbinomial     ec50 1.5000 0.8620 2.360 1.5000</span></span>
-<span><span class="co">#&gt; 7 negbinomial, rate     nsec 0.1310 0.0224 0.246 0.2240</span></span>
-<span><span class="co">#&gt; 8 negbinomial, rate     ec10 0.0926 0.0501 0.189 0.1390</span></span>
-<span><span class="co">#&gt; 9 negbinomial, rate     ec50 1.6300 1.0600 2.400 1.3400</span></span></code></pre></div>
+<span><span class="co">#&gt; 1           poisson     nsec 0.0633 0.0117 0.111 0.0993</span></span>
+<span><span class="co">#&gt; 2           poisson     ec10 0.1230 0.0898 0.169 0.0791</span></span>
+<span><span class="co">#&gt; 3           poisson     ec50 1.5700 1.3300 1.850 0.5210</span></span>
+<span><span class="co">#&gt; 4       negbinomial     nsec 0.2250 0.0459 0.430 0.3840</span></span>
+<span><span class="co">#&gt; 5       negbinomial     ec10 0.1060 0.0473 0.254 0.2070</span></span>
+<span><span class="co">#&gt; 6       negbinomial     ec50 1.4700 0.8510 2.320 1.4700</span></span>
+<span><span class="co">#&gt; 7 negbinomial, rate     nsec 0.1250 0.0188 0.239 0.2200</span></span>
+<span><span class="co">#&gt; 8 negbinomial, rate     ec10 0.0925 0.0497 0.187 0.1370</span></span>
+<span><span class="co">#&gt; 9 negbinomial, rate     ec50 1.6300 1.0500 2.380 1.3300</span></span></code></pre></div>
 <p>Declaring the exposure changes the endpoint. The Poisson and negative
 binomial fits estimate the total offspring per daphnid at the start of
 the test, which combines the effects of chlordane on survival and on
@@ -1056,16 +1054,16 @@ reproduction can be modelled separately from mortality without
 discarding the offspring of daphnids that died. With the exposure
 declared, the credible band of the fitted curve is narrower in
 proportion to the curve (Figure 6 against Figure 5), and the credible
-intervals of the <em>NSEC</em>, EC10 and EC50 are 0.58, 0.63 and 0.89
+intervals of the <em>NSEC</em>, EC10 and EC50 are 0.57, 0.66 and 0.90
 times as wide as under the negative binomial fit to the total offspring,
 which is consistent with the smaller dispersion of the offspring given
-the days alive. The median EC50 is 1.63 µg/L (95% credible interval 1.06
-to 2.40) for offspring per day alive, against 1.50 µg/L (0.862 to 2.36)
+the days alive. The median EC50 is 1.63 µg/L (95% credible interval 1.05
+to 2.38) for offspring per day alive, against 1.47 µg/L (0.851 to 2.32)
 for the total offspring. The two differ little, as expected, because the
 exposure varies substantially only at 7 µg/L, where the mean of either
 response is less than a quarter of that in the control. The medians of
 the <em>NSEC</em> and EC10 are lower for offspring per day alive, at
-0.131 and 0.0926 µg/L against 0.231 and 0.109 µg/L.</p>
+0.125 and 0.0925 µg/L against 0.225 and 0.106 µg/L.</p>
 <p>The interpretation of a <code>rate</code> fit therefore depends on
 why the exposure varies. Where it varies for reasons unrelated to the
 treatment (e.g. a replicate simply received fewer animals),
@@ -1110,9 +1108,7 @@ light output is within 4 per cent of that of the control up to 0.36
 mg/L, and then declines steadily to 0.2 per cent of it at the highest
 concentration, 22.9 mg/L, which suggests a smooth decline without a
 threshold. We therefore fit <code>ecxwb1</code>, a four-parameter
-Weibull equation with a lower asymptote, which received most of the
-model weight on the plate that <a href="https://open-aims.github.io/bayesnec/articles/example9.html">A
-complete analysis workflow</a> analyses, with the Gamma family and its
+Weibull equation with a lower asymptote, with the Gamma family and its
 default constant dispersion.</p>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exp_4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">rlu</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">conc</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ecxwb1"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">zn_plate</span>,</span>
@@ -1137,7 +1133,7 @@ scale, and the leftmost points are the control.
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Family: gamma </span></span>
 <span><span class="co">#&gt;   Links: mu = identity </span></span>
-<span><span class="co">#&gt; Formula: rlu ~ bot + (top - bot) * exp(-exp(exp(beta) * (log(conc) - ec50))) </span></span>
+<span><span class="co">#&gt; Formula: rlu ~ bot + (top - bot) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (log(conc) - ec50)))) </span></span>
 <span><span class="co">#&gt;          bot ~ 1</span></span>
 <span><span class="co">#&gt;          ec50 ~ 1</span></span>
 <span><span class="co">#&gt;          top ~ 1</span></span>
@@ -1148,14 +1144,14 @@ scale, and the leftmost points are the control.
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;       Estimate Est.Error  l-95% CI  u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; bot     228.24    120.97     46.82    476.71 1.00     2952     2736</span></span>
-<span><span class="co">#&gt; ec50      1.11      0.10      0.92      1.30 1.00     2468     2920</span></span>
-<span><span class="co">#&gt; top  272276.15  14327.51 245327.42 303565.68 1.00     3213     4227</span></span>
-<span><span class="co">#&gt; beta     -0.06      0.06     -0.17      0.08 1.00     2365     2715</span></span>
+<span><span class="co">#&gt; bot     225.51    120.68     43.18    469.12 1.00     2797     2424</span></span>
+<span><span class="co">#&gt; ec50      1.11      0.10      0.92      1.30 1.00     2487     3271</span></span>
+<span><span class="co">#&gt; top  272311.24  15247.99 244503.13 304303.43 1.00     2886     3758</span></span>
+<span><span class="co">#&gt; beta     -0.06      0.06     -0.17      0.07 1.00     2428     3412</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Further Distributional Parameters:</span></span>
 <span><span class="co">#&gt;       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; shape    19.23      4.27    12.05    28.82 1.00     4174     4232</span></span>
+<span><span class="co">#&gt; shape    19.34      4.32    11.82    28.78 1.00     4114     4411</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sample(hmc). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -1167,7 +1163,7 @@ scale, and the leftmost points are the control.
 <span><span class="co">#&gt; NB: Model ecxwb1 is an ECx model, thus the NEC estimate is an</span></span>
 <span><span class="co">#&gt;     NSEC surrogate.</span></span>
 <span><span class="co">#&gt;      Estimate Q2.5 Q97.5</span></span>
-<span><span class="co">#&gt; NSEC     0.32 0.06  0.55</span></span>
+<span><span class="co">#&gt; NSEC     0.34 0.08  0.57</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Bayesian R2 estimates:</span></span>
@@ -1177,8 +1173,8 @@ scale, and the leftmost points are the control.
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Fitted by bayesnec 3.0.0, installed from a local source, which records no commit, under R 4.6.1.</span></span></code></pre></div>
 <p>Because <code>ecxwb1</code> has no threshold parameter, its no-effect
-estimate is the <em>NSEC</em>, which is estimated at 0.32 mg/L (95%
-credible interval 0.059 to 0.55, Figure 7). As for the other examples,
+estimate is the <em>NSEC</em>, which is estimated at 0.34 mg/L (95%
+credible interval 0.076 to 0.57, Figure 7). As for the other examples,
 the Rhat values and the effective sample sizes in the summary should be
 checked before the estimate is interpreted. A Gamma distribution with a
 single <code>shape</code> parameter implies a constant coefficient of
@@ -1278,8 +1274,8 @@ units of the data.
 </p>
 </div>
 <p>As in the Gamma example, the no-effect estimate of
-<code>ecxwb1</code> is the <em>NSEC</em>, here estimated at a dose of 91
-(95% credible interval 42 to 120, Figure 8). The fitted growth rate
+<code>ecxwb1</code> is the <em>NSEC</em>, here estimated at a dose of 89
+(95% credible interval 40 to 110, Figure 8). The fitted growth rate
 declines from 0.167 per day at the control to −0.295 at a dose of 1000.
 The Gaussian family places no lower bound on the mean, so the fitted
 curve falls below zero with the growth rates at the two highest
@@ -1600,8 +1596,8 @@ unchanged, although <code>bnec</code> first evaluates each of its terms
 on the data supplied, so <code>disp(~log(x))</code> with a zero
 concentration stops with an error naming the term <code>log(x)</code>.
 As for a transformation inside <code>crf</code> (see the section on the
-scale of the predictor), the remedy is to add an offset to the data and
-use that column in the formula.</p>
+scale of the predictor), an offset can instead be added to the data, and
+that column used in the formula.</p>
 <p>A variance function of the fitted mean requires the mean to be
 modelled on its natural scale. This is because the sub-model is built by
 substituting the model’s own curve expression into the variance
@@ -1725,10 +1721,10 @@ fit.</p>
 <span><span class="va">disp_loo</span></span>
 <span><span class="co">#&gt;                     model elpd_diff se_diff p_worse diag_diff      diag_elpd</span></span>
 <span><span class="co">#&gt;  pull_brmsfit(disp_power)       0.0     0.0      NA                         </span></span>
-<span><span class="co">#&gt;  pull_brmsfit(disp_const)     -29.1    10.7    1.00   N &lt; 100 2 k_psis &gt; 0.7</span></span></code></pre></div>
+<span><span class="co">#&gt;  pull_brmsfit(disp_const)     -28.5    10.4    1.00   N &lt; 100 2 k_psis &gt; 0.7</span></span></code></pre></div>
 <p>The model with the variance function has the higher expected log
 predictive density (the constant-dispersion model has an
-<code>elpd_diff</code> of −29.1, with a standard error of 10.7).</p>
+<code>elpd_diff</code> of −28.5, with a standard error of 10.4).</p>
 <p>For a <code>Gamma</code> response, <code>disp("power")</code> models
 <code>shape</code>, and the standard deviation it implies is
 proportional to
@@ -1742,10 +1738,10 @@ each family.</p>
 <code class="sourceCode R"><span><span class="va">disp_coef</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu"><a href="../reference/pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">disp_power</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"c0_Intercept"</span>, <span class="st">"c1_Intercept"</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">disp_coef</span></span>
 <span><span class="co">#&gt;               Estimate Est.Error      Q2.5    Q97.5</span></span>
-<span><span class="co">#&gt; c0_Intercept 4.8312090 0.2650929 4.2844473 5.313768</span></span>
-<span><span class="co">#&gt; c1_Intercept 0.9192014 0.2399900 0.5414612 1.477582</span></span></code></pre></div>
+<span><span class="co">#&gt; c0_Intercept 4.8384309 0.2692903 4.2910633 5.330054</span></span>
+<span><span class="co">#&gt; c1_Intercept 0.9228415 0.2274230 0.5539736 1.421658</span></span></code></pre></div>
 <p>The posterior mean of <code>c1</code> is 0.92 (95% credible interval
-0.54 to 1.48), well inside that range, which suggests that the estimate
+0.55 to 1.42), well inside that range, which suggests that the estimate
 reflects the data and not the bound. The estimate of <code>c1</code> and
 the comparison of <code>elpd_loo</code> do not show whether the fit
 reproduces the spread of the wells at each concentration. In <a href="https://open-aims.github.io/bayesnec/articles/example9.html">A
@@ -1818,7 +1814,7 @@ coefficient of variation of the wells is 0.045, the constant-dispersion
 prediction interval is 2.7 times as wide as the interval from the
 variance function, and at the highest concentration, where the
 coefficient of variation is 0.72, the constant-dispersion interval is
-0.08 times as wide. A single coefficient of variation therefore gives a
+0.07 times as wide. A single coefficient of variation therefore gives a
 prediction interval that is wider than the data warrant at the control
 end of the series and narrower at the other end, which is the uneven
 error described at the start of this section. We calculate the
@@ -1829,16 +1825,16 @@ credible interval.</p>
 <span>                  <span class="fu">tox_table</span><span class="op">(</span><span class="va">disp_power</span>, <span class="st">"disp(\"power\")"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">disp_tox</span></span>
 <span><span class="co">#&gt;                   fit estimate median  lower upper width</span></span>
-<span><span class="co">#&gt; 1 constant dispersion     nsec  0.319 0.0592 0.553 0.494</span></span>
-<span><span class="co">#&gt; 2 constant dispersion     ec10  0.283 0.1850 0.462 0.277</span></span>
-<span><span class="co">#&gt; 3 constant dispersion     ec50  2.070 1.6400 2.620 0.978</span></span>
-<span><span class="co">#&gt; 4       disp("power")     nsec  0.144 0.0324 0.239 0.207</span></span>
-<span><span class="co">#&gt; 5       disp("power")     ec10  0.301 0.2180 0.423 0.205</span></span>
-<span><span class="co">#&gt; 6       disp("power")     ec50  2.070 1.8100 2.350 0.545</span></span></code></pre></div>
-<p>Under the variance function, the median <em>NSEC</em> is 0.45 times
+<span><span class="co">#&gt; 1 constant dispersion     nsec  0.342 0.0761 0.571 0.495</span></span>
+<span><span class="co">#&gt; 2 constant dispersion     ec10  0.281 0.1820 0.449 0.266</span></span>
+<span><span class="co">#&gt; 3 constant dispersion     ec50  2.070 1.6400 2.610 0.970</span></span>
+<span><span class="co">#&gt; 4       disp("power")     nsec  0.152 0.0430 0.247 0.204</span></span>
+<span><span class="co">#&gt; 5       disp("power")     ec10  0.302 0.2140 0.426 0.212</span></span>
+<span><span class="co">#&gt; 6       disp("power")     ec50  2.070 1.8000 2.360 0.562</span></span></code></pre></div>
+<p>Under the variance function, the median <em>NSEC</em> is 0.44 times
 its value under constant dispersion, and the medians of the EC10 and
-EC50 are 1.06 and 1.00 times theirs. The widths of the credible
-intervals of the <em>NSEC</em>, EC10 and EC50 are 0.42, 0.74 and 0.56
+EC50 are 1.07 and 1.00 times theirs. The widths of the credible
+intervals of the <em>NSEC</em>, EC10 and EC50 are 0.41, 0.80 and 0.58
 times those under constant dispersion. The <em>NSEC</em> changes most
 because it is the concentration at which the curve falls below a lower
 quantile of the posterior of the fitted control. Under

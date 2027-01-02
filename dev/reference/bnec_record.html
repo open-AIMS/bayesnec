@@ -33,7 +33,7 @@ and any substitution made in the response before fitting."><meta property="og:im
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ and any substitution made in the response before fitting."><meta property="og:im
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
-    </li>
   </ul></li>
 <li>
   <a href="../news/index.html">Changelog</a>
@@ -120,7 +117,9 @@ and any substitution made in the response before fitting.</p>
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>An object of class <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> or
-<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> returned by <code><a href="bnec.html">bnec</a></code>.</p></dd>
+<code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> returned by <code><a href="bnec.html">bnec</a></code>, or a
+<code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>. For a joint fit the equations are in
+level order and each substitution identifies the level affected.</p></dd>
 
 </dl></div>
     <div id="value">
@@ -133,7 +132,9 @@ that <code><a href="bnec.html">bnec</a></code> did not attempt, with the reason 
 to the response, or <code>NULL</code> where none were made. Each equation in
 <code>requested</code> is in either <code>attempted</code> or <code>excluded$model</code>,
 with one exception: where the response does not vary, <code><a href="bnec.html">bnec</a></code>
-fits the constant equation <code>ecxflat</code> alone, so <code>attempted</code> is
+fits the constant equation <code>ecxflat</code> alone (a joint fit with
+<code>by</code> and <code>factorise = FALSE</code> refuses instead), so
+<code>attempted</code> is
 <code>"ecxflat"</code> whether or not it was requested, and every other requested
 equation is in <code>excluded</code> with that reason. See <em>The response</em>
 under Details in <code><a href="bnec.html">bnec</a></code>.</p>

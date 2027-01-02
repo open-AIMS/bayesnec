@@ -52,7 +52,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu">
+  <ul class="dropdown-menu">
 <li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
@@ -96,9 +96,6 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -364,23 +361,26 @@ relative to this source-coded control. The observations, with the
 controls recorded as 0, are distributed with <code>bayesnec</code> as
 <code>symbiont_growth</code>, one of the tables of the workbook
 described on the help page <code><a href="../reference/condensate.html">?condensate</a></code>, which gives their
-licence. The candidate sets were fitted outside the article build, so
-the code below is shown but not evaluated.</p>
+licence (Figure 2A). The candidate sets were fitted outside the article
+build, so the code below is shown but not evaluated.</p>
 <p>The second dataset is the <code>lettuce</code> series distributed
 with <code>drc</code> <span class="citation">(Ritz et al. 2015; Ewijk
 and Hoekstra 1993)</span>: shoot biomass after 21 days of exposure to
 isobutyl alcohol, with two observations at each of seven concentrations
-from zero to 100 mg/L (Figure 2). It is distributed with
+from zero to 100 mg/L (Figure 2B). It is distributed with
 <code>bayesnec</code> as
 <code>inst/extdata/hormesis_lettuce_1993.csv</code>. Its small sample
 and terrestrial endpoint make it a methods example and not an aquatic
 guideline input.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-lettuce-plot-1.png" alt="Lettuce shoot biomass against isobutyl alcohol concentration on a log axis, with a line joining the treatment means." width="75%"><p class="caption">
-<strong>Figure 2.</strong> The 14 individual lettuce shoot biomass
-observations. Concentrations are labelled in mg/L on a logarithmic axis
-offset by 0.1 mg/L, and the line joins treatment means for visual
-orientation; it is not a fitted model.
+<img src="vignette-fig-case-data-plot-1.png" alt="Two panels of individual observations. A shows C. goreaui specific growth rate against total aromatic hydrocarbons, rising at the two lowest exposures and then falling to negative values at the highest. B shows lettuce shoot biomass against isobutyl alcohol on a logarithmic axis, rising to a peak near 1 mg/L and then falling. A line joins the treatment means in each panel." width="100%"><p class="caption">
+<strong>Figure 2.</strong> The individual observations of the two case
+studies, with a line joining the treatment means in each panel for
+visual orientation; neither line is a fitted model. A, the 65 <em>C.
+goreaui</em> specific growth rates, with TAH relative to the
+source-coded control. B, the 14 lettuce shoot biomass observations, with
+concentrations labelled in mg/L on a logarithmic axis offset by 0.1
+mg/L.
 </p>
 </div>
 </div>
@@ -464,10 +464,10 @@ with exact refits for the influential observations.</p>
 reported here come from <code>analysis/hormesis_case_fits.R</code> in
 the <a href="https://github.com/open-AIMS/hormesis-nsec-compendium" class="external-link">research
 compendium</a>, which fits each equation separately with the settings
-recorded there and screens with no divergent transitions allowed. The
-same equations pass the default screen. The evidence on the choice of
-the divergence limit is summarised in <a href="example11.html">Divergent
-transitions and the screening of model averages</a>.</p>
+recorded there, under <code>prior_type = "regularizing"</code>, and
+screens at these same default limits. Every candidate equation passed on
+its first fit, so none was refitted and none excluded. <a href="example9.html">A complete analysis workflow</a> gives the response
+to a failing equation at step 3.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">marine_set</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">lettuce_set</span><span class="op">)</span></span>
@@ -519,27 +519,26 @@ of the control at 3.50 mg/L, and the mean growth rates at 4.67 and 5.84
 mg/L were negative. The series therefore shows hormesis in Environment
 Canada’s sense <span class="citation">(Environment Canada 2007)</span>,
 a rise at the two lowest concentrations followed by inhibition, with a
-plateau about 15% below the control across the next three
-treatments.</p>
-<p>The screen excluded <code>nechorme4</code>, and Figure 3 shows the
-remaining five equations with their model weights (Table 2). Most of the
-weight went to <code>ecxhormebc5</code> (0.776) and
-<code>neclinhorme</code> (0.191): the lower asymptote of
-<code>ecxhormebc5</code> follows the negative growth rates at the
-highest concentrations, whereas <code>nechorme</code> and
-<code>ecxhormebc4</code> level off at zero.</p>
+plateau 15–21% below the control across the next three treatments.</p>
+<p>No equation failed the screen, and Figure 3 shows all six with their
+model weights (Table 2). Most of the weight went to
+<code>ecxhormebc5</code> (0.823) and <code>neclinhorme</code> (0.150),
+and the remainder to <code>ecxhormebc4</code> (0.018),
+<code>nechorme4</code> (0.008), the monotone <code>neclin</code> (0.001)
+and <code>nechorme</code> (below 0.001).</p>
 <p><code>neclinhorme</code> reproduces the hormesis. Its fitted mean at
-0.583 and 1.17 mg/L is 114% of its fitted control, and its curve peaks
-at 0.914 mg/L, with a rise of 22% (95% credible interval 1.5–39%).
-<code><a href="../reference/curve_params.html">curve_params()</a></code> gives its sampled <code>nec</code> parameter
-as 0.918 mg/L (0.559–1.46), which is that peak: a concentration at which
-the fitted mean is well above the control, and which <code><a href="../reference/nec.html">nec()</a></code>
-therefore does not return as a no-effect estimate.
-<code>ecxhormebc5</code> shows little rise (a median of 0.21%), and so
-does the model-averaged curve, most of whose weight it has.</p>
-<p>Under the post-peak NSEC, the two equations with 0.967 of the weight
-nonetheless give similar no-effect estimates: 2.00 mg/L (1.80–2.18) for
-<code>neclinhorme</code> and 2.09 mg/L (1.73–2.41) for
+0.583 and 1.17 mg/L is 112% and 113% of its fitted control, and its
+curve peaks at 0.972 mg/L, with a rise of 20% (95% credible interval
+0.40–39%). <code><a href="../reference/curve_params.html">curve_params()</a></code> gives its sampled
+<code>nec</code> parameter as 0.972 mg/L (0.621–1.49), which is that
+peak: a concentration at which the fitted mean is well above the
+control, and which <code><a href="../reference/nec.html">nec()</a></code> therefore does not return as a
+no-effect estimate. <code>ecxhormebc5</code> shows little rise (a median
+of 0.037%), and so does the model-averaged curve, most of whose weight
+it has: 0.197% (0–29.4%).</p>
+<p>Under the post-peak NSEC, the two equations with 0.972 of the weight
+nonetheless give similar no-effect estimates: 1.98 mg/L (1.79–2.16) for
+<code>neclinhorme</code> and 2.04 mg/L (1.62–2.37) for
 <code>ecxhormebc5</code> (Table 2). Each NSEC is read on the declining
 limb against the equation’s own control, so it depends on where the
 curve falls below its lower reference and not on whether the curve first
@@ -547,17 +546,17 @@ rises. These data therefore suggest that the NSEC can be estimated
 consistently across equations that represent the rise differently,
 whereas the <code>nec</code> parameter exists only in the threshold
 equations and marks a peak only where a rise is fitted. The
-model-averaged NSEC from <code>nsec(marine_set)</code> is 2.07 mg/L
-(1.74–2.42), between the 1.75 and 2.33 mg/L treatments, with an ECNSEC
-of 8.62% (1.46–15.2%). In each equation’s panel the ECNSEC is the gap
+model-averaged NSEC from <code>nsec(marine_set)</code> is 2.03 mg/L
+(1.64–2.42), between the 1.75 and 2.33 mg/L treatments, with an ECNSEC
+of 7.91% (1.49–14.6%). In each equation’s panel the ECNSEC is the gap
 between the dashed and dotted lines; ten controls estimate the control
 precisely, so the gap is small and the model-averaged NSEC is just below
-the model-averaged EC10 of 2.16 mg/L (1.71–2.58).
-<code>nec(marine_set)</code> returns the N(S)EC of 2.07 mg/L, equal to
-the NSEC to three figures, because <code>neclin</code> has 0.002 of the
+the model-averaged EC10 of 2.16 mg/L (1.71–2.61).
+<code>nec(marine_set)</code> returns the N(S)EC of 2.03 mg/L, equal to
+the NSEC to three figures, because <code>neclin</code> has 0.001 of the
 weight.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-example10-marine-fits.png" alt="Six panels of specific growth rate against concentration, the model average and five candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
+<img src="vignette-fig-example10-marine-fits.png" alt="Seven panels of specific growth rate against concentration, the model average and six candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
 <strong>Figure 3.</strong> Model-averaged (first panel) and candidate
 fits to individual <em>C. goreaui</em> growth rates, with each
 equation’s model weight in its panel title. Each panel shows the
@@ -605,67 +604,76 @@ NEC.</caption>
 <td>Model average</td>
 <td>1</td>
 <td>—</td>
-<td>0.78 (0–33)</td>
-<td>2.07 (1.74–2.42)</td>
-<td>8.62 (1.46–15.2)</td>
-<td>2.16 (1.71–2.58)</td>
+<td>0.197 (0–29.4)</td>
+<td>2.03 (1.64–2.42)</td>
+<td>7.91 (1.49–14.6)</td>
+<td>2.16 (1.71–2.61)</td>
 </tr>
 <tr class="even">
 <td><code>neclin</code></td>
-<td>0.002</td>
-<td>1.43 (1.10–1.94) (NEC)</td>
+<td>0.001</td>
+<td>1.43 (1.08–1.99) (NEC)</td>
 <td>0</td>
-<td>1.71 (1.42–2.04)</td>
-<td>7.90 (1.42–13.2)</td>
-<td>1.77 (1.49–2.23)</td>
+<td>1.72 (1.43–2.09)</td>
+<td>8.31 (1.40–13.5)</td>
+<td>1.78 (1.47–2.27)</td>
 </tr>
 <tr class="odd">
 <td><code>neclinhorme</code></td>
-<td>0.191</td>
-<td>0.918 (0.559–1.46)</td>
-<td>22 (1.5–39)</td>
-<td>2.00 (1.80–2.18)</td>
-<td>10.6 (2.25–17.8)</td>
-<td>1.98 (1.65–2.28)</td>
+<td>0.150</td>
+<td>0.972 (0.621–1.49)</td>
+<td>20 (0.40–39)</td>
+<td>1.98 (1.79–2.16)</td>
+<td>10.3 (1.69–17.7)</td>
+<td>1.97 (1.63–2.28)</td>
 </tr>
 <tr class="even">
 <td><code>nechorme</code></td>
 <td>&lt;0.001</td>
 <td>2.83 (2.64–3.12)</td>
-<td>0.43 (0.001–5.7)</td>
-<td>2.90 (2.73–3.15)</td>
-<td>7.92 (1.20–13.3)</td>
-<td>2.91 (2.75–3.17)</td>
+<td>0.40 (0.0015–6.1)</td>
+<td>2.90 (2.72–3.15)</td>
+<td>7.70 (1.27–13.4)</td>
+<td>2.91 (2.74–3.17)</td>
 </tr>
 <tr class="odd">
-<td><code>ecxhormebc4</code></td>
-<td>0.031</td>
-<td>—</td>
-<td>0.056 (0–3.7)</td>
-<td>2.33 (1.82–2.66)</td>
-<td>6.94 (0.929–12.4)</td>
-<td>2.50 (2.08–2.85)</td>
+<td><code>nechorme4</code></td>
+<td>0.008</td>
+<td>2.68 (2.11–2.86)</td>
+<td>0.36 (0.0010–5.9)</td>
+<td>2.77 (2.30–2.92)</td>
+<td>6.50 (1.05–11.3)</td>
+<td>2.81 (2.34–2.96)</td>
 </tr>
 <tr class="even">
-<td><code>ecxhormebc5</code></td>
-<td>0.776</td>
+<td><code>ecxhormebc4</code></td>
+<td>0.018</td>
 <td>—</td>
-<td>0.21 (0–15)</td>
-<td>2.09 (1.73–2.41)</td>
-<td>8.37 (1.58–13.7)</td>
-<td>2.19 (1.74–2.57)</td>
+<td>0.059 (0–4.3)</td>
+<td>2.37 (1.91–2.70)</td>
+<td>7.41 (1.14–12.9)</td>
+<td>2.51 (2.07–2.86)</td>
+</tr>
+<tr class="odd">
+<td><code>ecxhormebc5</code></td>
+<td>0.823</td>
+<td>—</td>
+<td>0.037 (0–10)</td>
+<td>2.04 (1.62–2.37)</td>
+<td>7.66 (1.42–12.9)</td>
+<td>2.19 (1.73–2.58)</td>
 </tr>
 </tbody>
 </table>
 <p>The <code>neclin</code> panel shows the consequence of leaving the
 rise out of a candidate set. Its flat upper limb is fitted to the
 control and the stimulated treatments together, so its fitted control
-(0.119 d<sup>-1</sup>) is 10% above the observed control mean, and its
-NSEC (1.71 mg/L) and EC10 (1.77 mg/L) are the lowest in Table 2. This is
+(0.118 d<sup>-1</sup>) is 9.2% above the observed control mean, and its
+NSEC (1.72 mg/L) and EC10 (1.78 mg/L) are the lowest in Table 2. This is
 likely to occur whenever a monotone equation is fitted to a stimulated
 series, and is in effect the upward smoothing of the control that
 Environment Canada rejects <span class="citation">(Environment Canada
-2005)</span>. In these data the monotone equation received 0.002 of the
+2005)</span>. In these data the monotone equation received 0.001 of the
 model weight.</p>
 <p><span class="citation">Negri et al. (2021)</span> reported an NEC of
 3.1 mg/L TAH and an EC10 of 2.67 mg/L for these data from fits with
@@ -680,16 +688,16 @@ mean, although the controls differed from each other by more than the
 rise to 1 mg/L (0.29 against 0.27), so the control response is imprecise
 relative to the rise. Biomass then declined, to 89% of the control mean
 at 3.2 mg/L, 71% at 10 mg/L and 37% at 100 mg/L.</p>
-<p>The screen excluded <code>ecxhormebc5</code>, and Figure 4 shows the
-remaining four equations with their model weights (Table 3). The three
-threshold hormesis equations had 0.932 of the weight, and each of their
-curves rises above its fitted control to a peak near 1 mg/L, with
-sampled <code>nec</code> parameters of 0.919 mg/L for
-<code>neclinhorme</code>, 1.10 mg/L for <code>nechorme</code> and 1.12
-mg/L for <code>nechorme4</code>. The model-averaged curve peaks at 1.02
-mg/L, 11% (0.0004–46%) above its fitted control.</p>
+<p>No equation failed the screen, and Figure 4 shows all five with their
+model weights (Table 3). The three threshold hormesis equations had
+0.912 of the weight, and each of their curves rises above its fitted
+control to a peak between 1.0 and 1.4 mg/L, with sampled
+<code>nec</code> parameters of 1.03 mg/L for <code>neclinhorme</code>,
+1.17 mg/L for <code>nechorme</code> and 1.33 mg/L for
+<code>nechorme4</code>. The model-averaged curve peaks at 1.10 mg/L,
+7.2% (0–42%) above its fitted control.</p>
 <div class="figure" style="text-align: center">
-<img src="vignette-fig-example10-lettuce-fit.png" alt="Five panels of lettuce shoot biomass against concentration, the model average and four candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
+<img src="vignette-fig-example10-lettuce-fit.png" alt="Six panels of lettuce shoot biomass against concentration, the model average and five candidate equations, each with the fitted curve, its credible band, the fitted control, its lower quantile and the NSEC." width="100%"><p class="caption">
 <strong>Figure 4.</strong> Model-averaged (first panel) and candidate
 fits to lettuce shoot biomass, with each equation’s model weight in its
 panel title. Each panel shows the posterior median fitted mean (line)
@@ -700,7 +708,7 @@ shading (95% credible interval). The model-average panel has no dotted
 line, because its NSEC mixes the equations’ posterior draws, each read
 against its own control. Pale points are individual observations and
 black points are treatment means. Concentrations are labelled in mg/L on
-the axis of Figure 2.
+the axis of Figure 2B.
 </p>
 </div>
 <table style="width:100%;" class="table">
@@ -734,46 +742,55 @@ fitted control at the NSEC, calculated draw by draw.</caption>
 <td>Model average</td>
 <td>1</td>
 <td>—</td>
-<td>11 (0.0004–46)</td>
-<td>5.07 (2.90–9.90)</td>
-<td>20.0 (4.19–30.2)</td>
-<td>3.14 (1.02–8.25)</td>
+<td>7.2 (0–42)</td>
+<td>5.01 (2.78–9.38)</td>
+<td>19.4 (4.23–29.3)</td>
+<td>3.10 (1.12–8.20)</td>
 </tr>
 <tr class="even">
 <td><code>neclinhorme</code></td>
-<td>0.238</td>
-<td>0.919 (0.201–2.46)</td>
-<td>5.3 (0.003–38)</td>
-<td>5.90 (2.98–10.2)</td>
-<td>20.7 (4.66–31.0)</td>
-<td>3.01 (0.804–8.88)</td>
+<td>0.359</td>
+<td>1.03 (0.380–2.86)</td>
+<td>3.9 (0.003–33)</td>
+<td>5.46 (2.94–9.73)</td>
+<td>19.1 (4.49–28.0)</td>
+<td>3.08 (1.21–8.59)</td>
 </tr>
 <tr class="odd">
 <td><code>nechorme</code></td>
-<td>0.435</td>
-<td>1.10 (0.484–2.87)</td>
-<td>15 (0.006–47)</td>
-<td>4.74 (2.95–8.11)</td>
-<td>19.0 (4.09–29.3)</td>
-<td>3.17 (1.34–7.71)</td>
+<td>0.387</td>
+<td>1.17 (0.587–2.77)</td>
+<td>12 (0.010–44)</td>
+<td>4.71 (2.92–7.86)</td>
+<td>19.0 (3.59–28.9)</td>
+<td>3.16 (1.43–7.28)</td>
 </tr>
 <tr class="even">
 <td><code>nechorme4</code></td>
-<td>0.259</td>
-<td>1.12 (0.337–3.42)</td>
-<td>14 (0.009–49)</td>
-<td>4.85 (2.73–8.66)</td>
-<td>20.2 (4.40–30.1)</td>
-<td>3.05 (1.31–7.74)</td>
+<td>0.166</td>
+<td>1.33 (0.629–5.41)</td>
+<td>12 (0.008–48)</td>
+<td>4.49 (2.55–8.76)</td>
+<td>19.7 (3.52–29.5)</td>
+<td>3.10 (1.44–8.05)</td>
 </tr>
 <tr class="odd">
 <td><code>ecxhormebc4</code></td>
-<td>0.068</td>
+<td>0.049</td>
 <td>—</td>
-<td>2.5 (0–33)</td>
-<td>6.97 (2.89–13.9)</td>
-<td>23.0 (4.89–35.0)</td>
-<td>2.94 (0.344–10.4)</td>
+<td>0.27 (0–24)</td>
+<td>6.12 (2.08–12.0)</td>
+<td>22.3 (4.70–33.0)</td>
+<td>2.34 (0.341–10.4)</td>
+</tr>
+<tr class="even">
+<td><code>ecxhormebc5</code></td>
+<td>0.039</td>
+<td>—</td>
+<td>3.2 (0–36)</td>
+<td>5.69 (2.62–11.8)</td>
+<td>22.2 (4.82–33.2)</td>
+<td>3.21 (0.607–9.48)</td>
 </tr>
 </tbody>
 </table>
@@ -785,29 +802,29 @@ lines, expressed as a percentage of the dashed line. The lettuce control
 observations differ by 0.29, more than the observed rise to 1 mg/L, and
 with only two observations the posterior of the fitted control is wide.
 Its lower 1% quantile is therefore about 20% below the fitted control
-(0.822 against 1.03 for the model average), and the model-averaged
-ECNSEC is 20.0% (4.19–30.2%), against 8.62% for the ten <em>C.
-goreaui</em> controls. The model-averaged NSEC of 5.07 mg/L (2.90–9.90)
+(0.834 against 1.04 for the model average), and the model-averaged
+ECNSEC is 19.4% (4.23–29.3%), against 7.91% for the ten <em>C.
+goreaui</em> controls. The model-averaged NSEC of 5.01 mg/L (2.78–9.38)
 is the concentration at which the averaged curve has declined by that
 amount, between the 3.2 and 10 mg/L treatments. Because that decline is
-more than 10%, the NSEC is beyond the model-averaged EC10 of 3.14 mg/L,
-whereas for <em>C. goreaui</em> the NSEC (2.07 mg/L) is just below the
+more than 10%, the NSEC is beyond the model-averaged EC10 of 3.10 mg/L,
+whereas for <em>C. goreaui</em> the NSEC (2.03 mg/L) is just below the
 EC10 (2.16 mg/L). The Australian and New Zealand method screens NOECs
 and NSECs on this effect size, and states that any with an effect size
-above 20% should probably not be used to derive guideline values <span class="citation">(Warne et al. 2025)</span>. The lettuce NSEC is at that
-limit, with a median ECNSEC of 20.0% and an upper credible bound of
-30.2%, so it may not be suitable as a guideline input under that screen.
-A larger control group would narrow the posterior of the fitted control,
-and so lower both the ECNSEC and the NSEC <span class="citation">(Fisher
-and Fox 2023)</span>.</p>
+above 20% should probably not be used to derive guideline values <span class="citation">(Warne et al. 2025)</span>. The model-averaged lettuce
+ECNSEC of 19.4% is just below that limit, two of the five equations are
+above it (22.3% and 22.2%), and the upper credible bound of the model
+average is 29.3%, so the screen is relevant to this dataset without
+clearly excluding it. A larger control group would narrow the posterior
+of the fitted control, and so lower both the ECNSEC and the NSEC <span class="citation">(Fisher and Fox 2023)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="reporting-a-no-effect-estimate-for-a-hormetic-curve">Reporting a no-effect estimate for a hormetic curve<a class="anchor" aria-label="anchor" href="#reporting-a-no-effect-estimate-for-a-hormetic-curve"></a>
 </h2>
-<p>In both datasets the threshold hormesis equations placed their
-<code>nec</code> parameter at the rise. Reported as a no-effect
-concentration, that parameter would have given 0.92 mg/L TAH for <em>C.
-goreaui</em> and 0.92–1.12 mg/L for lettuce, concentrations at which the
+<p>In both datasets the threshold hormesis equations that fitted a rise
+placed their <code>nec</code> parameter at it. Reported as a no-effect
+concentration, that parameter would have given 0.97 mg/L TAH for <em>C.
+goreaui</em> and 1.03–1.33 mg/L for lettuce, concentrations at which the
 fitted response is above the control. A guideline data table that lists
 only a concentration cannot show whether it came from a peak parameter,
 an NSEC or a mixed N(S)EC. We therefore recommend reporting the NSEC of
@@ -854,10 +871,10 @@ compendium</a>, and <code>analysis/hormesis_fit_plots.R</code> there
 recreates Figures 3 and 4 and the estimates in Tables 2 and 3 from the
 saved fits. Each fit used <code>seed = 570</code>, and the weights were
 computed after <code>set.seed(570)</code>. The fits used
-<code>bayesnec</code> at commit <code>9b99f600</code> with R 4.6.1,
-<code>brms</code> 2.23.0 and <code>rstan</code> 2.32.7. The lettuce
-observations in Figure 2 are read from
-<code>inst/extdata/hormesis_lettuce_1993.csv</code>.</p>
+<code>bayesnec</code> at commit <code>fe43ef77</code> with R 4.6.1,
+<code>brms</code> 2.23.0 and <code>rstan</code> 2.32.7. Figure 2 is
+drawn from the shipped data: <code>symbiont_growth</code> in panel A,
+and <code>inst/extdata/hormesis_lettuce_1993.csv</code> in panel B.</p>
 </div>
 <div class="section level2">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

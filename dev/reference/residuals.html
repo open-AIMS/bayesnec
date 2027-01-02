@@ -37,7 +37,7 @@ average."><meta property="og:image" content="https://open-aims.github.io/bayesne
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -80,9 +80,6 @@ average."><meta property="og:image" content="https://open-aims.github.io/bayesne
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -273,12 +270,12 @@ otherwise. <code><a href="fitted.html">fitted()</a></code> on a <code>bayesnechu
 <span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">residuals</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Estimate  Est.Error        Q2.5      Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.3253400 0.07696028 -0.45631166 -0.1479479</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.1564316 0.06373087  0.03355457  0.2888096</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.4551512 0.07349061 -0.61617002 -0.3167332</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.3008950 0.07269678  0.14349397  0.4386330</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] -0.2375928 0.14994716 -0.41029473  0.1408515</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  0.3156514 0.19367404  0.12184998  0.7999160</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.3189516 0.07935852 -0.46461632 -0.1532644</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.1570468 0.06357069  0.02909959  0.2784882</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.4603952 0.07545179 -0.61821180 -0.3250551</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.2958705 0.07450511  0.14283886  0.4303111</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] -0.2170049 0.16310740 -0.41859939  0.1437133</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  0.3443296 0.21198378  0.11457569  0.8026560</span>
 <span class="r-in"><span><span class="co"># The Estimate column is the response minus the fitted values</span></span></span>
 <span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="pull_brmsfit.html">pull_brmsfit</a></span><span class="op">(</span><span class="va">manec_example</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">y</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">res</span><span class="op">[</span>, <span class="st">"Estimate"</span><span class="op">]</span><span class="op">)</span>,</span></span>

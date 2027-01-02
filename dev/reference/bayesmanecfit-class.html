@@ -34,7 +34,7 @@ estimate (an NEC, NSEC or N(S)EC)."><meta property="og:image" content="https://o
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ estimate (an NEC, NSEC or N(S)EC)."><meta property="og:image" content="https://o
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -143,7 +140,7 @@ equations that fitted successfully.</p></dd>
 
 <dt><code>mod_stats</code></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></code> with one row per
-equation: <code>model</code>; <code>waic</code>; <code>elpd</code>, the expected log
+equation: <code>model</code>; <code>elpd</code>, the expected log
 predictive density from which the weights are calculated; <code>wi</code>, the
 model weight; and the dispersion summary of each equation
 (<code>dispersion_Estimate</code>, <code>dispersion_Q2.5</code>,
@@ -189,12 +186,14 @@ described for <code>ne_posterior</code> in <code><a href="bayesnecfit-class.html
 summarised over a grid of predictor values set by <code>resolution</code> and
 <code>x_range</code>, and the <code>observed_levels</code> and <code>band</code> flags
 described for <code>pred_vals</code> in <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>. The draws are
-not stored; <code>posterior_epred(x, newdata = bnec_newdata(x, resolution =
-1000), re_formula = NA)</code> returns them, drawn from the equations in the same
-weighted proportions where no group term spans concentrations. Where a fit
-saved by an earlier version of <span class="pkg">bayesnec</span> has a group term that spans
-concentrations and lacks either flag, a warning is given when these values
-are displayed, naming the <code><a href="amend.html">amend</a></code> call that rebuilds them.</p></dd>
+not stored. For a set made with the default <code>resolution</code> and
+<code>x_range</code>, <code>posterior_epred(x, newdata = bnec_newdata(x,
+resolution = 500), re_formula = NA)</code> returns them, drawn from the equations
+in the same weighted proportions where no group term spans concentrations.
+Where a fit saved by an earlier version of <span class="pkg">bayesnec</span> has a group term
+that spans concentrations and lacks either flag, a warning is given when
+these values are displayed, naming the <code><a href="amend.html">amend</a></code> call that
+rebuilds them.</p></dd>
 
 
 <dt><code>w_ne</code></dt>

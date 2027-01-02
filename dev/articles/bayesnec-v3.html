@@ -52,7 +52,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu">
+  <ul class="dropdown-menu">
 <li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
@@ -96,9 +96,6 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -202,6 +199,10 @@ operator, such as <code>crf(-x)</code>, which v2 fitted on
 version before 2.23.0, which could pass the whole <code>trials</code>
 array to the likelihood (<a href="#t5-other">Other changes to
 fitting</a>)</li>
+<li>a fit of a steep curve with one of ten equations, among them
+<code>ecx4param</code> and <code>ecxwb1</code>, whose <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>
+term overflowed in v2, so that Stan marked the transition as divergent
+(<a href="#t5-other">Other changes to fitting</a>)</li>
 <li>a fit with a grouping such as <code>a/b</code>, <code>a:b</code>,
 <code>a*b</code> or <code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">gr()</a></code> inside <code>ogl()</code> or
 <code>pgl()</code>, which v2 fitted as separate terms on each variable
@@ -223,23 +224,24 @@ v3 (<a href="#fig-ov-flow" class="quarto-xref">Figure 1</a>), v2 also
 had <code><a href="../reference/bnec.html">bnec()</a></code>; the single-fit and model-set classes;
 <code><a href="../reference/nec.html">nec()</a></code>, <code><a href="../reference/nsec.html">nsec()</a></code> and <code><a href="../reference/ecx.html">ecx()</a></code>;
 <code><a href="../reference/summary.html">summary()</a></code> and <code><a href="../reference/autoplot.html">autoplot()</a></code>; and
-<code><a href="../reference/compare_posterior.html">compare_posterior()</a></code>. New in v3 are
-<code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code>; <code><a href="../reference/bnec_group.html">bnec_group()</a></code>;
-<code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>; the hurdle class; the grouped class; the
-joint class; <code><a href="../reference/check_fit.html">check_fit()</a></code>; the set-screening functions;
-<code><a href="../reference/bnec_version.html">bnec_version()</a></code>; <code><a href="../reference/ecnsec.html">ecnsec()</a></code> and
-<code><a href="../reference/curve_params.html">curve_params()</a></code>; and <code><a href="../reference/exceedance.html">exceedance()</a></code> and
-<code><a href="../reference/group_level_sd.html">group_level_sd()</a></code>.</p>
+<code><a href="../reference/compare_posterior.html">compare_posterior()</a></code>. New in v3 are the factorised hurdle
+fit, <code>bnec(factorise = TRUE)</code>; the fit by level,
+<code><a href="../reference/bnec.html">bnec()</a></code> with <code>crf(by = )</code> and
+<code>factorise = TRUE</code>; <code><a href="../reference/refit_joint.html">refit_joint()</a></code>; the hurdle
+class; the grouped class; the joint class; <code><a href="../reference/check_fit.html">check_fit()</a></code>; the
+set-screening functions; <code><a href="../reference/bnec_version.html">bnec_version()</a></code>;
+<code><a href="../reference/ecnsec.html">ecnsec()</a></code> and <code><a href="../reference/curve_params.html">curve_params()</a></code>; and
+<code><a href="../reference/exceedance.html">exceedance()</a></code> and <code><a href="../reference/group_level_sd.html">group_level_sd()</a></code>.</p>
 <div id="fig-ov-flow">
 <pre class="mermaid">
 %%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 36}}}%%
 flowchart TB
-  accDescr: Flow chart from the four fitting functions to the classes they return, then to the checking, estimating and reporting functions; a box is blue where v2 had it and orange where it is new in v3.
+  accDescr: Flow chart from the fitting calls to the classes they return, then to the checking, estimating and reporting functions; a box is blue where v2 had it and orange where it is new in v3.
   subgraph Fit
     bnec["bnec()"]
-    hurdle["bnec_hurdle()"]
-    group["bnec_group()"]
-    joint["bnec_joint()"]
+    hurdle["bnec(factorise = TRUE)&lt;br/&gt;hurdle family"]
+    group["bnec(factorise = TRUE)&lt;br/&gt;crf(by = )"]
+    joint["refit_joint()"]
   end
   subgraph Objects
     nf["bayesnecfit /&lt;br/&gt;bayesmanecfit"]
@@ -280,7 +282,7 @@ flowchart TB
 </pre>
 <p class="caption">
 <strong>Figure 1.</strong> Main route through the package in v3, from
-the fitting functions to the classes they return and the functions that
+the fitting calls to the classes they return and the functions that
 check, estimate from and report on them. A function or class is blue
 where v2 also had it and orange where it is new in v3, as in the key.
 </p>
@@ -317,8 +319,9 @@ untransformed predictor, and <code>fit_set</code> fits a model set of
 <code>nec4param</code>, <code>ecx4param</code> and <code>ecxwb1</code>
 to the same data. <code>fit_diuron</code> transforms the predictor in
 the formula. <code>fit_herb</code> fits diuron and atrazine at once with
-<code><a href="../reference/bnec_group.html">bnec_group()</a></code>, which v2 did not have, so under v2 each
-herbicide was fitted with its own <code><a href="../reference/bnec.html">bnec()</a></code> call.
+<code><a href="../reference/bnec.html">bnec()</a></code>, naming the herbicide in <code>crf(by = )</code>
+with <code>factorise = TRUE</code>, which v2 did not have, so under v2
+each herbicide was fitted with its own <code><a href="../reference/bnec.html">bnec()</a></code> call.
 <code>fit_lettuce</code> fits a hormesis threshold equation to the
 lettuce shoot biomass analysed in <a href="example10.html#lettuce-shoot-biomass">Hormesis and the
 no-significant-effect concentration</a>, with a Gamma family, because v2
@@ -334,8 +337,9 @@ design describes it where it is used.</p>
 <span>                   data <span class="op">=</span> <span class="va">diuron</span>, seed <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">herb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">herbicide</span>, <span class="va">herbicide</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"diuron"</span>, <span class="st">"atrazine"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># v3</span></span>
-<span><span class="va">fit_herb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_group.html">bnec_group</a></span><span class="op">(</span><span class="va">fvfm</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">concentration</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span>,</span>
-<span>                       data <span class="op">=</span> <span class="va">herb</span>, group_var <span class="op">=</span> <span class="st">"herbicide"</span>, seed <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">fit_herb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">fvfm</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">concentration</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"nec4param"</span>,</span>
+<span>                            by <span class="op">=</span> <span class="va">herbicide</span><span class="op">)</span>,</span>
+<span>                 data <span class="op">=</span> <span class="va">herb</span>, factorise <span class="op">=</span> <span class="cn">TRUE</span>, seed <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="co"># v2: fit_diuron, and the same bnec() call on the atrazine rows</span></span>
 <span><span class="co"># lettuce is installed with v3; under v2 the same 14 rows were entered directly</span></span>
 <span><span class="va">lettuce</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"hormesis_lettuce_1993.csv"</span>,</span>
@@ -780,10 +784,10 @@ point is a single probability, and a bar the interval from
 </div>
 <p>Version 2, which placed each censored draw at the end of the range,
 gave a single probability of 0.00. In v3 the censoring record supports
-any value from 0.00 to 0.24, and <code>prob</code> is <code>NA</code>
+any value from 0.00 to 0.23, and <code>prob</code> is <code>NA</code>
 (<a href="#fig-t1-compare" class="quarto-xref">Figure 12</a>). The
 censored fractions, <code>censored_first</code> and
-<code>censored_second</code>, were 0.24 and 1.00. In the returned
+<code>censored_second</code>, were 0.23 and 1.00. In the returned
 object, a censored draw in <code>posterior_data</code> is
 <code>Inf</code>, as <code><a href="../reference/ecx.html">ecx()</a></code> returns it,
 <code>diff_data$diff</code> is <code>NA</code> for a censored pair, and
@@ -1161,13 +1165,13 @@ curve that cannot fall below zero can still describe a response that
 does (see <a href="example2b.html#model-suitability-for-response-types">model
 suitability</a> and <a href="example7.html#zero-asymptote-equations-under-a-gaussian-family">zero-asymptote
 equations</a>). Version 3 also adds the constant equation
-<code>ecxflat</code> to the <code>ecx</code>, <code>all</code> and
-<code>decline</code> groups, so a default call fits one more equation.
-We passed every equation of each version’s <code>"all"</code> group to
-<code><a href="../reference/bnec.html">bnec()</a></code> for eight ways of naming a family (five chosen by
-<code><a href="../reference/bnec.html">bnec()</a></code> from responses built from <code>nec_data</code>, and
-three written as constructors), and recorded the equations it went on to
-fit, without fitting any
+<code>ecxflat</code>, which is in the <code>ecx</code>, <code>all</code>
+and <code>decline</code> groups, so a default call fits one more
+equation. We passed every equation of each version’s <code>"all"</code>
+group to <code><a href="../reference/bnec.html">bnec()</a></code> for eight ways of naming a family (five
+chosen by <code><a href="../reference/bnec.html">bnec()</a></code> from responses built from
+<code>nec_data</code>, and three written as constructors), and recorded
+the equations it went on to fit, without fitting any
 (<a href="#fig-t3-sets" class="quarto-xref">Figure 18</a>).</p>
 <div id="fig-t3-sets">
 <p><img src="v3-fig-t3-sets-1.png" alt="A grid of tiles, one row per equation and one column per way of naming the family, with a pair of tiles per cell for the two versions, coloured where the equation was fitted and grey where it was dropped."></p>
@@ -1202,8 +1206,9 @@ NSEC draws are censored above the prediction range, and are included as
 such in the model-averaged estimates. Version 3 also fits
 <code>ecxflat</code> alone, with a message, to a <code>bernoulli</code>,
 <code>binomial</code>, <code>beta_binomial</code> or Beta response with
-every observation at one bound, where v2 went on to fit every equation
-requested; a Beta response of 0 throughout is refused (<a href="https://open-aims.github.io/bayesnec/news/index.html">NEWS</a>).</p>
+every observation at one bound, where v2 had no such check and attempted
+whatever equations the family and link allowed; a Beta response of 0
+throughout is refused (<a href="https://open-aims.github.io/bayesnec/news/index.html">NEWS</a>).</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/models.html">models</a></span><span class="op">(</span><span class="st">"decline"</span><span class="op">)</span></span>
 <span><span class="va">gauss</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">nec_data</span>, y <span class="op">=</span> <span class="va">y</span> <span class="op">*</span> <span class="fl">10</span> <span class="op">-</span> <span class="fl">3</span><span class="op">)</span></span>
@@ -1301,17 +1306,18 @@ with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a>
 </p>
 </div>
 <p>From <code><a href="../reference/bnec.html">bnec()</a></code>, <code>nec4param</code> received a model
-weight of 0.877 in v2 and 0.832 in v3
+weight of 0.877 in v2 and 0.879 in v3
 (<a href="#fig-t3-weights" class="quarto-xref">Figure 20</a>).
 Recombined with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, it received 0.850 in v2, a stacking
 weight that differed from the pseudo-BMA weight of the same fits by
-0.027, and 0.821 in v3. A pseudo-BMA weight from <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> can
+0.027, and 0.900 in v3. A pseudo-BMA weight from <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> can
 still differ from that from <code><a href="../reference/bnec.html">bnec()</a></code>, because pseudo-BMA uses
-a Bayesian bootstrap whose result varies between calls. For example, the
-<code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> call in
+a Bayesian bootstrap, and <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, which takes no seed, draws
+it from the random number stream of the session, so its result varies
+between calls. For example, the <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> call in
 <a href="#fig-t3-weights" class="quarto-xref">Figure 20</a> and 20 more
-such calls in v3 gave <code>nec4param</code> weights from 0.808 to
-0.843.</p>
+such calls in v3 gave <code>nec4param</code> weights from 0.872 to
+0.901.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">singles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fit_set</span><span class="op">$</span><span class="va">success_models</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="../reference/pull_out.html">pull_out</a></span><span class="op">(</span><span class="va">fit_set</span>, model <span class="op">=</span> <span class="va">m</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">recombined</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">c</span>, <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">singles</span><span class="op">)</span><span class="op">)</span></span>
@@ -1327,7 +1333,12 @@ weight. Version 2 chose those draws with an unseeded
 <code><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample()</a></code> at each call, so a repeated call returned a
 different estimate. Version 3 chooses them once, when the set is built,
 and stores them in <code>w_draw_index</code> (see <a href="example2.html#reproducibility">reproducibility</a> in the
-multi-model vignette). We called <code><a href="../reference/nsec.html">nsec()</a></code> and
+multi-model vignette). Where <code><a href="../reference/bnec.html">bnec()</a></code> is given
+<code>seed</code>, it computes the model weights and chooses the draws
+under that seed, so the same call gives the same model-averaged
+estimates whether the equations are fitted in sequence or in parallel,
+and <code><a href="../reference/amend.html">amend()</a></code> and <code><a href="../reference/pull_out.html">pull_out()</a></code> reuse the seed that
+the set records. We called <code><a href="../reference/nsec.html">nsec()</a></code> and
 <code>ecx(ecx_val = 10)</code> 20 times on <code>fit_set</code> in each
 version
 (<a href="#fig-t3-repeat" class="quarto-xref">Figure 21</a>).</p>
@@ -1335,13 +1346,13 @@ version
 <p><img src="v3-fig-t3-repeat-1.png" alt="Two panels of lines over 20 calls, one for the NSEC and one for the EC10 lower bound, with a varying line for v2 and a flat line for v3."></p>
 <p class="caption">
 <strong>Figure 21.</strong> Lower bound (2.5% quantile) of the
-model-averaged NSEC (left) and EC10 (right) of <code>fit_set</code>,
-over 20 repeated calls in v2 (blue) and v3 (orange).
+model-averaged NSEC and EC10 of <code>fit_set</code>, over 20 repeated
+calls in v2 (blue) and v3 (orange).
 </p>
 </div>
 <p>Over 20 calls, the v2 lower bound of the NSEC ranged from 0.923 to
 0.951 and that of the EC10 from 1.4940 to 1.5004, whereas v3 returned
-the same value at every call (0.957 for the NSEC;
+the same value at every call (0.991 for the NSEC;
 <a href="#fig-t3-repeat" class="quarto-xref">Figure 21</a>). The median
 and upper bound did not vary in v2, so the variation was confined to the
 lower tail, the end used to set a protective concentration. The fits and
@@ -1361,11 +1372,11 @@ the first fit has the larger estimate. Version 3 adds methods for a
 model set, a grouped fit and a hurdle fit, which build the named list
 from the equations, levels or components of the object and pair their
 draws at random. It also adds methods for the joint refits of a grouped
-fit and of a hurdle fit made by <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>, which compare
-levels or components within one posterior and so pair the draws of each
-draw index. We called <code>compare_posterior(x)</code> with its default
-comparison on each kind of object, in each version that can make it
-(<a href="#tbl-t3-cmp-inputs" class="quarto-xref">Table 1</a>).</p>
+fit and of a hurdle fit made by <code><a href="../reference/refit_joint.html">refit_joint()</a></code>, which
+compare levels or components within one posterior and so pair the draws
+of each draw index. We called <code>compare_posterior(x)</code> with its
+default comparison on each kind of object, in each version that can make
+it (<a href="#tbl-t3-cmp-inputs" class="quarto-xref">Table 1</a>).</p>
 <div id="tbl-t3-cmp-inputs">
 <p class="caption">
 <strong>Table 1.</strong> Outcome of <code>compare_posterior(x)</code>
@@ -1496,8 +1507,8 @@ in that proportion but not drawn.
 </p>
 </div>
 <p>The NSEC of <code>nec4param</code> was 1.54 (1.50–1.58), above those
-of <code>ecx4param</code>, 1.10 (0.75–1.24), and <code>ecxwb1</code>,
-0.98 (0.56–1.15)
+of <code>ecx4param</code>, 1.11 (0.76–1.25), and <code>ecxwb1</code>,
+0.97 (0.55–1.14)
 (<a href="#fig-t3-cmp" class="quarto-xref">Figure 22</a>). In every pair
 of draws in which neither NSEC was at the lowest concentration,
 <code>nec4param</code> had the larger NSEC, and over all pairs it was
@@ -1507,7 +1518,7 @@ the larger in a proportion of 0.990 against <code>ecx4param</code> and
 control is already at or below the NSEC reference and the NSEC is the
 lowest concentration (<a href="#t1-censor">Censored estimates</a>). The
 NSECs of <code>ecx4param</code> and <code>ecxwb1</code> overlap, and
-<code>ecx4param</code> was the larger in 0.805 of the pairs. The three
+<code>ecx4param</code> was the larger in 0.830 of the pairs. The three
 equations were fitted to the same observations, so the proportions
 describe how far the NSEC depends on the equation fitted, and cannot be
 interpreted directly as posterior probabilities that two NSECs differ
@@ -1537,8 +1548,8 @@ version. A version that refused the call shows its message.
 <p>Version 2 stopped with “Each object in the list must have the same
 dimensions”
 (<a href="#fig-t3-unequal" class="quarto-xref">Figure 23</a>). Version 3
-returned a set whose model average contains 2,000 draws, 1,933 from
-<code>nec3param</code> and 67 from <code>ecxll3</code>, in proportion to
+returned a set whose model average contains 2,000 draws, 1,942 from
+<code>nec3param</code> and 58 from <code>ecxll3</code>, in proportion to
 their model weights (0.97 and 0.03), drawn from all 4,000 draws of
 <code>nec3param</code>. A longer refit of one equation can therefore
 join a set without being thinned to match the others.</p>
@@ -1659,7 +1670,7 @@ not.
 </div>
 <p>Under <code>prior_type = "regularizing"</code> the priors of
 <code>top</code>, <code>bot</code>, <code>nec</code>, <code>ec50</code>,
-<code>d</code> and <code>f</code> changed, and under
+<code>beta</code>, <code>d</code> and <code>f</code> changed, and under
 <code>asymptote_observed = FALSE</code> those of <code>bot</code>,
 <code>nec</code> and <code>ec50</code>. For <code>nec4param</code>
 (<a href="#fig-t4-settings" class="quarto-xref">Figure 25</a>), the
@@ -1669,14 +1680,21 @@ not.
 <code>beta(6.46, 29)</code>. It narrows the standard deviation of the
 <code>nec</code> prior, in units of log concentration, from 1.68 to 1.42
 on <code>crf(x)</code> and from 9.63 to 1.42 on
-<code>crf(log(x))</code>. Under <code>asymptote_observed = FALSE</code>,
-<code>bot</code> becomes <code>beta(1, 20.7)</code>, with 0.89 of its
-mass below 0.1, and the <code>nec</code> prior places 0.23 of its
-probability above the highest concentration on <code>crf(x)</code> and
-0.70 on <code>crf(log(x))</code>. For a logged predictor in such a
-design, the priors vignette recommends supplying a prior through
-<code>prior</code> (<a href="example3.html#the-default-priors">the
-default priors</a>).</p>
+<code>crf(log(x))</code>. It keeps the <code>normal(0, 5)</code> prior
+on <code>beta</code> but bounds it above, at the value for which the
+curve falls from 90% to 10% of its range on the link scale over one
+tenth of the smallest gap between tested concentrations. On
+<code>nec_data</code>, where the two closest concentrations are only
+0.00014 apart, the bound for <code>nec4param</code> is 11.97, and it
+excludes 0.8% of the mass of the prior. For <code>ecxll5</code> it also
+bounds <code>f</code> above at 2 (<a href="example3.html#the-steepness-bound">the steepness bound</a>). Under
+<code>asymptote_observed = FALSE</code>, <code>bot</code> becomes
+<code>beta(1, 20.7)</code>, with 0.89 of its mass below 0.1, and the
+<code>nec</code> prior places 0.23 of its probability above the highest
+concentration on <code>crf(x)</code> and 0.70 on
+<code>crf(log(x))</code>. For a logged predictor in such a design, the
+priors vignette recommends supplying a prior through <code>prior</code>
+(<a href="example3.html#the-default-priors">the default priors</a>).</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># v3</span></span>
 <span><span class="fu"><a href="../reference/get_priors.html">get_priors</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>,</span>
@@ -2048,12 +2066,12 @@ bounded below at 1 in both versions, the lowest concentration in the
 data, and with <code>x_control = 0</code> at 0, where the prediction
 grid also starts
 (<a href="#fig-t5-xcontrol" class="quarto-xref">Figure 27</a>). From 1
-to 16 the medians of the two v3 curves differ by at most 0.0011, so the
+to 16 the medians of the two v3 curves differ by at most 0.0008, so the
 estimates change only because they are measured against the response at
 0 instead of at 1. Without the argument the EC10 was 2.43 (2.10–3.27) in
-v2 and 2.37 (2.07–3.14) in v3; with <code>x_control = 0</code> it was
-1.85 (1.44–3.11), and the NSEC of v3 changed from 2.11 (1.33–2.81) to
-1.85 (0.80–2.56). The curve below 1 is an extrapolation, about which
+v2 and 2.38 (2.08–3.15) in v3; with <code>x_control = 0</code> it was
+1.84 (1.45–2.98), and the NSEC of v3 changed from 2.12 (1.34–2.81) to
+1.80 (0.78–2.50). The curve below 1 is an extrapolation, about which
 <code><a href="../reference/bnec.html">bnec()</a></code> gives a message where <code>x_control</code> is
 below every observation.</p>
 <div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
@@ -2100,7 +2118,7 @@ version (<a href="#fig-t5-size" class="quarto-xref">Figure 28</a>).</p>
 <code>fit_nec</code> in v2 (blue) and v3 (orange).
 </p>
 </div>
-<p><code>fit_set</code> was 539 MB in v2 and 483 MB in v3, and
+<p><code>fit_set</code> was 539 MB in v2 and 473 MB in v3, and
 <code>fit_nec</code> 222 MB in v2 and 163 MB in v3.</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/serialize.html" class="external-link">serialize</a></span><span class="op">(</span><span class="va">fit_set</span>, <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">^</span><span class="fl">20</span></span>
@@ -2114,10 +2132,19 @@ version (<a href="#fig-t5-size" class="quarto-xref">Figure 28</a>).</p>
 <div class="section level3">
 <h3 id="t5-other">Other changes to fitting<a class="anchor" aria-label="anchor" href="#t5-other"></a>
 </h3>
-<p>Version 3 corrects a defect of v2, which accepted a <code>brms</code>
-version before 2.23.0. Such a version could pass the whole
+<p>Version 3 corrects two defects of v2 in fitting. Version 2 accepted a
+<code>brms</code> version before 2.23.0, which could pass the whole
 <code>trials</code> array to the <code>beta_binomial</code> likelihood
-and change a fitted posterior without a warning.
+and change a fitted posterior without a warning. In ten equations,
+<code>ecx4param</code>, <code>ecxll3</code>, <code>ecxll4</code>,
+<code>ecxll5</code>, <code>ecxwb1</code>, <code>ecxwb1p3</code>,
+<code>ecxwb2</code>, <code>ecxwb2p3</code>, <code>ecxhormebc4</code> and
+<code>ecxhormebc5</code>, the <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code> term of v2 overflowed
+for a steep curve. Stan marked the transition as divergent, so the
+steepest curves consistent with the data were not sampled. Version 3
+evaluates these equations in numerically stable forms that compute the
+same curves, so a fit that includes one of them can have fewer divergent
+transitions, and other model weights and estimates.
 <a href="#tbl-t5-other" class="quarto-xref">Table 3</a> lists the
 remaining changes to fitting, from the <code>NEWS.md</code> of v3. Of
 these, only the change to a zero in the predictor alters the result of
@@ -2198,9 +2225,9 @@ above 0; v2 required 1 to 99 except under
 <h3 id="the-growth-and-survival-components">The growth and survival components<a class="anchor" aria-label="anchor" href="#the-growth-and-survival-components"></a>
 </h3>
 <p>For a response in which a death is recorded as a zero,
-<code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code>, new in v3, fits the growth of survivors and
-the probability of survival as two <code><a href="../reference/bnec.html">bnec()</a></code> fits. It returns
-a <code>bayesnechurdlefit</code>, whose methods take
+<code><a href="../reference/bnec.html">bnec()</a></code> with <code>factorise = TRUE</code>, new in v3, fits
+the growth of survivors and the probability of survival as two separate
+fits. It returns a <code>bayesnechurdlefit</code>, whose methods take
 <code>which = "growth"</code>, <code>"survival"</code> or
 <code>"combined"</code>. The combined endpoint is the mean growth of
 survivors multiplied by the probability of survival. Its NEC is the
@@ -2210,7 +2237,7 @@ equal the value of either component (<a href="example6.html#endpoints-of-the-fac
 factorised fit</a>). <code><a href="../reference/crossed_weights.html">crossed_weights()</a></code> gives the model
 weight of each pair of growth and survival equations, and
 <code><a href="../reference/best_crossed.html">best_crossed()</a></code> names the pair with the most weight, which
-<code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> refits as one model (<a href="example6.html#model-averaging">Model averaging</a>). The hurdle
+<code><a href="../reference/refit_joint.html">refit_joint()</a></code> refits as one model (<a href="example6.html#model-averaging">Model averaging</a>). The hurdle
 article describes both routes and when each is needed (<a href="example6.html#the-factorised-route">The factorised route</a> and
 <a href="example6.html#the-joint-route">The joint route</a>).</p>
 <p>In v2 the nearest call was <code><a href="../reference/bnec.html">bnec()</a></code> on the response with
@@ -2232,42 +2259,40 @@ with growth drawn from a Gamma distribution about a
 Bernoulli distribution about a <code>nec3param</code> curve with a NEC
 of 2.0, and each death recorded as a zero. We fitted
 <code>nec3param</code> to these data (<code>fit_hurdle</code>) with
-<code><a href="../reference/bnec.html">bnec()</a></code> in v2 and with <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> in v3,
-which fits the equation named in <code><a href="../reference/bayesnecformula.html">crf()</a></code> to both components
-unless <code>survival</code> names another.</p>
+<code><a href="../reference/bnec.html">bnec()</a></code> in v2 and with <code>bnec(factorise = TRUE)</code>
+in v3, which fits the equation named in <code><a href="../reference/bayesnecformula.html">crf()</a></code> to both
+components unless <code>survival</code> names another.</p>
 <div id="fig-t6-comp">
-<p><img src="v3-fig-t6-comp-1.png" alt="Simulated growth data with deaths as zeros, the curve of a single bnec() fit and the combined curve of a bnec_hurdle() fit, beside the NEC, EC10, EC50 and NSEC of each endpoint."></p>
+<p><img src="v3-fig-t6-comp-1.png" alt="Simulated growth data with deaths as zeros, the curve of a single bnec() fit and the combined curve of a factorised hurdle fit, beside the NEC, EC10, EC50 and NSEC of each endpoint."></p>
 <p class="caption">
 <strong>Figure 29.</strong> <code>fit_hurdle</code>: blue,
 <code><a href="../reference/bnec.html">bnec()</a></code> with deaths as zeros in v2; orange,
-<code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> in v3. Left, the observations (open circles
-are deaths) with the v2 curve and the v3 combined curve (median and 95%
-credible band). Right, the NEC, EC10, EC50 and NSEC of each endpoint
-(median and 95% credible interval); dashed lines mark the simulated NECs
-of growth (1.0) and survival (2.0).
+<code>bnec(factorise = TRUE)</code> in v3. Left, the observations (open
+circles are deaths) with the v2 curve and the v3 combined curve (median
+and 95% credible band). Right, the NEC, EC10, EC50 and NSEC of each
+endpoint (median and 95% credible interval); dashed lines mark the
+simulated NECs of growth (1.0) and survival (2.0).
 </p>
 </div>
-<p>The <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> fit gave a growth NEC of 1.07
-(0.80–1.36) and a survival NEC of 2.17 (1.89–2.57), each including its
-simulated value, and its combined NEC equalled the growth NEC, which was
-the smaller (<a href="#fig-t6-comp" class="quarto-xref">Figure 29</a>).
-The v2 fit gave a NEC of 1.58 (1.31–1.83), an interval that excludes
-both simulated values. To make that fit, v2 shifted the 77 zero
-responses to 0.193, a tenth of the smallest positive response, without a
-message. Version 3 makes this shift under a Gamma family with a message
-that suggests <code>family = hurdle_gamma()</code> where the zeros
-record deaths (<a href="#t5">Fitting entry points and input
-checks</a>).</p>
-<p>The combined EC10 of the <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> fit was 1.26
-(1.01–1.53), equal to the growth EC10, because in every posterior draw
-the growth EC10 was below the survival NEC, below which the
-<code>nec3param</code> survival curve is flat. The combined EC50 of 2.21
-(2.04–2.41) was lower than the growth EC50 of 2.32 (2.13–2.50) and the
-survival EC50 of 2.84 (2.58–3.10), because by that concentration both
-components had declined. The v2 fit gave an EC10 of 1.66 (1.39–1.90) and
-an NSEC of 1.72 (1.46–1.93), both higher than those of the combined
-endpoint, and an EC50 of 2.10 (1.87–2.32), whose interval overlaps that
-of the combined EC50.</p>
+<p>The factorised fit gave a growth NEC of 1.07 (0.80–1.36) and a
+survival NEC of 2.17 (1.89–2.57), each including its simulated value,
+and its combined NEC equalled the growth NEC, which was the smaller
+(<a href="#fig-t6-comp" class="quarto-xref">Figure 29</a>). The v2 fit
+gave a NEC of 1.58 (1.31–1.83), an interval that excludes both simulated
+values. To make that fit, v2 shifted the 77 zero responses to 0.193, a
+tenth of the smallest positive response, without a message. Version 3
+makes this shift under a Gamma family with a message that suggests
+<code>family = hurdle_gamma()</code> where the zeros record deaths (<a href="#t5">Fitting entry points and input checks</a>).</p>
+<p>The combined EC10 of the factorised fit was 1.26 (1.01–1.53), equal
+to the growth EC10, because in every posterior draw the growth EC10 was
+below the survival NEC, below which the <code>nec3param</code> survival
+curve is flat. The combined EC50 of 2.21 (2.04–2.41) was lower than the
+growth EC50 of 2.32 (2.13–2.50) and the survival EC50 of 2.84
+(2.58–3.10), because by that concentration both components had declined.
+The v2 fit gave an EC10 of 1.66 (1.39–1.90) and an NSEC of 1.72
+(1.46–1.93), both higher than those of the combined endpoint, and an
+EC50 of 2.10 (1.87–2.32), whose interval overlaps that of the combined
+EC50.</p>
 <p><code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> on a hurdle fit contrasts the growth
 component with the survival component, and refuses
 <code>comparison = "fitted"</code> because the two components are on
@@ -2290,8 +2315,8 @@ draws.</p>
 <span><span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_hurdle</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># v3</span></span>
-<span><span class="va">fit_hurdle</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_hurdle.html">bnec_hurdle</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">sim_dat</span>,</span>
-<span>                          seed <span class="op">=</span> <span class="fl">333</span><span class="op">)</span></span>
+<span><span class="va">fit_hurdle</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">sim_dat</span>,</span>
+<span>                   factorise <span class="op">=</span> <span class="cn">TRUE</span>, seed <span class="op">=</span> <span class="fl">333</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">fit_hurdle</span>, which <span class="op">=</span> <span class="st">"growth"</span><span class="op">)</span>; <span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">fit_hurdle</span>, which <span class="op">=</span> <span class="st">"survival"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">fit_hurdle</span><span class="op">)</span>; <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_hurdle</span>, ecx_val <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>; <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">fit_hurdle</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_hurdle</span><span class="op">)</span></span>
@@ -2546,7 +2571,7 @@ medians and the displacements of −0.95 under v2 and −0.95 under v3
 (<a href="#fig-t7-hgl" class="quarto-xref">Figure 34</a>). The 32
 displacements had a standard deviation of 0.35, and the standard
 deviation of the horizontal deviations was estimated at 0.47 (0.31–0.76)
-under v2 and 0.46 (0.31–0.71) under v3.</p>
+under v2 and 0.45 (0.30–0.71) under v3.</p>
 <div id="fig-t7-hgl-est">
 <p><img src="v3-fig-t7-hgl-est-1.png" alt="Three panels, EC10, EC50 and NSEC, each with intervals for the vertical and horizontal fits in v2 and v3, and dashed lines at the simulated EC10 and EC50."></p>
 <p class="caption">
@@ -2558,19 +2583,19 @@ mark the EC10 and EC50 of the simulated curve; the simulation defines no
 NSEC.
 </p>
 </div>
-<p>The horizontal fits gave medians of the EC50 from 15.95 to 16.38 and
-of the EC10 from 4.89 to 5.07 in both versions
+<p>The horizontal fits gave medians of the EC50 from 16.10 to 16.38 and
+of the EC10 from 4.94 to 5.07 in both versions
 (<a href="#fig-t7-hgl-est" class="quarto-xref">Figure 35</a>). The
 intervals of the EC10 and EC50 all included the value of the simulated
 curve, 5.59 and 16.93. The vertical fits differ between the versions,
 because v2 added the <code>ogl()</code> deviation to the mean and v3
 multiplies the mean by its exponential (<a href="#t7-gpriors">Default
 priors and the scale of a deviation</a>). Their medians of the EC50 and
-NSEC were 17.15 and 4.56 in v2 and 15.72 and 6.10 in v3, each within the
+NSEC were 17.15 and 4.56 in v2 and 15.74 and 6.06 in v3, each within the
 interval of v2. The <code>ogl(dilution)</code> fit of v2 had 377
 divergent transitions, and the other fits none (<a href="#fits">Fits
-behind the examples</a>). In v3 the NSEC was 3.37 (1.84–5.10) with the
-horizontal deviation and 6.10 (3.02–9.08) with the vertical one.</p>
+behind the examples</a>). In v3 the NSEC was 3.34 (1.82–5.02) with the
+horizontal deviation and 6.06 (2.59–9.31) with the vertical one.</p>
 <div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">596</span>, kind <span class="op">=</span> <span class="st">"Mersenne-Twister"</span>, normal.kind <span class="op">=</span> <span class="st">"Inversion"</span>,</span>
 <span>         sample.kind <span class="op">=</span> <span class="st">"Rejection"</span><span class="op">)</span></span>
@@ -2617,7 +2642,7 @@ processes.</p>
 <p>We scored both v3 fits of the dilution design over its 32 dilutions
 with four folds, each holding one dilution of each concentration. The
 held-out dilutions were predicted better with the horizontal deviation,
-by an elpd of 14.2 (standard error 5.0). The grouping article compares
+by an elpd of 14.3 (standard error 5.0). The grouping article compares
 four dilution terms with <code><a href="../reference/kfold_groups.html">kfold_groups()</a></code> on the zinc arm of
 the <code>lum31</code> data (<a href="example8.html#grouping-across-the-concentration-series">Grouping
 across the concentration series</a>).</p>
@@ -2660,11 +2685,11 @@ by version (blue v2, orange v3), and in v3 with
 <p><code>ecxlin</code>, a straight line that misses the threshold in the
 data, received a model weight of 0.19 under v2 and &lt;0.01 under v3
 (<a href="#fig-t7-tanks" class="quarto-xref">Figure 36</a>). The
-observation score in v3 gave weights close to those of v2 (0.20 to
+observation score in v3 gave weights close to those of v2 (0.24 to
 <code>ecxlin</code>), so on these data leaving out each tank appears to
 give a curve of the wrong shape little weight, whereas leaving out one
 observation does not. The model-averaged no-effect estimate changed with
-the weights, and was 1.08 (0.26–1.29) under v2 and 1.16 (0.80–1.29)
+the weights, and was 1.08 (0.26–1.29) under v2 and 1.16 (0.80–1.30)
 under v3. In v3,
 <code>amend(x, loo_controls = list(leave_out = "group"))</code>
 recomputes the weights of a set fitted with the observation score.</p>
@@ -2709,13 +2734,13 @@ vertically). The black bar marks the mean of each row, the dashed line
 </p>
 </div>
 <p>In the tank set, the <em>k</em> values of the score that leaves out
-each tank were lower than those per observation, with means of 0.30,
-0.26 and 0.14 for <code>nec4param</code>, <code>ecx4param</code> and
-<code>ecxlin</code>, against 0.39, 0.39 and 0.42 per observation in v3
+each tank were lower than those per observation, with means of 0.27,
+0.28 and 0.21 for <code>nec4param</code>, <code>ecx4param</code> and
+<code>ecxlin</code>, against 0.38, 0.38 and 0.42 per observation in v3
 (<a href="#fig-t7-pareto" class="quarto-xref">Figure 37</a>). One tank,
 t16 of <code>nec4param</code> at a concentration of 2.5, had a
-<em>k</em> of 0.91, which <code><a href="../reference/check_fit.html">check_fit()</a></code> names. Because
-<code>nec4param</code> has most of the weight (0.82), its weight should
+<em>k</em> of 0.81, which <code><a href="../reference/check_fit.html">check_fit()</a></code> names. Because
+<code>nec4param</code> has most of the weight (0.83), its weight should
 be read as approximate, and
 <code>amend(fit_tank, loo_controls = list(refit = TRUE))</code> replaces
 the flagged tank’s contribution with one from a refit without it.</p>
@@ -2749,7 +2774,7 @@ line marks the simulated value.
 same medians and intervals as <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> and the tank
 standard deviation of each equation differed by less than 0.02 between
 the versions (<a href="#fig-t7-gsd" class="quarto-xref">Figure 38</a>).
-The standard deviation of <code>ecxlin</code>, 1.14 (0.85–1.58) in v3,
+The standard deviation of <code>ecxlin</code>, 1.15 (0.86–1.60) in v3,
 was 3.1 times that of <code>nec4param</code>, 0.37 (0.23–0.57), and the
 intervals of <code>nec4param</code> and <code>ecx4param</code> include
 the simulated 0.5 whereas that of <code>ecxlin</code> does not. The tank
@@ -2811,15 +2836,15 @@ displacement of a batch cancels from the difference between its control
 and the lowest point of its curve, and the EC10 was 0.55 (0.48–0.62)
 under v2 and 0.54 (0.47–0.62) under v3, with the per-batch medians in v3
 at 0.54.</p>
-<p>The NSEC changed more, and was 0.99 (0.56–1.28) under v2 and 0.33
-(0.10–0.45) under v3, with per-batch medians in v3 of 0.32 to 0.33. The
-NSEC is the concentration at which the curve falls below the lower 1%
-quantile of the control. The control of the population curve includes
-the uncertainty in the mean displacement of the four batches, which
-places that quantile well below the median control, whereas the control
-of an observed batch is estimated from that batch’s own observations, so
-that in v2 the NSEC was higher than the EC10 of either type, and in v3
-lower. <code><a href="../reference/autoplot.html">autoplot()</a></code> still draws the population curve, so its
+<p>The NSEC changed more, and was 0.99 (0.56–1.28) under v2 and 0.32
+(0.09–0.45) under v3, with per-batch medians in v3 of 0.32. The NSEC is
+the concentration at which the curve falls below the lower 1% quantile
+of the control. The control of the population curve includes the
+uncertainty in the mean displacement of the four batches, which places
+that quantile well below the median control, whereas the control of an
+observed batch is estimated from that batch’s own observations, so that
+in v2 the NSEC was higher than the EC10 of either type, and in v3 lower.
+<code><a href="../reference/autoplot.html">autoplot()</a></code> still draws the population curve, so its
 estimate lines need not fall where that curve equals the corresponding
 response.</p>
 <div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
@@ -2847,12 +2872,13 @@ response.</p>
 <span><span class="fu"><a href="../reference/nsec.html">nsec</a></span><span class="op">(</span><span class="va">fit_batch</span>, pool <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="t7-group">Per-level fits with <code>bnec_group()</code><a class="anchor" aria-label="anchor" href="#t7-group"></a>
+<h3 id="t7-group">Per-level fits with <code>crf(by = )</code><a class="anchor" aria-label="anchor" href="#t7-group"></a>
 </h3>
-<p><code><a href="../reference/bnec_group.html">bnec_group()</a></code>, new in v3, fits a model set separately at
-each level of a factor, with a seed derived for each level, and returns
-a <code>bayesnecgroupfit</code>. Its estimators return one row per
-level, <code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> compares the levels,
+<p><code><a href="../reference/bnec.html">bnec()</a></code> with <code>factorise = TRUE</code> and a factor
+named in <code>crf(by = )</code>, new in v3, fits a model set separately
+at each level of the factor, with a seed derived for each level, and
+returns a <code>bayesnecgroupfit</code>. Its estimators return one row
+per level, <code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> compares the levels,
 <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> refits each level, <code><a href="../reference/amend.html">amend()</a></code> adds or
 drops an equation at each level, and <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> and <code>+</code>
 combine two grouped fits of the same data and levels into a model set at
@@ -2862,7 +2888,7 @@ lists the other methods). For a grouped fit of model sets,
 combination of per-level equations (<a href="example8.html#copper-against-zinc">Copper against zinc</a>).
 Version 2 had no such function, and its nearest result was a separate
 <code><a href="../reference/bnec.html">bnec()</a></code> call for each level. The grouping article sets out
-when a factor is fitted with <code><a href="../reference/bnec_group.html">bnec_group()</a></code> and when with a
+when a factor is named in <code>crf(by = )</code> and when it is given a
 group-level term (<a href="example8.html#types-of-grouping">Types of
 grouping</a>).</p>
 <p>We compared <code>fit_herb</code> in v3 with one <code><a href="../reference/bnec.html">bnec()</a></code>
@@ -2874,9 +2900,9 @@ the median NEC of diuron was 0.670 under v2 and 0.670 under v3, and that
 of atrazine 7.50 under v2 and 7.51 under v3.
 <code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> gave a probability that the atrazine
 NEC exceeds the diuron NEC of 1.00 under v2 and 1.00 under v3. For a
-single equation, <code><a href="../reference/bnec_group.html">bnec_group()</a></code> therefore appears to give
-what separate <code><a href="../reference/bnec.html">bnec()</a></code> calls gave in v2, with the levels held
-in one object.</p>
+single equation, <code>bnec(factorise = TRUE)</code> therefore appears
+to give what separate <code><a href="../reference/bnec.html">bnec()</a></code> calls gave in v2, with the
+levels held in one object.</p>
 <div id="fig-t7-group">
 <p><img src="v3-fig-t7-group-1.png" alt="Two panels, atrazine and diuron, each with overlapping posterior densities of the NEC from v2 and v3."></p>
 <p class="caption">
@@ -2902,9 +2928,9 @@ in one object.</p>
 <div class="section level3">
 <h3 id="t7-joint">The joint refit of a grouped fit<a class="anchor" aria-label="anchor" href="#t7-joint"></a>
 </h3>
-<p><code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>, new in v3, also has a method for a grouped
-fit, which refits the levels as one model with a separate value of each
-curve parameter for each level and returns a
+<p><code><a href="../reference/refit_joint.html">refit_joint()</a></code>, new in v3, also has a method for a
+grouped fit, which refits the levels as one model with a separate value
+of each curve parameter for each level and returns a
 <code>bayesnecjointfit</code>. <code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> on such
 a fit pairs the levels within each posterior draw, so that a difference
 includes any correlation between the estimates of the levels (<a href="#t3-compare">Comparisons with
@@ -2913,7 +2939,7 @@ group-level term, such as a batch in which both were tested, the joint
 refit retains the dependence between them, which separate fits do not
 (<a href="example8.html#joint-refit-of-copper-and-zinc">Joint refit of
 copper and zinc</a>).</p>
-<p>We refitted <code>fit_herb</code> with <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>
+<p>We refitted <code>fit_herb</code> with <code><a href="../reference/refit_joint.html">refit_joint()</a></code>
 (<code>fit_herb_joint</code>). The NEC of diuron was 0.670 (0.614–0.723)
 µg/L from <code>fit_herb</code> and 0.669 (0.615–0.723) µg/L from
 <code>fit_herb_joint</code>, and that of atrazine 7.51 (6.55–8.44) and
@@ -2924,12 +2950,12 @@ reproduced the grouped fit.
 <code>compare_posterior(fit_herb_joint, comparison = "nec")</code> gave
 a probability of 1.00 that the atrazine NEC exceeds the diuron NEC.</p>
 <div id="fig-t7-joint">
-<p><img src="v3-fig-t7-joint-1.png" alt="Two panels, atrazine and diuron, each with the NEC interval from fit_herb and from its bnec_joint() refit in v3."></p>
+<p><img src="v3-fig-t7-joint-1.png" alt="Two panels, atrazine and diuron, each with the NEC interval from fit_herb and from its refit_joint() refit in v3."></p>
 <p class="caption">
 <strong>Figure 41.</strong> NEC of atrazine and diuron in v3 (median and
 95% credible interval, µg/L) from <code>fit_herb</code> (filled points)
-and from its <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> refit <code>fit_herb_joint</code>
-(open points).
+and from its <code><a href="../reference/refit_joint.html">refit_joint()</a></code> refit
+<code>fit_herb_joint</code> (open points).
 </p>
 </div>
 <p>A joint refit has the methods of an ordinary fit, which act on its
@@ -2940,14 +2966,14 @@ applies the ordinary method to each level or to the level named by
 (<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a>). Each call
 returned a value on the grouped fit. On the joint refit,
 <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, <code>+</code>, <code><a href="../reference/amend.html">amend()</a></code> and
-<code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> refused the class, each with a message that
+<code><a href="../reference/refit_joint.html">refit_joint()</a></code> refused the class, each with a message that
 names what to use instead (e.g. <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> in place of
-<code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> for a refit).</p>
+<code><a href="../reference/refit_joint.html">refit_joint()</a></code> for a refit).</p>
 <div id="tbl-t7-methods">
 <p class="caption">
 <strong>Table 4.</strong> What each exported generic returned in v3 when
 called at its defaults on <code>fit_herb</code> and on its
-<code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> refit <code>fit_herb_joint</code>, with the
+<code><a href="../reference/refit_joint.html">refit_joint()</a></code> refit <code>fit_herb_joint</code>, with the
 calls grouped by outcome. One object is, for example, a data frame with
 a row per level, a plot or the fit itself. <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, which
 refits, was not called.
@@ -3005,7 +3031,7 @@ refits, was not called.
 <td align="left">refused, naming what to use instead</td>
 <td align="left">
 <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, <code>+</code>, <code><a href="../reference/amend.html">amend()</a></code>,
-<code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>
+<code><a href="../reference/refit_joint.html">refit_joint()</a></code>
 </td>
 </tr>
 </tbody>
@@ -3014,7 +3040,7 @@ refits, was not called.
 </div>
 <div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># v3</span></span>
-<span><span class="va">fit_herb_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_joint.html">bnec_joint</a></span><span class="op">(</span><span class="va">fit_herb</span>, seed <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">fit_herb_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit_joint.html">refit_joint</a></span><span class="op">(</span><span class="va">fit_herb</span>, seed <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">fit_herb</span><span class="op">)</span>; <span class="fu"><a href="../reference/nec.html">nec</a></span><span class="op">(</span><span class="va">fit_herb_joint</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/compare_posterior.html">compare_posterior</a></span><span class="op">(</span><span class="va">fit_herb_joint</span>, comparison <span class="op">=</span> <span class="st">"nec"</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -3063,33 +3089,33 @@ the posterior median. Points are the observations.
 </p>
 </div>
 <p>The two fits describe the same mean curve: their posterior medians of
-the fitted mean differ by at most 2.4% of the v3 median, and their
+the fitted mean differ by at most 2.9% of the v3 median, and their
 credible intervals overlap at every concentration
 (<a href="#fig-t7-disp" class="quarto-xref">Figure 42</a>, left). The
 credible interval of the fitted mean at the control was 16.2–20.0 under
-constant dispersion and is 17.3–19.0 under <code>disp("power")</code>,
-and at a concentration of 100 it was 1.7–2.3 and is 1.5–2.6, because
+constant dispersion and is 17.3–19.1 under <code>disp("power")</code>,
+and at a concentration of 100 it was 1.7–2.3 and is 1.5–2.5, because
 <code>disp("power")</code> gives the closely grouped control replicates
 more weight and the variable replicates at high concentrations less. The
 prediction intervals differ more
 (<a href="#fig-t7-disp" class="quarto-xref">Figure 42</a>, right). At
 the control the observations ranged from 15.1 to 21.4, and the
 prediction interval was 8.9–30.2 under constant dispersion in v2 and is
-13.7–22.9 under <code>disp("power")</code> in v3. At a concentration of
+13.7–23.0 under <code>disp("power")</code> in v3. At a concentration of
 100 the observations ranged from 0.6 to 4.4, and the intervals were
-1.0–3.4 and 0.4–4.7. A single coefficient of variation therefore gave a
+1.0–3.4 and 0.4–4.6. A single coefficient of variation therefore gave a
 prediction interval wider than the data at the control and narrower than
 the data at the highest concentration. The exponent <code>c1</code> was
-estimated at 1.29 (0.95–1.69), an interval that includes the simulated
+estimated at 1.29 (0.94–1.66), an interval that includes the simulated
 1.2. The default prior bounds <code>c1</code> between 0 and 4 for a
 Gamma response, which admits a coefficient of variation that rises as
 the mean falls, as here, but not one that is highest at the control.</p>
 <p><code><a href="../reference/dispersion.html">dispersion()</a></code> in v3 also accepts a model set, returning
 one row per equation, a <code>bayesnechurdlefit</code>, returning one
-result for each component, and a <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> refit. Under
-<code>summary = TRUE</code> it adds <code>P(&gt;1)</code>, the posterior
-probability of over-dispersion. Version 2 accepted only a single
-fit.</p>
+result for each component, and a joint refit made by
+<code><a href="../reference/refit_joint.html">refit_joint()</a></code>. Under <code>summary = TRUE</code> it adds
+<code>P(&gt;1)</code>, the posterior probability of over-dispersion.
+Version 2 accepted only a single fit.</p>
 <div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">333</span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.3</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">10</span>, <span class="fl">30</span>, <span class="fl">100</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
@@ -3174,9 +3200,9 @@ and <code>average = "add"</code> in v3 (bottom).
 </div>
 <p>Version 2 drew the three equations in separate panels, with no panel
 for the model average. Version 3 draws the model average, with a
-no-effect estimate of 1.53 (0.99–1.57), followed by the three equations
+no-effect estimate of 1.53 (1.03–1.57), followed by the three equations
 in alphabetical order: <code>ecx4param</code> and <code>ecxwb1</code>,
-with NSECs of 1.10 (0.75–1.24) and 0.98 (0.56–1.15), and
+with NSECs of 1.11 (0.76–1.25) and 0.97 (0.55–1.14), and
 <code>nec4param</code>, with an NEC of 1.54 (1.50–1.57). The no-effect
 line of the model average is the model-averaged N(S)EC, which mixes NEC
 draws of <code>nec4param</code> with NSEC draws of the ECx equations in
@@ -3323,7 +3349,7 @@ joint, or a class such as <code>brmsfit</code>), and after
 <em>methods:</em> the kinds of fit the function did not accept before.
 </p>
 </div>
-<p>Version 3 adds 22 exported functions, changes the arguments of 24
+<p>Version 3 adds 21 exported functions, changes the arguments of 26
 that both versions have and adds methods to one other function
 (<a href="#fig-t9-api" class="quarto-xref">Figure 47</a>). It removes
 <code>average_estimates()</code> (<a href="#t5-refusals">Calls refused
@@ -3538,15 +3564,16 @@ marked as an article is a pkgdown article in v3 and was a vignette in
 v2. A source without a bar for a version did not exist there.
 </p>
 </div>
-<p>The sources of v3 have 10,976 lines, against 1,445 in v2, and 7,344
+<p>The sources of v3 have 11,150 lines, against 1,445 in v2, and 7,413
 of them are in the new articles. <code>example4</code> was rewritten
 around two published datasets in place of fits to simulated data: the
 seven herbicides of <code>herbicide</code>, fitted with
-<code><a href="../reference/bnec_group.html">bnec_group()</a></code> and compared on the no-effect estimate with
-<code><a href="../reference/compare_posterior.html">compare_posterior()</a></code> and against a fixed concentration with
-<code><a href="../reference/exceedance.html">exceedance()</a></code>, and the three climate scenarios of
-<code>coral_colour</code> and <code>coral_pam</code>, compared on the
-EC50, the EC10 and the no-effect estimate.</p>
+<code>bnec(factorise = TRUE)</code> and <code>crf(by = )</code> and
+compared on the no-effect estimate with <code><a href="../reference/compare_posterior.html">compare_posterior()</a></code>
+and against a fixed concentration with <code><a href="../reference/exceedance.html">exceedance()</a></code>, and
+the three climate scenarios of <code>coral_colour</code> and
+<code>coral_pam</code>, compared on the EC50, the EC10 and the no-effect
+estimate.</p>
 <div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span>package <span class="op">=</span> <span class="st">"bayesnec"</span><span class="op">)</span></span>
 <span><span class="co"># The articles of bayesnec v3 are on the package website:</span></span>
@@ -3558,7 +3585,10 @@ EC50, the EC10 and the no-effect estimate.</p>
 <p>We summarised the sampling of the population-level parameters and,
 where present, the group-level and dispersion parameters of each
 <code>brmsfit</code> in each fit object
-(<a href="#fig-fits" class="quarto-xref">Figure 49</a>).</p>
+(<a href="#fig-fits" class="quarto-xref">Figure 49</a>). The v3 fits
+that include <code>ecx4param</code>, <code>ecxll3</code> or
+<code>ecxwb1</code> evaluate them in the numerically stable forms
+described in <a href="#t5-other">Other changes to fitting</a>.</p>
 <div id="fig-fits">
 <p><img src="v3-fig-fits-1.png" alt="Three panels of points, one row per fit, in blue for v2 and orange for v3, with a dashed limit line in each panel."></p>
 <p class="caption">
@@ -3571,13 +3601,12 @@ equation. The dashed lines are the default limits of
 one version only.
 </p>
 </div>
-<p>Of the 34 combinations of fit and version, four exceed an R-hat of
+<p>Of the 34 combinations of fit and version, three exceed an R-hat of
 1.01, fall below an effective sample size of 400, or have divergent
 transitions in more than 0.125% of the retained draws of an equation or
 component (<a href="#fig-fits" class="quarto-xref">Figure 49</a>):
 dilution series, ecx4param, vertical term, in v2 (R-hat 1.014, effective
-sample size 317, divergent transitions 9.4%); dilution series,
-ecx4param, vertical term, in v3 (R-hat 1.014); fit_lettuce, in v3
+sample size 317, divergent transitions 9.4%); fit_lettuce, in v3
 (effective sample size 374); and simulated Gamma series, ecx4param, in
 v2 (effective sample size 362). Each fit has at most three equations or
 components, fewer than the default model set.</p>
@@ -3587,25 +3616,41 @@ components, fewer than the default model set.</p>
 </h2>
 <p>We compared <code>bayesnec</code> v2, installed from its source
 package on CRAN, with v3, built from the package repository at commit
-<code>ea9984e3</code>. Each version was installed into a library of its
+<code>7a934c4f</code>. Each version was installed into a library of its
 own, and each fit and each extraction of results was run in a fresh R
 process against one of the two libraries, so each result for a version
-comes from that version’s own functions. Some of the v3 fits were
-sampled under earlier builds of v3; for each of them, the arguments that
+comes from that version’s own functions.</p>
+<p>Before the results were extracted, the arguments that
 <code><a href="../reference/bnec.html">bnec()</a></code> passed to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm()</a></code> (formula, data, family,
-priors, initial values, seed and sampler settings) were checked against
-those of the build at <code>ea9984e3</code> and found identical. Every
-estimate and diagnostic of v3 was then extracted under the build at
-<code>ea9984e3</code>, except the outcome of the short fit of
+priors, initial values, seed and sampler settings) were recorded for
+every v3 fit under the build at <code>7a934c4f</code> and compared with
+those of the stored fit. A stored fit whose arguments were identical was
+kept. The arguments differed for the v3 fits of <code>fit_set</code>,
+the simulated dispersion series, the batch series, the tank series, the
+dilution series, <code>ecxll3</code> on <code>nec_data</code> cut at
+1.6, the series without control rows and the simulated Gamma series,
+because the numerically stable forms of <code>ecx4param</code>,
+<code>ecxll3</code> and <code>ecxwb1</code> changed the formula passed
+to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm()</a></code> (<a href="#t5-other">Other changes to
+fitting</a>). These were fitted again on 24 December 2026, and within a
+set fitted again every equation was sampled again. Every other fit of
+either version was made earlier and kept. The kept fits were sampled
+with <code>brms</code> 2.23.0, <code>rstan</code> 2.32.7 and
+<code>loo</code> 2.8.0, and the fits made again with <code>brms</code>
+2.24.1, <code>rstan</code> 2.39.1 and <code>loo</code> 2.10.1. A kept
+fit of v3 stores the 1,000-point prediction grid that
+<code><a href="../reference/bnec.html">bnec()</a></code> used by default when it was made, and a fit made
+again stores the 500-point grid of the build at
+<code>7a934c4f</code>.</p>
+<p>Every estimate and diagnostic of v3, the calls of
+<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a>, the method
+that S3 dispatch selects for each class
+(<a href="#fig-ov-methods" class="quarto-xref">Figure 2</a>) and the
+exported functions and their arguments were taken from the build at
+<code>7a934c4f</code>. So was the outcome of the short fit of
 <code>ecx4param</code> and <code>ecxexp</code> in <a href="#t7-hgl">Horizontal deviations with <code>hgl()</code></a>, which
-samples a model each time it runs and was recorded under the earlier
-build at <code>5b3c06ca</code>. The calls of
-<a href="#tbl-t7-methods" class="quarto-xref">Table 4</a> were made
-under the later build at <code>9bee945e</code>, and every call except
-<code><a href="../reference/residuals.html">residuals()</a></code> gave the same outcome under the build at
-<code>ea9984e3</code>.</p>
-<p>The fits used R 4.6.1, <code>brms</code> 2.23.0, <code>rstan</code>
-2.32.7 and <code>loo</code> 2.8.0 on Debian Linux under WSL2, with the
+samples a model each time it runs.</p>
+<p>The fits used R 4.6.1 on Debian Linux under WSL2, with the
 <code>rstan</code> backend and the seed given in each call. Unless the
 call of an example says otherwise, each fit used the <code><a href="../reference/bnec.html">bnec()</a></code>
 sampling defaults: four chains of 10,000 iterations, of which 8,000 were
@@ -3621,17 +3666,31 @@ arguments were taken from the installed library of each version. Counts
 of source files and lines, including the line counts of the vignettes,
 and the source file that defines each exported function, were taken from
 the package repository at the commit of each version
-(<code>6f6bd25d</code> for v2). The scripts that make each fit and
-extract its results, and the stored fits and results, are kept outside
-the package. All values in this article are taken from those stored
-results when the article is built, and no model is fitted then. The
-article was rendered with Quarto 1.10.18.</p>
+(<code>6f6bd25d</code> for v2). The article <code>example11</code>,
+still present at the release commit, was withdrawn before the release
+and is left out of the vignette counts. The scripts that make each fit
+and extract its results, and the stored fits and results, are kept
+outside the package. All values in this article are taken from those
+stored results when the article is built, and no model is fitted then.
+The article was rendered with Quarto 1.10.18.</p>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-fisher2024" class="csl-entry">
 Fisher, Rebecca, Diego R. Barneche, Gerard F. Ricardo, and David R. Fox.
 2024. “<span class="nocase">bayesnec</span>: An R Package for
 Concentration-Response Modeling and Estimation of Toxicity Metrics.”
 <em>Journal of Statistical Software</em> 110 (5). <a href="https://doi.org/10.18637/jss.v110.i05" class="external-link uri">https://doi.org/10.18637/jss.v110.i05</a>.
+</div>
+<div id="ref-manar2009" class="csl-entry">
+Manar, Rachid, Hlima Bessi, and Paule Vasseur. 2009. “Reproductive
+Effects and Bioaccumulation of Chlordane in <span class="nocase">Daphnia
+magna</span>.” <em>Environmental Toxicology and Chemistry</em> 28 (10):
+2150–59. <a href="https://doi.org/10.1897/08-564.1" class="external-link uri">https://doi.org/10.1897/08-564.1</a>.
+</div>
+<div id="ref-negri2021condensate" class="csl-entry">
+Negri, Andrew P., Diane L. Brinkman, Florita Flores, et al. 2021.
+“Derivation of Toxicity Thresholds for Gas Condensate Oils Protective of
+Tropical Species Using Experimental and Modelling Approaches.”
+<em>Marine Pollution Bulletin</em> 172: 112899. <a href="https://doi.org/10.1016/j.marpolbul.2021.112899" class="external-link uri">https://doi.org/10.1016/j.marpolbul.2021.112899</a>.
 </div>
 <div id="ref-Vehtari2021" class="csl-entry">
 Vehtari, Aki, Andrew Gelman, Daniel Simpson, Bob Carpenter, and

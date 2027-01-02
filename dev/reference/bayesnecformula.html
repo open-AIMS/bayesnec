@@ -34,7 +34,7 @@ group-level terms."><meta property="og:image" content="https://open-aims.github.
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ group-level terms."><meta property="og:image" content="https://open-aims.github.
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -154,7 +151,7 @@ only that <code>formula</code> is a formula or a character string, and adds a
 class. <code><a href="check_formula.html">check_formula</a></code> checks a formula against the data.
 <code>methods(class = "bayesnecformula")</code> lists the methods available.</p>
 <p>A formula has the form</p>
-<p><code>response | aterms ~ crf(x, model, survival = NULL) + glterms + disp()</code></p>
+<p><code>response | aterms ~ crf(x, model, survival = NULL, by = NULL) + glterms + disp()</code></p>
 <p>where the addition terms <code>aterms</code>, the group-level terms
 <code>glterms</code> and the dispersion term <code>disp()</code> are optional. Any other
 term on the right-hand side is refused.</p><div class="section">
@@ -176,9 +173,34 @@ valid Stan syntax, either because Stan provides it or because the
 corresponding Stan function is supplied through <code>stanvars</code>; otherwise,
 transform the predictor in the data first.</p>
 <p><code>survival</code> names the equation of the survival block of a two-block
-family. <code><a href="bnec.html">bnec</a></code> accepts one equation and
-<code><a href="bnec_hurdle.html">bnec_hurdle</a></code> a set or a group. Without it, the survival block
-uses the response block's equation or set.</p>
+family. It takes one equation. With <code>factorise = TRUE</code> and no
+<code>by</code>, it can also take a set or a group of equations (see
+<code><a href="factorised_hurdle.html">factorised_hurdle</a></code>). If omitted, the survival block uses
+the response block's equation or set.</p>
+<p><code>by</code> names a factor column of the data, as a bare name, as in
+<code>crf(x, "nec3param", by = toxicant)</code>. It declares a curve for each
+level of that column, with its own value of every curve parameter, in one
+model: the meaning of <code>by</code> in <code><a href="https://paulbuerkner.com/brms/reference/gr.html" class="external-link">gr()</a></code> of <span class="pkg">brms</span>.
+For a joint fit, name one equation for all levels or supply a list with
+one equation per observed level, as in
+<code>crf(x, list(Cu = "nec4param", Zn = "ecxll5"), by = toxicant)</code>.
+List entries are matched by name. With <code>factorise = TRUE</code>, an entry
+can also name a group of equations or a vector of equation names (see
+<code><a href="factorised_levels.html">factorised_levels</a></code>). The named list of formulas returned by
+<code><a href="models.html">models</a></code> specifies a common candidate set.</p>
+<p>In a joint model, <code>hgl(batch)</code> adds one deviation per batch to the
+concentration parameter of each equation (<code>nec</code> or <code>ec50</code>).
+With <code>log(x)</code> this multiplies the concentrations by a common factor.
+An <code>ogl(batch)</code> offset can be shared if it applies on a common scale.
+A named deviation such as <code>(ec50 | batch)</code> requires a compatible
+<code>ec50</code> at all levels. Use <code>pgl()</code> only when the levels share an
+equation. A <code>disp()</code> term fits one dispersion model across levels.
+Otherwise each level has its own dispersion parameter where applicable.</p>
+<p>The grouping column must be a factor or character vector. To group by a
+combination of factors, add a column containing the combination.
+A group-level or <code>disp()</code> term on the <code>by</code> column itself is
+refused. For separate fits and a subsequent joint refit see
+<code><a href="factorised_levels.html">factorised_levels</a></code> and <code><a href="refit_joint.html">refit_joint</a></code>.</p>
 <p>The predictor is parsed as a model formula parses it. Parentheses around it
 and a unary plus are dropped, so <code>crf((log(x)))</code> is
 <code>crf(log(x))</code>. A formula operator (<code>+</code>, <code>-</code>, <code>*</code>,
@@ -337,8 +359,8 @@ accepts the term does not depend on the dispersion parameter.
 column, draw by draw, with the value of a row sampled from the data the
 fit was made from. A <code>newdata</code> without <code>z</code> is refused. A
 <code>disp(~z)</code> term naming a column other than the predictor is refused
-for <code>hurdle_negbinomial</code> and for a <code>negbinomial</code> growth component
-of <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>, whose curves depend on the shape parameter.</p>
+for <code>hurdle_negbinomial</code>, fitted jointly or with <code>factorise =
+TRUE</code>, whose curves depend on the shape parameter.</p>
 <p>The article
 <a href="https://open-aims.github.io/bayesnec/articles/example1.html"><em>Single
 model usage</em></a>
@@ -390,9 +412,9 @@ under <code>Gamma</code>, <code>beta</code>, <code>hurdle_gamma</code> or
 <code>zero_inflated_beta</code>, is refused, because the distribution has no
 probability beyond that bound. In a two-block fit by
 <code><a href="bnec.html">bnec</a></code>, a left-censored row includes the possibility of a
-structural zero. <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>
+structural zero. With <code>factorise = TRUE</code>, <code><a href="bnec.html">bnec</a></code>
 records the survival of an individual measured below the bound separately,
-and <code><a href="bnec_joint.html">bnec_joint</a></code> keeps that record for a Gamma refit and
+and <code><a href="refit_joint.html">refit_joint</a></code> keeps that record for a Gamma refit and
 refuses a zero-inflated Beta refit with left-censored survivors.</p>
 </div>
 
@@ -412,34 +434,34 @@ refuses a zero-inflated Beta refit with left-censored survivors.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">bayesnecformula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x557e0b31c980&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55dcdd8aaa20&gt;</span>
 <span class="r-in"><span><span class="co"># or use the short alias bnf</span></span></span>
 <span class="r-in"><span><span class="fu">bayesnecformula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(sqrt(x), "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x557e0b31c980&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55dcdd8aaa20&gt;</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(x, "nec3param") + ogl(group_1) + pgl(group_2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x557e0b31c980&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55dcdd8aaa20&gt;</span>
 <span class="r-in"><span><span class="co"># dispersion as a function of the predictor</span></span></span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="op">~</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param") + disp(~x)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x557e0b31c980&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55dcdd8aaa20&gt;</span>
 <span class="r-in"><span><span class="co"># dispersion as a function of the fitted mean</span></span></span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">disp</span><span class="op">(</span><span class="st">"power"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ crf(x, "nec3param") + disp("power")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x557e0b31c980&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55dcdd8aaa20&gt;</span>
 <span class="r-in"><span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">nec</span> <span class="op">+</span> <span class="va">top</span> <span class="op">|</span> <span class="va">group_1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(x, "nec3param") + (nec + top | group_1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x557e0b31c980&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55dcdd8aaa20&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># The predictor expression is passed to Stan by brms. Precompute a</span></span></span>
 <span class="r-in"><span><span class="co"># transformation unless its function is also defined for Stan.</span></span></span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu">bnf</span><span class="op">(</span><span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="op">~</span> <span class="fu">crf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">x</span>, scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"nec3param"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y | trials(tr) ~ crf(scale(x, scale = TRUE), "nec3param")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x557e0b31c980&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55dcdd8aaa20&gt;</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

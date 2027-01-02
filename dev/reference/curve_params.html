@@ -34,7 +34,7 @@ credible intervals, one row per parameter per equation."><meta property="og:imag
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ credible intervals, one row per parameter per equation."><meta property="og:imag
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -300,22 +297,22 @@ multiplied by the equation's model weight, exceeds 7.5%.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">curve_params</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       model        wi dpar     link parameter   Estimate        Q2.5      Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param 0.8260613   mu identity       top  2.1638790   2.0363814  2.2783254</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param 0.8260613   mu identity       bot -8.9237574 -13.4896079 -5.9465695</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param 0.8260613   mu identity      beta -0.7362906  -1.1765478 -0.2691252</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param 0.8260613   mu identity       nec  1.4593504   1.3880961  1.5269884</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 ecx4param 0.1739387   mu identity       top  2.2995332   2.1266658  2.4919187</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 ecx4param 0.1739387   mu identity       bot -5.4695310  -7.3197276 -4.1970524</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 ecx4param 0.1739387   mu identity      beta  0.9530213   0.6930029  1.2011801</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8 ecx4param 0.1739387   mu identity      ec50  2.3444501   2.1764188  2.5658916</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param 0.7652977   mu identity       top  2.1613829   2.0423691  2.2897696</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param 0.7652977   mu identity       bot -9.0611487 -13.4150714 -5.8735356</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param 0.7652977   mu identity      beta -0.7535835  -1.1788738 -0.2436991</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param 0.7652977   mu identity       nec  1.4587659   1.3846491  1.5303209</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 ecx4param 0.2347023   mu identity       top  2.3000813   2.1265215  2.4977138</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 ecx4param 0.2347023   mu identity       bot -5.4726691  -7.0002783 -4.2591087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 ecx4param 0.2347023   mu identity      beta  0.9574224   0.7048061  1.1863572</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 ecx4param 0.2347023   mu identity      ec50  2.3368676   2.1821222  2.5419434</span>
 <span class="r-in"><span><span class="va">nec4param</span> <span class="op">&lt;-</span> <span class="fu"><a href="pull_out.html">pull_out</a></span><span class="op">(</span><span class="va">manec_example</span>, <span class="st">"nec4param"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Pulling out model(s): nec4param</span>
 <span class="r-in"><span><span class="fu">curve_params</span><span class="op">(</span><span class="va">nec4param</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       model wi dpar     link parameter   Estimate       Q2.5      Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param  1   mu identity       top  2.1638790   2.036381  2.2783254</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param  1   mu identity       bot -8.9237574 -13.489608 -5.9465695</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param  1   mu identity      beta -0.7362906  -1.176548 -0.2691252</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param  1   mu identity       nec  1.4593504   1.388096  1.5269884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nec4param  1   mu identity       top  2.1613829   2.042369  2.2897696</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 nec4param  1   mu identity       bot -9.0611487 -13.415071 -5.8735356</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 nec4param  1   mu identity      beta -0.7535835  -1.178874 -0.2436991</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 nec4param  1   mu identity       nec  1.4587659   1.384649  1.5303209</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

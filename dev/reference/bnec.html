@@ -34,7 +34,7 @@ pseudo-BMA by default."><meta property="og:image" content="https://open-aims.git
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -78,9 +78,6 @@ pseudo-BMA by default."><meta property="og:image" content="https://open-aims.git
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
     </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
-    </li>
   </ul></li>
 <li>
   <a href="../news/index.html">Changelog</a>
@@ -117,7 +114,7 @@ pseudo-BMA by default.</p>
 <span>  <span class="va">formula</span>,</span>
 <span>  <span class="va">data</span>,</span>
 <span>  x_range <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  resolution <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>  resolution <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  sig_val <span class="op">=</span> <span class="fl">0.01</span>,</span>
 <span>  <span class="va">loo_controls</span>,</span>
 <span>  x_var <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -132,6 +129,7 @@ pseudo-BMA by default.</p>
 <span>  timeout <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  predictor_scale <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  x_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  factorise <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -172,7 +170,7 @@ to the highest observed value.</p></dd>
 
 <dt id="arg-resolution">resolution<a class="anchor" aria-label="anchor" href="#arg-resolution"></a></dt>
 <dd><p>The number of points in the prediction grid, a whole
-number of at least 2. The default is 1000. A larger value gives a finer
+number of at least 2. The default is 500. A larger value gives a finer
 grid and takes longer.</p></dd>
 
 
@@ -254,13 +252,36 @@ terms in <code>formula</code> instead.</p></dd>
 
 
 <dt id="arg-prior">prior<a class="anchor" aria-label="anchor" href="#arg-prior"></a></dt>
-<dd><p>A <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code> object or, where more than one
-equation is fitted, a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of them named by equation,
-each name at most once. A supplied prior is used as written, and any
-parameter or equation it omits takes its default from <code>prior_type</code>.
-Where <code><a href="bayesnecformula.html">crf()</a></code> names a group of equations, the names of the list are
-the names of the equations, for example <code>names(models("ecx"))</code>, not
-the name of the group. The default <code>NULL</code> builds every prior from
+<dd><p>A <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code> or a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code>
+of them named by equation, each name at most once. With <code>by</code> and
+<code>factorise = TRUE</code>, these priors apply at all levels where the
+equation is fitted. To supply different priors for the same equation,
+name the list by level, for example <code>prior = list(Cu = p_cu, Zn = p_zn)</code>.
+Each entry can be a <code>brmsprior</code> or a list named by equation.
+Omitted levels use their own defaults, with a message.
+Supply finite, increasing numeric limits for uniform priors.
+Use a decimal such as <code>0.5</code>. To keep an expression such as
+<code>1.0/2.0</code>, write the prior with <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior_string</a></code>.
+See <code><a href="factorised_levels.html">factorised_levels</a></code> for the naming rules.
+A supplied prior replaces the default for each
+parameter it sets. A prior on a standard deviation for one grouping
+factor leaves the default in place for other grouping factors on the
+same parameter. Bounds alone on a standard deviation restrict its
+default distribution. A warning names the parameters completed from the
+defaults. A message names any equation omitted from the list. Both give
+the values of <code>prior_type</code> and <code>asymptote_observed</code> used to
+build the defaults. A joint fit identifies the level or component
+that uses each default curve prior. If the defaults cannot be built,
+a warning names the coefficients that would have flat priors, including
+those of the survival equation, a variance function or <code>ogl()</code>.
+The search for initial values requires a prior for each curve parameter.
+For a single curve or a hurdle component, a curve coefficient with
+bounds and no distribution has a flat prior within those bounds.
+In a joint fit with <code>by</code>,
+a bound on a coefficient vector applies to the distributions of its levels.
+Where <code><a href="bayesnecformula.html">crf()</a></code> names a group, use the individual equation names
+in a list by equation, for example <code>names(models("ecx"))</code>.
+The default <code>NULL</code> builds every prior from
 <code>prior_type</code>. <code><a href="get_priors.html">get_priors</a></code> returns the default priors,
 without fitting, in the form this argument accepts.</p></dd>
 
@@ -268,13 +289,24 @@ without fitting, in the form this argument accepts.</p></dd>
 <dt id="arg-prior-type">prior_type<a class="anchor" aria-label="anchor" href="#arg-prior-type"></a></dt>
 <dd><p>The set of default priors: <code>"uninformative"</code> (the
 default) or <code>"regularizing"</code>. <code>"uninformative"</code> gives the weakly
-informative priors described by Fisher et al. (2024). <code>"regularizing"</code>
-gives narrower priors: <code>top</code> and <code>bot</code> are centred on the mean
-response over the lowest and the highest concentrations tested, the other
+informative priors described by Fisher et al. (2024), except that the
+<code>nec</code> and <code>ec50</code> prior for a predictor on the concentration scale
+is a lognormal. <code>"regularizing"</code> gives narrower priors: <code>top</code> and
+<code>bot</code> are centred on the mean response over the lowest and the highest
+concentrations tested, the other
 response-scaled and group-level priors are narrower, the <code>nec</code> and
 <code>ec50</code> priors are set so that their central 98% covers the tested
 concentrations, and <code>d</code> and <code>f</code> take <code>normal(0, 1)</code> in place
-of <code>normal(0, 5)</code>. With a <code>disp("power")</code> term on a <code>Gamma</code>,
+of <code>normal(0, 5)</code>. <code>"regularizing"</code> also bounds <code>beta</code>
+above by truncating its <code>normal(0, 5)</code> prior. The bound is based
+on a decline from 90% to 10% of the range of the curve on the link scale
+over one tenth of the smallest gap between adjacent tested concentrations
+(on the fitted scale, including a tested control). For <code>ecxll5</code>,
+<code>f</code> is also bounded above at 2. For <code>ecxsigm</code> the bound is on
+<code>d</code>, with the gap measured between the logs of positive concentrations.
+No steepness bound applies to <code>necsigm</code> or <code>neclinhorme</code>.
+The bounds apply to population coefficients. Group-level deviations can
+give steeper curves. With a <code>disp("power")</code> term on a <code>Gamma</code>,
 <code>gaussian</code> or <code>negbinomial</code> response, <code>"regularizing"</code> also
 centres the prior on <code>c1</code> on the slope of the log dispersion on the log
 mean, estimated from the predictor values with two or more observations.
@@ -282,7 +314,16 @@ The same observations are used in the likelihood, and they are grouped by
 predictor value alone, whatever group-level terms the formula has. The
 centre is zero where fewer than three predictor values are replicated or
 the slope cannot be computed, and for a <code>negbinomial</code> response with a
-<code>rate()</code> term or as the growth component of <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>.
+<code>rate()</code> term or as the growth component of a <code>hurdle_negbinomial</code>
+fit with <code>factorise = TRUE</code>.
+When the response is constant on the link scale, the usual normal
+priors for <code>top</code> and <code>bot</code> would have zero standard deviation.
+Both sets then use one tenth of the absolute value of that constant
+as the standard deviation, or 1 if the constant is zero.
+For identical Gaussian observations, the posterior of <code>ecxflat</code>
+can still be improper as <code>sigma</code> approaches zero. Consider a
+positive lower bound on <code>sigma</code> if the measurement precision
+justifies one.
 Both sets assume that the
 highest concentrations tested reached the lower asymptote of the curve (see
 <code>asymptote_observed</code>). The rules for each prior are given in the
@@ -300,8 +341,9 @@ highest. <code>FALSE</code> removes the upper bound, replaces the default
 response to the mean response at the highest concentrations, and widens the
 search for initial values. The floor is zero. A <code>gaussian</code> response
 with negative values, and any response fitted on a link other than the
-identity, has no floor, and <code>FALSE</code> is refused for it unless
-<code>prior</code> supplies <code>bot</code>. Under
+identity, has no floor. If the equation estimates <code>bot</code> and
+there is no floor or no observation above it, supply a prior for
+<code>bot</code> to use <code>FALSE</code>. Under
 <code>FALSE</code>, a message is given where the set includes equations with a
 <code>bot</code> parameter and equations in <code>models()$bot_free</code>, because the
 data cannot distinguish them.</p>
@@ -356,17 +398,50 @@ mean response over the lowest concentrations from the control upwards, and
 a control with no observation requires <code>prior</code> to supply <code>top</code>.</p></dd>
 
 
+<dt id="arg-factorise">factorise<a class="anchor" aria-label="anchor" href="#arg-factorise"></a></dt>
+<dd><p>A <code><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></code>. <code>FALSE</code>, the default,
+fits the formula as one model. <code>TRUE</code> splits the data into parts and
+fits the formula to each part separately. Where <code><a href="bayesnecformula.html">crf()</a></code> has a
+<code>by</code> column, the parts are its levels, and the result is a
+<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>; see <code><a href="factorised_levels.html">factorised_levels</a></code>.
+Otherwise the family must be a two-block family, or be left to
+<code>bnec()</code> to choose one, and the parts are its two blocks, the growth of
+survivors and survival, fitted as a <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>; see
+<code><a href="factorised_hurdle.html">factorised_hurdle</a></code>.</p>
+<p>With <code>by</code> and <code>factorise = FALSE</code>, specify one equation per
+level, either a common equation or a named list (see
+<code><a href="bayesnecformula.html">bayesnecformula</a></code>). The direct joint fit uses each level's
+data for its curve priors and initial values. For each non-constant
+curve, the search adds 128 prior draws per chain to the usual starting
+values, checks them against the same limits and keeps the curves closest
+to that level's observations. It uses Gamma deviance for a Gamma family
+with an identity link and squared errors on the link scale otherwise.
+This choice affects only the initial values. Check that the chains agree,
+particularly where group-level terms and dispersion are shared. The joint
+model has no model weights, so <code>loo_controls</code> is refused.
+Use <code>factorise = TRUE</code> to average equations within levels or to fit
+a two-block family by level.
+For a single-block family, <code><a href="refit_joint.html">refit_joint</a></code> can then use posterior
+draws from the separate fits to initialise the joint model.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm</a></code>, such as
-<code>family</code>, <code>iter</code> and <code>seed</code>.</p></dd>
+<code>family</code>, <code>iter</code> and <code>seed</code>. <code>family</code> is the
+distribution of the whole response.</p></dd>
 
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>A <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> where one equation is fitted, or where
+    <p>With <code>by</code> and <code>factorise = FALSE</code>, a
+<code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>. Without <code>by</code> or factorisation,
+a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> where one equation is fitted, or where
 only one equation of a set fits; otherwise a <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code>,
 which also contains the model-averaged predictions and estimates. Equations
-that failed are listed by <code><a href="failed_models.html">failed_models</a></code>.</p>
+that failed are listed by <code><a href="failed_models.html">failed_models</a></code>. With
+<code>factorise = TRUE</code>, a <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code> where
+<code><a href="bayesnecformula.html">crf()</a></code> has <code>by</code>, and otherwise a
+<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
@@ -376,7 +451,14 @@ chooses the family from the response, builds the priors (see
 <code>prior_type</code>) and the initial values, and sets <code>chains = 4</code>,
 <code>iter = 1e4</code>, <code>warmup = floor(iter / 5) * 4</code> and
 <code>sample_prior = "yes"</code>. The prior draws can be used, for example, to
-calculate Bayes factors with <code><a href="https://paulbuerkner.com/brms/reference/hypothesis.brmsfit.html" class="external-link">hypothesis</a></code>. The formula
+calculate Bayes factors with <code><a href="https://paulbuerkner.com/brms/reference/hypothesis.brmsfit.html" class="external-link">hypothesis</a></code>.
+If the upper bound on <code>beta</code> admits fewer than one in a million
+draws from its normal prior, rejection
+sampling in Stan can take an impractical time. For that equation the
+default changes to <code>sample_prior = "no"</code> with a message, and an
+explicit <code>sample_prior = "yes"</code> is refused. The prior used to fit
+the model is unchanged. Use <code><a href="sample_priors.html">sample_priors</a></code> to draw from it.
+The formula
 can include <span class="pkg">brms</span> addition terms, group-level terms and a dispersion
 sub-model; see <code><a href="bayesnecformula.html">bayesnecformula</a></code>.</p>
 <p>The 24 equations, their parameters and the groups they belong to are listed
@@ -469,11 +551,13 @@ its family (every value 0 or every value 1, or every count 0 or equal to its
 trials) identifies no curve. <code>bnec()</code> then fits <code>ecxflat</code> alone,
 whatever was requested, with a message. A <code>Beta</code> or
 <code>zero_inflated_beta</code> response of 0 in every observation is refused.
-<code><a href="bnec_group.html">bnec_group</a></code> applies the same rule to each level.
-<code><a href="get_priors.html">get_priors</a></code>, <code><a href="amend.html">amend</a></code>, <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> and
-<code><a href="bnec_hurdle.html">bnec_hurdle</a></code> refuse such a response unless <code>ecxflat</code> is
-named alone. <code><a href="models.html">models</a></code> describes the estimates <code>ecxflat</code>
-gives.</p>
+A fit with <code>by</code> and <code>factorise = TRUE</code> applies the same rule to
+each level. <code><a href="get_priors.html">get_priors</a></code>, <code><a href="amend.html">amend</a></code>, <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>
+and the growth component of a factorised hurdle fit refuse such a response
+unless <code>ecxflat</code> is named alone. A joint fit with <code>by</code> and
+<code>factorise = FALSE</code> refuses a level whose response is entirely at
+one bound unless <code>ecxflat</code> is named for that level. <code><a href="models.html">models</a></code> describes the
+estimates <code>ecxflat</code> gives.</p>
 <p>A zero concentration is fitted as recorded. A transformation in
 <code><a href="bayesnecformula.html">crf()</a></code> or <code>disp()</code> that is not finite at zero, such as
 <code>log(x)</code>, is refused with an error naming the predictor or the term.
@@ -506,17 +590,17 @@ argument of <code><a href="ecx.html">ecx</a></code> and <code><a href="nsec.html
 Where each block uses <code>nec3param</code>, <code>nec4param</code>, <code>neclin</code> or
 <code>necsigm</code>, <code><a href="nec.html">nec</a></code> returns the lower of the two sampled
 thresholds; otherwise the no-effect estimate is calculated from the
-combined curve. <code><a href="bnec_hurdle.html">bnec_hurdle</a></code> fits the two components
-separately, which allows the crossed comparison of
-<code><a href="crossed_weights.html">crossed_weights</a></code>, and
-<code><a href="bnec_joint.html">bnec_joint</a></code> refits a selected pair jointly. The article
+combined curve. With <code>factorise = TRUE</code>, <code>bnec()</code> fits the two
+components separately (see <code><a href="factorised_hurdle.html">factorised_hurdle</a></code>), which allows the
+crossed comparison of <code><a href="crossed_weights.html">crossed_weights</a></code>, and
+<code><a href="refit_joint.html">refit_joint</a></code> refits a selected pair jointly. The article
 <a href="https://open-aims.github.io/bayesnec/articles/example6.html"><em>Hurdle
 and zero-inflated concentration–response models</em></a> compares the two routes.</p>
 <p><code>zero_inflated_poisson</code> and <code>zero_inflated_negbinomial</code> are
 single-block families: the curve is fitted to <code>mu</code>, and <span class="pkg">brms</span>
 estimates one constant <code>zi</code>. They take no survival equation,
-<code>disp()</code> is refused for them, and <code><a href="bnec_hurdle.html">bnec_hurdle</a></code> refuses
-them. Their predictions, from <code>predict</code>, <code>fitted</code>,
+<code>disp()</code> is refused for them, and so is <code>factorise = TRUE</code>
+without <code>by</code>. Their predictions, from <code>predict</code>, <code>fitted</code>,
 <code>autoplot</code> and the stored <code>pred_vals</code>, are of the mean of the
 mixture, <code>mu * (1 - zi)</code>, which is lower than the <code>top</code> and
 <code>bot</code> that <code>summary</code> prints on the scale of <code>mu</code>. The factor
@@ -581,15 +665,26 @@ for every level, and <code><a href="kfold_weights.html">kfold_weights</a></code>
 <p>The initial values and the seed of the sampler are drawn from the session's
 random number stream, so <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></code> before the call fixes
 the fit of each equation, and so does a <code>seed</code> passed to
-<code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm</a></code> through <code>...</code>. The model weights (under the
-default Bayesian bootstrap) and the draws each equation contributes to the
-model average are drawn from the session's random number stream after
-fitting, and <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before the call fixes them. Under a parallel
-plan with a <code>seed</code>, each equation is identical to the same equation
-fitted in sequence, but the weights and model-averaged estimates differ from
-those of the sequential run, because the two runs leave the session's stream
-in different states. <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before the call makes a parallel run
-repeat. A fit repeats only under the same versions of <span class="pkg">bayesnec</span>,
+<code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm</a></code> through <code>...</code>. Under a parallel plan with a
+<code>seed</code>, each equation is identical to the same equation fitted in
+sequence.</p>
+<p>The model weights (under the default Bayesian bootstrap) and the draws each
+equation contributes to the model average are drawn after fitting. With a
+<code>seed</code>, they are drawn under that seed, so the weights and
+model-averaged estimates are the same under any plan, whatever the state of
+the session's stream before the call. Drawing them under the seed leaves
+the session's stream where fitting left it. Without a <code>seed</code>, they are
+drawn from the session's stream, which a parallel run leaves in a different
+state from a sequential run. <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before the call then makes
+either run repeat, but the two runs give different weights.
+<code><a href="amend.html">amend</a></code> and <code><a href="pull_out.html">pull_out</a></code> draw them under the seed
+recorded with the set, and <code><a href="update.bnecfit.html">update</a></code> under a
+<code>seed</code> passed to it. <code><a href="refit_failing.html">refit_failing</a></code> draws them under a
+<code>seed</code> passed to it, or under one derived from the seed recorded with
+the set.
+<code><a href="c.bnecfit.html">c</a></code>, which can combine sets fitted with different
+seeds, draws them from the session's stream.</p>
+<p>A fit repeats only under the same versions of <span class="pkg">bayesnec</span>,
 <span class="pkg">brms</span>, Stan and the compiler. Within-chain threading is adaptive by
 default and does not repeat under a seed; pass <code>threads = threading(n,
 static = TRUE)</code> where a threaded fit must repeat (see
@@ -611,8 +706,8 @@ workers:</p>
 
 <p>This requires the <span class="pkg">future</span> and <span class="pkg">future.apply</span> packages. Under a
 plan with more than one worker, the chains of each equation are sampled one
-after another unless <code>cores</code> is supplied. <code><a href="amend.html">amend</a></code> uses a plan
-in the same way. The article
+after another unless <code>cores</code> is supplied. <code><a href="amend.html">amend</a></code> and
+<code><a href="refit_failing.html">refit_failing</a></code> use a plan in the same way. The article
 <a href="https://open-aims.github.io/bayesnec/articles/example2.html"><em>Multi
 model usage</em></a>
 describes the choice of plan and Stan backend, run times and memory.</p>
@@ -645,7 +740,10 @@ and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.</
 <code><a href="models.html">models</a></code>,
 <code><a href="show_params.html">show_params</a></code>,
 <code><a href="get_priors.html">get_priors</a></code>,
-<code><a href="nec.html">nec</a></code></p></div>
+<code><a href="nec.html">nec</a></code>,
+<code><a href="factorised_levels.html">factorised_levels</a></code>,
+<code><a href="factorised_hurdle.html">factorised_hurdle</a></code>,
+<code><a href="refit_joint.html">refit_joint</a></code></p></div>
     </div>
 
     <div id="ref-examples">
@@ -659,6 +757,17 @@ and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.</
 <span class="r-in"><span><span class="co"># Two equations</span></span></span>
 <span class="r-in"><span><span class="va">exmp_b</span> <span class="op">&lt;-</span> <span class="fu">bnec</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nec4param"</span>, <span class="st">"ecx4param"</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>               data <span class="op">=</span> <span class="va">nec_data</span>, chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Each level of a factor fitted separately</span></span></span>
+<span class="r-in"><span><span class="va">nec_data</span><span class="op">$</span><span class="va">site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">nec_data</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">exmp_c</span> <span class="op">&lt;-</span> <span class="fu">bnec</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span>, by <span class="op">=</span> <span class="va">site</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">nec_data</span>,</span></span>
+<span class="r-in"><span>               factorise <span class="op">=</span> <span class="cn">TRUE</span>, chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The two blocks of a two-block family fitted separately</span></span></span>
+<span class="r-in"><span><span class="va">hurdle_data</span> <span class="op">&lt;-</span> <span class="va">nec_data</span></span></span>
+<span class="r-in"><span><span class="va">hurdle_data</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">hurdle_data</span><span class="op">$</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">2.5</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span></span>
+<span class="r-in"><span><span class="va">exmp_d</span> <span class="op">&lt;-</span> <span class="fu">bnec</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"nec3param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">hurdle_data</span>,</span></span>
+<span class="r-in"><span>               family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">zero_inflated_beta</a></span><span class="op">(</span><span class="op">)</span>, factorise <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>               chains <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

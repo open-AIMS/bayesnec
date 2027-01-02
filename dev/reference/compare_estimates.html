@@ -33,7 +33,7 @@ probability that each difference is above zero."><meta property="og:image" conte
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ probability that each difference is above zero."><meta property="og:image" conte
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -271,12 +268,12 @@ that share no parameter, such as separate <code><a href="bnec.html">bnec</a></co
 levels of a <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, have independent posteriors, and
 the paired differences approximate the posterior of the difference. Two
 quantities from one fit that share a parameter, such as two levels of a
-<code><a href="bnec_joint.html">bnec_joint</a></code> refit that share a group-level term or a
+<code><a href="refit_joint.html">refit_joint</a></code> refit that share a group-level term or a
 dispersion parameter, are dependent. <code><a href="compare_posterior.html">compare_posterior</a></code> on
 such a fit subtracts draw <em>i</em> of one from draw <em>i</em> of the other,
 which keeps their covariance. Random pairing removes the covariance, and the
 difference posterior is then wider or narrower, depending on the sign of
-the covariance. The levels of a <code><a href="bnec_joint.html">bnec_joint</a></code> refit that share
+the covariance. The levels of a <code><a href="refit_joint.html">refit_joint</a></code> refit that share
 no parameter, as under its defaults, have independent posteriors.</p>
 <p>Two equations taken from one <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> with
 <code><a href="pull_out.html">pull_out</a></code> are fitted to the same observations, and a model-averaged fit includes the draws of its own

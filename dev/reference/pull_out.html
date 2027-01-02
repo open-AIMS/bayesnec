@@ -33,7 +33,7 @@ Nothing is refitted."><meta property="og:image" content="https://open-aims.githu
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ Nothing is refitted."><meta property="og:image" content="https://open-aims.githu
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -203,6 +200,9 @@ estimates are computed with the <code>x_range</code>, <code>resolution</code>,
 unless they are supplied, or with the <code><a href="bnec.html">bnec</a></code> defaults where
 <code>manec</code> records none, as for an object fitted by an earlier version of
 <span class="pkg">bayesnec</span>.</p>
+<p>The model weights and the model-averaging draw are drawn under the
+<code>seed</code> recorded with the set, as <code><a href="amend.html">amend</a></code> draws them, and
+from the session's random number stream where none is recorded.</p>
 <p>Each equation keeps its <code><a href="bnec_version.html">bnec_version</a></code> record, the
 <code><a href="failed_models.html">failed_models</a></code> record is kept unchanged, and
 <code><a href="bnec_record.html">bnec_record</a></code> lists each equation not kept as excluded, with the

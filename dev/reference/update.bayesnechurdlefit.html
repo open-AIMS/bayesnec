@@ -33,7 +33,7 @@ differs for a hurdle fit."><meta property="og:image" content="https://open-aims.
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ differs for a hurdle fit."><meta property="og:image" content="https://open-aims.
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -125,7 +122,7 @@ differs for a hurdle fit.</p>
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>Optional new data, containing every individual exposed, as
-for <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>. See Details.</p></dd>
+for <code><a href="bnec.html">bnec</a></code>. See Details.</p></dd>
 
 
 <dt id="arg-recompile">recompile<a class="anchor" aria-label="anchor" href="#arg-recompile"></a></dt>
@@ -135,16 +132,16 @@ for <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>. See Details.</p></d
 <dt id="arg-x-range">x_range<a class="anchor" aria-label="anchor" href="#arg-x-range"></a></dt>
 <dd><p>As for <code><a href="update.bnecfit.html">update.bnecfit</a></code>. The default,
 <code>NULL</code>, keeps the range recorded by each component. Where
-<code>newdata</code> is supplied and <code><a href="bnec_hurdle.html">bnec_hurdle()</a></code> was given no
+<code>newdata</code> is supplied and <code><a href="bnec.html">bnec()</a></code> was given no
 <code>x_range</code>, the growth component is predicted over the whole
 concentration series of <code>newdata</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments passed to <code><a href="update.bnecfit.html">update.bnecfit</a></code> for
-each component. A <code>family</code> is passed to the growth component only;
-the survival component is always refitted as <code>bernoulli</code>. See
-Details.</p></dd>
+each component. A <code>family</code> is the two-block family of the whole
+response, and only its growth family is passed on; the survival component
+is always refitted as <code>bernoulli</code>. See Details.</p></dd>
 
 </dl></div>
     <div id="value">
@@ -154,9 +151,9 @@ Details.</p></dd>
     <div id="details">
     <h2>Details</h2>
     <p><code>newdata</code> is split into the growth and survival data as
-<code><a href="bnec_hurdle.html">bnec_hurdle</a></code> splits its data, so that a zero is again a death
-and not a small response. It is checked as <code><a href="bnec_hurdle.html">bnec_hurdle()</a></code> checks its
-data, with the same messages: <code>newdata</code> without the response column
+<code><a href="bnec.html">bnec</a></code> splits its data, so that a zero is again a death and
+not a small response. It is checked as <code><a href="bnec.html">bnec()</a></code> checks its data, with
+the same messages: <code>newdata</code> without the response column
 is refused, as is a response that is not numeric, contains a missing or
 negative value, or has no zero or no value above zero, and a row that is
 both zero and censored. Both components are
@@ -165,15 +162,19 @@ that put the growth component at a bound of its family in every
 observation, such as a <code>Beta</code> growth component equal to 1 throughout,
 are refused with a message naming that component.</p>
 <p>Each component is refitted with the family it was fitted with unless a
-<code>family</code> is supplied. A supplied <code>family</code> is checked as
-<code><a href="bnec_hurdle.html">bnec_hurdle()</a></code> checks <code>family_growth</code>, before either component is
-refitted: a family <code><a href="bnec_hurdle.html">bnec_hurdle()</a></code> refuses, such as
-<code>hurdle_gamma</code>, is refused, as is a family that the growth
-component's <code>disp()</code> term cannot be fitted with, such as
-<code>poisson</code> (see <code><a href="update.bnecfit.html">update.bnecfit</a></code>). With <code>poisson</code> or
-<code>negbinomial</code>, the growth component is refitted with the
-zero-truncated likelihood <code><a href="bnec_hurdle.html">bnec_hurdle()</a></code> uses, which requires
-<span class="pkg">brms</span> 2.23.2 or later.</p>
+<code>family</code> is supplied. A supplied <code>family</code> is the two-block family
+of the whole response, as for <code><a href="bnec.html">bnec</a></code>, and the growth component
+is refitted with its growth family: <code>family = hurdle_gamma(link =
+"log")</code> refits it as <code>Gamma(link = "log")</code>. It is checked before
+either component is refitted. A family with one block, such as
+<code>Gamma</code>, is refused, with a message naming the two-block family to
+pass, as are <code>zero_inflated_poisson</code>, <code>zero_inflated_negbinomial</code>
+and a family that the growth component's <code>disp()</code> term cannot be
+fitted with, such as <code>hurdle_poisson</code> (see
+<code><a href="update.bnecfit.html">update.bnecfit</a></code>). With <code>hurdle_poisson</code> or
+<code>hurdle_negbinomial</code>, the growth component is refitted with the
+zero-truncated likelihood of <code><a href="factorised_hurdle.html">factorised_hurdle</a></code> fits, which
+requires <span class="pkg">brms</span> 2.23.2 or later.</p>
     </div>
 
   </div>

@@ -34,7 +34,7 @@ the censoring record and are not deleted."><meta property="og:image" content="ht
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ the censoring record and are not deleted."><meta property="og:image" content="ht
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -166,17 +163,18 @@ fitted by <code><a href="bayesnecformula.html">crf()</a></code>.</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments passed to <code><a href="nec.html">nec</a></code>, <code><a href="nsec.html">nsec</a></code>
 or <code><a href="ecx.html">ecx</a></code>, such as <code>x_range</code>, <code>resolution</code>,
-<code>type</code>, <code>sig_val</code> or <code>extrapolate</code>, <code>which</code> for a
-<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, and <code>no_effect</code> for a
+<code>type</code>, <code>sig_val</code>, <code>extrapolate</code> or <code>pool</code>,
+<code>which</code> for a <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, and <code>no_effect</code> for a
 <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>. <code>posterior</code> is refused, because the
 full posterior is always used.</p></dd>
 
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>A <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></code> with one row, and for a
-<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code> or a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code> one
-row per level preceded by a column <code>level</code>. The columns are:</p><dl><dt><code>threshold</code></dt>
+    <p>A <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></code> with one row per posterior.
+Where the estimator returns separate draws for each level, the first
+column, <code>level</code>, identifies the level. A pooled posterior gives
+one row without this column. The other columns are:</p><dl><dt><code>threshold</code></dt>
 <dd><p>The threshold supplied.</p></dd>
 
 <dt><code>prob</code></dt>
@@ -209,11 +207,22 @@ does not exceed it. The draws are those the estimator returns with
 under <code>"nec"</code> mixes NEC and NSEC draws where the set contains smooth or
 hormesis threshold equations. For a <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> they
 are the combined endpoint unless <code>which</code> names a component (see
-<code><a href="nec.bayesnechurdlefit.html">nec.bayesnechurdlefit</a></code>). For a <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>
-or a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, each level is compared in turn. Under
-<code>"nec"</code>, a level whose equation has no <code>nec</code> parameter has
-<code>NA</code> probabilities and an <code>n_draws</code> of 0, with a message, and
-<code>exceedance()</code> stops where every level lacks one. For a
+<code><a href="nec.bayesnechurdlefit.html">nec.bayesnechurdlefit</a></code>).</p>
+<p>For a fit with a group-level term, <code>pool = "none"</code> gives one
+probability per observed combination of levels that spans more than one
+concentration. For a model average, the labels of these combinations
+must be distinct so that the groups can be matched across equations.
+By default the estimator combines the levels in a mixture (see
+<code><a href="nsec.html">nsec</a></code>). For a <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>
+or <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, <code>pool</code> applies to the levels of
+the <code>by</code> column and defaults to <code>"none"</code>. For example, where
+plates are grouped within sites and <code>by = site</code>, the comparison is
+per site. To compare the plates within a site fitted separately, call
+<code>exceedance()</code> on that site's fit with <code>pool = "none"</code>.</p>
+<p>Under <code>"nec"</code>, a level whose equation has no <code>nec</code> parameter has
+<code>NA</code> probabilities and an <code>n_draws</code> of 0, with a message.
+The estimator refuses to pool these levels or to return a NEC where
+every level lacks a <code>nec</code> parameter. For a
 <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, <code>no_effect = TRUE</code> compares the NSEC
 of such a level instead, as <code>nec(x, no_effect = TRUE)</code> returns it.</p>
 <p><code>threshold</code> is on the scale the estimator returns the estimate on.
@@ -266,13 +275,13 @@ of <span class="pkg">bayesnec</span>, has every <code>nec</code> draw compared b
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://open-aims.github.io/bayesnec/">bayesnec</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">exceedance</span><span class="op">(</span><span class="va">manec_example</span>, threshold <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> This bayesmanecfit combines sampled NEC and curve-read NSEC draws, so the returned estimate is the model-averaged N(S)EC. See ?nec and summary(), which labels it.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This bayesmanecfit combines sampled NEC and curve-read NSEC draws, so the returned estimate is the model-averaged N(S)EC. See ?nec.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   threshold       prob prob_lower prob_upper n_above n_below n_draws</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5 0.09583333 0.09583333 0.09583333       0       0    2400</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5 0.09458333 0.09458333 0.09458333       0       0    2400</span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu">exceedance</span><span class="op">(</span><span class="va">manec_example</span>, threshold <span class="op">=</span> <span class="fl">1.5</span>, estimate <span class="op">=</span> <span class="st">"ecx"</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   threshold prob prob_lower prob_upper n_above n_below n_draws</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5    1          1          1       0       0    2400</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   threshold      prob prob_lower prob_upper n_above n_below n_draws</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1.5 0.9995833  0.9995833  0.9995833       0       0    2400</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

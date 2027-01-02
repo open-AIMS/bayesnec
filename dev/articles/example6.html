@@ -52,7 +52,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu">
+  <ul class="dropdown-menu">
 <li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
@@ -96,9 +96,6 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -290,10 +287,11 @@ Gamma distribution as recorded.</p>
 <h2 id="the-factorised-route">The factorised route<a class="anchor" aria-label="anchor" href="#the-factorised-route"></a>
 </h2>
 <p><code>bayesnec</code> provides two ways of fitting a hurdle model. In
-the factorised route, <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> fits two ordinary
-<code><a href="../reference/bnec.html">bnec()</a></code> models (a zero-bounded model to the non-zero
-responses, and a <code>bernoulli</code> model to the survival indicator
-over all individuals) and returns them together as a
+the factorised route, <code><a href="../reference/bnec.html">bnec()</a></code> with
+<code>factorise = TRUE</code> fits two ordinary <code><a href="../reference/bnec.html">bnec()</a></code>
+models (a zero-bounded model to the non-zero responses, and a
+<code>bernoulli</code> model to the survival indicator over all
+individuals) and returns them together as a
 <code>bayesnechurdlefit</code>. The combined endpoint is formed
 afterwards by multiplying the growth and survival posteriors. The joint
 route, which fits both components as one model, is described in <em>The
@@ -312,13 +310,13 @@ NSEC side by side (see <em>Endpoints of the factorised fit</em>).</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># bayesnec does not set cores; unless mc.cores is set, brms then runs the</span></span>
 <span><span class="co"># chains one after another. adapt_delta is raised for the reason given below.</span></span>
-<span><span class="va">fit_f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_hurdle.html">bnec_hurdle</a></span><span class="op">(</span></span>
+<span><span class="va">fit_f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span></span>
 <span>  <span class="co"># Write the offset as 0.001 / 10: brms writes 1e-04 into the Stan program</span></span>
 <span>  <span class="co"># as `1e - 04`, which Stan cannot parse.</span></span>
 <span>  <span class="va">growth</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">dose</span> <span class="op">+</span> <span class="fl">0.001</span> <span class="op">/</span> <span class="fl">10</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ecxll3"</span>,</span>
 <span>               survival <span class="op">=</span> <span class="st">"nec3param"</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">snails</span>, seed <span class="op">=</span> <span class="fl">10</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  cores <span class="op">=</span> <span class="fl">4</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.999</span><span class="op">)</span></span>
+<span>  cores <span class="op">=</span> <span class="fl">4</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.999</span><span class="op">)</span>, factorise <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>As for any <code>bayesnec</code> fit, the sampler diagnostics should
 be checked before the estimates are used (see the <a href="example2.html">Multi model usage</a> vignette).
@@ -342,9 +340,9 @@ decline at about 15 but do not limit how steeply it falls: a curve that
 drops abruptly at 15 fits them about as well as one that falls steadily
 from 10 to 20. The sampler is therefore likely to have difficulty where
 it explores those steep curves, and the raised setting reduces the step
-size it uses there. <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> passes these settings to
-both components, so growth is fitted with them too. With these settings
-the growth component produced 0 divergent transitions and the survival
+size it uses there. A factorised fit passes these settings to both
+components, so growth is fitted with them too. With these settings the
+growth component produced 0 divergent transitions and the survival
 component 10, and both components pass every check (table above). The
 settings can reduce the number of divergent transitions, but they cannot
 limit the steepness of the decline. That requires a further dose between
@@ -486,15 +484,13 @@ valid for a Gamma or Bernoulli response under the identity link, and
 <code>ecxsigm</code>, which it does not fit to a negative predictor such
 as <code>log(dose + 0.0001)</code>.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># The pseudo-BMA weights use a Bayesian bootstrap, which draws from R's random</span></span>
-<span><span class="co"># number stream.</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_hurdle.html">bnec_hurdle</a></span><span class="op">(</span><span class="va">growth</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">dose</span> <span class="op">+</span> <span class="fl">0.001</span> <span class="op">/</span> <span class="fl">10</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"decline"</span>,</span>
-<span>                                   survival <span class="op">=</span> <span class="st">"decline"</span><span class="op">)</span>,</span>
-<span>                     data <span class="op">=</span> <span class="va">snails</span>, seed <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>                     refresh <span class="op">=</span> <span class="fl">0</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>                     control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.999</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">fit_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">growth</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">dose</span> <span class="op">+</span> <span class="fl">0.001</span> <span class="op">/</span> <span class="fl">10</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"decline"</span>,</span>
+<span>                            survival <span class="op">=</span> <span class="st">"decline"</span><span class="op">)</span>,</span>
+<span>              data <span class="op">=</span> <span class="va">snails</span>, seed <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>              refresh <span class="op">=</span> <span class="fl">0</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>              control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.999</span><span class="op">)</span>, factorise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/check_sampling.html">check_sampling()</a></code> gives the sampler diagnostics for each
 equation of the growth and survival sets (table below).</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -502,43 +498,41 @@ equation of the growth and survival sets (table below).</p>
 <span><span class="va">sampling_m</span></span>
 <span><span class="co">#&gt; $growth</span></span>
 <span><span class="co">#&gt;        model max_rhat  min_ess min_ess_ratio n_divergent divergent_ratio failed</span></span>
-<span><span class="co">#&gt; 1  nec3param 1.002629 1823.844     0.2279805           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 2  nec4param 1.002323 2032.782     0.2540978           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 3     ecxexp 1.001427 3224.339     0.4030424           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 4  ecx4param 1.002173 2520.494     0.3150618           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 5     ecxwb1 1.001704 1758.125     0.2197656           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 6     ecxwb2 1.001461 3002.143     0.3752678           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 7   ecxwb1p3 1.001153 1993.339     0.2491674           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 8   ecxwb2p3 1.001604 2307.141     0.2883926           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 9     ecxll5 1.001743 2037.953     0.2547441           1        0.000125  FALSE</span></span>
-<span><span class="co">#&gt; 10    ecxll4 1.001674 2268.232     0.2835289           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 11    ecxll3 1.002435 2521.702     0.3152127           0        0.000000  FALSE</span></span>
-<span><span class="co">#&gt; 12   ecxflat 1.001778 2548.752     0.3185940           0        0.000000  FALSE</span></span>
+<span><span class="co">#&gt; 1  nec3param 1.002629 1823.844     0.2279805           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 2  nec4param 1.002323 2032.782     0.2540978           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 3     ecxexp 1.001427 3224.339     0.4030424           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 4  ecx4param 1.002173 2520.494     0.3150618           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 5     ecxwb1 1.001684 1886.171     0.2357714           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 6     ecxwb2 1.002035 2870.575     0.3588219           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 7   ecxwb1p3 1.001153 1993.339     0.2491674           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 8   ecxwb2p3 1.001604 2307.141     0.2883926           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 9     ecxll5 1.004384 1049.057     0.1311322           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 10    ecxll4 1.001674 2268.232     0.2835289           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 11    ecxll3 1.002435 2521.702     0.3152127           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 12   ecxflat 1.001778 2548.752     0.3185940           0               0  FALSE</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $survival</span></span>
 <span><span class="co">#&gt;        model max_rhat    min_ess min_ess_ratio n_divergent divergent_ratio failed</span></span>
 <span><span class="co">#&gt; 1  nec3param 1.005095  476.29149   0.059536436          10        0.001250  FALSE</span></span>
 <span><span class="co">#&gt; 2  nec4param 1.002213 1112.19432   0.139024290          18        0.002250   TRUE</span></span>
 <span><span class="co">#&gt; 3     ecxexp 1.078749   35.33660   0.004417075        6886        0.860750   TRUE</span></span>
-<span><span class="co">#&gt; 4  ecx4param 1.002185 1814.41538   0.226801922         911        0.113875   TRUE</span></span>
-<span><span class="co">#&gt; 5     ecxwb1 1.001495 1499.57394   0.187446743           9        0.001125  FALSE</span></span>
-<span><span class="co">#&gt; 6     ecxwb2 1.003233 1402.65127   0.175331409        1065        0.133125   TRUE</span></span>
-<span><span class="co">#&gt; 7   ecxwb1p3 1.013816   51.72488   0.006465610         120        0.015000   TRUE</span></span>
-<span><span class="co">#&gt; 8   ecxwb2p3 1.003284 1091.15806   0.136394758        1124        0.140500   TRUE</span></span>
-<span><span class="co">#&gt; 9     ecxll5 1.008115  860.82080   0.107602599         422        0.052750   TRUE</span></span>
-<span><span class="co">#&gt; 10    ecxll4 1.001835  467.40989   0.058426237          23        0.002875   TRUE</span></span>
-<span><span class="co">#&gt; 11    ecxll3 1.002536 1834.76340   0.229345425           0        0.000000  FALSE</span></span>
+<span><span class="co">#&gt; 4  ecx4param 1.093525   19.25922   0.002407403           5        0.000625   TRUE</span></span>
+<span><span class="co">#&gt; 5     ecxwb1 1.003712 1286.64662   0.160830827           3        0.000375  FALSE</span></span>
+<span><span class="co">#&gt; 6     ecxwb2 1.003862  956.44012   0.119555015           9        0.001125  FALSE</span></span>
+<span><span class="co">#&gt; 7   ecxwb1p3 1.001576 1615.54389   0.201942986           6        0.000750  FALSE</span></span>
+<span><span class="co">#&gt; 8   ecxwb2p3 1.004902 1383.37240   0.172921550           0        0.000000  FALSE</span></span>
+<span><span class="co">#&gt; 9     ecxll5 1.003407 1330.82300   0.166352875           4        0.000500  FALSE</span></span>
+<span><span class="co">#&gt; 10    ecxll4 1.003126 1194.56257   0.149320321           5        0.000625  FALSE</span></span>
+<span><span class="co">#&gt; 11    ecxll3 1.003856 1035.50253   0.129437816           0        0.000000  FALSE</span></span>
 <span><span class="co">#&gt; 12   ecxflat 1.004722 1612.38942   0.201548678           0        0.000000  FALSE</span></span></code></pre></div>
-<p>In this fit, none of the 12 growth equations and 8 of the 12 survival
-equations (<code>nec4param</code>, <code>ecxexp</code>,
-<code>ecx4param</code>, <code>ecxwb2</code>, <code>ecxwb1p3</code>,
-<code>ecxwb2p3</code>, <code>ecxll5</code> and <code>ecxll4</code>) fail
-at least one check (table above). The survival failures are likely to
-follow from the design, because the data do not limit how steeply
-survival falls at 15 (see <em>The factorised route</em>). A combination
-of a growth and a survival equation should contribute to the model
-average only where both equations sampled properly.
-<code><a href="../reference/screen_models.html">screen_models()</a></code> applies the thresholds of
+<p>In this fit, no growth equation fails a check and 3 of the 12
+survival equations (<code>nec4param</code>, <code>ecxexp</code> and
+<code>ecx4param</code>) fail at least one check (table above). The
+survival failures are likely to follow from the design, because the data
+do not limit how steeply survival falls at 15 (see <em>The factorised
+route</em>). A combination of a growth and a survival equation should
+contribute to the model average only where both equations sampled
+properly. <code><a href="../reference/screen_models.html">screen_models()</a></code> applies the thresholds of
 <code><a href="../reference/check_sampling.html">check_sampling()</a></code> to each component of a hurdle fit
 separately, drops from that component each equation that failed, and
 recomputes the weights of the equations that remain. Because each
@@ -562,26 +556,26 @@ objective whose solution is not in general a product of this kind.</p>
 <code class="sourceCode R"><span><span class="va">crossed_ms</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/crossed_weights.html">crossed_weights</a></span><span class="op">(</span><span class="va">fit_ms</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">crossed_ms</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            survival</span></span>
-<span><span class="co">#&gt; growth      nec3param ecxwb1 ecxll3 ecxflat</span></span>
-<span><span class="co">#&gt;   nec3param      0.00   0.00   0.00       0</span></span>
-<span><span class="co">#&gt;   nec4param      0.00   0.00   0.00       0</span></span>
-<span><span class="co">#&gt;   ecxexp         0.00   0.00   0.00       0</span></span>
-<span><span class="co">#&gt;   ecx4param      0.02   0.01   0.02       0</span></span>
-<span><span class="co">#&gt;   ecxwb1         0.05   0.02   0.07       0</span></span>
-<span><span class="co">#&gt;   ecxwb2         0.01   0.00   0.01       0</span></span>
-<span><span class="co">#&gt;   ecxwb1p3       0.19   0.09   0.26       0</span></span>
-<span><span class="co">#&gt;   ecxwb2p3       0.01   0.00   0.01       0</span></span>
-<span><span class="co">#&gt;   ecxll5         0.01   0.01   0.02       0</span></span>
-<span><span class="co">#&gt;   ecxll4         0.02   0.01   0.03       0</span></span>
-<span><span class="co">#&gt;   ecxll3         0.05   0.02   0.06       0</span></span>
-<span><span class="co">#&gt;   ecxflat        0.00   0.00   0.00       0</span></span></code></pre></div>
+<span><span class="co">#&gt; growth      nec3param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll5 ecxll4 ecxll3 ecxflat</span></span>
+<span><span class="co">#&gt;   nec3param      0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0</span></span>
+<span><span class="co">#&gt;   nec4param      0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0</span></span>
+<span><span class="co">#&gt;   ecxexp         0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0</span></span>
+<span><span class="co">#&gt;   ecx4param      0.01   0.00   0.00     0.02     0.01   0.00   0.00   0.01       0</span></span>
+<span><span class="co">#&gt;   ecxwb1         0.02   0.01   0.00     0.05     0.02   0.00   0.00   0.02       0</span></span>
+<span><span class="co">#&gt;   ecxwb2         0.00   0.00   0.00     0.01     0.00   0.00   0.00   0.00       0</span></span>
+<span><span class="co">#&gt;   ecxwb1p3       0.08   0.03   0.01     0.21     0.09   0.02   0.01   0.10       0</span></span>
+<span><span class="co">#&gt;   ecxwb2p3       0.00   0.00   0.00     0.01     0.00   0.00   0.00   0.00       0</span></span>
+<span><span class="co">#&gt;   ecxll5         0.01   0.00   0.00     0.01     0.01   0.00   0.00   0.01       0</span></span>
+<span><span class="co">#&gt;   ecxll4         0.01   0.00   0.00     0.02     0.01   0.00   0.00   0.01       0</span></span>
+<span><span class="co">#&gt;   ecxll3         0.02   0.01   0.00     0.05     0.02   0.00   0.00   0.02       0</span></span>
+<span><span class="co">#&gt;   ecxflat        0.00   0.00   0.00     0.00     0.00   0.00   0.00   0.00       0</span></span></code></pre></div>
 <p>No growth equation failed a check, so <code><a href="../reference/screen_models.html">screen_models()</a></code>
 returns the growth weights unchanged. Before screening, the survival
-equations that failed a check were given 0.61 of the survival weight,
+equations that failed a check were given 0.04 of the survival weight,
 and <code><a href="../reference/screen_models.html">screen_models()</a></code> drops them from the average. After
-screening, 4 survival equations remain, and the weight is spread across
+screening, 9 survival equations remain, and the weight is spread across
 their combinations with the growth equations. Of the growth weight after
-screening, 0.53 is given to <code>ecxwb1p3</code> and less than 0.01 to
+screening, 0.54 is given to <code>ecxwb1p3</code> and less than 0.01 to
 the threshold equations (<code>nec3param</code> and
 <code>nec4param</code>) (table above). The model average is compared
 with a single combination in <em>Refitting a selected
@@ -623,14 +617,14 @@ surviving at each dose in the survival panel.
 </p>
 </div>
 <p>On the growth panel, the no-effect estimate of the average is an
-N(S)EC of 0.034 (0.0042–0.11), close to the NSEC of <code>ecxll3</code>
+N(S)EC of 0.034 (0.0044–0.11), close to the NSEC of <code>ecxll3</code>
 in the single factorised fit, 0.034 (0.0038–0.092). On the survival
-panel, 0.64 of the weight is given to smooth equations, whose
+panel, 0.84 of the weight is given to smooth equations, whose
 contribution to the no-effect estimate is an NSEC, so the survival
-no-effect estimate of the average is an N(S)EC of 13 (7.3–15). This is
+no-effect estimate of the average is an N(S)EC of 12 (6.8–15). This is
 below the NEC of <code>nec3param</code> in the single factorised fit, 14
 (11–15), and its interval is 1.8 times as wide. The combined no-effect
-estimate of the average is an N(S)EC of 0.033 (0.0022–0.11), close to
+estimate of the average is an N(S)EC of 0.034 (0.0024–0.11), close to
 its growth estimate.</p>
 </div>
 </div>
@@ -658,7 +652,7 @@ hurdle model compared.</caption>
 </colgroup>
 <thead><tr class="header">
 <th></th>
-<th>factorised (<code>bnec_hurdle</code>)</th>
+<th>factorised (<code>factorise = TRUE</code>)</th>
 <th>joint (<code>family = "hurdle_gamma"</code>)</th>
 </tr></thead>
 <tbody>
@@ -692,9 +686,9 @@ crossed model comparison tractable. The joint route is needed where the
 growth and survival blocks must share structure (e.g. a group-level
 effect common to both), which the factorisation cannot express. The
 routes are intended to be used in sequence: the model sets are fitted
-with <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code>, screened with
+with <code>factorise = TRUE</code>, screened with
 <code><a href="../reference/screen_models.html">screen_models()</a></code> and averaged, a combination is selected
-from <code><a href="../reference/crossed_weights.html">crossed_weights()</a></code>, and <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>
+from <code><a href="../reference/crossed_weights.html">crossed_weights()</a></code>, and <code><a href="../reference/refit_joint.html">refit_joint()</a></code>
 refits that combination jointly, with whatever shared structure is
 required.</p>
 <div class="section level3">
@@ -702,14 +696,14 @@ required.</p>
 </h3>
 <p>Both routes model the probability of surviving, which declines with
 dose, but they arrive at it in different ways. In the factorised route
-the second fit has a response of its own: <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code>
-constructs an alive/dead indicator (<code>1</code> for alive) and fits
-an ordinary <code>bernoulli</code> model to it, so nothing is inverted.
-In the joint route, however, <code>hu</code> is a distributional
-parameter of the response itself, and <code>brms</code> defines it as
-the probability of a zero (i.e. mortality). This definition belongs to
-the family and cannot be exchanged for its complement, so
-<code>bayesnec</code> writes</p>
+the second fit has a response of its own: the factorised fit constructs
+an alive/dead indicator (<code>1</code> for alive) and fits an ordinary
+<code>bernoulli</code> model to it, so nothing is inverted. In the joint
+route, however, <code>hu</code> is a distributional parameter of the
+response itself, and <code>brms</code> defines it as the probability of
+a zero (i.e. mortality). This definition belongs to the family and
+cannot be exchanged for its complement, so <code>bayesnec</code>
+writes</p>
 <pre><code>hu = 1 - (an ordinary bayesnec equation, parameters prefixed)</code></pre>
 <p>so that the equation describes the declining survival curve of the
 factorised route, while <code>hu</code> keeps the meaning
@@ -741,7 +735,7 @@ controls).</p>
 <p>Model averaging is done on the factorised fit, because the joint
 route can average over the response block only. Where a single fit is
 required, <code><a href="../reference/best_crossed.html">best_crossed()</a></code> identifies the combination with
-the largest crossed weight, and <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> refits a
+the largest crossed weight, and <code><a href="../reference/refit_joint.html">refit_joint()</a></code> refits a
 combination as one two-block model, by default the one
 <code><a href="../reference/best_crossed.html">best_crossed()</a></code> selects. We apply both to the screened sets,
 so that the selected combination is one whose growth and survival
@@ -753,15 +747,15 @@ equations both sampled properly.</p>
 <span><span class="co">#&gt; [1] "ecxwb1p3"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $survival</span></span>
-<span><span class="co">#&gt; [1] "ecxll3"</span></span>
+<span><span class="co">#&gt; [1] "ecxwb1p3"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $weight</span></span>
-<span><span class="co">#&gt; [1] 0.2552985</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.2072417</span></span></code></pre></div>
 <p>Here the combination with the largest weight is <code>ecxwb1p3</code>
-growth with <code>ecxll3</code> survival (0.26).</p>
+growth with <code>ecxwb1p3</code> survival (0.21).</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_j</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_joint.html">bnec_joint</a></span><span class="op">(</span><span class="va">fit_ms</span>, seed <span class="op">=</span> <span class="fl">10</span>, refresh <span class="op">=</span> <span class="fl">0</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>                    control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.999</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">fit_j</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit_joint.html">refit_joint</a></span><span class="op">(</span><span class="va">fit_ms</span>, seed <span class="op">=</span> <span class="fl">10</span>, refresh <span class="op">=</span> <span class="fl">0</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>                     control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.999</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/pull_best.html">pull_best()</a></code> returns the factorised fit of this
 combination from the screened sets, without refitting, so the factorised
 and joint routes can be compared on one pair of equations. We compare
@@ -794,20 +788,20 @@ with an <code>nec</code> parameter.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">ec10</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                            Q50  Q2.5 Q97.5</span></span>
 <span><span class="co">#&gt; growth, factorised       0.068 0.013  0.28</span></span>
-<span><span class="co">#&gt; growth, joint            0.069 0.011  0.28</span></span>
-<span><span class="co">#&gt; growth, model average    0.076 0.013  0.32</span></span>
-<span><span class="co">#&gt; survival, factorised    13.000 9.900 15.00</span></span>
-<span><span class="co">#&gt; survival, joint         13.000 9.700 15.00</span></span>
-<span><span class="co">#&gt; survival, model average 13.000 9.700 15.00</span></span>
+<span><span class="co">#&gt; growth, joint            0.068 0.012  0.29</span></span>
+<span><span class="co">#&gt; growth, model average    0.077 0.014  0.32</span></span>
+<span><span class="co">#&gt; survival, factorised    12.000 9.200 15.00</span></span>
+<span><span class="co">#&gt; survival, joint         12.000 9.100 15.00</span></span>
+<span><span class="co">#&gt; survival, model average 13.000 9.600 15.00</span></span>
 <span><span class="co">#&gt; combined, factorised     0.068 0.013  0.28</span></span>
-<span><span class="co">#&gt; combined, joint          0.069 0.011  0.28</span></span>
-<span><span class="co">#&gt; combined, model average  0.076 0.013  0.32</span></span></code></pre></div>
+<span><span class="co">#&gt; combined, joint          0.068 0.012  0.29</span></span>
+<span><span class="co">#&gt; combined, model average  0.077 0.014  0.32</span></span></code></pre></div>
 <p>The EC10 medians of the factorised and joint fits of the selected
-combination differ by at most 0.9% across the three endpoints (computed
+combination differ by at most 0.2% across the three endpoints (computed
 from the unrounded estimates in the table above). Both routes fit the
 equations with identical likelihoods and priors, so they estimate one
 posterior, and the difference is therefore likely to reflect Monte Carlo
-error. The joint fit produced 0 divergent transitions and passes the
+error. The joint fit produced 6 divergent transitions and passes the
 checks of <code><a href="../reference/check_sampling.html">check_sampling()</a></code>, as both of its equations did in
 the factorised fit. These results suggest that the factorised and joint
 routes differ in the models they can fit, and not in the estimates they
@@ -830,25 +824,25 @@ in Figure 3.
 </p>
 </div>
 <p>On the combined panel the grey lines mark the combined NSEC of the
-joint refit, 0.035 (0.0032–0.097), and the blue lines its combined EC10,
+joint refit, 0.032 (0.0027–0.091), and the blue lines its combined EC10,
 and the EC10 of each block is in the table above. At a dose of 15, where
 survival has fallen to about half its control value, the median expected
-growth per snail exposed is 3.5 for the joint refit and 3.6 for the
+growth per snail exposed is 3.6 for the joint refit and 3.7 for the
 model average (Figure 3), against 3.7 for the single factorised fit of
 <code>ecxll3</code> with <code>nec3param</code> (Figure 2). At this
 dose, selecting one combination therefore changes the combined response
 little from that of the model average.</p>
-<p>The model average gives a growth EC10 of 0.076 (0.013–0.32), against
+<p>The model average gives a growth EC10 of 0.077 (0.014–0.32), against
 0.068 (0.013–0.28) for the selected combination alone (table above). The
 interval of the model average is wider than that of the selected
-combination, which is likely to reflect the 0.47 of the growth weight
+combination, which is likely to reflect the 0.46 of the growth weight
 given to equations other than <code>ecxwb1p3</code>, whose curves may
 begin to decline at different doses.</p>
 <p>The equation for each block is set independently, so a joint fit with
 any combination can also be requested directly, with <code><a href="../reference/bayesnecformula.html">crf()</a></code>
 naming the equation for the response block and
 <code>crf(..., survival = )</code> the equation for the survival block.
-<code><a href="../reference/bnec_joint.html">bnec_joint()</a></code> is a convenience wrapper that fills in these
+<code><a href="../reference/refit_joint.html">refit_joint()</a></code> is a convenience wrapper that fills in these
 names from <code><a href="../reference/best_crossed.html">best_crossed()</a></code> where they are not given.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">growth</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">dose</span> <span class="op">+</span> <span class="fl">0.001</span> <span class="op">/</span> <span class="fl">10</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ecxll3"</span>,</span>
@@ -860,7 +854,7 @@ spread across several combinations. This step is therefore justified
 only where the joint form is needed for a reason the factorisation
 cannot accommodate. The main such reason is group-level structure
 spanning both blocks, which is supplied through the <code>formula</code>
-argument of <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>.</p>
+argument of <code><a href="../reference/refit_joint.html">refit_joint()</a></code>.</p>
 </div>
 </div>
 <div class="section level2">
@@ -874,7 +868,7 @@ argument of <code><a href="../reference/bnec_joint.html">bnec_joint()</a></code>
 similarly named zero-inflated family. A hurdle states that every zero
 came from the survival process. Its positive-count likelihood is
 therefore conditional on <code>Y &gt; 0</code>, and the two blocks
-factorise. <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> applies <code>trunc(lb = 1)</code>
+factorise. A factorised fit applies <code>trunc(lb = 1)</code>
 internally to the growth fit, while the joint hurdle families include
 the same normalisation in their density.</p>
 <p><code>zero_inflated_poisson</code> and
@@ -898,8 +892,9 @@ parameters of the joint equation remain on the underlying count-mean
 scale.</p>
 <p>The factorised count route requires brms 2.23.2 or later. Earlier
 brms versions used a different lower-bound convention in
-<code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code>, so <code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> refuses the route
-before fitting and points to the corresponding joint hurdle family.</p>
+<code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code>, so <code><a href="../reference/bnec.html">bnec()</a></code> with
+<code>factorise = TRUE</code> refuses the route before fitting and
+points to the corresponding joint hurdle family.</p>
 </div>
 <div class="section level3">
 <h3 id="the-hurdle-beta">The hurdle Beta<a class="anchor" aria-label="anchor" href="#the-hurdle-beta"></a>
@@ -1033,16 +1028,17 @@ Cultures crash at the top four concentrations, in increasing numbers
 instead of all at once, and at least 3 of the 16 grew at every
 concentration, which leaves the response block with data at each dose
 and the survival threshold identifiable (table above).</p>
-<p><code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> takes the data unchanged. It selects the
-response family from the non-zero rows, and so chooses a Beta here,
-where it chose a Gamma for the snail growth. The joint route would
-instead name the family, as <code>family = "zero_inflated_beta"</code>,
-and its second block is named <code>zi</code>, not <code>hu</code>, so
-the survival parameters appear as <code>zitop</code>,
-<code>zibeta</code> and <code>zinec</code>.</p>
+<p>The factorised fit takes the data unchanged. Without
+<code>family</code>, it selects the response family from the non-zero
+rows, and so chooses <code>zero_inflated_beta</code> here, where it
+chose <code>hurdle_gamma</code> for the snail growth. The joint route
+names the family, as <code>family = "zero_inflated_beta"</code>, and its
+second block is named <code>zi</code>, not <code>hu</code>, so the
+survival parameters appear as <code>zitop</code>, <code>zibeta</code>
+and <code>zinec</code>.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">zib_f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec_hurdle.html">bnec_hurdle</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">x</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"nec3param"</span><span class="op">)</span>,</span>
-<span>                     data <span class="op">=</span> <span class="va">zib_dat</span>, seed <span class="op">=</span> <span class="fl">101</span>, refresh <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">zib_f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bnec.html">bnec</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">x</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"nec3param"</span><span class="op">)</span>,</span>
+<span>              data <span class="op">=</span> <span class="va">zib_dat</span>, seed <span class="op">=</span> <span class="fl">101</span>, refresh <span class="op">=</span> <span class="fl">0</span>, factorise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># The generating EC50 is the concentration at which a generating curve falls to</span></span>
 <span><span class="co"># half its value at the control. The combined curve is growth times survival.</span></span>
@@ -1067,7 +1063,7 @@ the survival parameters appear as <code>zitop</code>,
 <span><span class="co">#&gt; combined ec50       10.0 10.30  7.94 14.30</span></span></code></pre></div>
 <p>The combined no-effect estimate is the per-draw minimum of the growth
 and survival NECs, so its generating value is the smaller threshold, 3.
-Each generating value lies inside its 95% credible interval except that
+Each generating value lies inside its 95% credible interval except those
 of the growth NEC and the combined no-effect estimate (table above). In
 this simulated data set the mean of the cultures that grew is 0.73 at
 the control and 0.69 at a concentration of 2, whereas the generating
@@ -1317,9 +1313,9 @@ distribution.</p>
 </blockquote>
 <p>These sentences concern negative <em>inhibition</em> (growth
 stimulation at low concentrations), not negative growth rates, so they
-are not a ruling on this case. However, the reason and the remedy are
-both general, and both apply here: change the function, not the
-values.</p>
+are not a ruling on this case. However, the reason and the recommended
+action are both general, and both apply here: change the function, not
+the values.</p>
 <div class="section level4">
 <h4 id="the-meaning-of-distorts-the-error-distribution">The meaning of “distorts the error distribution”<a class="anchor" aria-label="anchor" href="#the-meaning-of-distorts-the-error-distribution"></a>
 </h4>
@@ -1357,7 +1353,7 @@ value is kept and when it is floored to zero.</caption>
 </tr>
 </tbody>
 </table>
-<p>The first row of Table 4 is the remedy the guideline points to
+<p>The first row of Table 4 is the approach the guideline recommends
 (i.e. keep the value, and choose a regression function able to
 accommodate it). Its contribution is largest when <code>µ(x)</code> is
 near <code>y</code>, so the fitted curve is free to follow the data
@@ -1427,12 +1423,12 @@ magnitude.</p>
 <h3 id="deaths-recorded-by-omission">Deaths recorded by omission<a class="anchor" aria-label="anchor" href="#deaths-recorded-by-omission"></a>
 </h3>
 <p>Deaths are often recorded by omission or by a sentinel code, not as
-zeros, and must be reconstructed before fitting.
-<code><a href="../reference/bnec_hurdle.html">bnec_hurdle()</a></code> requires each unit that entered the
-experiment to be present in the data, with <code>0</code> recorded for
-those that gave no response. Rows omitted, instead of recorded as zero,
-cannot be distinguished from rows that were never run, and would be read
-as a smaller experiment instead of as additional zeros.</p>
+zeros, and must be reconstructed before fitting. A factorised fit
+requires each unit that entered the experiment to be present in the
+data, with <code>0</code> recorded for those that gave no response. Rows
+omitted, instead of recorded as zero, cannot be distinguished from rows
+that were never run, and would be read as a smaller experiment instead
+of as additional zeros.</p>
 <p>Common traces to look for include:</p>
 <ul>
 <li>sentinel codes, often one constant per test run, well below the real

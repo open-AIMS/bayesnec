@@ -52,7 +52,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu">
+  <ul class="dropdown-menu">
 <li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
@@ -96,9 +96,6 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -270,39 +267,39 @@ and the solid and dashed vertical lines are the median N(S)EC and its
 <p>The default plot (Figure 1) looks exactly the same as our regular
 <code>bayesnecfit</code> plot, but the output is based on a weighted
 average of all the model fits in the <code>model = "decline"</code>
-model set that were able to fit successfully using the default
-<code>bnec</code> settings. Because the model set contains a mix of
-<em>NEC</em> and <em>ECx</em> models, the no-effect toxicity estimate
-reported by default in Figure 1 (and in the summary output below) is
-reported as a N(S)EC (see <span class="citation">Fisher et al.
-(2024)</span>).</p>
+model set that were able to fit successfully using the settings of the
+call above. Because the model set contains a mix of <em>NEC</em> and
+<em>ECx</em> models, the no-effect toxicity estimate reported by default
+in Figure 1 (and in the summary output below) is reported as a N(S)EC
+(see <span class="citation">Fisher et al. (2024)</span>).</p>
 <p>The fitted <code>bayesmanecfit</code> object contains different
 elements to the <code>bayesnecfit</code>. In particular,
 <code>mod_stats</code> contains the table of model fit statistics for
-all the fitted models. This includes the model name, the WAIC (as
-returned from <code>brms</code>), wi (the model weight, currently
-defaulting to <code>"pseudobma"</code> using Bayesian bootstrap from
-<code>loo</code>), and the dispersion estimates (only reported if
-response is modelled with a Poisson or Binomial distribution, otherwise
-NA).</p>
+all the fitted models. This includes the model name, elpd (the expected
+log predictive density estimated by cross-validation with
+<code>loo</code>, from which the weights are calculated), wi (the model
+weight, currently defaulting to <code>"pseudobma"</code> using Bayesian
+bootstrap from <code>loo</code>), and the dispersion estimates (only
+reported if response is modelled with a Poisson or Binomial
+distribution, otherwise NA).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exp_5</span><span class="op">$</span><span class="va">mod_stats</span></span>
-<span><span class="co">#&gt;               model      waic       elpd           wi dispersion_Estimate dispersion_Q2.5 dispersion_Q97.5</span></span>
-<span><span class="co">#&gt; nec3param nec3param -71.91139   35.94439 1.667277e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; nec4param nec4param -84.36852   42.16429 2.375896e-01                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; neclin       neclin -52.47779   26.23004 1.573153e-03                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxlin       ecxlin -26.23462   13.11211 5.666899e-04                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxexp       ecxexp  65.87446  -32.94126 1.174460e-19                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxsigm     ecxsigm -77.58640   38.78340 3.324128e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecx4param ecx4param -81.42070   40.69474 7.471969e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxwb1       ecxwb1 -75.54813   37.75939 1.419990e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxwb2       ecxwb2 -84.82428   42.39727 2.231770e-01                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxwb1p3   ecxwb1p3 -74.74867   37.36356 1.533057e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxwb2p3   ecxwb2p3 -76.95821   38.46720 3.980990e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxll5       ecxll5 -84.68959   42.33158 2.199875e-01                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxll4       ecxll4 -81.73725   40.85562 8.707292e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxll3       ecxll3 -77.50909   38.74614 3.605899e-02                  NA              NA               NA</span></span>
-<span><span class="co">#&gt; ecxflat     ecxflat 260.88247 -130.44360 6.442231e-58                  NA              NA               NA</span></span>
+<span><span class="co">#&gt;               model       elpd           wi dispersion_Estimate dispersion_Q2.5 dispersion_Q97.5</span></span>
+<span><span class="co">#&gt; nec3param nec3param   35.94439 1.559918e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; nec4param nec4param   42.16429 2.559139e-01                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; neclin       neclin   26.23004 1.030524e-03                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxlin       ecxlin   13.11211 1.132809e-06                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxexp       ecxexp  -32.94126 6.244811e-25                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxsigm     ecxsigm   38.78340 3.222389e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecx4param ecx4param   40.69474 7.639550e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxwb1       ecxwb1   37.75939 1.327785e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxwb2       ecxwb2   42.39727 2.239314e-01                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxwb1p3   ecxwb1p3   37.36356 1.428300e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxwb2p3   ecxwb2p3   38.49648 4.066634e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxll5       ecxll5   42.19413 2.030943e-01                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxll4       ecxll4   40.85562 8.886169e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxll3       ecxll3   38.74614 3.472136e-02                  NA              NA               NA</span></span>
+<span><span class="co">#&gt; ecxflat     ecxflat -130.44360 4.300645e-65                  NA              NA               NA</span></span>
 <span><span class="co">#&gt;           dispersion_P_over_1</span></span>
 <span><span class="co">#&gt; nec3param                  NA</span></span>
 <span><span class="co">#&gt; nec4param                  NA</span></span>
@@ -329,10 +326,9 @@ N(S)EC. For this example the <strong>nec4param</strong> and
 warmup for each model, and includes a warning for any model with
 divergent transitions in more than 0.125% of its retained draws (the
 cutoff used by <code><a href="../reference/check_sampling.html">check_sampling()</a></code>), which here is 4 of the
-3,200 draws. One of the 15 equations fails at least one of the sampler
-diagnostics. The functions <code><a href="../reference/check_sampling.html">check_sampling()</a></code> and
-<code><a href="../reference/screen_models.html">screen_models()</a></code>, described below, identify this equation
-and remove it from the set.</p>
+3,200 draws. All 15 equations pass the sampler diagnostics that
+<code><a href="../reference/check_sampling.html">check_sampling()</a></code> and <code><a href="../reference/screen_models.html">screen_models()</a></code>,
+described below, apply.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/summary.html">summary</a></span><span class="op">(</span><span class="va">exp_5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Object of class bayesmanecfit</span></span>
@@ -343,29 +339,29 @@ and remove it from the set.</p>
 <span><span class="co">#&gt; Number of draws in model average:  3200</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model weights (Method: pseudobma_bb_weights; each observation left out):</span></span>
-<span><span class="co">#&gt;             waic    elpd   wi</span></span>
-<span><span class="co">#&gt; nec3param -71.91   35.94 0.02</span></span>
-<span><span class="co">#&gt; nec4param -84.37   42.16 0.24</span></span>
-<span><span class="co">#&gt; neclin    -52.48   26.23 0.00</span></span>
-<span><span class="co">#&gt; ecxlin    -26.23   13.11 0.00</span></span>
-<span><span class="co">#&gt; ecxexp     65.87  -32.94 0.00</span></span>
-<span><span class="co">#&gt; ecxsigm   -77.59   38.78 0.03</span></span>
-<span><span class="co">#&gt; ecx4param -81.42   40.69 0.07</span></span>
-<span><span class="co">#&gt; ecxwb1    -75.55   37.76 0.01</span></span>
-<span><span class="co">#&gt; ecxwb2    -84.82   42.40 0.22</span></span>
-<span><span class="co">#&gt; ecxwb1p3  -74.75   37.36 0.02</span></span>
-<span><span class="co">#&gt; ecxwb2p3  -76.96   38.47 0.04</span></span>
-<span><span class="co">#&gt; ecxll5    -84.69   42.33 0.22</span></span>
-<span><span class="co">#&gt; ecxll4    -81.74   40.86 0.09</span></span>
-<span><span class="co">#&gt; ecxll3    -77.51   38.75 0.04</span></span>
-<span><span class="co">#&gt; ecxflat   260.88 -130.44 0.00</span></span>
+<span><span class="co">#&gt;              elpd   wi</span></span>
+<span><span class="co">#&gt; nec3param   35.94 0.02</span></span>
+<span><span class="co">#&gt; nec4param   42.16 0.26</span></span>
+<span><span class="co">#&gt; neclin      26.23 0.00</span></span>
+<span><span class="co">#&gt; ecxlin      13.11 0.00</span></span>
+<span><span class="co">#&gt; ecxexp     -32.94 0.00</span></span>
+<span><span class="co">#&gt; ecxsigm     38.78 0.03</span></span>
+<span><span class="co">#&gt; ecx4param   40.69 0.08</span></span>
+<span><span class="co">#&gt; ecxwb1      37.76 0.01</span></span>
+<span><span class="co">#&gt; ecxwb2      42.40 0.22</span></span>
+<span><span class="co">#&gt; ecxwb1p3    37.36 0.01</span></span>
+<span><span class="co">#&gt; ecxwb2p3    38.50 0.04</span></span>
+<span><span class="co">#&gt; ecxll5      42.19 0.20</span></span>
+<span><span class="co">#&gt; ecxll4      40.86 0.09</span></span>
+<span><span class="co">#&gt; ecxll3      38.75 0.03</span></span>
+<span><span class="co">#&gt; ecxflat   -130.44 0.00</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Summary of weighted N(S)EC posterior estimates:</span></span>
 <span><span class="co">#&gt; NB: Model set combines sampled NEC and curve-read NSEC</span></span>
 <span><span class="co">#&gt;     estimates in proportion to model weight.</span></span>
 <span><span class="co">#&gt;        Estimate Q2.5 Q97.5</span></span>
-<span><span class="co">#&gt; N(S)EC     3.33 2.00  4.00</span></span>
+<span><span class="co">#&gt; N(S)EC     3.34 1.91  4.00</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Bayesian R2 estimates:</span></span>
@@ -400,7 +396,7 @@ and remove it from the set.</p>
 <span><span class="co">#&gt; ecxwb2              0</span></span>
 <span><span class="co">#&gt; ecxwb1p3            0</span></span>
 <span><span class="co">#&gt; ecxwb2p3            0</span></span>
-<span><span class="co">#&gt; ecxll5            471</span></span>
+<span><span class="co">#&gt; ecxll5              0</span></span>
 <span><span class="co">#&gt; ecxll4              0</span></span>
 <span><span class="co">#&gt; ecxll3              0</span></span>
 <span><span class="co">#&gt; ecxflat             0</span></span>
@@ -492,24 +488,24 @@ densities of the four parameters of <code>nec4param</code> in
 </div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_priors.html">check_priors</a></span><span class="op">(</span><span class="va">exp_5</span>, filename <span class="op">=</span> <span class="st">"example_5_all_priors"</span><span class="op">)</span></span></code></pre></div>
-<p>Where a large number of models are failing to converge, obviously it
-would be better to adjust <code>iter</code> and <code>warmup</code> in
-the <code>bnec</code> call, as well as some of the other arguments to
-<code>brms</code> such as <code>adapt_delta</code>. See the
-<code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">?brm</a></code> documentation for more details. It is possible to
-investigate if models from a <code>bayesmanecfit</code> class achieved
-convergence according to Rhat:</p>
+<p>Where several models fail to converge, <code><a href="../reference/refit_failing.html">refit_failing()</a></code>
+refits each failing model with more iterations, and at a higher target
+acceptance rate where it produced divergent transitions, and leaves the
+rest of the set unchanged. <a href="https://open-aims.github.io/bayesnec/articles/example9.html">A
+complete analysis workflow</a> demonstrates it on a real dataset.
+Convergence can also be inspected through Rhat alone:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/rhat.html">rhat</a></span><span class="op">(</span><span class="va">exp_5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="st">"[["</span>, <span class="st">"failed"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; nec3param nec4param    neclin    ecxlin    ecxexp   ecxsigm ecx4param    ecxwb1    ecxwb2  ecxwb1p3  ecxwb2p3 </span></span>
 <span><span class="co">#&gt;     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE     FALSE </span></span>
 <span><span class="co">#&gt;    ecxll5    ecxll4    ecxll3   ecxflat </span></span>
-<span><span class="co">#&gt;      TRUE     FALSE     FALSE     FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt;     FALSE     FALSE     FALSE     FALSE</span></span></code></pre></div>
 <p>The default cut off is 1.01, following the recommendation of <span class="citation">Vehtari et al. (2021)</span> that Rhat should not
 exceed 1.01 at convergence. Any model returning <code>TRUE</code> here
-did not converge, and should be dropped before the set is averaged. Note
-that we have also used far fewer than the default <code>bayesnec</code>
+did not converge; refit it with <code><a href="../reference/refit_failing.html">refit_failing()</a></code> and drop it
+with <code><a href="../reference/screen_models.html">screen_models()</a></code> only where it still fails. Note that
+we have also used far fewer than the default <code>bayesnec</code>
 <code>iter</code> (10,000) here, which makes convergence harder than it
 would usually be.</p>
 <p>The older and more permissive cut off of 1.05 can also be used by
@@ -530,36 +526,32 @@ model:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_sampling.html">check_sampling</a></span><span class="op">(</span><span class="va">exp_5</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        model max_rhat   min_ess min_ess_ratio n_divergent divergent_ratio failed</span></span>
-<span><span class="co">#&gt; 1  nec3param 1.003317  910.7498     0.2846093           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 2  nec4param 1.002925  742.4587     0.2320183           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 3     neclin 1.004963 1045.7672     0.3268023           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 4     ecxlin 1.005121 1131.9471     0.3537335           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 5     ecxexp 1.002144 1377.8794     0.4305873           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 6    ecxsigm 1.004586 1126.2277     0.3519462           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 7  ecx4param 1.004332 1182.1355     0.3694173           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 8     ecxwb1 1.002308 1071.4290     0.3348215           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 9     ecxwb2 1.004509 1288.4360     0.4026363           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 10  ecxwb1p3 1.004588 1188.6970     0.3714678           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 11  ecxwb2p3 1.002222 1456.3633     0.4551135           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 12    ecxll5 1.010215  412.0955     0.1287798         471       0.1471875   TRUE</span></span>
-<span><span class="co">#&gt; 13    ecxll4 1.003526 1347.5013     0.4210942           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 14    ecxll3 1.005347 1308.2426     0.4088258           0       0.0000000  FALSE</span></span>
-<span><span class="co">#&gt; 15   ecxflat 1.005368 1004.6148     0.3139421           0       0.0000000  FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  nec3param 1.003317  910.7498     0.2846093           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 2  nec4param 1.002925  742.4587     0.2320183           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 3     neclin 1.004963 1045.7672     0.3268023           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 4     ecxlin 1.005121 1131.9471     0.3537335           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 5     ecxexp 1.002144 1377.8794     0.4305873           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 6    ecxsigm 1.004586 1126.2277     0.3519462           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 7  ecx4param 1.004332 1182.1355     0.3694173           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 8     ecxwb1 1.002308 1071.4290     0.3348215           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 9     ecxwb2 1.004509 1288.4360     0.4026363           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 10  ecxwb1p3 1.004588 1188.6970     0.3714678           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 11  ecxwb2p3 1.003916 1505.1923     0.4703726           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 12    ecxll5 1.003340  563.3661     0.1760519           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 13    ecxll4 1.003526 1347.5013     0.4210942           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 14    ecxll3 1.005347 1308.2426     0.4088258           0               0  FALSE</span></span>
+<span><span class="co">#&gt; 15   ecxflat 1.005368 1004.6148     0.3139421           0               0  FALSE</span></span></code></pre></div>
 <p>The <code><a href="../reference/screen_models.html">screen_models()</a></code> function screens the candidate
 models on these three diagnostics together, and drops any candidate that
-failed. It also prints a message naming each model dropped and the
+failed. It also prints a message naming any model it drops and the
 reason, and this message is the record of the exclusion (an exclusion
 step that does not name the models it drops cannot be written up).</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exp_5_screened</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/screen_models.html">screen_models</a></span><span class="op">(</span><span class="va">exp_5</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Dropping 1 of 15 candidate models that failed the sampler screen:</span></span>
-<span><span class="co">#&gt;   -  ecxll5: Rhat 1.01, 471 divergent transitions (15% of 3200 draws)</span></span>
-<span><span class="co">#&gt; Fitted models are: nec3param nec4param neclin ecxlin ecxexp ecxsigm ecx4param ecxwb1 ecxwb2 ecxwb1p3 ecxwb2p3 ecxll4 ecxll3 ecxflat</span></span>
-<span><span class="co">#&gt; The ecxflat NSEC is censored above 10, the upper bound of the prediction range: 3168 of 3200 draws lie at or beyond it. They keep their rank in the summary and are given no value, so any reported quantile falling among them is a bound.</span></span></code></pre></div>
-<p>Here <code><a href="../reference/screen_models.html">screen_models()</a></code> dropped 1 of the 15 candidates, and
-its message names it and the diagnostic it failed. The screened object
-<code>exp_5_screened</code> contains only the candidates that passed,
-while <code>exp_5</code> still contains all of them.</p>
+<span><span class="co">#&gt; All 15 candidate models passed the sampler screen (Rhat &lt;= 1.01, ESS &gt;= 400, divergent draws &lt;= 0.125%).</span></span></code></pre></div>
+<p>Here <code><a href="../reference/screen_models.html">screen_models()</a></code> dropped none of the 15 candidates,
+so <code>exp_5_screened</code> is the same set as
+<code>exp_5</code>.</p>
 </div>
 <div class="section level4">
 <h4 id="extracting-toxicity-values">Extracting toxicity values<a class="anchor" aria-label="anchor" href="#extracting-toxicity-values"></a>
@@ -612,7 +604,7 @@ models for estimating <em>ECx</em> (see more information in the <a href="example
 <span><span class="va">ECx50</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ecx.html">ecx</a></span><span class="op">(</span><span class="va">exp_5</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="va">ECx10</span></span>
 <span><span class="co">#&gt;      Q50     Q2.5    Q97.5 </span></span>
-<span><span class="co">#&gt; 3.612746 2.725986 4.170395 </span></span>
+<span><span class="co">#&gt; 3.625854 2.735809 4.173896 </span></span>
 <span><span class="co">#&gt; attr(,"resolution")</span></span>
 <span><span class="co">#&gt; [1] 500</span></span>
 <span><span class="co">#&gt; attr(,"ecx_val")</span></span>
@@ -621,7 +613,7 @@ models for estimating <em>ECx</em> (see more information in the <a href="example
 <span><span class="co">#&gt; [1] "ecx"</span></span>
 <span><span class="va">ECx50</span></span>
 <span><span class="co">#&gt;      Q50     Q2.5    Q97.5 </span></span>
-<span><span class="co">#&gt; 5.086766 4.840059 5.337166 </span></span>
+<span><span class="co">#&gt; 5.085792 4.833652 5.348787 </span></span>
 <span><span class="co">#&gt; attr(,"resolution")</span></span>
 <span><span class="co">#&gt; [1] 500</span></span>
 <span><span class="co">#&gt; attr(,"ecx_val")</span></span>
@@ -635,7 +627,7 @@ these models.</p>
 <code class="sourceCode R"><span><span class="va">NECvals</span> <span class="op">&lt;-</span> <span class="va">exp_5_nec</span><span class="op">$</span><span class="va">w_ne</span></span>
 <span><span class="va">NECvals</span></span>
 <span><span class="co">#&gt; Estimate     Q2.5    Q97.5 </span></span>
-<span><span class="co">#&gt; 3.517458 3.102772 4.122331</span></span></code></pre></div>
+<span><span class="co">#&gt; 3.517624 3.106529 4.130679</span></span></code></pre></div>
 <p>Note that the new <em>NEC</em> estimates from the
 <strong>nec</strong>-containing model fits are slightly higher than
 those reported in the summary output of all the fitted models. This can
@@ -945,23 +937,23 @@ produce different starting values in a worker than in the parent
 session. To prevent this, the generator kind of the parent session is
 restored in each worker before fitting, and a test in the package checks
 this equality.</p>
-<p>The model weights and the model-averaged quantities are the
-exception, because both are computed from the random number stream of
-the session once the models are fitted. The pseudo-BMA weights are
-calculated by a Bayesian bootstrap, which draws from that stream, and
-<code><a href="../reference/bnec.html">bnec()</a></code> then draws a seed from the same stream to decide
-which posterior draws each model contributes to the averaged estimate. A
-sequential run has advanced that stream through the
-<code>set.seed</code> call in each initial-value search, whereas a
-parallel run leaves the stream unchanged, so that models fitted in
-workers cannot disturb whatever the session was doing. The model
-weights, the averaged <code>nec</code>, its credible interval and the
-stored prediction grid therefore differ between sequential and parallel
-runs. Both results are valid, as the two runs apply the same weighting
-procedure to identical fitted models and differ only in the random
-numbers that procedure uses. Calling <code>set.seed</code> in your own
-session before <code><a href="../reference/bnec.html">bnec()</a></code> fixes the weights and the averaging
-draw under a plan, and two parallel runs then agree.</p>
+<p>The model weights and the model-averaged quantities are computed once
+the models are fitted, and both use random numbers. The pseudo-BMA
+weights are calculated by a Bayesian bootstrap, and <code><a href="../reference/bnec.html">bnec()</a></code>
+then draws a seed to decide which posterior draws each model contributes
+to the averaged estimate. Given a <code>seed</code>, <code><a href="../reference/bnec.html">bnec()</a></code>
+takes both from that seed, so the model weights, the averaged
+<code>nec</code>, its credible interval and the stored prediction grid
+are the same in sequential and parallel runs. Without a
+<code>seed</code>, both are taken from the random number stream of the
+session. A sequential run has advanced that stream through the
+initial-value search of each model, whereas a parallel run leaves it
+unchanged, so that models fitted in workers cannot disturb whatever the
+session was doing, and the two runs then give different weights and
+averaged estimates. Both results are valid, as the two runs apply the
+same weighting procedure to identical fitted models and differ only in
+the random numbers that procedure uses. Calling <code>set.seed</code> in
+your own session before <code><a href="../reference/bnec.html">bnec()</a></code> makes either run repeat.</p>
 </div>
 <div class="section level4">
 <h4 id="memory">Memory<a class="anchor" aria-label="anchor" href="#memory"></a>

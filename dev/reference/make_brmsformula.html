@@ -33,7 +33,7 @@ equation named in crf()."><meta property="og:image" content="https://open-aims.g
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ equation named in crf()."><meta property="og:image" content="https://open-aims.g
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -136,7 +133,9 @@ second parameter block of a two-block family, fitted with the equation
 that <code>crf(..., survival = )</code> names, the dispersion parameter a
 <code>disp()</code> term models, and whether the deviation of an <code>ogl()</code>
 term, or on <code>top</code> or <code>bot</code>, is applied multiplicatively (see
-<code><a href="bayesnecformula.html">bayesnecformula</a></code>). With <code>NULL</code>, a <code>disp()</code> term and
+<code><a href="bayesnecformula.html">bayesnecformula</a></code>). With <code>by</code>, the family and links are
+chosen as in <code><a href="bnec.html">bnec</a></code>. Without <code>by</code> the following rules
+apply. With <code>NULL</code>, a <code>disp()</code> term and
 <code>crf(..., survival = )</code> are refused, deviations are added, and a
 <code>rate()</code> term is not checked against the family. The family is used
 as given: unlike <code><a href="bnec.html">bnec</a></code>, this function does not assign the
@@ -147,7 +146,12 @@ the formula that <code>bnec(family = Beta())</code> fits.</p></dd>
     <div id="value">
     <h2>Value</h2>
     <p>A named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of <code><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">brmsformula</a></code>
-objects, one for each equation, named by equation.</p>
+objects, one for each equation, named by equation.
+With <code>by</code>, a list with one element named <code>joint</code>, which
+<code><a href="print.html">print()</a></code> shows without its attributes. Use
+<code>attr(result, "data")</code> and <code>attr(result, "family")</code> with
+<code>result$joint</code> to include any indicator columns and adjusted
+dispersion link needed by the joint model.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
@@ -181,7 +185,7 @@ objects, one for each equation, named by equation.</p>
 <span class="r-in"><span><span class="va">f_2</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"ecx"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ogl</span><span class="op">(</span><span class="va">group_1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">pgl</span><span class="op">(</span><span class="va">group_2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">make_brmsformula</span><span class="op">(</span><span class="va">f_2</span>, <span class="va">data</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecx4param</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + top + (bot - top)/(1 + exp((ec50 - x) * exp(beta))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + top + (bot - top) * inv_logit((x - ec50) * exp(beta)) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bot ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
@@ -208,7 +212,7 @@ objects, one for each equation, named by equation.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxwb1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot) * exp(-exp(exp(beta) * (x - ec50))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bot ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
@@ -216,7 +220,7 @@ objects, one for each equation, named by equation.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxwb2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot) * (1 - exp(-exp(-exp(beta) * (x - ec50)))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot - (top - bot) * expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bot ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
@@ -224,21 +228,21 @@ objects, one for each equation, named by equation.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxwb1p3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 + (top - 0) * exp(-exp(exp(beta) * (x - ec50))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 + (top - 0) * exp(-exp(50 - log1p_exp(50 - exp(beta) * (x - ec50)))) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxwb2p3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 + (top - 0) * (1 - exp(-exp(-exp(beta) * (x - ec50)))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 - (top - 0) * expm1(-exp(50 - log1p_exp(50 + exp(beta) * (x - ec50)))) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxll5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot) * exp(-exp(f) * log1p(exp(exp(beta) * (x - ec50)))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot) * exp(-exp(f) * log1p_exp(exp(beta) * (x - ec50))) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bot ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
@@ -247,7 +251,7 @@ objects, one for each equation, named by equation.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxll4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot)/(1 + exp(exp(beta) * (x - ec50))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot) * inv_logit(-exp(beta) * (x - ec50)) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bot ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
@@ -255,14 +259,14 @@ objects, one for each equation, named by equation.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxll3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 + (top - 0)/(1 + exp(exp(beta) * (x - ec50))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 + (top - 0) * inv_logit(-exp(beta) * (x - ec50)) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxhormebc4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 + (top - 0 + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + 0 + (top - 0 + exp(slope) * x) * inv_logit(-exp(beta) * (x - ec50)) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ec50 ~ 1 + (1 | group_2)</span>
@@ -270,7 +274,7 @@ objects, one for each equation, named by equation.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ogl ~ 1 + (1 | group_1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $ecxhormebc5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot + exp(slope) * x)/(1 + exp(exp(beta) * (x - ec50))) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y ~ ogl + bot + (top - bot + exp(slope) * x) * inv_logit(-exp(beta) * (x - ec50)) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bot ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> top ~ 1 + (1 | group_2)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta ~ 1 + (1 | group_2)</span>

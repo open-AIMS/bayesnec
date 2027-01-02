@@ -40,7 +40,7 @@ fit of a smooth equation is refused."><meta property="og:image" content="https:/
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -83,9 +83,6 @@ fit of a smooth equation is refused."><meta property="og:image" content="https:/
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -185,9 +182,15 @@ that order. See the <em>Extrapolation</em> section of <code>nec</code>.</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments. <code>sig_val</code>, <code>resolution</code> and
 <code>x_range</code> are passed to <code><a href="nsec.html">nsec</a></code> where the estimate of an
-observed group level is calculated from its curve, and <code>sig_val</code> and
-<code>resolution</code> where a finite <code>extrapolate</code> limit requires a curve
-to be evaluated again. Otherwise <code>nec</code> returns the estimate stored
+observed group level is calculated from its curve. Unless supplied,
+<code>sig_val</code> and <code>resolution</code> are those recorded at fitting,
+including for the equations of a model set and for hurdle components.
+A single fit or model set also uses its recorded <code>x_range</code> by
+default. In a factorised hurdle fit each level uses its own tested range
+unless the caller supplies <code>x_range</code>.
+When a finite <code>extrapolate</code> limit requires a curve to be evaluated
+again, <code>sig_val</code> and <code>resolution</code> are also passed to
+<code><a href="nsec.html">nsec</a></code>. Otherwise <code>nec</code> returns the estimate stored
 when the model was fitted, and a message names the arguments it did not
 use. Where the levels of an observed group term are estimated from the
 sampled <code>nec</code> parameter, they are not used and no message names them.
@@ -274,9 +277,12 @@ the NEC: the posterior of the <code>nec</code> parameter.</p></li>
 <li><p>For a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> with a hormesis threshold equation,
 the NSEC. It is calculated when the model is fitted, with the
 <code>sig_val</code> given to <code><a href="bnec.html">bnec</a></code>, on the grid of
-<code>resolution</code> points stored with the fit, 1000 by default.
-<code><a href="nsec.html">nsec</a></code> uses a grid of 500 points by default, so the two can
-differ in the last digits.</p></li>
+<code>resolution</code> points stored with the fit, 500 by default, which is
+also the default of <code><a href="nsec.html">nsec</a></code>. A fit given another
+<code>resolution</code>, including one saved by an earlier version of
+<span class="pkg">bayesnec</span> on 1000 points, contains draws calculated on that grid,
+and <code><a href="nsec.html">nsec</a></code> at its default can then differ from them in the
+last digits.</p></li>
 <li><p>For a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code> with a smooth (ECx-type) equation,
 which has no <code>nec</code> parameter, an error. Use <code><a href="nsec.html">nsec</a></code> for
 its no-effect estimate.</p></li>
@@ -304,9 +310,13 @@ level fitted with a model set always has an estimate.</p></li>
 <code>dpar</code>. Use <code><a href="nsec.html">nsec</a></code> or <code><a href="ecx.html">ecx</a></code> with <code>dpar</code>
 for a single block.</p>
 <p>Attribute <code>"toxicity_estimate"</code> is <code>"nec"</code>, <code>"nsec"</code> or
-<code>"n(s)ec"</code>, and is printed with the estimate. <code><a href="summary.html">summary</a></code>
-labels the estimate NEC, NSEC or N(S)EC in the same way. Use
-<code><a href="nsec.html">nsec</a></code> for an NSEC from every equation.</p>
+<code>"n(s)ec"</code>, and is printed with the estimate. For observed levels
+of a model set, the attribute describes the draws that contribute to
+the estimate. The label in <code><a href="summary.html">summary</a></code> describes all fitted
+equations and both blocks of a two-block fit. The labels can differ
+when an equation contributes no draws or a smooth survival block
+requires the NSEC of the combined curve. Use <code><a href="nsec.html">nsec</a></code> for an
+NSEC from every equation.</p>
 <p>Under a fitted group term whose levels span more than one concentration,
 the estimate is calculated for each observed level, including its
 deviation on the <code>nec</code> parameter. The levels are selected and
@@ -395,9 +405,9 @@ and Environmental Safety, 73(2), 123–131. doi: 10.1016/j.ecoenv.2009.09.012.</
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://open-aims.github.io/bayesnec/">bayesnec</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">nec</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> This bayesmanecfit combines sampled NEC and curve-read NSEC draws, so the returned estimate is the model-averaged N(S)EC. See ?nec and summary(), which labels it.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This bayesmanecfit combines sampled NEC and curve-read NSEC draws, so the returned estimate is the model-averaged N(S)EC. See ?nec.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Q50      Q2.5     Q97.5 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4499461 0.7405499 1.5243864 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4455679 0.7602223 1.5265253 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"toxicity_estimate")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "n(s)ec"</span>
 <span class="r-in"><span></span></span>

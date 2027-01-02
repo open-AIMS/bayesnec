@@ -34,7 +34,7 @@ control."><meta property="og:image" content="https://open-aims.github.io/bayesne
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ control."><meta property="og:image" content="https://open-aims.github.io/bayesne
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -214,9 +211,9 @@ positive response is
 <code>mu</code> for the continuous families and <code>E[Y | Y &gt; 0]</code> for the
 count families, and <code>"mu"</code> is converted to <code>E[Y | Y &gt; 0]</code> for
 the count families so that it matches the growth component of
-<code><a href="bnec_hurdle.html">bnec_hurdle</a></code>. The zero-probability block is converted to
+a factorised hurdle fit. The zero-probability block is converted to
 survival before the NSEC is calculated, so that its curve declines. A
-<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> from <code><a href="bnec_hurdle.html">bnec_hurdle</a></code> takes
+<code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> takes
 <code>which</code> instead, and supplying <code>dpar</code> to it is an error, as is
 supplying <code>which</code> to any other class.</p></dd>
 
@@ -385,7 +382,8 @@ doi: 10.1002/etc.5610.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
-    <div class="dont-index"><p><code><a href="epx.html">epx</a></code>, <code><a href="bnec.html">bnec</a></code>, <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>, <code><a href="ecx.html">ecx</a></code></p></div>
+    <div class="dont-index"><p><code><a href="epx.html">epx</a></code>, <code><a href="bnec.html">bnec</a></code>,
+<code><a href="factorised_hurdle.html">factorised_hurdle</a></code>, <code><a href="ecx.html">ecx</a></code></p></div>
     </div>
 
     <div id="ref-examples">
@@ -396,7 +394,7 @@ doi: 10.1002/etc.5610.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">nsec</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Q50      Q2.5     Q97.5 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4792325 0.6895788 1.5483469 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4728906 0.7017503 1.5461123 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"resolution")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"sig_val")</span>
@@ -405,7 +403,7 @@ doi: 10.1002/etc.5610.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "nsec"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"ecnsec_relativeP")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       50%      2.5%     97.5% </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7.380699  1.127267 12.842312 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6.942073  1.134862 12.763331 </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

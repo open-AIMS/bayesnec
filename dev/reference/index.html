@@ -31,7 +31,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -74,9 +74,6 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -147,7 +144,7 @@
       </tr><tr><td>
           <p><code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code> </p>
         </td>
-        <td><p>Class <code>bayesnechurdlefit</code> of models fitted with <code>bnec_hurdle</code></p></td>
+        <td><p>Class <code>bayesnechurdlefit</code> of factorised hurdle models</p></td>
       </tr><tr><td>
           <p><code><a href="bayesnecjointfit-class.html">bayesnecjointfit-class</a></code> <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code> </p>
         </td>
@@ -160,22 +157,6 @@
           <p><code><a href="bnec.html">bnec()</a></code> </p>
         </td>
         <td><p>Fit concentration–response models</p></td>
-      </tr><tr><td>
-          <p><code><a href="bnec_group.html">bnec_group()</a></code> </p>
-        </td>
-        <td><p>Fit a concentration–response model separately at each level of a factor</p></td>
-      </tr><tr><td>
-          <p><code><a href="bnec_hurdle.html">bnec_hurdle()</a></code> </p>
-        </td>
-        <td><p>Fit a factorised hurdle (or zero-inflated) concentration–response model</p></td>
-      </tr><tr><td>
-          <p><code><a href="bnec_joint.html">bnec_joint()</a></code> </p>
-        </td>
-        <td><p>Refit a factorised model as a single joint fit</p></td>
-      </tr><tr><td>
-          <p><code><a href="bnec_joint.bayesnecfit.html">bnec_joint(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="bnec_joint.bayesnecfit.html">bnec_joint(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="bnec_joint.bayesnecfit.html">bnec_joint(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
-        </td>
-        <td><p>Joint refit of a fit that has no levels or components</p></td>
       </tr><tr><td>
           <p><code><a href="bnec_newdata.html">bnec_newdata()</a></code> </p>
         </td>
@@ -352,6 +333,14 @@
           <p><code><a href="expand_nec.html">expand_nec()</a></code> </p>
         </td>
         <td><p>Calculate the estimates and statistics of one fitted equation</p></td>
+      </tr><tr><td>
+          <p><code><a href="factorised_hurdle.html">factorised_hurdle</a></code> </p>
+        </td>
+        <td><p>Factorised hurdle fits</p></td>
+      </tr><tr><td>
+          <p><code><a href="factorised_levels.html">factorised_levels</a></code> </p>
+        </td>
+        <td><p>Factorised fits by level of a factor</p></td>
       </tr><tr><td>
           <p><code><a href="failed_models.html">failed_models()</a></code> </p>
         </td>
@@ -616,6 +605,18 @@
           <p><code><a href="pull_prior.html">pull_prior()</a></code> </p>
         </td>
         <td><p>The priors of a fitted model</p></td>
+      </tr><tr><td>
+          <p><code><a href="refit_failing.html">refit_failing()</a></code> </p>
+        </td>
+        <td><p>Refit equations that fail the sampler diagnostics</p></td>
+      </tr><tr><td>
+          <p><code><a href="refit_joint.html">refit_joint()</a></code> </p>
+        </td>
+        <td><p>Refit a factorised model as a single joint fit</p></td>
+      </tr><tr><td>
+          <p><code><a href="refit_joint.bayesnecfit.html">refit_joint(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="refit_joint.bayesnecfit.html">refit_joint(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="refit_joint.bayesnecfit.html">refit_joint(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
+        </td>
+        <td><p>Joint refit of a fit that has no levels or components</p></td>
       </tr><tr><td>
           <p><code><a href="residuals.html">residuals(<i>&lt;bayesnecfit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesmanecfit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesnecgroupfit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesnechurdlefit&gt;</i>)</a></code> <code><a href="residuals.html">residuals(<i>&lt;bayesnecjointfit&gt;</i>)</a></code> </p>
         </td>

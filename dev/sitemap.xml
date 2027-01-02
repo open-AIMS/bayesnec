@@ -4,7 +4,6 @@
 <url><loc>https://open-aims.github.io/bayesnec/articles/bayesnec-v3.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example1.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example10.html</loc></url>
-<url><loc>https://open-aims.github.io/bayesnec/articles/example11.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example2.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example2b.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/articles/example3.html</loc></url>
@@ -32,10 +31,6 @@
 <url><loc>https://open-aims.github.io/bayesnec/reference/bayesnecjointfit-class.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/best_crossed.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/bnec.html</loc></url>
-<url><loc>https://open-aims.github.io/bayesnec/reference/bnec_group.html</loc></url>
-<url><loc>https://open-aims.github.io/bayesnec/reference/bnec_hurdle.html</loc></url>
-<url><loc>https://open-aims.github.io/bayesnec/reference/bnec_joint.bayesnecfit.html</loc></url>
-<url><loc>https://open-aims.github.io/bayesnec/reference/bnec_joint.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/bnec_newdata.bayesnecgroupfit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/bnec_newdata.bayesnechurdlefit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/bnec_newdata.html</loc></url>
@@ -80,6 +75,8 @@
 <url><loc>https://open-aims.github.io/bayesnec/reference/exceedance.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/expand_manec.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/expand_nec.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/factorised_hurdle.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/factorised_levels.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/failed_models.bayesnecfit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/failed_models.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/fitted.bayesnecgroupfit.html</loc></url>
@@ -147,6 +144,9 @@
 <url><loc>https://open-aims.github.io/bayesnec/reference/pull_brmsfit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/pull_out.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/pull_prior.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/refit_failing.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/refit_joint.bayesnecfit.html</loc></url>
+<url><loc>https://open-aims.github.io/bayesnec/reference/refit_joint.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/residuals.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/rhat.bayesnecgroupfit.html</loc></url>
 <url><loc>https://open-aims.github.io/bayesnec/reference/rhat.bayesnechurdlefit.html</loc></url>

@@ -33,7 +33,7 @@ the diagnostics it failed."><meta property="og:image" content="https://open-aims
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ the diagnostics it failed."><meta property="og:image" content="https://open-aims
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -174,11 +171,8 @@ returned with each component or level screened. A
     <h2>Details</h2>
     <p>Only the sampler diagnostics of <code><a href="check_sampling.html">check_sampling</a></code> are
 used; an equation that <code><a href="check_fit.html">check_fit</a></code> shows to fit the data poorly
-is not removed. The article
-<a href="https://open-aims.github.io/bayesnec/articles/example11.html"><em>Divergent
-transitions and the screening of model averages</em></a>
-describes the choice of <code>divergence_cutoff</code>, and the refit of failing
-equations before screening.</p>
+is not removed. Refit the failing equations with
+<code><a href="refit_failing.html">refit_failing</a></code> before screening.</p>
 <p>Where no equation fails, the object is returned unchanged, with a message,
 and <code><a href="amend.html">amend</a></code> is not called. Where every equation fails, including
 the equation of a <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>, the call stops with the reason

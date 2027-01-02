@@ -34,7 +34,7 @@ equation's model weight. summary does not print them."><meta property="og:image"
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ equation's model weight. summary does not print them."><meta property="og:image"
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -158,9 +155,9 @@ the same table with a leading <code>level</code> column; each weight is from tha
 level's own model set. For a <code><a href="bayesnechurdlefit.html">bayesnechurdlefit</a></code>, a
 named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> of two such tables, <code>growth</code> and
 <code>survival</code>. For a <code><a href="bayesnecjointfit-class.html">bayesnecjointfit</a></code>, one table for the
-fit, with <code>wi</code> 1: a group-level term of a joint refit is shared by
-every level, which <code><a href="bnec_joint.html">bnec_joint</a></code> allows only where every level
-fits the same equation.</p>
+fit, with <code>wi</code> 1. Where equations differ, <code>model</code> is
+<code>NA</code> and a shared horizontal deviation is named for the concentration
+parameter of the first level.</p>
     </div>
     <div id="details">
     <h2>Details</h2>

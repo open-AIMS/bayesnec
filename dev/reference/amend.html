@@ -34,7 +34,7 @@ bayesnecgroupfit is amended level by level."><meta property="og:image" content="
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ bayesnecgroupfit is amended level by level."><meta property="og:image" content="
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -136,7 +133,8 @@ recomputes the estimates and model weights with new settings. A
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>An object of class <code><a href="bayesmanecfit-class.html">bayesmanecfit</a></code> or
 <code><a href="bayesnecfit-class.html">bayesnecfit</a></code>, as returned by <code><a href="bnec.html">bnec</a></code>, or of class
-<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, as returned by <code><a href="bnec_group.html">bnec_group</a></code>.</p></dd>
+<code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, as returned by <code><a href="bnec.html">bnec</a></code> with
+<code>factorise = TRUE</code> (see <code><a href="factorised_levels.html">factorised_levels</a></code>).</p></dd>
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
@@ -243,8 +241,16 @@ the added equation. The <code>timeout</code> of the original call is not used;
 the <code>timeout</code> given to <code>amend()</code> applies. After
 <code><a href="update.bnecfit.html">update.bnecfit</a></code> with a different backend or algorithm, only the
 <code>control</code> and <code>seed</code> supplied to that update are passed on.</p>
+<p>Where a <code>seed</code> is recorded, the model weights and the model-averaging
+draw of the amended set are drawn under it, whether or not an equation is
+added, so they do not depend on the plan or on the session's random number
+stream. Otherwise they are drawn from that stream (see the section on
+reproducibility in <code><a href="bnec.html">bnec</a></code>).</p>
+<p>For a <code><a href="bayesnecgroupfit-class.html">bayesnecgroupfit</a></code>, <code>priors</code> applies to the
+added equations at all levels. If it is omitted, each level uses its
+own recorded call.</p>
 <p>Where <code>priors</code> is not supplied and <code><a href="bnec.html">bnec</a></code> was given a list
-of priors, an added equation named in the list is given its element. A
+named by equation, an added equation named in the list is given its element. A
 single <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code> given to <code><a href="bnec.html">bnec</a></code> is not
 applied to an added equation, because a parameter of the same name can have
 a different role in another equation, as <code>beta</code> does. The added
@@ -284,8 +290,6 @@ raised for a level names that level, and an error stops the call.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Only ecx4param is fitted, no model averaging done. Perhaps try setting better priors, or check ?show_params to make sure you have the correct parameter names for your priors.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Returning ecx4param</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Found 2 observations with a pareto_k &gt; 0.7 in model 'ecx4param'. We recommend to set 'moment_match = TRUE' in order to perform moment matching for problematic observations. </span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> 4 (4.0%) p_waic estimates greater than 0.4. We recommend trying loo instead.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

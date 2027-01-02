@@ -33,7 +33,7 @@ page describes what differs for a hurdle fit."><meta property="og:image" content
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -76,9 +76,6 @@ page describes what differs for a hurdle fit."><meta property="og:image" content
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -178,9 +175,15 @@ component.</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments. <code>sig_val</code>, <code>resolution</code> and
 <code>x_range</code> are passed to <code><a href="nsec.html">nsec</a></code> where the estimate of an
-observed group level is calculated from its curve, and <code>sig_val</code> and
-<code>resolution</code> where a finite <code>extrapolate</code> limit requires a curve
-to be evaluated again. Otherwise <code>nec</code> returns the estimate stored
+observed group level is calculated from its curve. Unless supplied,
+<code>sig_val</code> and <code>resolution</code> are those recorded at fitting,
+including for the equations of a model set and for hurdle components.
+A single fit or model set also uses its recorded <code>x_range</code> by
+default. In a factorised hurdle fit each level uses its own tested range
+unless the caller supplies <code>x_range</code>.
+When a finite <code>extrapolate</code> limit requires a curve to be evaluated
+again, <code>sig_val</code> and <code>resolution</code> are also passed to
+<code><a href="nsec.html">nsec</a></code>. Otherwise <code>nec</code> returns the estimate stored
 when the model was fitted, and a message names the arguments it did not
 use. Where the levels of an observed group term are estimated from the
 sampled <code>nec</code> parameter, they are not used and no message names them.

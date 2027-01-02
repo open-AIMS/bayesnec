@@ -37,7 +37,7 @@ compares the fit with the data."><meta property="og:image" content="https://open
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -80,9 +80,6 @@ compares the fit with the data."><meta property="og:image" content="https://open
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -231,16 +228,15 @@ default. <code>min_ess</code> is the minimum over parameters of the smaller of t
 bulk and tail ESS.</p>
 <p>The default <code>divergence_cutoff</code> of 0.00125 is 10 of the 8,000 draws
 <code><a href="bnec.html">bnec</a></code> retains by default, so at the defaults an equation with
-11 or more divergent transitions fails. The default was chosen without an
-analysis of bias. Stan's documentation gives no acceptable proportion;
-Fuglstad et al. (2020) used a tolerance of 0.1% of post-warm-up
-iterations. The article
-<a href="https://open-aims.github.io/bayesnec/articles/example11.html"><em>Divergent
-transitions and the screening of model averages</em></a>
-describes a simulation study of how this limit changes the model-averaged
-estimates, and the screening it recommends. Stan records divergent
-transitions only at the iterations it saves, so thinning reduces their
-number but not, in expectation, their proportion of the retained draws.</p>
+11 or more divergent transitions fails. Stan's documentation gives no
+acceptable proportion; Fuglstad et al. (2020) used a tolerance of 0.1% of
+post-warm-up iterations. The equations are evaluated in forms that do not
+overflow, and <code>prior_type = "regularizing"</code> bounds the steepness of the
+curve, so a failure points to an equation whose shape the data do not
+support rather than to the arithmetic of its right-hand side. Stan records
+divergent transitions only at the iterations it saves, so thinning reduces
+their number but not, in expectation, their proportion of the retained
+draws.</p>
 <p><code>min_ess</code> is a count, so it depends on the number of retained draws. A
 fit thinned to about 1,000 draws needs an ESS ratio of 0.40 to reach 400,
 whereas the 8,000 draws retained by default need 0.05. Where such a fit

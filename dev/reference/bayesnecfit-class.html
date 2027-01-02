@@ -35,7 +35,7 @@ values, the no-effect estimate and its posterior, and fit statistics."><meta pro
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -78,9 +78,6 @@ values, the no-effect estimate and its posterior, and fit statistics."><meta pro
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -169,8 +166,9 @@ Where a group term spans concentrations, the summaries describe the
 population curve, with every group deviation set to zero. The flags
 <code>observed_levels = TRUE</code> and <code>band = "population"</code> are then set,
 because the no-effect estimate is calculated from the observed levels while
-the band is that of the population curve. The draws are not stored;
-<code>posterior_epred(x, newdata = bnec_newdata(x, resolution = 1000),
+the band is that of the population curve. The draws are not stored. For a
+fit made with the default <code>resolution</code> and <code>x_range</code>,
+<code>posterior_epred(x, newdata = bnec_newdata(x, resolution = 500),
 re_formula = NA)</code> returns them. Where a fit saved by an earlier version of
 <span class="pkg">bayesnec</span> has a group term that spans concentrations and lacks either
 flag, a warning is given when these values are displayed, naming the

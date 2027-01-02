@@ -52,7 +52,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu">
+  <ul class="dropdown-menu">
 <li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
@@ -96,9 +96,6 @@
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul>
 </li>
@@ -149,7 +146,10 @@ posterior, while keeping each parameter within the region in which its
 equation is defined). Two default sets are available through the
 <code>prior_type</code> argument: the <code>"uninformative"</code> set
 described by Fisher et al. (2024), which is used unless another is
-requested, and a narrower <code>"regularizing"</code> set.</p>
+requested, and a narrower <code>"regularizing"</code> set. The
+<code>"uninformative"</code> set differs from that description in the
+prior on <strong>nec</strong> and <strong>ec50</strong> for a predictor
+on the concentration scale, which is a <code>lognormal</code> (see <a href="#the-default-priors">The default priors</a>).</p>
 <p>Below we first show how to inspect the priors of a fit, and then
 summarise the default priors and the choice between the two sets. We
 then show how to specify priors of your own for objects of class
@@ -358,22 +358,35 @@ standard deviation, truncated to the tested range</td>
 every value tested, truncated to the tested range</td>
 </tr>
 <tr class="even">
+<td align="left"><strong>beta</strong></td>
+<td align="left">all</td>
+<td align="left"><code>normal(0, 5)</code></td>
 <td align="left">
-<strong>beta</strong>, <strong>slope</strong>
+<code>normal(0, 5)</code>, bounded above for the
+equations listed under <a href="#the-steepness-bound">The steepness
+bound</a>
 </td>
+</tr>
+<tr class="odd">
+<td align="left"><strong>slope</strong></td>
 <td align="left">all</td>
 <td align="left"><code>normal(0, 5)</code></td>
 <td align="left"><code>normal(0, 5)</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">
 <strong>d</strong>, <strong>f</strong>
 </td>
 <td align="left">all</td>
 <td align="left"><code>normal(0, 5)</code></td>
-<td align="left"><code>normal(0, 1)</code></td>
+<td align="left">
+<code>normal(0, 1)</code>, with <strong>f</strong> of
+<strong>ecxll5</strong> bounded above at 2, and <strong>d</strong> of
+<strong>ecxsigm</strong> bounded by the same rule as
+<strong>beta</strong>
+</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">group-level standard deviations</td>
 <td align="left">all</td>
 <td align="left"><code>student_t(3, 0, s)</code></td>
@@ -465,17 +478,17 @@ allowable. The <code>"uninformative"</code> set gives all four a
 <code>normal(0, 5)</code> prior, and the <code>"regularizing"</code> set
 narrows <strong>d</strong> and <strong>f</strong> to
 <code>normal(0, 1)</code> (see <a href="#spread-of-the-shape-parameters">Spread of the shape
-parameters</a>). For example, in the <strong>nec3param</strong> model,
-<strong>beta</strong> is an exponential decay parameter, and the decay
-rate must by definition be bounded to <code>0</code> and
-<code>+Inf</code>. Calling <code>exp(beta)</code> in the model formula
-ensures the rate meets these requirements, while <strong>beta</strong>
-itself can take any value. Note also that a mean of <code>0</code> and
-standard deviation of <code>5</code> represents a relatively broad prior
-on the exponential scaling. See the <a href="example2b.html">Model
-details</a> vignette or <code><a href="../reference/models.html">?models</a></code> for more information on all
-the models available in <code>bayesnec</code> and their specific
-formulation.</p>
+parameters</a>) and bounds the steepness of the curve (see <a href="#the-steepness-bound">The steepness bound</a>). For example, in
+the <strong>nec3param</strong> model, <strong>beta</strong> is an
+exponential decay parameter, and the decay rate must by definition be
+bounded to <code>0</code> and <code>+Inf</code>. Calling
+<code>exp(beta)</code> in the model formula ensures the rate meets these
+requirements, while <strong>beta</strong> itself can take any value.
+Note also that a mean of <code>0</code> and standard deviation of
+<code>5</code> represents a relatively broad prior on the exponential
+scaling. See the <a href="example2b.html">Model details</a> vignette or
+<code><a href="../reference/models.html">?models</a></code> for more information on all the models available in
+<code>bayesnec</code> and their specific formulation.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-a-prior-set">Choosing a prior set<a class="anchor" aria-label="anchor" href="#choosing-a-prior-set"></a>
@@ -544,8 +557,12 @@ over the five most extreme observations (one twentieth of the data; see
 set</a>). The <strong>nec</strong> prior keeps its location and takes
 <code>0.84</code> (<code>qnorm(0.975) / qnorm(0.99)</code>) of its
 standard deviation on the log scale, which is what the change from 95%
-to 98% coverage amounts to on this predictor. The fixed
-<strong>beta</strong> prior is unchanged.</p>
+to 98% coverage amounts to on this predictor. The <strong>beta</strong>
+prior keeps its <code>normal(0, 5)</code> distribution, with an upper
+bound of <code>11.97</code> (see <a href="#the-steepness-bound">The
+steepness bound</a>). The bound is high because some of the 100
+concentrations of <code>nec_data</code> are only <code>0.00014</code>
+apart, and it excludes less than 1% of the mass of the prior.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pull_prior.html">pull_prior</a></span><span class="op">(</span><span class="va">exmp_uninformative</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [[1]]</span></span>
@@ -583,8 +600,8 @@ to 98% coverage amounts to on this predictor. The fixed
 <span><span class="co">#&gt;                           beta(21.3016, 2.79077)     b Intercept                   top                0</span></span>
 <span><span class="co">#&gt;                                gamma(0.01, 0.01)   phi                                                0</span></span>
 <span><span class="co">#&gt;                ub tag       source</span></span>
-<span><span class="co">#&gt;                               user</span></span>
-<span><span class="co">#&gt;                       (vectorized)</span></span>
+<span><span class="co">#&gt;  11.9683097379294             user</span></span>
+<span><span class="co">#&gt;  11.9683097379294     (vectorized)</span></span>
 <span><span class="co">#&gt;                 1             user</span></span>
 <span><span class="co">#&gt;                 1     (vectorized)</span></span>
 <span><span class="co">#&gt;  3.22051966293556             user</span></span>
@@ -1232,11 +1249,11 @@ pooled response can serve both parameters.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/get_priors.html">get_priors</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="../reference/bayesnecformula.html">crf</a></span><span class="op">(</span><span class="va">x</span>, model <span class="op">=</span> <span class="st">"nec4param"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">count_data</span>,</span>
 <span>           family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">negbinomial</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"identity"</span><span class="op">)</span>,</span>
 <span>           prior_type <span class="op">=</span> <span class="st">"regularizing"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                                           prior class coef group resp dpar nlpar   lb   ub tag source</span></span>
-<span><span class="co">#&gt;                                    normal(0, 5)     b                       beta &lt;NA&gt; &lt;NA&gt;       user</span></span>
-<span><span class="co">#&gt;                        gamma(17.0943, 0.442962)     b                        top    0 &lt;NA&gt;       user</span></span>
-<span><span class="co">#&gt;                         gamma(7.76467, 1.22994)     b                        bot    0 &lt;NA&gt;       user</span></span>
-<span><span class="co">#&gt;  lognormal(1.70059869083108, 0.731016504370499)     b                        nec    0   10       user</span></span></code></pre></div>
+<span><span class="co">#&gt;                                           prior class coef group resp dpar nlpar   lb               ub tag source</span></span>
+<span><span class="co">#&gt;                                    normal(0, 5)     b                       beta &lt;NA&gt; 3.08978010117069       user</span></span>
+<span><span class="co">#&gt;                        gamma(17.0943, 0.442962)     b                        top    0             &lt;NA&gt;       user</span></span>
+<span><span class="co">#&gt;                         gamma(7.76467, 1.22994)     b                        bot    0             &lt;NA&gt;       user</span></span>
+<span><span class="co">#&gt;  lognormal(1.70059869083108, 0.731016504370499)     b                        nec    0               10       user</span></span></code></pre></div>
 <p>The <code>"regularizing"</code> entries are <code>Gamma</code> priors
 with their maximum density,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">(s - 1) / r</annotation></semantics></math>,
@@ -1474,28 +1491,127 @@ concentration above <strong>nec</strong>. In <strong>ecxll5</strong>,
 <code>f = 0</code>, the value at which <strong>ecxll5</strong> reduces
 to <strong>ecxll4</strong>. Both parameters are unitless, so a prior on
 either does not depend on the units in which the concentrations are
-recorded. The <code>"regularizing"</code> set gives both a
-<code>normal(0, 1)</code> prior, under which the central 95% of
-<code>exp(d)</code> or <code>exp(f)</code> is 0.14 to 7.10 (and the
-fraction <code>2^(-exp(f))</code> is 0.007 to 0.91), whereas under the
-<code>normal(0, 5)</code> prior of the <code>"uninformative"</code> set
-it is 0.000055 to 18,000. The narrower prior therefore gives little
+recorded. Before truncation, the central 95% interval for
+<code>exp(d)</code> or <code>exp(f)</code> is 0.14 to 7.10 under the
+<code>normal(0, 1)</code> prior of the <code>"regularizing"</code> set,
+compared with 0.000055 to 18,000 under the <code>normal(0, 5)</code>
+prior of the <code>"uninformative"</code> set. For
+<strong>ecxll5</strong>, truncating the prior at <code>f = 2</code>
+reduces the upper limit of this interval for <code>exp(f)</code> to 5.33
+(the central 95% interval for <code>2^(-exp(f))</code> changes from
+0.007–0.91 to 0.025–0.91). The narrower prior therefore gives little
 weight to exponents that make a curve change almost entirely between two
 adjacent concentrations.</p>
 <p>The parameters <strong>beta</strong> and <strong>slope</strong> take
-a <code>normal(0, 5)</code> prior in both sets. Where the predictor is
-supplied on the concentration scale, <code>exp(beta)</code> multiplies
-the concentration (in <strong>nec3param</strong>, for example, it is the
-rate of exponential decay per unit of concentration), so its value
-depends on the units in which the concentrations are recorded. For
-example, recording the concentrations in units 1,000 times smaller
-reduces <strong>beta</strong> by <code>log(1000)</code> (6.91), and a
-narrower prior centred on zero would therefore make a different
+a <code>normal(0, 5)</code> prior in both sets, although the
+<code>"regularizing"</code> set also bounds <strong>beta</strong> above
+(see <a href="#the-steepness-bound">The steepness bound</a>). Where the
+predictor is supplied on the concentration scale, <code>exp(beta)</code>
+multiplies the concentration (in <strong>nec3param</strong>, for
+example, it is the rate of exponential decay per unit of concentration),
+so its value depends on the units in which the concentrations are
+recorded. For example, recording the concentrations in units 1,000 times
+smaller reduces <strong>beta</strong> by <code>log(1000)</code> (6.91),
+and a narrower prior centred on zero would therefore make a different
 assumption about one dataset recorded in different units. In addition,
 <strong>slope</strong> is a rate in some equations and an exponent in
 others (in <strong>nechormepwr</strong> the power is
 <code>1 / (1 + exp(slope))</code>), so a single narrower width would
 constrain different properties of the curve in different equations.</p>
+</div>
+<div class="section level4">
+<h4 id="the-steepness-bound">The steepness bound<a class="anchor" aria-label="anchor" href="#the-steepness-bound"></a>
+</h4>
+<p>Where the decline of a curve falls between two tested concentrations,
+the data cannot limit how steep it is. Once the decline is much narrower
+than the gap between those concentrations, a steeper curve predicts
+almost the same response at each of them, so the likelihood barely
+changes as <strong>ec50</strong> (or <strong>nec</strong>) varies within
+the gap, and then changes abruptly where the decline crosses a tested
+concentration, by an amount that grows with <code>exp(beta)</code>. A
+large integration error at this point can result in a divergent
+transition. The <code>"regularizing"</code> set therefore truncates the
+<code>normal(0, 5)</code> prior on <strong>beta</strong> using a decline
+from 90% to 10% of the range of the curve on the link scale over one
+tenth of the smallest gap between adjacent tested concentrations (on the
+fitted scale, including a tested control). For an equation whose decline
+from 90% to 10% of its range spans <code>K / exp(beta)</code>, the bound
+is <code>log(K / (0.1 * g))</code>, where <code>g</code> is that
+smallest gap. The constant <code>K</code> is <code>log(9)</code> for the
+exponential decay of <strong>nec3param</strong>,
+<strong>nec4param</strong> and <strong>ecxexp</strong>,
+<code>log(81)</code> for the logistic decline of
+<strong>ecx4param</strong>, <strong>ecxll3</strong> and
+<strong>ecxll4</strong>, and <code>log(log(10) / log(10/9))</code>
+(3.08) for <strong>ecxwb1</strong>, <strong>ecxwb2</strong>,
+<strong>ecxwb1p3</strong> and <strong>ecxwb2p3</strong>. Because
+<code>g</code> is measured in the units of the concentration, the bound
+changes with those units in the same way as <strong>beta</strong>, and
+so excludes the same curves whichever units are used.</p>
+<p>For equations that allow hormesis, the width of the decline also
+depends on <strong>slope</strong>. The five hormesis equations with a
+<strong>nec</strong> parameter (<strong>nechorme</strong>,
+<strong>nechorme4</strong>, <strong>nechormepwr</strong>,
+<strong>nechorme4pwr</strong> and <strong>nechormepwr01</strong>)
+decline after <strong>nec</strong> at least as slowly as
+<strong>nec3param</strong>, and take its constant of
+<code>log(9)</code>. For <strong>ecxhormebc4</strong> and
+<strong>ecxhormebc5</strong>, <code>K</code> falls from the logistic
+value as the hormesis term grows, to 3.36 where that term dominates,
+which is the constant used. The span of <strong>ecxll5</strong> depends
+on <strong>f</strong> as well, and narrows as <strong>f</strong>
+increases. The <code>"regularizing"</code> set therefore bounds
+<strong>f</strong> above at 2 (the 97.7% quantile of its
+<code>normal(0, 1)</code> prior) and takes <code>K</code> at that value
+(3.24). Above that value of <strong>f</strong>, after adjusting
+<strong>ec50</strong> for the difference in location, the curve differs
+from the <strong>ecxwb1</strong> form by at most about 3.5% of its
+range, and <strong>ec50</strong> and <strong>f</strong> are poorly
+identified separately, whereas <strong>ecxwb1</strong> can be fitted as
+a separate equation. <strong>ecxsigm</strong> has the
+<strong>ecxwb1</strong> form on the log of the concentration, with a
+slope of <code>exp(d)</code>, so its bound is placed on
+<strong>d</strong>, with <code>g</code> taken as the smallest gap
+between the logged concentrations above zero. <strong>necsigm</strong>
+and <strong>neclinhorme</strong> are not bounded. The steepness of
+<strong>necsigm</strong> depends on <strong>beta</strong> and
+<strong>d</strong> together, so that no bound on one of them alone
+limits it, and <strong>neclinhorme</strong> declines linearly without a
+lower asymptote, so that its decline has no span from 90% to 10% of its
+range. A design with a single tested concentration has no gap, and
+<strong>beta</strong> is then not bounded. A prior supplied for
+<strong>beta</strong> through the <code>prior</code> argument replaces
+the bound, as it replaces any other default entry.</p>
+<p>Where a group-level term is fitted (e.g. <code>(beta | site)</code>),
+the bound applies to the population coefficient. A positive deviation
+can therefore give a steeper decline at an individual site. For a
+factorised hurdle fit, the gap for growth is calculated from all tested
+concentrations, including those at which no individuals survived.</p>
+<p>We fitted the <code>decline</code> set under the
+<code>"regularizing"</code> set to 14 simulated Gaussian datasets, with
+threshold (<strong>nec4param</strong>) and smooth
+(<strong>ecxll4</strong>) true curves on an uneven design with two
+replicates and a geometric design with three (one seed each), and
+refitted each failing equation at <code>adapt_delta = 0.99</code>.
+Without the bound, the divergent transitions of
+<strong>nec4param</strong>, <strong>ecx4param</strong>,
+<strong>ecxll4</strong>, <strong>ecxwb1</strong> and
+<strong>ecxwb2</strong> exceeded the default limit of
+<code><a href="../reference/check_sampling.html">check_sampling()</a></code> (0.125% of the draws) in 13 of the 14
+datasets, so that <code><a href="../reference/screen_models.html">screen_models()</a></code> removed nearly all of the
+model weight. With the bound the limit was exceeded in none of the
+datasets, and the model-averaged NSEC was a median of 2.6% (0.4% to
+6.1%) lower than without it. The true curves fell from 90% to 10% of
+their range over 0.57 to 1.16 times the smallest gap, so the bound still
+allowed curves 5.7 to 11.6 times steeper than these. In fits of
+<strong>ecxll5</strong> alone to the same datasets (with a bound at 0.22
+times the smallest gap), divergent transitions remained at large values
+of <strong>f</strong> under a bound on <strong>beta</strong> alone, and
+no fit exceeded the limit after the refit with the bound on
+<strong>f</strong> as well. These results suggest that most of the
+divergent transitions arose from steep declines between tested
+concentrations, at least for Gaussian responses on these two designs.
+Other families, real data and other designs were not tested.</p>
 </div>
 </div>
 <div class="section level3">

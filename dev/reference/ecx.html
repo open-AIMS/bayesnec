@@ -35,7 +35,7 @@ bayesnecjointfit."><meta property="og:image" content="https://open-aims.github.i
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -78,9 +78,6 @@ bayesnecjointfit."><meta property="og:image" content="https://open-aims.github.i
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -323,7 +320,8 @@ levels span more than one concentration, and of the levels of a
     </div>
     <div id="see-also">
     <h2>See also</h2>
-    <div class="dont-index"><p><code><a href="bnec.html">bnec</a></code>, <code><a href="bnec_hurdle.html">bnec_hurdle</a></code>, <code><a href="nsec.html">nsec</a></code>, <code><a href="epx.html">epx</a></code></p></div>
+    <div class="dont-index"><p><code><a href="bnec.html">bnec</a></code>, <code><a href="factorised_hurdle.html">factorised_hurdle</a></code>,
+<code><a href="nsec.html">nsec</a></code>, <code><a href="epx.html">epx</a></code></p></div>
     </div>
 
     <div id="ref-examples">
@@ -334,7 +332,7 @@ levels span more than one concentration, and of the levels of a
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">ecx</span><span class="op">(</span><span class="va">manec_example</span>, ecx_val <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      Q50     Q2.5    Q97.5 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.672726 1.610535 1.726708 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.673364 1.605531 1.731592 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"resolution")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"ecx_val")</span>
@@ -343,7 +341,7 @@ levels span more than one concentration, and of the levels of a
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ecx"</span>
 <span class="r-in"><span><span class="fu">ecx</span><span class="op">(</span><span class="va">manec_example</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Q50      Q2.5     Q97.5 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4916201 0.9173307 1.5615410 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.4871197 0.8983271 1.5619664 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"resolution")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"ecx_val")</span>

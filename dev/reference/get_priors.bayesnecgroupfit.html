@@ -32,7 +32,7 @@ bayesnecgroupfit."><meta property="og:image" content="https://open-aims.github.i
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -75,9 +75,6 @@ bayesnecgroupfit."><meta property="og:image" content="https://open-aims.github.i
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -133,7 +130,10 @@ every level.</p></dd>
     <div id="value">
     <h2>Value</h2>
     <p>For one level, a prior object, or a named list of them by
-equation; for every level, a named list of those results.</p>
+equation. With <code>level = NULL</code>, a list named by level that
+<code><a href="bnec.html">bnec</a></code> accepts as <code>prior</code> with <code>factorise = TRUE</code>.
+If only one equation in a set fitted successfully, the entry for
+that level keeps the equation name.</p>
     </div>
 
   </div>

@@ -34,7 +34,7 @@ seeds of the original call are not stored on the result."><meta property="og:ima
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/bayesnec-v3.html">bayesnec v3: An R Package for Concentration–Response Modelling and Estimation of Toxicity Metrics</a>
     </li>
     <li class="divider"></li>
@@ -77,9 +77,6 @@ seeds of the original call are not stored on the result."><meta property="og:ima
     </li>
     <li>
       <a href="../articles/example10.html">Hormesis and the no-significant-effect concentration</a>
-    </li>
-    <li>
-      <a href="../articles/example11.html">Divergent transitions and the screening of model averages</a>
     </li>
   </ul></li>
 <li>
@@ -136,7 +133,10 @@ every fitted level and no other level.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments passed to the <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> method of each
-level's fit. <code>level</code> is refused.</p></dd>
+level's fit. Supply one <code><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">brmsprior</a></code> to update the
+specified coefficients at all levels. Each level keeps its priors
+for the other coefficients. To supply a list named by level, use
+<code><a href="bnec.html">bnec</a></code> with <code>factorise = TRUE</code>. <code>level</code> is refused.</p></dd>
 
 </dl></div>
     <div id="value">
