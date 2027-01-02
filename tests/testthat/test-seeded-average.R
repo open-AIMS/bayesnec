@@ -128,9 +128,12 @@ test_that("a seeded draw is the same whatever the session's generator", {
   expected <- draw()
   suppressWarnings(RNGkind("L'Ecuyer-CMRG", "Box-Muller", "Rounding"))
   set.seed(5)
+  # Compare with RNGkind() as set: R-devel returns a fourth kind, binom.kind.
+  kind_set <- RNGkind()
   before <- get(".Random.seed", envir = globalenv())
   expect_identical(draw(), expected)
   # The session's generator and stream are restored.
-  expect_identical(RNGkind(), c("L'Ecuyer-CMRG", "Box-Muller", "Rounding"))
+  expect_identical(RNGkind(), kind_set)
+  expect_identical(kind_set[1:3], c("L'Ecuyer-CMRG", "Box-Muller", "Rounding"))
   expect_identical(get(".Random.seed", envir = globalenv()), before)
 })
