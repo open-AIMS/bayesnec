@@ -671,7 +671,6 @@ bnec <- function(formula, data, x_range = NA, resolution = 500, sig_val = 0.01,
   chk_flag(asymptote_observed)
   predictor_scale <- validate_predictor_scale(predictor_scale)
   check_timeout(timeout)
-  check_prior_input(prior)
   if (!is.null(by)) {
     if (!missing(loo_controls)) {
       stop("`loo_controls` sets how the model weights of a set are computed,",
@@ -691,6 +690,7 @@ bnec <- function(formula, data, x_range = NA, resolution = 500, sig_val = 0.01,
       loo_controls = NULL
     )))
   }
+  check_prior_input(prior)
   # Narrow the formula's environment before the model frame is built, so that
   # the frame, the brms formula and the stored fit all hold the narrowed one. A
   # formula serialises its whole environment, which a parallel plan sends to

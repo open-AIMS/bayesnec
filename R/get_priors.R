@@ -212,7 +212,6 @@ get_priors.formula <- function(object, data, family = NULL, prior = NULL,
   prior_type <- match.arg(prior_type, c("uninformative", "regularizing"))
   chk_flag(asymptote_observed)
   predictor_scale <- validate_predictor_scale(predictor_scale)
-  check_prior_input(prior)
   if (!is.null(get_by_from_formula(object))) {
     link_source <- family_link_source(substitute(family), env = parent.frame())
     args <- if (is.null(family)) list() else list(family = family)
@@ -223,6 +222,7 @@ get_priors.formula <- function(object, data, family = NULL, prior = NULL,
     rownames(out) <- NULL
     return(out)
   }
+  check_prior_input(prior)
   bdat <- model.frame(object, data = data, run_par_checks = TRUE)
   # Check for missing values immediately after the model frame, as bnec()
   # does, so that no check below reads a frame with rows already dropped.

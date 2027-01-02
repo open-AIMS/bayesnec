@@ -1,6 +1,6 @@
 level_data <- data.frame(
   x = rep(c(0, 1, 2, 4), each = 4, times = 2),
-  y = rep(c(1, 0.9, 0.8, 0.6), each = 4, times = 2) +
+  y = rep(c(1.1, 0.9, 0.8, 0.6), each = 4, times = 2) +
     c(0.02, -0.02, 0.01, -0.01),
   metal = rep(c("Cu", "Zn"), each = 16)
 )
@@ -47,10 +47,13 @@ test_that("an omitted level uses defaults from its own observations", {
   })
   d <- level_data
   d$y[d$metal == "Zn"] <- d$y[d$metal == "Zn"] * 2
-  expect_message(
-    fit <- level_call(list(Cu = cu_top), d, prior_type = "regularizing"),
-    'level "Zn".*prior_type = "regularizing" and asymptote_observed = TRUE'
+  messages <- capture_messages(
+    fit <- level_call(list(Cu = cu_top), d, prior_type = "regularizing")
   )
+  omitted <- grep("No prior supplied", messages, value = TRUE)
+  expect_length(omitted, 1)
+  expect_match(omitted, 'level "Zn".*prior_type = "regularizing"')
+  expect_match(omitted, "asymptote_observed = TRUE")
   expect_equal(fit$fits$Zn, get_priors(y ~ crf(x, "nec4param"),
                                       d[d$metal == "Zn", ], family = gaussian(),
                                       prior_type = "regularizing"))
@@ -66,7 +69,7 @@ test_that("a bad prior at any level prevents every fit", {
   d$metal[d$metal == "Zn"] <- "nec3param"
   expect_error(level_call(list(nec3param = zn_top), d), "both a level")
   expect_error(level_call(list(Cu = cu_top, Cu = zn_top)), "Duplicate level")
-  expect_error(level_call(list(Cu = cu_top, zn_top)), "Name each entry")
+  expect_error(level_call(list(Cu = cu_top, zn_top)), "Name each prior")
   expect_error(level_call(list(Cu = cu_top, Zn = NULL)), 'Omit level "Zn"')
   expect_error(level_call(list(Cu = cu_top, Zn = list(bad = zn_top))),
                "Level Zn.*not an equation")
@@ -109,4 +112,58 @@ test_that("a supplied bot covers only the level with a negative response", {
   expect_no_error(suppressMessages(level_call(
     NULL, d, f, asymptote_observed = FALSE
   )))
+})
+
+test_that("grouped refits explain which priors they take", {
+  local_mocked_bindings(bnec = function(...) nec4param)
+  fit <- suppressMessages(level_call(NULL))
+  p <- list(Cu = cu_top, Zn = list(nec4param = zn_top))
+  expect_error(update(fit, prior = p), "one brmsprior for all levels")
+  expect_error(amend(fit, add = "nec3param", priors = p), "named by equation")
+  expect_error(refit_failing(fit, prior = p), "only sampler settings")
+  expect_error(refit_joint(fit, prior = p), "one brmsprior")
+})
+
+test_that("a joint formula rejects a list of separate priors", {
+  for (p in list(list(Cu = cu_top), list(Zn = list(nec4param = zn_top)))) {
+    expect_error(get_priors(level_formula, level_data, family = gaussian(),
+                            prior = p), "one brmsprior")
+    expect_error(bnec(level_formula, level_data, family = gaussian(),
+                      prior = p), "one brmsprior")
+  }
+  joint <- get_priors(level_formula, level_data, family = gaussian())
+  expect_equal(get_priors(level_formula, level_data, family = gaussian(),
+                          prior = joint), joint)
+})
+
+test_that("a joint refit inherits the prior supplied only for zinc", {
+  local_mocked_bindings(
+    brm = function(formula, data, family, prior, ...) {
+      structure(list(formula = formula, data = data, family = family,
+                     prior = prior), class = "brmsfit")
+    },
+    are_chains_correct = function(...) TRUE,
+    expand_nec = function(x, ...) x
+  )
+  d <- level_data
+  d$y[d$metal == "Zn"] <- d$y[d$metal == "Zn"] - 2
+  bot <- brms::prior_string("normal(-2, 0.5)", nlpar = "bot")
+  fit <- suppressWarnings(suppressMessages(level_call(
+    list(Zn = bot), d, asymptote_observed = FALSE, init = "random"
+  )))
+  expect_warning(
+    refit <- suppressMessages(refit_joint(fit, init = "random", seed = 744)),
+    'nec4param at level "Zn" has no entry'
+  )
+  joint <- get_priors(refit)
+  for (level in fit$levels) {
+    own <- get_priors(fit, level = level)
+    row <- joint$nlpar == "bot" & joint$coef == paste0("metal", level)
+    expect_equal(joint$prior[row], own$prior[own$nlpar == "bot"])
+  }
+  expect_equal(joint$prior[joint$nlpar == "bot" & joint$coef == "metalZn"],
+               bot$prior)
+  fit$fits$Zn$call_args["prior"] <- list(NULL)
+  expect_error(suppressMessages(refit_joint(fit, init = "random", seed = 744)),
+               "negative values")
 })

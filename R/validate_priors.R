@@ -37,44 +37,51 @@ check_prior_input <- function(priors, arg = "prior") {
        "of brmsprior objects; received ", received, ".", call. = FALSE)
 }
 
-#' Resolve supplied priors in observed level order before fitting any level
+#' Distinguish a list named by level from a common prior
 #'
 #' @param prior A common prior or a list named by level.
 #' @param levels The observed levels of the grouping factor.
-#' @param prior_type,asymptote_observed The settings for the default priors.
-#' @return A named list of prior arguments for the separate fits.
+#' @return Whether the caller named the list by level.
 #' @noRd
-level_priors <- function(prior, levels, prior_type, asymptote_observed) {
+prior_list_by_level <- function(prior, levels) {
   # A brmsprior is itself a named list of columns.
-  if (!is.list(prior) || is.data.frame(prior)) {
-    check_prior_input(prior)
-    return(setNames(rep(list(prior), length(levels)), levels))
-  }
+  if (!is.list(prior) || is.data.frame(prior)) return(FALSE)
   keys <- names(prior)
   if (!length(keys) || anyNA(keys) || any(!nzchar(trimws(keys)))) {
-    stop("Name each entry in `prior` by level or by equation.", call. = FALSE)
+    stop("Name each prior by level or by equation.", call. = FALSE)
   }
   by_level <- keys %in% levels
   by_equation <- keys %in% equation_names()
   ambiguous <- keys[by_level & by_equation]
   if (length(ambiguous)) {
-    stop("Ambiguous `prior` name \"", ambiguous[1],
+    stop("Ambiguous prior name \"", ambiguous[1],
          "\" is both a level and an equation. Rename the level.",
          call. = FALSE)
   }
   unknown <- keys[!by_level & !by_equation]
   if (length(unknown)) {
-    stop("The `prior` name \"", unknown[1],
+    stop("The prior name \"", unknown[1],
          "\" is neither an observed level nor an equation.", call. = FALSE)
   }
-  if (all(by_equation)) {
+  if (any(by_level) && any(by_equation)) {
+    stop("Do not mix level and equation names in a prior list. Put a list",
+         " named by equation inside the entry for each level.", call. = FALSE)
+  }
+  all(by_level)
+}
+
+#' Resolve supplied priors in observed level order before fitting any level
+#'
+#' @inheritParams prior_list_by_level
+#' @param prior_type,asymptote_observed The settings for the default priors.
+#' @return A named list of prior arguments for the separate fits.
+#' @noRd
+level_priors <- function(prior, levels, prior_type, asymptote_observed) {
+  if (!prior_list_by_level(prior, levels)) {
     check_prior_input(prior)
     return(setNames(rep(list(prior), length(levels)), levels))
   }
-  if (any(by_equation)) {
-    stop("Do not mix level and equation names in `prior`. Put a list",
-         " named by equation inside the entry for each level.", call. = FALSE)
-  }
+  keys <- names(prior)
   dup <- anyDuplicated(keys)
   if (dup) {
     stop("Duplicate level name \"", keys[dup], "\" in `prior`.", call. = FALSE)

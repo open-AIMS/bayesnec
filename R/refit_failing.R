@@ -139,6 +139,11 @@ refit_failing <- function(x, rhat_cutoff = 1.01, ess_cutoff = 400,
   }
   check_weight_cutoff(weight_cutoff)
   grouped <- is_bayesnecgroupfit(x)
+  if (grouped && "prior" %in% ...names()) {
+    stop("refit_failing() accepts only sampler settings and reuses the",
+         " fitted priors. To change them, use bnec(..., factorise = TRUE)",
+         " with a list named by level.", call. = FALSE)
+  }
   if (grouped) group_method(x, NULL, function(fit, lev) NULL)
   screen <- function(fit) {
     check_sampling(fit, rhat_cutoff, ess_cutoff, divergence_cutoff)

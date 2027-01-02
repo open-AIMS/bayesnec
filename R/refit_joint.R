@@ -488,6 +488,12 @@ fit_joint_levels <- function(formula, data, group_var, models, family,
                              prepare = NULL, x_range = NA) {
   direct <- is.null(object)
   levs <- names(models)
+  if (prior_list_by_level(brm_args[["prior"]], levs)) {
+    stop("For a joint model, supply one brmsprior with the joint",
+         " coefficients. A list named by level requires",
+         " bnec(..., factorise = TRUE).", call. = FALSE)
+  }
+  check_prior_input(brm_args[["prior"]])
   composed <- length(unique(models)) > 1
   # Refuse a non-syntactic grouping variable for every refit, whichever branch
   # the weights select: some branches write the name into formula text, which

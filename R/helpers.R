@@ -1464,13 +1464,10 @@ add_brm_defaults <- function(
   }
   hurdle_refit <- identical(joint_source$route, "hurdle")
   build_defaults <- function(supplied_pars = character(0)) {
-    # The pooled equation must allow the asymptote priors inherited by the
-    # first level or by each hurdle component. Each level is checked again
-    # on its own data in joint_level_priors().
     if (!is.null(level_spec)) {
-      earlier <- validate_priors(level_spec$source_priors[[1]], model,
-                                 report_missing = FALSE)
-      supplied_pars <- c(supplied_pars, supplied_curve_pars(earlier))
+      # Only shared terms use pooled defaults. joint_level_priors() checks
+      # and supplies every curve parameter from that level's observations.
+      supplied_pars <- equation_par_names(model)
     } else if (hurdle_refit) {
       supplied_pars <- c(supplied_pars,
                          hurdle_inherited_pars(joint_source, family))
@@ -1504,9 +1501,6 @@ add_brm_defaults <- function(
   } else {
     # A failure to build the defaults must not block a user's own prior.
     supplied <- supplied_curve_pars(priors)
-    if (isTRUE(level_spec$composed)) {
-      supplied <- supplied_curve_pars(level_spec$overrides[[1L]])
-    }
     # Joint fits resolve the curve priors separately for each level or
     # component. Only the shared terms use the pooled defaults below.
     rebuild_curves <- !is.null(level_spec) || hurdle_refit

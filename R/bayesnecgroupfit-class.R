@@ -714,7 +714,13 @@ amend.bayesnecgroupfit <- function(object, drop, add, loo_controls,
   if (!missing(drop)) args$drop <- drop
   if (!missing(add)) args$add <- add
   if (!missing(loo_controls)) args$loo_controls <- loo_controls
-  if (!missing(priors)) args$priors <- priors
+  if (!missing(priors)) {
+    if (prior_list_by_level(priors, object$levels)) {
+      stop("For a grouped fit, amend() takes `priors` as one brmsprior",
+           " or a list named by equation for all levels.", call. = FALSE)
+    }
+    args$priors <- priors
+  }
   for (i in seq_along(object$fits)) {
     object$fits[[i]] <- tryCatch(
       with_level_label(object$levels[i],

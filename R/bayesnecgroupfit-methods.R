@@ -469,6 +469,14 @@ update.bayesnecgroupfit <- function(object, newdata = NULL,
     stop("update() on a bayesnecgroupfit refits every level. To refit one",
          " level, call update() on its fit in the fits list.", call. = FALSE)
   }
+  if ("prior" %in% ...names()) {
+    prior <- list(...)[["prior"]]
+    if (!is.null(prior) && !inherits(prior, "brmsprior")) {
+      stop("For a grouped fit, update() takes one brmsprior for all levels.",
+           " Use bnec(..., factorise = TRUE) for a list named by level.",
+           call. = FALSE)
+    }
+  }
   group_method(object, NULL, function(fit, lev) NULL)
   if (!is.null(newdata)) {
     if (!is.data.frame(newdata) || !object$group_var %in% names(newdata)) {
