@@ -5,7 +5,7 @@
 \alias{nec_data}
 \title{Example data of non-linear decay}
 \format{
-A data frame with 100 rows and 2 variables:
+A data frame with 100 rows and two variables:
 \itemize{
 \item x: Concentration (predictor) axis.
 \item y: Response.

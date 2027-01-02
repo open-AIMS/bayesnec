@@ -2,21 +2,26 @@
 % Please edit documentation in R/helpers.R
 \name{step}
 \alias{step}
-\title{step}
+\title{Step function}
 \usage{
 step(x)
 }
 \arguments{
-\item{x}{A \code{\link[base]{numeric}} vector.
-the new range of values in x.}
+\item{x}{A \code{\link[base]{numeric}} vector.}
 }
 \value{
-A \code{\link[base]{numeric}} vector.
+A \code{\link[base]{numeric}} vector of 0 and 1, the length of
+\code{x}.
 }
 \description{
-step
+Returns 1 where \code{x} is above zero and 0 elsewhere. The ten equations
+whose names begin \code{nec} use it in their formulas, as in
+\code{step(x - nec)}, and it is exported so that \pkg{brms} can evaluate
+those formulas in R. It masks \code{\link[stats:step]{stats::step()}}
+while \pkg{bayesnec} is attached.
 }
-\details{
-This function is currently exported to allow for non-linear
-formula evaluation in brms.
+\examples{
+library(bayesnec)
+step(c(-1, 0, 2))
+
 }

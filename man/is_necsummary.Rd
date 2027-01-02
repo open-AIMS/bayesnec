@@ -2,13 +2,17 @@
 % Please edit documentation in R/necsummary-class.R
 \name{is_necsummary}
 \alias{is_necsummary}
-\title{Checks if argument is a \code{necsummary} object}
+\title{Test whether an object is a \code{necsummary}}
 \usage{
 is_necsummary(x)
 }
 \arguments{
-\item{x}{An \R object}
+\item{x}{An \R object.}
+}
+\value{
+\code{TRUE} where \code{x} inherits from \code{necsummary},
+otherwise \code{FALSE}.
 }
 \description{
-Checks if argument is a \code{necsummary} object
+Test whether an object is a \code{necsummary}
 }

@@ -1,42 +1,74 @@
-#' Class \code{manecsummary} of models fitted with the \pkg{brms} package
+#' Class \code{manecsummary} of model set summaries
 #'
-#' Multiple models fitted with the
-#' \code{\link[bayesnec:bayesnec-package]{bayesnec}} package are summarised
-#' as a \code{manecsummary} object, which contains the name of the
-#' non-linear models fitted, the family distribution used
-#' to fit all the models, the total post-warm-up sample size, a table
-#' containing the model weights, the method to calculate the weights,
-#' whether this model is an ECx-type model
-#' (see details below), and the ECx summary values should the user decide
-#' to calculate them.
+#' \code{\link{summary}} returns a \code{manecsummary} for a
+#' \code{\link{bayesmanecfit}}. It contains the equations, family and model
+#' weights of the set, the model-averaged no-effect estimate, any ECx
+#' estimates, the Bayesian R2 of each equation, and the results of the
+#' convergence, divergence and control checks, which are printed as warnings.
 #'
 #' @name manecsummary-class
 #' @aliases manecsummary
 #' @docType class
 #'
 #' @details
-#' See \code{methods(class = "manecsummary")} for an overview of available
-#' methods.
-#' @slot models A \code{\link[base]{character}} string indicating the name of
-#' the fitted non-linear models.
-#' @slot family A \code{\link[base]{list}} indicating the
-#' family distribution and link function used to fit all the models.
-#' @slot sample_size The total post-warm-up sample size.
-#' @slot mod_weights A table containing the model weights.
-#' @slot mod_weights_method The method to calculate the weights.
-#' @slot ecx_mods A \code{\link[base]{logical}} indicating which \code{models}
-#' are ECx-type models.
-#' @slot nec_vals The model-averaged NEC values. Note that if model stack
-#' contains ECx-type models, these will be via NSEC proxies.
-#' @slot ecs A \code{\link[base]{list}} containing the ECx values
-#' should the user decide to calculate them (see the non-exported
-#' \code{bayesnec:::summary.bayesnecfit} help file for details). Different
-#' from the single-model case of class \code{\link{bayesnecfit}}, these ECx
-#' estimates will be based on the model weights.
-#' @slot bayesr2 A table containing the Bayesian R2 for all models, as
-#' calculated by \code{\link[brms]{bayes_R2}}.
-#' @slot rhat_issues A \code{\link[base]{list}} detailing whether each fitted
-#' model exhibited convergence issues based on the Rhat evaluation.
+#' See \code{methods(class = "manecsummary")} for the available methods.
+#'
+#' @slot models A \code{\link[base]{character}} vector naming the fitted
+#' equations.
+#' @slot family A \code{\link[base]{list}} of the family and link lines of the
+#' \pkg{brms} summary, which apply to every equation.
+#' @slot sample_size The number of draws in the model average, the smallest
+#' number of posterior draws among the equations.
+#' @slot mod_weights A matrix with one row per equation of the model
+#' statistics in \code{mod_stats} of the \code{\link{bayesmanecfit}},
+#' including the model weight \code{wi}, without the columns that are
+#' \code{NA} for every equation.
+#' @slot mod_weights_method The weighting method, as the class of the weights
+#' that \pkg{loo} returns, such as \code{"pseudobma_bb_weights"}.
+#' @slot mod_weights_leave_out What was left out when the scores behind the
+#' weights were calculated: the grouping variable whose levels were left out
+#' whole, \code{"observation"} or \code{"kfold"}.
+#' @slot ecx_mods A \code{\link[base]{character}} vector naming the equations
+#' that have no \code{nec} parameter, or \code{NULL} where every equation has
+#' one.
+#' @slot nec_vals The model-averaged no-effect estimate (median and 95%
+#' credible interval), labelled NEC, NSEC or N(S)EC as described for
+#' \code{ne_type} in \code{\link{bayesmanecfit}}. Where any model-averaged
+#' draw is beyond the prediction range, the attribute
+#' \code{"censored_summary"} marks the entries that are an end of that range
+#' instead of a quantile, and gives the number of model-averaged draws beyond
+#' each end. Where more than 7.5% of the model-weighted draws of the equations
+#' with a sampled NEC are within the outer 5% of their prior range, the
+#' attribute \code{"prior_bound_summary"} gives the record for each equation
+#' described in \code{\link{nec}}, and the printed summary includes a note.
+#' @slot ecs Where \code{ecx = TRUE}, a \code{\link[base]{list}} of the
+#' model-averaged ECx estimates, one element per value of \code{ecx_vals}; see
+#' \code{\link{summary}}.
+#' @slot bayesr2 A data frame of the Bayesian R2 of each equation, from
+#' \code{\link[brms]{bayes_R2}}.
+#' @slot rhat_issues A named \code{\link[base]{list}} with one logical value
+#' per equation, \code{TRUE} where the equation fails \code{rhat_cutoff}; see
+#' \code{\link{rhat}}.
+#' @slot rhat_cutoff The Rhat threshold used.
+#' @slot divergences A named \code{\link[base]{numeric}} vector giving the
+#' number of divergent transitions after warmup for each equation, \code{NA}
+#' for an equation not sampled by NUTS.
+#' @slot divergence_draws A named \code{\link[base]{numeric}} vector giving
+#' the number of retained draws of each equation, over which its divergent
+#' transitions were counted. Absent from a summary saved by an earlier version
+#' of \pkg{bayesnec}, in which case \code{divergence_cutoff} is a count.
+#' @slot divergence_cutoff The proportion of retained draws above which the
+#' divergent transitions of an equation are reported in a printed warning.
+#' @slot fit_issues A named \code{\link[base]{list}} with one logical value
+#' per equation, \code{TRUE} where the control check fails
+#' \code{fit_ratio_cutoff}, or \code{NULL} where \code{check_fit = FALSE} or
+#' the check could not be run.
+#' @slot fit_ratio_cutoff The threshold of the control check.
+#' @slot failed_models Any equations of the requested set that could not be
+#' fitted, with the priors and initial values used. See
+#' \code{\link{failed_models}}.
+#' @slot bnec_version The installation of \pkg{bayesnec} used to fit each
+#' equation, as \code{\link{bnec_version}} returns it.
 #'
 #' @seealso
 #'   \code{\link{bayesnec}},
@@ -46,12 +78,12 @@
 #'   \code{\link{necsummary}}
 #'
 #' @references
-#' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An {R} Package for
+#' Fisher R, Barneche DR, Ricardo GF, Fox, DR (2024) An R Package for
 #' Concentration-Response Modeling and Estimation of Toxicity Metrics
 #' doi:10.18637/jss.v110.i05.
 #' 
 #' Fisher R, Fox DR (2023). Introducing the no significant effect concentration 
-#' (NSEC).Environmental Toxicology and Chemistry, 42(9), 2019–2028. 
+#' (NSEC). Environmental Toxicology and Chemistry, 42(9), 2019–2028.
 #' doi: 10.1002/etc.5610.
 #'
 #' Fisher R, Fox DR, Negri AP, van Dam J, Flores F, Koppel D (2023). Methods for
@@ -64,11 +96,20 @@
 #'
 NULL
 
-#' Checks if argument is a \code{manecsummary} object
+#' Test whether an object is a \code{manecsummary}
 #'
-#' @param x An \R object
-#' 
-#' @return A \code{\link[base]{logical}}
+#' @param x An \R object.
+#'
+#' @return \code{TRUE} where \code{x} inherits from \code{manecsummary},
+#' otherwise \code{FALSE}.
+#'
+#' @examples
+#' library(bayesnec)
+#' data(manec_example)
+#' is_manecsummary(manec_example)
+#' \donttest{
+#' is_manecsummary(summary(manec_example))
+#' }
 #'
 #' @export
 is_manecsummary <- function(x) {

@@ -2,16 +2,26 @@
 % Please edit documentation in R/manecsummary-class.R
 \name{is_manecsummary}
 \alias{is_manecsummary}
-\title{Checks if argument is a \code{manecsummary} object}
+\title{Test whether an object is a \code{manecsummary}}
 \usage{
 is_manecsummary(x)
 }
 \arguments{
-\item{x}{An \R object}
+\item{x}{An \R object.}
 }
 \value{
-A \code{\link[base]{logical}}
+\code{TRUE} where \code{x} inherits from \code{manecsummary},
+otherwise \code{FALSE}.
 }
 \description{
-Checks if argument is a \code{manecsummary} object
+Test whether an object is a \code{manecsummary}
+}
+\examples{
+library(bayesnec)
+data(manec_example)
+is_manecsummary(manec_example)
+\donttest{
+is_manecsummary(summary(manec_example))
+}
+
 }

@@ -2,24 +2,60 @@
 % Please edit documentation in R/pull_prior.R
 \name{pull_prior}
 \alias{pull_prior}
-\title{pull_prior}
+\alias{pull_prior.bayesnecfit}
+\alias{pull_prior.bayesmanecfit}
+\alias{pull_prior.bayesnechurdlefit}
+\alias{pull_prior.bayesnecgroupfit}
+\alias{pull_prior.bayesnecjointfit}
+\alias{pull_prior.default}
+\title{The priors of a fitted model}
 \usage{
 pull_prior(object)
+
+\method{pull_prior}{bayesnecfit}(object)
+
+\method{pull_prior}{bayesmanecfit}(object)
+
+\method{pull_prior}{bayesnechurdlefit}(object)
+
+\method{pull_prior}{bayesnecgroupfit}(object)
+
+\method{pull_prior}{bayesnecjointfit}(object)
+
+\method{pull_prior}{default}(object)
 }
 \arguments{
-\item{object}{An object of class \code{\link{bayesnecfit}}
-or \code{\link{bayesmanecfit}} returned by \code{\link{bnec}}.}
+\item{object}{A fitted \code{bayesnec} object.}
 }
 \value{
-A \code{\link[base]{list}} containing the priors.
+A one-element list containing the \code{brmsprior} for a
+\code{bayesnecfit} or \code{bayesnecjointfit}; a list named by equation
+for a \code{bayesmanecfit}; or a list named by component or level for a
+\code{bayesnechurdlefit} or \code{bayesnecgroupfit}. Any other class raises
+an error.
 }
 \description{
-Extracts the priors from an object of class
-\code{\link{bayesnecfit}} or \code{\link{bayesmanecfit}}.
+Returns the \code{\link[brms]{brmsprior}} of each fit: the full prior that
+\pkg{brms} used, including the \pkg{brms} defaults and the duplicated rows
+of vectorised priors.
+}
+\details{
+The result is for inspecting the priors of a fit.
+\code{bnec(prior = )} does not accept it; \code{\link{get_priors}} returns
+priors in the form that \code{\link{bnec}} takes.
+
+Before reusing these rows in a \pkg{brms} formula that adds population-level
+coefficients to a non-linear parameter, check that the coefficients have the
+same meaning and support. A prior that names the parameter but no
+coefficient applies to every added coefficient, including any contrasts.
+Rebuild the priors where necessary as described in \code{\link{get_priors}}.
 }
 \examples{
 library(bayesnec)
 data(manec_example)
 pull_prior(manec_example)
 
+}
+\seealso{
+\code{\link{get_priors}}, \code{\link{check_priors}}
 }
