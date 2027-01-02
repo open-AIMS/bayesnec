@@ -120,12 +120,21 @@ observations at their recorded bounds instead.
 The default priors are built with the \code{prior_type},
 \code{asymptote_observed} and \code{predictor_scale} that \code{object} was
 fitted with, unless those arguments are supplied, and the recorded control
-concentration is used again. A curve parameter that takes a separate value
+concentration is used again. After \code{update()} with new data, a new
+family or a change to individual priors, the grouped refit retains
+the fitted curve priors and their bounds. To rebuild the defaults
+from the current data and family, specify \code{prior_type},
+\code{asymptote_observed}, \code{predictor_scale} or \code{x_control}.
+A curve parameter that takes a separate value
 per level or hurdle component takes the prior that level or component was
 fitted with, whether the default built on its own observations or a prior
-supplied to the earlier fit. A dispersion parameter with a value per level
-takes that level's prior, on the scale of the dispersion itself, not its
-logarithm. A parameter shared across the levels, and a term new in the
+supplied to the earlier fit. If a grouped refit introduces an equation
+that was not fitted at a level, it uses the defaults for that equation
+unless the earlier list names it or you supply a joint prior.
+A dispersion parameter with a value per level takes that level's prior
+on the scale of the dispersion itself. For a new equation, an explicit
+dispersion prior in the earlier list takes precedence over the one
+fitted at that level. A parameter shared across the levels, and a term new in the
 joint model, take the default built on the pooled data. A \code{prior}
 supplied here takes precedence. For a grouped fit, supply one
 \code{\link[brms]{brmsprior}} for the joint model. Where the levels favour

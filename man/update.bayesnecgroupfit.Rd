@@ -15,9 +15,10 @@ every fitted level and no other level.}
 \item{recompile}{Passed to the \code{update()} method of each level's fit.}
 
 \item{...}{Further arguments passed to the \code{update()} method of each
-level's fit. To change the priors, supply one \code{\link[brms]{brmsprior}}
-for all levels or use \code{\link{bnec}} with \code{factorise = TRUE}
-for a list named by level. \code{level} is refused.}
+level's fit. Supply one \code{\link[brms]{brmsprior}} to update the
+specified coefficients at all levels. Each level keeps its priors
+for the other coefficients. To supply a list named by level, use
+\code{\link{bnec}} with \code{factorise = TRUE}. \code{level} is refused.}
 }
 \value{
 A \code{\link{bayesnecgroupfit}} with every level refitted.

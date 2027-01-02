@@ -90,8 +90,9 @@ describes the main changes from 2.1.3.1, with worked examples.
   where 2.1.3.1 reset them to the defaults. `pull_out()` accepts `x_range`,
   `resolution` and `sig_val` to change them, and now accepts several
   equations or groups in one call. An equation added by `amend()`
-  takes the set's `prior`, `prior_type`, `asymptote_observed`,
-  `predictor_scale`, `control` and `seed`. `nsec()`, `ecnsec()`,
+  takes the set's `prior_type`, `asymptote_observed`, `predictor_scale`,
+  `control` and `seed`. It inherits a supplied prior only if the original
+  list names that equation. `nsec()`, `ecnsec()`,
   `compare_estimates()` and `compare_posterior()` use the recorded `sig_val`
   when none is given, including for the mean curve of a grouped fit
   (`pool = "mean_curve"`). Fits recording different values are compared at
@@ -748,18 +749,20 @@ These corrections of 2.1.3.1 defects change a reported value or fitted model.
   concentrations. For `ecxll5`, `f` is also bounded above at 2. Where the bound
   on `beta` admits fewer than one in a million prior draws, `bnec()` omits
   independent prior draws by default. Use `sample_priors()` to obtain them.
-  See `?bnec` and `vignette("example3")` (#535, #537, #706).
+  For a constant response on the link scale, both prior sets use a
+  positive standard deviation for normal priors on `top` and `bot`.
+  See `?bnec` and `vignette("example3")` (#535, #537, #706, #744).
 
 - `bnec()` and `amend()` gain `asymptote_observed`. `FALSE` declares that the
   highest concentration did not reach the lower asymptote: it places the
   `bot` prior between the floor of the response and the mean response at the
   end of the series, removes the upper bound of the `nec` and `ec50` priors,
-  and extends the initial-value search to the floor. It is refused where the
-  response has no floor, as for a gaussian response with a negative value,
-  unless `prior` supplies `bot`. Before fitting, `bnec()` reports a response
-  still declining between the two highest concentrations. Grouped levels and
-  hurdle blocks are assessed separately (#390, #394, #449, #483, #516, #561,
-  #585).
+  and extends the initial-value search to the floor. If the equation
+  estimates `bot` and the response has no floor or no observation above
+  it, supply a prior for `bot`. Before fitting, `bnec()` checks whether the
+  response still declines between the two highest concentrations. Grouped
+  levels and hurdle blocks are assessed separately (#390, #394, #449, #483,
+  #516, #561, #585).
 
 - `bnec()` and `amend()` gain `predictor_scale`, `"concentration"` or `"log"`,
   which declares the scale of the predictor for the default `nec` and `ec50`

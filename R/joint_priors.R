@@ -141,26 +141,53 @@ joint_add_prior <- function(priors, value, ...) {
   if (is.null(priors) || nrow(priors) == 0L) row else priors + row
 }
 
-joint_recorded_prior <- function(object, model) {
-  fit <- if (is_bayesmanecfit(object)) {
-    if (model %in% names(object$mod_fits)) object$mod_fits[[model]]
-    else object$mod_fits[[1]]
-  } else object
-  # A saved call can record prior_type without recording prior.
-  fit$call_args[["prior"]]
+joint_prior_equation <- function(object, model) {
+  if (!is_bayesmanecfit(object)) return(object)
+  if (model %in% names(object$mod_fits)) return(object$mod_fits[[model]])
+  object$mod_fits[[1]]
+}
+
+joint_recorded_prior <- function(object, model, prior_args = NULL) {
+  fit <- joint_prior_equation(object, model)
+  # A parameter name can have a different meaning in a new equation.
+  # Only a list named by equation can specify a prior for that addition.
+  prior <- fit$call_args[["prior"]]
+  if (!is.null(prior_args) && isTRUE(fit$model != model) &&
+      inherits(prior, "brmsprior")) return(NULL)
+  if (isTRUE(prior_args$reuse_applied_prior) && isTRUE(fit$model == model) &&
+      !is.null(fit$fit$prior)) {
+    # An added equation can use different settings from the first equation.
+    # An update can also retain earlier defaults and vector bounds.
+    settings <- recorded_prior_args(fit)
+    if (isTRUE(fit$call_args$updated_priors) ||
+        !identical(settings, prior_args[names(settings)])) {
+      return(usable_prior(fit$fit$prior))
+    }
+  }
+  prior
 }
 
 joint_recorded_disp_prior <- function(object, model, family) {
-  fit <- if (is_bayesmanecfit(object)) {
-    selected <- if (model %in% names(object$mod_fits)) model else
-      names(object$mod_fits)[[1]]
-    object$mod_fits[[selected]]$fit
-  } else pull_brmsfit(object)
-  if (is.null(fit$prior)) return(NULL)
-  p <- blank_bounds_to_na(as.data.frame(fit$prior))
-  p <- p[p$class == disp_dpar(family) & nzchar(p$prior), , drop = FALSE]
-  if (!nrow(p)) return(NULL)
-  p[1L, , drop = FALSE]
+  dpar <- disp_dpar(family)
+  if (is.null(dpar)) return(NULL)
+  dispersion <- function(prior) {
+    if (is.null(prior)) return(NULL)
+    p <- blank_bounds_to_na(as.data.frame(prior))
+    p <- p[p$class == dpar & nzchar(p$prior), , drop = FALSE]
+    if (nrow(p)) p[1L, , drop = FALSE]
+  }
+  fit <- joint_prior_equation(object, model)
+  prior <- fit$call_args[["prior"]]
+  if (isTRUE(fit$model != model) && is.list(prior) &&
+      !inherits(prior, "brmsprior")) {
+    row <- dispersion(prior[[model]])
+    if (!is.null(row)) {
+      # brms adds the lower bound when it validates a dispersion prior.
+      if (is.na(row$lb)) row$lb <- 0
+      return(row)
+    }
+  }
+  dispersion(fit$fit$prior)
 }
 
 #' @noRd

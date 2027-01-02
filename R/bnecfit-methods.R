@@ -567,8 +567,14 @@ update_equation <- function(equation, newdata, recompile, dot_args,
       equation["init"] <- list(dot_args[["init"]])
       equation$fit$stan_args["init"] <- equation["init"]
     }
-    equation$call_args <- update_call_args(equation$call_args,
-                                            dot_args, inherit = inherit)
+    equation$call_args <- update_call_args(equation$call_args, dot_args,
+                                            inherit, equation$model)
+    # brms retains earlier defaults and vector bounds when updating
+    # individual coefficients, changing family or replacing the data.
+    if (!is.null(newdata) || !is.null(dot_args[["family"]]) ||
+        !is.null(dot_args[["prior"]])) {
+      equation$call_args$updated_priors <- TRUE
+    }
   }
   equation
 }
@@ -611,23 +617,35 @@ expand_updated_fits <- function(object, expand_args) {
 #' \code{\link{update.bnecfit}}.
 #' @param inherit Whether the backend and algorithm are unchanged, so that
 #' \pkg{brms} reuses the original sampling settings.
+#' @param model The equation being updated, for priors named by equation.
 #'
-#' @return \code{call_args}, with a supplied \code{seed} or \code{prior} in
-#' place of the recorded one and a supplied \code{control} merged into the
-#' recorded one, as \code{brms::update()} merges it. When
+#' @return \code{call_args} with the supplied seed and the updated prior
+#' rows and control settings, as in \code{\link[brms]{update.brmsfit}}. When
 #' \code{inherit = FALSE}, only supplied sampling settings are recorded.
 #' \code{NULL} where \code{call_args} is.
 #'
 #' @noRd
-update_call_args <- function(call_args, dot_args, inherit = TRUE) {
+update_call_args <- function(call_args, dot_args, inherit = TRUE, model = NULL) {
   if (is.null(call_args)) {
     return(NULL)
   }
   if (!inherit) {
     call_args[c("control", "seed")] <- list(NULL, NULL)
   }
-  for (arg in intersect(c("seed", "prior"), names(dot_args))) {
-    call_args[arg] <- list(dot_args[[arg]])
+  if ("seed" %in% names(dot_args)) call_args["seed"] <- dot_args["seed"]
+  prior <- dot_args[["prior"]]
+  if (!is.null(prior)) {
+    # brms keeps the first row for each coefficient, with new rows first.
+    # Keep only explicit priors so a joint refit can rebuild the defaults.
+    old <- call_args[["prior"]]
+    by_model <- is.list(old) && !inherits(old, "brmsprior")
+    if (by_model) old <- old[[model]]
+    if (!is.null(old)) prior <- unique(rbind(prior, old))
+    if (by_model) {
+      call_args$prior[[model]] <- prior
+    } else {
+      call_args$prior <- prior
+    }
   }
   if (!is.null(dot_args$control)) {
     control <- call_args$control

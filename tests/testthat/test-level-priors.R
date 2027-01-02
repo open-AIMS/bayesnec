@@ -136,15 +136,20 @@ test_that("a joint formula rejects a list of separate priors", {
                           prior = joint), joint)
 })
 
-test_that("a joint refit inherits the prior supplied only for zinc", {
+mock_level_sampler <- function(env = parent.frame()) {
   local_mocked_bindings(
     brm = function(formula, data, family, prior, ...) {
       structure(list(formula = formula, data = data, family = family,
-                     prior = prior), class = "brmsfit")
+                     prior = prior, algorithm = "sampling"), class = "brmsfit")
     },
     are_chains_correct = function(...) TRUE,
-    expand_nec = function(x, ...) x
+    expand_nec = function(x, ...) x,
+    .package = "bayesnec", .env = env
   )
+}
+
+test_that("a joint refit inherits the prior supplied only for zinc", {
+  mock_level_sampler()
   d <- level_data
   d$y[d$metal == "Zn"] <- d$y[d$metal == "Zn"] - 2
   bot <- brms::prior_string("normal(-2, 0.5)", nlpar = "bot")
@@ -166,6 +171,215 @@ test_that("a joint refit inherits the prior supplied only for zinc", {
   fit$fits$Zn$call_args["prior"] <- list(NULL)
   expect_error(suppressMessages(refit_joint(fit, init = "random", seed = 744)),
                "negative values")
+})
+
+test_that("a supplied bot needs no positive observation at its level", {
+  mock_level_sampler()
+  d <- level_data
+  d$y[d$metal == "Zn"] <- 0
+  bot <- brms::prior_string("normal(-1, 0.5)", nlpar = "bot")
+  expect_error(suppressMessages(level_call(
+    list(Zn = zn_top), d, asymptote_observed = FALSE, init = "random"
+  )), "Level Zn.*no value above that floor")
+  expect_warning(fit <- suppressMessages(level_call(
+    list(Zn = bot), d, asymptote_observed = FALSE, init = "random"
+  )), "has no entry for beta, top, nec")
+  zn <- get_priors(fit, level = "Zn")
+  expect_setequal(zn$nlpar, c("top", "bot", "beta", "nec"))
+  expect_identical(zn$prior[zn$nlpar == "bot"], bot$prior)
+  expect_identical(zn$prior[zn$nlpar == "top"], "normal(0, 1)")
+  expect_true(is.na(zn$ub[zn$nlpar == "nec"]))
+  expect_warning(refit <- suppressMessages(refit_joint(
+    fit, init = "random", seed = 744
+  )), 'nec4param at level "Zn" has no entry')
+  joint <- get_priors(refit)
+  for (par in zn$nlpar) {
+    row <- joint$nlpar == par & joint$coef == "metalZn"
+    expect_identical(joint$prior[row], zn$prior[zn$nlpar == par])
+  }
+})
+
+test_that("normal priors for a constant level have a positive scale", {
+  d <- level_data
+  d$y[d$metal == "Zn"] <- -5
+  for (type in c("uninformative", "regularizing")) {
+    p <- get_priors(level_formula, d, family = gaussian(), prior_type = type)
+    zinc <- p$coef == "metalZn" & p$nlpar %in% c("top", "bot")
+    expect_identical(p$prior[zinc], rep("normal(-5, 0.5)", 2))
+    expect_equal(get_priors(level_formula, d, family = gaussian(),
+                            prior_type = type, prior = p), p)
+  }
+})
+
+test_that("a joint refit keeps the defaults used by an added equation", {
+  mock_level_sampler()
+  local_mocked_bindings(
+    make_good_inits = function(...) list(random = "random"),
+    extract_simdat = function(...) {
+      list(iter = 200, warmup = 100, thin = 1, chains = 2, sample_prior = "yes")
+    },
+    expand_manec = function(mod_fits, ...) {
+      list(mod_fits = mod_fits,
+           mod_stats = data.frame(wi = c(0.2, 0.8), row.names = names(mod_fits)))
+    }
+  )
+  fit <- suppressWarnings(suppressMessages(level_call(
+    list(Cu = cu_top, Zn = zn_top), init = "random"
+  )))
+  changed <- suppressMessages(amend(fit, add = "nec3param"))
+  joint <- get_priors(suppressMessages(refit_joint(
+    changed, formula = y ~ crf(x, "nec3param"), seed = 744, init = "random"
+  )))
+  for (level in fit$levels) {
+    own <- get_priors(changed, level = level)
+    added <- own$nec3param
+    old <- own$nec4param
+    top <- added$prior[added$nlpar == "top"]
+    expect_false(identical(top, old$prior[old$nlpar == "top"]))
+    row <- joint$nlpar == "top" & joint$coef == paste0("metal", level)
+    expect_identical(joint$prior[row], top)
+  }
+  changed <- suppressMessages(amend(fit, add = "nec3param",
+                                    prior_type = "regularizing"))
+  joint <- get_priors(suppressMessages(refit_joint(
+    changed, formula = y ~ crf(x, "nec3param"), seed = 744, init = "random"
+  )))
+  added <- get_priors(changed, level = "Zn")$nec3param
+  expect_identical(joint$prior[joint$nlpar == "top" & joint$coef == "metalZn"],
+                   added$prior[added$nlpar == "top"])
+  bound <- joint$nlpar == "beta" & !nzchar(joint$coef)
+  expect_equal(as.numeric(joint$ub[bound]), as.numeric(added$ub[added$nlpar == "beta"]))
+})
+
+test_that("a new joint equation takes only priors intended for it", {
+  mock_level_sampler()
+  old <- brms::prior_string("normal(-5, 0.1)", nlpar = "beta")
+  new <- brms::prior_string("normal(1, 0.5)", nlpar = "beta")
+  old_sigma <- brms::prior_string("exponential(77)", class = "sigma", lb = 0)
+  new_sigma <- brms::prior_string("exponential(6)", class = "sigma")
+  priors <- list(Cu = list(ecxll4 = old + old_sigma,
+                           nec3param = new + new_sigma),
+                 Zn = old + old_sigma)
+  fit <- suppressWarnings(suppressMessages(level_call(
+    priors, formula = y ~ crf(x, "ecxll4", by = metal), init = "random"
+  )))
+  refit <- function(...) {
+    get_priors(suppressWarnings(suppressMessages(refit_joint(
+      fit, formula = y ~ crf(x, "nec3param"), init = "random", seed = 744, ...
+    ))))
+  }
+  joint <- refit()
+  beta <- function(p, coef) p$prior[p$nlpar == "beta" & p$coef == coef]
+  expect_identical(beta(joint, "metalCu"), new$prior)
+  expect_identical(beta(joint, "metalZn"), "normal(0, 5)")
+  sigma <- joint[joint$dpar == "sigma", ]
+  expect_identical(sigma$prior[sigma$coef == "metalCu"], new_sigma$prior)
+  expect_identical(sigma$prior[sigma$coef == "metalZn"], old_sigma$prior)
+  expect_equal(as.numeric(sigma$lb[!nzchar(sigma$coef)]), 0)
+  override <- brms::prior_string("normal(2, 1)", nlpar = "beta", coef = "metalZn")
+  disp <- brms::prior_string("exponential(3)", coef = "metalCu", dpar = "sigma")
+  changed <- refit(prior = override + disp)
+  expect_identical(beta(changed, "metalZn"), override$prior)
+  expect_identical(changed$prior[changed$dpar == "sigma" &
+                                 changed$coef == "metalCu"], disp$prior)
+})
+
+mock_level_update <- function(env = parent.frame()) {
+  mock_level_sampler(env)
+  local_refit_update(function(object, ..., prior = NULL, newdata = NULL) {
+    if (!inherits(object, "brmsfit")) {
+      return(stats::update(object, ..., prior = prior, newdata = newdata))
+    }
+    if (!is.null(newdata)) object$data <- newdata
+    family <- list(...)[["family"]]
+    if (!is.null(family)) object$family <- family
+    if (!is.null(prior)) object$prior <- c(object$prior, prior, replace = TRUE)
+    object
+  }, .env = env)
+}
+
+test_that("a partial update preserves each level's other supplied priors", {
+  mock_level_update()
+  beta <- brms::prior_string("normal(0, 2)", nlpar = "beta")
+  old <- brms::prior_string("normal(0, 4)", nlpar = "beta")
+  priors <- list(Cu = cu_top + old,
+                 Zn = list(nec4param = zn_top, nec3param = cu_top))
+  fit <- suppressWarnings(suppressMessages(level_call(priors, init = "random")))
+  updated <- update(fit, prior = beta)
+  unchanged <- update(updated, prior = NULL)
+  expect_identical(unchanged$fits$Zn$call_args$prior$nec3param, cu_top)
+  # Rebuilding the defaults uses the explicit rows saved by update().
+  joint <- get_priors(suppressMessages(suppressWarnings(refit_joint(
+    unchanged, init = "random", seed = 744, prior_type = "regularizing"
+  ))))
+  for (level in fit$levels) {
+    original <- get_priors(fit, level = level)
+    row <- joint$coef == paste0("metal", level)
+    expect_identical(joint$prior[row & joint$nlpar == "top"],
+                     original$prior[original$nlpar == "top"])
+    expect_identical(joint$prior[row & joint$nlpar == "beta"], beta$prior)
+  }
+})
+
+test_that("a joint refit keeps vector bounds after an Intercept update", {
+  mock_level_update()
+  fit <- suppressWarnings(suppressMessages(level_call(
+    list(Cu = cu_top), init = "random"
+  )))
+  nec <- brms::prior_string("normal(1.5, 0.5)", nlpar = "nec", coef = "Intercept")
+  changed <- update(fit, prior = nec)
+  joint <- get_priors(suppressWarnings(suppressMessages(refit_joint(
+    changed, init = "random", seed = 744
+  ))))
+  bound <- joint$nlpar == "nec" & !nzchar(joint$coef)
+  expect_equal(as.numeric(joint$lb[bound]), 0)
+  expect_equal(as.numeric(joint$ub[bound]), 4)
+  expect_identical(joint$prior[joint$nlpar == "nec" & nzchar(joint$coef)],
+                   rep(nec$prior, 2))
+})
+
+test_that("a joint refit keeps the priors retained after a link change", {
+  mock_level_update()
+  fit <- suppressWarnings(suppressMessages(level_call(
+    list(Cu = cu_top), init = "random"
+  )))
+  changed <- suppressMessages(update(fit, family = gaussian("log"),
+                                     force_fit = TRUE))
+  own <- get_priors(changed, level = "Zn")
+  joint <- get_priors(suppressWarnings(suppressMessages(refit_joint(
+    changed, init = "random", seed = 744
+  ))))
+  expect_identical(joint$prior[joint$nlpar == "top" & joint$coef == "metalZn"],
+                   own$prior[own$nlpar == "top"])
+})
+
+test_that("a joint refit reuses the priors retained by an update with new data", {
+  mock_level_update()
+  fit <- suppressWarnings(suppressMessages(level_call(
+    list(Cu = cu_top), init = "random"
+  )))
+  d <- transform(level_data, y = 2 * y)
+  changed <- update(fit, newdata = d)
+  refit <- function(...) {
+    get_priors(suppressWarnings(suppressMessages(refit_joint(
+      changed, init = "random", seed = 744, ...
+    ))))
+  }
+  joint <- refit()
+  for (level in fit$levels) {
+    own <- get_priors(fit, level = level)
+    for (par in c("top", "bot")) {
+      row <- joint$coef == paste0("metal", level) & joint$nlpar == par
+      expect_identical(joint$prior[row], own$prior[own$nlpar == par])
+    }
+  }
+  rebuilt <- refit(prior_type = "regularizing")
+  fresh <- get_priors(level_formula, d, family = gaussian(),
+                      prior_type = "regularizing")
+  top <- function(p, coef) p$prior[p$nlpar == "top" & p$coef == coef]
+  expect_identical(top(rebuilt, "metalCu"), cu_top$prior)
+  expect_identical(top(rebuilt, "metalZn"), top(fresh, "metalZn"))
+  expect_false(identical(top(rebuilt, "metalZn"), top(joint, "metalZn")))
 })
 
 fit_level_priors <- function(prior) {

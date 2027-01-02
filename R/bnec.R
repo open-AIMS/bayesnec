@@ -184,6 +184,10 @@ refuse_removed_factorise_args <- function(args) {
 #' the slope cannot be computed, and for a \code{negbinomial} response with a
 #' \code{rate()} term or as the growth component of a \code{hurdle_negbinomial}
 #' fit with \code{factorise = TRUE}.
+#' When the response is constant on the link scale, the usual normal
+#' priors for \code{top} and \code{bot} would have zero standard deviation.
+#' Both sets then use one tenth of the absolute value of that constant
+#' as the standard deviation, or 1 if the constant is zero.
 #' Both sets assume that the
 #' highest concentrations tested reached the lower asymptote of the curve (see
 #' \code{asymptote_observed}). The rules for each prior are given in the
@@ -198,8 +202,9 @@ refuse_removed_factorise_args <- function(args) {
 #' response to the mean response at the highest concentrations, and widens the
 #' search for initial values. The floor is zero. A \code{gaussian} response
 #' with negative values, and any response fitted on a link other than the
-#' identity, has no floor, and \code{FALSE} is refused for it unless
-#' \code{prior} supplies \code{bot}. Under
+#' identity, has no floor. If the equation estimates \code{bot} and
+#' there is no floor or no observation above it, supply a prior for
+#' \code{bot} to use \code{FALSE}. Under
 #' \code{FALSE}, a message is given where the set includes equations with a
 #' \code{bot} parameter and equations in \code{models()$bot_free}, because the
 #' data cannot distinguish them.

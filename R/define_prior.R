@@ -882,7 +882,10 @@ define_prior <- function(model, family, predictor, response,
   # all-negative response is ordinary input, and positive_scale() would refuse
   # it.
   gamma_scaled <- zero_bounded_family(family)
-  if (prior_type == "uninformative") {
+  # Both sets use the fallback in regularizing_entry() when a constant
+  # response would give a normal prior with zero standard deviation.
+  constant_normal <- identical(fam_tag, "gaussian") && isTRUE(sd(response) == 0)
+  if (prior_type == "uninformative" && !constant_normal) {
     u_t_g <- u_b_g <- NA_character_
     if (gamma_scaled) {
       u_t_g <- paste0("gamma(2, ",
@@ -987,19 +990,13 @@ define_prior <- function(model, family, predictor, response,
                  "beta_binomial" = u_b_b,
                  beta = u_b_b)
   }
-  # The declaration replaces the bot entry of whichever set was built, so a
-  # user with an incomplete design keeps the rest of the regularizing set.
-  bot_declared <- !asymptote_observed && "bot" %in% equation_par_names(model)
-  if (bot_declared && !is.finite(asymptote_floor(family, response))) {
-    # The caller's own bot needs no floor: it replaces the ordinary entry.
-    # bnec() refuses earlier; this refusal serves get_priors() and amend().
-    if (!"bot" %in% supplied_pars) {
+  # A supplied bot needs neither a floor nor a positive endpoint.
+  if (!asymptote_observed && "bot" %in% equation_par_names(model) &&
+      !"bot" %in% supplied_pars) {
+    if (!is.finite(asymptote_floor(family, response))) {
       stop(asymptote_floor_error(no_floor_reason(family, response)),
            call. = FALSE)
     }
-    bot_declared <- FALSE
-  }
-  if (bot_declared) {
     branch <- if (gamma_scaled) {
       "gamma"
     } else if (identical(fam_tag, "gaussian")) {

@@ -1464,9 +1464,9 @@ add_brm_defaults <- function(
   }
   hurdle_refit <- identical(joint_source$route, "hurdle")
   build_defaults <- function(supplied_pars = character(0)) {
-    if (!is.null(level_spec)) {
-      # Only shared terms use pooled defaults. joint_level_priors() checks
-      # and supplies every curve parameter from that level's observations.
+    if (by_level) {
+      # With separate starts only the shared terms need pooled defaults.
+      # Otherwise the initial values still use the pooled curve priors.
       supplied_pars <- equation_par_names(model)
     } else if (hurdle_refit) {
       supplied_pars <- c(supplied_pars,
@@ -1496,6 +1496,7 @@ add_brm_defaults <- function(
                                    !isTRUE(level_spec$direct))
   priors <- validate_priors(brm_args$prior, model, prior_type,
                             asymptote_observed, may_inherit = may_inherit)
+  by_level <- needs_level_starts(level_spec, priors)
   if (is.null(priors)) {
     brm_args$prior <- build_defaults()
   } else {
@@ -1541,7 +1542,6 @@ add_brm_defaults <- function(
   }
   # level_curve_starts() checks these bounds after resolving each level's
   # overrides, including where the caller supplied starting values.
-  by_level <- needs_level_starts(level_spec, priors)
   if (!by_level) {
     check_transformed_par_bounds(brm_args$prior, group_spec, family)
   }
