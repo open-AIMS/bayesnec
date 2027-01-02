@@ -37,6 +37,69 @@ check_prior_input <- function(priors, arg = "prior") {
        "of brmsprior objects; received ", received, ".", call. = FALSE)
 }
 
+#' Resolve supplied priors in observed level order before fitting any level
+#'
+#' @param prior A common prior or a list named by level.
+#' @param levels The observed levels of the grouping factor.
+#' @param prior_type,asymptote_observed The settings for the default priors.
+#' @return A named list of prior arguments for the separate fits.
+#' @noRd
+level_priors <- function(prior, levels, prior_type, asymptote_observed) {
+  # A brmsprior is itself a named list of columns.
+  if (!is.list(prior) || is.data.frame(prior)) {
+    check_prior_input(prior)
+    return(setNames(rep(list(prior), length(levels)), levels))
+  }
+  keys <- names(prior)
+  if (!length(keys) || anyNA(keys) || any(!nzchar(trimws(keys)))) {
+    stop("Name each entry in `prior` by level or by equation.", call. = FALSE)
+  }
+  by_level <- keys %in% levels
+  by_equation <- keys %in% equation_names()
+  ambiguous <- keys[by_level & by_equation]
+  if (length(ambiguous)) {
+    stop("Ambiguous `prior` name \"", ambiguous[1],
+         "\" is both a level and an equation. Rename the level.",
+         call. = FALSE)
+  }
+  unknown <- keys[!by_level & !by_equation]
+  if (length(unknown)) {
+    stop("The `prior` name \"", unknown[1],
+         "\" is neither an observed level nor an equation.", call. = FALSE)
+  }
+  if (all(by_equation)) {
+    check_prior_input(prior)
+    return(setNames(rep(list(prior), length(levels)), levels))
+  }
+  if (any(by_equation)) {
+    stop("Do not mix level and equation names in `prior`. Put a list",
+         " named by equation inside the entry for each level.", call. = FALSE)
+  }
+  dup <- anyDuplicated(keys)
+  if (dup) {
+    stop("Duplicate level name \"", keys[dup], "\" in `prior`.", call. = FALSE)
+  }
+  for (level in keys) {
+    supplied <- prior[[level]]
+    if (is.null(supplied)) {
+      stop("Omit level \"", level, "\" from `prior` to use its defaults.",
+           call. = FALSE)
+    }
+    with_level_error(level, {
+      check_prior_input(supplied)
+      if (!inherits(supplied, "brmsprior")) {
+        check_equation_names(names(supplied))
+      }
+    })
+  }
+  for (level in setdiff(levels, keys)) {
+    message("No prior supplied for level \"", level,
+            "\". Using bayesnec default priors under ",
+            prior_switch_phrase(prior_type, asymptote_observed), ".")
+  }
+  setNames(prior[levels], levels)
+}
+
 #' Arguments that Stan requires to be positive, by distribution
 #'
 #' Each element names the positions of the positive arguments, labelled by
